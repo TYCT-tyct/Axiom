@@ -4,6 +4,14 @@
 #   AXIOM_RESTORE_DB_IDENTITY=/etc/axiom-backup/db.key \
 #   AXIOM_RESTORE_SECRETS_IDENTITY=/etc/axiom-backup/keys.key \
 #   scripts/ops/restore.sh [-f deploy/compose.yaml -f deploy/compose.edge.yaml] [--env-file FILE] <set>
+#   DEPLOY_IMAGE=<repository>@sha256:<digest> scripts/ops/restore.sh --time-migrations <release.json> ... <set>
+#
+# --time-migrations times the release's migrations on a copy of production (docs/ops/release.md「选择和核对」), on a
+# machine of its own. The exported DEPLOY_IMAGE is verified against the release record before anything runs, the way
+# scripts/ops/deploy.sh verifies it, and stays exported, so Compose runs that digest and not the image the set's file
+# names. The run stops after step 5 and never starts the program: the set's file carries production's object store and
+# other outbound credentials, and a node started on the copy would run production's jobs with them (its call-log archive
+# would overwrite production's archived months). The installed file is deleted at the end, so nothing can start on the copy.
 #
 # The identities are this machine's paths to the age private keys; they are mounted read-only for the run and stay where
 # they are. -f names the compose files the deployment runs, in the order it runs them; the default is
@@ -31,6 +39,7 @@ set -euo pipefail
 
 env_file=deploy/.env
 overwrite=
+timing=
 set_name=
 files=()
 while [ $# -gt 0 ]; do
@@ -46,6 +55,10 @@ while [ $# -gt 0 ]; do
   --overwrite)
     overwrite=yes
     shift
+    ;;
+  --time-migrations)
+    timing=$2
+    shift 2
     ;;
   -*)
     echo "restore: unknown option $1" >&2
@@ -81,6 +94,14 @@ for file in "$AXIOM_RESTORE_DB_IDENTITY" "$AXIOM_RESTORE_SECRETS_IDENTITY"; do
   [ -r "$file" ] || die "cannot read $file"
 done
 [ -r "$env_file" ] || die "cannot read $env_file: it needs at least the bucket's settings (deploy/.env.example)"
+if [ -n "$timing" ]; then
+  [[ "${DEPLOY_IMAGE-}" =~ ^[^[:space:]]+@sha256:[0-9a-f]{64}$ ]] ||
+    die "--time-migrations runs the release being timed: export DEPLOY_IMAGE=<repository>@sha256:<digest>"
+  bash "${BASH_SOURCE[0]%/*}/../ci/verify-release.sh" "$DEPLOY_IMAGE" "$timing" ||
+    die "the release image is not verified; nothing ran"
+  export DEPLOY_IMAGE
+  docker pull "$DEPLOY_IMAGE" > /dev/null
+fi
 
 # The compose file requires the three passwords before it will parse. They are in the set, so until step 1 installs it the
 # file carries placeholders; no cluster exists to be created with them, and step 1 replaces the whole file.
@@ -226,7 +247,15 @@ compose run --rm --env AXIOM_RESTORE_STEP=data --env AXIOM_RESTORE_SET="$set_nam
   --volume "$(docker_path "$AXIOM_RESTORE_SECRETS_IDENTITY"):/identities/keys.key:ro" restore
 
 echo "== 5/6 apply the migrations the set predates, if any"
+started=$(date +%s)
 compose run --rm migrate
+if [ -n "$timing" ]; then
+  echo "== the migrations of $DEPLOY_IMAGE took $(($(date +%s) - started)) seconds on set $set_name"
+  # Without the file Compose cannot resolve the stack, so no program can be started on this copy by mistake.
+  rm -f "$env_file"
+  echo "== timing only: the program was not started, and $env_file is deleted; remove this copy's volumes when done"
+  exit 0
+fi
 
 echo "== 6/6 start the program and wait for its own startup checks"
 # `up --wait` reports only that the program exited; its own log line is what says why, and the run is about to be
