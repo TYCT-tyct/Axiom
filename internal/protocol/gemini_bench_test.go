@@ -10,24 +10,40 @@ import (
 
 const geminiChunk = `{"id":"c1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":%s,"finish_reason":%s}]}`
 
-// geminiCallEvents is a Chat stream of one call whose arguments come in n pieces of size bytes, then its finish.
-func geminiCallEvents(n, size int) [][]byte {
-	piece := fmt.Sprintf(`{"tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"f","arguments":%q}}]}`, strings.Repeat("a", size))
-	var events [][]byte
-	for range n {
-		events = append(events, fmt.Appendf(nil, geminiChunk, piece, "null"))
-	}
-	return append(events, fmt.Appendf(nil, geminiChunk, `{}`, `"tool_calls"`))
+const geminiUsageChunk = `{"id":"c1","object":"chat.completion.chunk","created":1,"model":"m","choices":[],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}`
+
+// geminiEnd is how a Chat stream ends after its finish: the usage chunk and [DONE], which release what the reply held
+// back for the final event.
+func geminiEnd(events [][]byte) [][]byte {
+	return append(events, []byte(geminiUsageChunk), []byte("[DONE]"))
 }
 
+// geminiCallEvents is a Chat stream of one call, named in the first chunk, whose arguments are one JSON object whose
+// string comes in n pieces of size bytes, then its finish and end.
+func geminiCallEvents(n, size int) [][]byte {
+	const first = `{"tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"f","arguments":%q}}]}`
+	const later = `{"tool_calls":[{"index":0,"function":{"arguments":%q}}]}`
+	piece := strings.Repeat("a", size)
+	var events [][]byte
+	for i := range n {
+		args, shape := piece, later
+		if i == 0 {
+			args, shape = `{"a":"`+piece, first
+		}
+		events = append(events, fmt.Appendf(nil, geminiChunk, fmt.Sprintf(shape, args), "null"))
+	}
+	events = append(events, fmt.Appendf(nil, geminiChunk, fmt.Sprintf(later, `"}`), "null"), fmt.Appendf(nil, geminiChunk, `{}`, `"tool_calls"`))
+	return geminiEnd(events)
+}
+
+// geminiTextEvents is a Chat stream of n pieces of size bytes of text, then its finish and end.
 func geminiTextEvents(n, size int) [][]byte {
 	piece := fmt.Appendf(nil, geminiChunk, fmt.Sprintf(`{"content":%q}`, strings.Repeat("x", size)), "null")
 	var events [][]byte
 	for range n {
 		events = append(events, piece)
 	}
-	return append(events, []byte(`{"id":"c1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],`+
-		`"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}`))
+	return geminiEnd(append(events, fmt.Appendf(nil, geminiChunk, `{}`, `"stop"`)))
 }
 
 // BenchmarkGeminiReply writes a Chat answer of n pieces of size bytes as Gemini's, to a Gemini client: a stream of text,

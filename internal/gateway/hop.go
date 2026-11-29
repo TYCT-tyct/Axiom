@@ -16,9 +16,10 @@ func (a *attempt) serverTool() bool {
 }
 
 // customTools are the Responses client's custom tools when the reply comes in another format, whose request had them as
-// functions (protocol.CustomTools); a same-format reply never scans the body for them. The body changes only when
-// a web search injects its results (websearch.go, which forgets the names), so the scan runs once however many
-// attempts and hops the call makes: the body can be megabytes.
+// functions (protocol.CustomTools); a same-format reply never scans the body for them. The tool declarations do not
+// change in a call: a web search that injects its results (websearch.go, which forgets the names read) and the
+// model-side loop's next hop (serverloop.go) replace the body but keep its top-level tools. So the scan runs once
+// however many attempts and hops the call makes: the body can be megabytes.
 func (s *session) customTools(upstream protocol.Format) []string {
 	if s.c.Format != protocol.Responses || upstream == protocol.Responses {
 		return nil
