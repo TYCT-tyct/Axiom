@@ -250,17 +250,24 @@ func (w *webhookWorker) deliver(ctx context.Context, delivered func([]byte) bool
 	if err != nil {
 		return errors.New("webhook: request failed")
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
-	if closed := resp.Body.Close(); err == nil {
-		err = closed
+	// The signed webhook is delivered by its 2xx alone (delivered is nil): a body that cannot be read must not retry a
+	// delivered event, so its body is only drained, briefly, for connection reuse.
+	limit := int64(4 << 10)
+	if delivered != nil {
+		limit = 64 << 10
 	}
-	if err != nil {
-		return errors.New("webhook: answer unreadable")
-	}
+	body, readErr := io.ReadAll(io.LimitReader(resp.Body, limit))
+	closeErr := resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return fmt.Errorf("webhook: HTTP status %d", resp.StatusCode)
 	}
-	if delivered != nil && !delivered(body) {
+	if delivered == nil {
+		return nil
+	}
+	if readErr != nil || closeErr != nil {
+		return errors.New("webhook: answer unreadable")
+	}
+	if !delivered(body) {
 		return errors.New("webhook: refused")
 	}
 	return nil
