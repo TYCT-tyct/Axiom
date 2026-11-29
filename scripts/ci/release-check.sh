@@ -49,7 +49,7 @@ identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/ci.yml@$GITHUB
 issuer=https://token.actions.githubusercontent.com
 cosign_args=(--allow-insecure-registry --allow-http-registry)
 # sign IMAGE DIR: signs IMAGE, attests the SBOM of DIR/image.oci.tar as DIR/sbom.spdx.json, and records the signing
-# identity and the SBOM's hash in DIR/release.json, which verify-release.sh checks.
+# identity and the SBOM's hash in DIR/release.json, which the verification below checks.
 sign() {
   local image=$1 dir=$2 record
   cosign sign --yes --oidc-provider=github-actions "${cosign_args[@]}" "$image"
