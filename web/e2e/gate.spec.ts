@@ -13,14 +13,24 @@ import { suites } from "./suites.ts";
 const schemes = ["light", "dark"] as const;
 const languages = ["zh", "en"] as const;
 const widths = [360, 768, 1280, 2560] as const;
-// The three widths the designs are drawn at (1440 wide, 820 tablet, 390 phone) are laid out in every colour scheme and
-// language as well, so a dark or English-only overflow cannot hide behind the single combination the other widths use.
-const designWidths = [1440, 820, 390] as const;
+// The widths the designs are drawn at (1440 wide, 820 tablet, 390 phone). Overflow depends on width and language, not on
+// the colour scheme (axe above runs both), so these run in light, in the language the dark cases above leave out at
+// that width or nearby: 1280 and 2560 are Chinese, 360 is English.
 const layouts = [
-  ...widths.map((width) => ({ width, scheme: "dark" as const, language: width === 360 ? ("en" as const) : ("zh" as const), title: `${width}px` })),
-  ...designWidths.flatMap((width) =>
-    schemes.flatMap((scheme) => languages.map((language) => ({ width, scheme, language, title: `${width}px (${scheme}, ${language})` }))),
-  ),
+  ...widths.map((width) => ({
+    width,
+    scheme: "dark" as const,
+    language: width === 360 ? ("en" as const) : ("zh" as const),
+    title: `${width}px`,
+  })),
+  ...(
+    [
+      [1440, "en"],
+      [820, "en"],
+      [390, "zh"],
+      [390, "en"],
+    ] as const
+  ).map(([width, language]) => ({ width, scheme: "light" as const, language, title: `${width}px (light, ${language})` })),
 ];
 const axeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
