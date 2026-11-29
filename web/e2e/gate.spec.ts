@@ -13,6 +13,15 @@ import { suites } from "./suites.ts";
 const schemes = ["light", "dark"] as const;
 const languages = ["zh", "en"] as const;
 const widths = [360, 768, 1280, 2560] as const;
+// The three widths the designs are drawn at (1440 wide, 820 tablet, 390 phone) are laid out in every colour scheme and
+// language as well, so a dark or English-only overflow cannot hide behind the single combination the other widths use.
+const designWidths = [1440, 820, 390] as const;
+const layouts = [
+  ...widths.map((width) => ({ width, scheme: "dark" as const, language: width === 360 ? ("en" as const) : ("zh" as const), title: `${width}px` })),
+  ...designWidths.flatMap((width) =>
+    schemes.flatMap((scheme) => languages.map((language) => ({ width, scheme, language, title: `${width}px (${scheme}, ${language})` }))),
+  ),
+];
 const axeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 // axe's time grows with the DOM. A table repeats one row component, and the usual fixtures cycle every row state within
@@ -74,9 +83,9 @@ for (const suite of suites) {
       }
     }
 
-    for (const width of widths) {
-      test(`${name} does not overflow the window at ${width}px with the worst-case data`, async ({ page }) => {
-        await setup(page, "dark", width === 360 ? "en" : "zh");
+    for (const { width, scheme, language, title } of layouts) {
+      test(`${name} does not overflow the window at ${title} with the worst-case data`, async ({ page }) => {
+        await setup(page, scheme, language);
         await suite.prepare(page, scene, "worst");
         await page.setViewportSize({ width, height: 900 });
         await scene.open(page);
