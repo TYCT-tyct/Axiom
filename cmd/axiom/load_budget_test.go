@@ -51,34 +51,45 @@ func checkBudgets(rows []loadRow, ran map[string]bool) []budgetVerdict {
 	}
 	var out []budgetVerdict
 	if ran["1_streams"] {
-		streams := fmt.Sprintf("%d streams open at once, all read to their last event", concurrentStreams)
-		// The measured overhead includes the client, upstream and database sharing the machine, so it is an upper bound
-		// of the gateway's own: a FAIL is a reason to look, a PASS is conclusive.
-		overhead := fmt.Sprintf("first-byte overhead p95 <= %s (the measured value is an upper bound of the gateway's own)", firstByteOverheadP95)
-		if r, ok := find("1. "); !ok {
-			out = append(out, budgetVerdict{streams, "no scenario 1 row", false}, budgetVerdict{overhead, "no scenario 1 row", false})
-		} else {
-			got := fmt.Sprintf("peak %d open, %d of %d calls done, %d failed", r.Open, r.Done, r.Calls, r.Failed)
-			out = append(out, budgetVerdict{streams, got, r.Open >= concurrentStreams && r.Done == r.Calls && r.Failed == 0})
-			p95 := r.Overhead.quantile(0.95)
-			out = append(out, budgetVerdict{overhead, ms(p95) + " ms", len(r.Overhead) > 0 && p95 <= firstByteOverheadP95})
-		}
+		r, ok := find("1. ")
+		out = append(out, streamBudgets(r, ok)...)
 	}
 	if ran["4_hot_account"] {
 		for _, workers := range []int{100, 400} {
-			want := hotSettleP95[workers]
 			r, ok := find(fmt.Sprintf("4. one account, %d workers", workers))
-			got, pass := "no row", false
-			if ok && len(r.Settle) > 0 {
-				p95 := r.Settle.quantile(0.95)
-				got = fmt.Sprintf("%s ms, %d of %d calls refused", ms(p95), r.Refused, r.Calls)
-				pass = p95 <= want && r.Refused*100 <= r.Calls*maxRefusedPercent
-			}
-			budget := fmt.Sprintf("hot account, %d workers: settlement tail p95 <= %s with at most %d%% refused", workers, want, maxRefusedPercent)
-			out = append(out, budgetVerdict{budget, got, pass})
+			out = append(out, hotBudget(workers, r, ok))
 		}
 	}
 	return out
+}
+
+// streamBudgets judges scenario 1's row: the peak of open streams and the first-byte overhead.
+func streamBudgets(r loadRow, found bool) []budgetVerdict {
+	streams := fmt.Sprintf("%d streams open at once, all read to their last event", concurrentStreams)
+	// The measured overhead includes the client, upstream and database sharing the machine, so it is an upper bound of
+	// the gateway's own: a FAIL is a reason to look, a PASS is conclusive.
+	overhead := fmt.Sprintf("first-byte overhead p95 <= %s (the measured value is an upper bound of the gateway's own)", firstByteOverheadP95)
+	if !found {
+		return []budgetVerdict{{streams, "no scenario 1 row", false}, {overhead, "no scenario 1 row", false}}
+	}
+	got := fmt.Sprintf("peak %d open, %d of %d calls done, %d failed", r.Open, r.Done, r.Calls, r.Failed)
+	p95 := r.Overhead.quantile(0.95)
+	return []budgetVerdict{
+		{streams, got, r.Open >= concurrentStreams && r.Done == r.Calls && r.Failed == 0},
+		{overhead, ms(p95) + " ms", len(r.Overhead) > 0 && p95 <= firstByteOverheadP95},
+	}
+}
+
+// hotBudget judges one hot-account row: the settlement tail, and that it was measured under the load it claims.
+func hotBudget(workers int, r loadRow, found bool) budgetVerdict {
+	want := hotSettleP95[workers]
+	budget := fmt.Sprintf("hot account, %d workers: settlement tail p95 <= %s with at most %d%% refused", workers, want, maxRefusedPercent)
+	if !found || len(r.Settle) == 0 {
+		return budgetVerdict{budget, "no row", false}
+	}
+	p95 := r.Settle.quantile(0.95)
+	got := fmt.Sprintf("%s ms, %d of %d calls refused", ms(p95), r.Refused, r.Calls)
+	return budgetVerdict{budget, got, p95 <= want && r.Refused*100 <= r.Calls*maxRefusedPercent}
 }
 
 func TestCheckBudgets(t *testing.T) {
@@ -120,17 +131,23 @@ func TestCheckBudgets(t *testing.T) {
 		{"selected but no rows", nil, both, 4},
 		{"nothing selected", nil, nil, 0},
 	} {
-		fail := 0
-		for _, v := range checkBudgets(c.rows, c.ran) {
-			if !v.Pass {
-				fail++
-			}
-			if got := strings.HasPrefix(v.String(), "PASS"); got != v.Pass {
-				t.Errorf("%s: line %q does not say %v", c.name, v, v.Pass)
-			}
-		}
-		if fail != c.fail {
+		if fail := failedBudgets(t, c.name, c.rows, c.ran); fail != c.fail {
 			t.Errorf("%s: %d budgets fail, want %d", c.name, fail, c.fail)
 		}
 	}
+}
+
+// failedBudgets counts the verdicts that fail, and checks that each one's line says what its flag does.
+func failedBudgets(t *testing.T, name string, rows []loadRow, ran map[string]bool) int {
+	t.Helper()
+	fail := 0
+	for _, v := range checkBudgets(rows, ran) {
+		if !v.Pass {
+			fail++
+		}
+		if got := strings.HasPrefix(v.String(), "PASS"); got != v.Pass {
+			t.Errorf("%s: line %q does not say %v", name, v, v.Pass)
+		}
+	}
+	return fail
 }
