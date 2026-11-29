@@ -3,7 +3,7 @@
 
 # old_release_commit [REF]: the commit of the release this deployment replaces, one ancestor of HEAD and not HEAD.
 #
-# Production's record wins: AXIOM_PRODUCTION_RELEASE when set, else the newest production/<UTC time> tag
+# Production's record wins: AXIOM_PRODUCTION_RELEASE when set, else the newest annotated production/<UTC time> tag
 # (docs/ops/release.md「发布记录」) that is not HEAD itself. A tag is pushed on every deploy and every rollback, so the
 # newest one is what production runs; when that is HEAD (a rerun of the release's own run), the one before it is what
 # HEAD replaced. Before the first production deploy there is no tag, and the release replaced is the one before this
@@ -15,8 +15,11 @@ old_release_commit() {
     ref="$AXIOM_PRODUCTION_RELEASE"
   fi
   if [ -z "$ref" ]; then
-    # The name is the UTC time, so name order is deploy order; creator dates would follow whoever's clock tagged.
-    for tag in $(git -C "$repo" for-each-ref --sort=-refname --format='%(refname)' refs/tags/production/); do
+    # Only the record's own form counts: an annotated tag named production/YYYYMMDDTHHMMSSZ. In that fixed form name
+    # order is time order; creator dates would follow whoever's clock tagged, and a lightweight or otherwise named tag
+    # (production/latest) is not a deploy record.
+    for tag in $(git -C "$repo" for-each-ref --sort=-refname --format='%(objecttype) %(refname)' refs/tags/production/ |
+      sed -n 's|^tag \(refs/tags/production/[0-9]\{8\}T[0-9]\{6\}Z\)$|\1|p'); do
       commit="$(git -C "$repo" rev-parse --verify "$tag^{commit}")"
       if [ "$commit" != "$head" ]; then
         ref="$commit"

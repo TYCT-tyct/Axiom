@@ -82,7 +82,7 @@ PATH="$tools:$PATH" bash scripts/ci/verify-release.sh "$RELEASE_REPOSITORY@$dige
 
    不允许通过重新构建或转换 manifest 来消除 digest 不一致。保留 release JSON、归档、签名、SBOM 及成功运行的引用到发布记录；90 天的
    Actions 保留期不能替代负责人维护的长期归档。provenance 和 digest 核对都不是签名证明；上面的 verify 才是。
-   库里已有数据（首次部署之后的每次发布）时，先在接近生产规模的副本上给迁移计时：在另一台机器上按[恢复](backup-restore.md#恢复)把最近一份 set 恢复到空白环境，再在那里执行下一步的部署命令，记下 `migrate` 服务从启动到退出的时间（`docker compose ps --all migrate` 的创建与退出时间）。迁移持有强锁的时间超过节点的排空期限（30 秒）就不发布，把那条迁移按[在线迁移](../../internal/platform/pg/README.md#在线迁移)拆开。首次部署是空库，不需要这一步。
+   库里已有数据（首次部署之后的每次发布）时，先在接近生产规模的副本上给迁移计时。在另一台机器上、用本次检出：`DEPLOY_IMAGE=<上一步的 digest 引用> scripts/ops/restore.sh --time-migrations tmp/release/release.json --env-file <只含备份桶设置的文件> <最近的 set>`（身份变量见[恢复](backup-restore.md#恢复)）。它先像部署入口一样验签这个 digest，验不过什么都不做；之后迁移只用这个 digest，不用 set 里的镜像；第 5 步之后报出迁移耗时就停，从不启动程序，并删掉装回的环境文件。副本因此不会带着生产的对象存储等出站凭证跑任何任务（例如调用记录归档会覆盖生产桶里已归档的月份）；用完删掉这台机器上该项目的卷。迁移持有强锁的时间超过节点的排空期限（30 秒）就不发布，把那条迁移按[在线迁移](../../internal/platform/pg/README.md#在线迁移)拆开。首次部署是空库，不需要这一步。
 4. 在生产 `deploy/.env` 设置 `DEPLOY_IMAGE=<负责人选择的仓库>@sha256:<上一步的 digest>`；迁移和服务共用此值。部署走[生产入口](backup-restore.md#生产入口)的脚本，它在验签通过前不 pull、不启动：
 
    ```bash
@@ -125,7 +125,7 @@ PATH="$tools:$PATH" bash scripts/ci/verify-release.sh "$RELEASE_REPOSITORY@$dige
 
 **一次换一个节点，换之前新节点已经就绪。** 同时停掉所有旧节点会让滚动期间没有节点接流量；核心和入口都要至少留一个就绪的节点。
 
-**被替换的版本必须在新 schema 上启动，并能与新版本并行、被回滚到。** 被替换的版本按顺序取：设了 `AXIOM_PRODUCTION_RELEASE` 时是它；否则名字最新、且不是本提交的 `production/*` 标签（上节第 5 步）；还没有生产记录时，列车的 `BASE`、`main` 落地提交的 `Train` 记录里的基础提交、普通提交的上一提交（`scripts/ci/old-release.sh`）。它必须是本提交的祖先。CI 的部署检查在列车和 `main` 上构建这个版本，先用旧程序的迁移建一个独立数据库、用它的命令行写入站点和用户，再用本树的 `axiom migrate` 向前迁移，启动旧程序，等它的 `/readyz` 并让那个用户登录；然后在同一个库和密钥环上并排启动本树的节点，用本树的命令行建第二个用户，两边各自登录对方版本建的用户；最后停掉本树的节点（回滚），旧程序仍能登录本树建的用户（`scripts/ci/old-binary-check.sh`，在 `scripts/ci/deploy-check.sh` 里先于旧迁移角色升级运行）。只回溯到被替换的那一个版本；更旧的版本可能被一次性的单向改动破坏，兜底价移除旧加价字段就是一次（[billing 的决策与理由](../domains/billing.md#决策与理由)）。当前发布如果再做这种改动，这个检查会失败，是否接受必须作为发布决定显式记录。首次生产部署前的基线压缩是明确例外（[#774](https://github.com/TYCT-tyct/Axiom/pull/774)）：仅当旧版本迁移集合等于比较脚本固定的完整历史、当前集合恰为各模块基线时跳过；static 必须通过结构与参考行等价比较。旧版本的程序在本树里没有前端构建，检查给它一个最小的嵌入前端；页面与 schema 兼容无关。
+**被替换的版本必须在新 schema 上启动，并能与新版本并行、被回滚到。** 被替换的版本按顺序取：设了 `AXIOM_PRODUCTION_RELEASE` 时是它；否则名字最新、且不是本提交的带注释 `production/<UTC 时间>` 标签（上节第 5 步；轻量标签和别的名字不算）；还没有生产记录时，列车的 `BASE`、`main` 落地提交的 `Train` 记录里的基础提交、普通提交的上一提交（`scripts/ci/old-release.sh`）。它必须是本提交的祖先。CI 的部署检查在列车和 `main` 上构建这个版本，先用旧程序的迁移建一个独立数据库、用它的命令行写入站点和用户，再用本树的 `axiom migrate` 向前迁移，启动旧程序，等它的 `/readyz` 并让那个用户登录；然后在同一个库和密钥环上并排启动本树的节点，用本树的命令行建第二个用户，两边各自登录对方版本建的用户；最后停掉本树的节点（回滚），旧程序仍能登录本树建的用户（`scripts/ci/old-binary-check.sh`，在 `scripts/ci/deploy-check.sh` 里先于旧迁移角色升级运行）。只回溯到被替换的那一个版本；更旧的版本可能被一次性的单向改动破坏，兜底价移除旧加价字段就是一次（[billing 的决策与理由](../domains/billing.md#决策与理由)）。当前发布如果再做这种改动，这个检查会失败，是否接受必须作为发布决定显式记录。首次生产部署前的基线压缩是明确例外（[#774](https://github.com/TYCT-tyct/Axiom/pull/774)）：仅当旧版本迁移集合等于比较脚本固定的完整历史、当前集合恰为各模块基线时跳过；static 必须通过结构与参考行等价比较。旧版本的程序在本树里没有前端构建，检查给它一个最小的嵌入前端；页面与 schema 兼容无关。
 
 **排空**（`axiom serve` 收到 SIGTERM 后自己完成，部署不需要发额外信号）：
 
@@ -153,13 +153,13 @@ docker compose -f deploy/compose.yaml --env-file deploy/.env run --rm --no-deps 
 
 ## 发布演练
 
-`ci.yml` 的 `deploy` 作业在非轻量列车和 `main` 上，`release-check.sh` 签完本次发布后，把被替换的版本（上节的取法）用同一流程构建、签名进同一个回环 registry，再运行 `scripts/ci/release-drill.sh`，在独立的 Compose 项目里照[选择和核对](#选择和核对)第 4 步部署三次，每次都在那个版本的源码树里、用它自己的 `scripts/ops/deploy.sh` 和 `release.json`（先验签再拉取）：
+`ci.yml` 的 `deploy` 作业在非轻量列车和 `main` 上，`release-check.sh` 签完本次发布后，把被替换的版本（上节的取法）用同一流程构建、签名进同一个回环 registry，再运行 `scripts/ci/release-drill.sh`，在独立的 Compose 项目里照[选择和核对](#选择和核对)第 4 步部署三次，每次都在那个版本的源码树里、用它自己的 `scripts/ops/deploy.sh`、`release.json`（先验签再拉取）和生产同样的 `-f deploy/compose.yaml -f deploy/compose.edge.yaml`。入口用内部 CA，三个域名是 `*.drill.example`，子网按作业名取，管理来源放开（请求从宿主经入口进来）；其余请求都经入口发出：
 
 1. **首次部署**被替换的版本，空库，密钥环生成后设 `AXIOM_KEYRING_GENERATE=false`。用它的命令行建站点、用户和第一个管理员；用户登录、建一个 API key；管理员开两步验证后给用户发额度。
-2. **升级**到本次发布，在运行的旧栈上原地进行；`deploy/postgres/` 变了时带 `--database`，和生产一样。新版本再建一个 key。
+2. **升级**到本次发布，在运行的旧栈上原地进行；数据库的 Compose 服务或 `deploy/postgres/` 变了时带 `--database`，判断与 `up.sh` 相同，和生产一样。新版本再建一个 key。
 3. **回滚**到被替换的版本，schema 保持新版本迁移后的样子。
 
-每一步之后核对：回答的节点运行刚部署的镜像（版本 API 与镜像自己的 `version` 相同），用户能登录，余额等于发的额度，key 恰好是此前建的那些；回滚后包括新版本建的。任何一步失败作业即失败，栈和卷随后删除。演练不碰真实 registry、服务器或密钥；它证明的是本文的命令能照着走通，不证明生产的网络、域名和容量。旧版本用最小前端构建，签名身份是本次运行的 ref，所以演练里的旧镜像不是生产的那份字节；兼容的是程序和 schema。
+每一步之后核对：回答的节点运行刚部署的镜像（版本 API 与镜像自己的 `version` 相同）；第 1 步登录得到的会话仍能读余额（等于发的额度）和 key 列表（恰好是此前建的那些，回滚后包括新版本建的）；第 1 步建的 API key 仍能在 API 域名上认证（`/api/v1/key`）。任何一步失败作业即失败，栈和卷随后删除。演练不碰真实 registry、服务器或密钥；它证明的是本文的命令能照着走通，不证明生产的网络、域名、证书和容量。旧版本用最小前端构建，签名身份是本次运行的 ref，所以演练里的旧镜像不是生产的那份字节；兼容的是程序、schema 和部署命令。已打开的旧页面在新节点上取旧代码块，由[滚动发布](#滚动发布)的共享卷和前端的新版本机制及其测试保证，不在演练范围内。
 
 ### 决策与理由
 

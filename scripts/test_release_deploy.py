@@ -278,6 +278,8 @@ class ReplacedRelease(unittest.TestCase):
         self.git("tag", "-a", "production/20261202T000000Z", c0, "-m", "rolled back") # the newest name is production
         self.git("tag", "-a", "production/20261203T000000Z", head, "-m", "this commit") # the rerun of its own release
         self.git("tag", "staging/20261204T000000Z", c2)
+        self.git("tag", "production/20261205T000000Z", c2)                   # lightweight: not a deploy record
+        self.git("tag", "-a", "production/latest", c2, "-m", "not a time")  # sorts after the times by name
         for ref, env, want in (
             ("", {}, c0),                                    # newest production tag that is not HEAD
             ("", {"BASE": c2}, c0),                          # production wins over the train's base
