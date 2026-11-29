@@ -128,7 +128,11 @@ printf '%s\n' "$user_password" | compose exec -T axiom /axiom user create --emai
 admin_password="$(openssl rand -hex 24)"
 printf '%s\n' "$admin_password" | compose exec -T axiom /axiom user create --email admin@example.com
 compose exec -T axiom /axiom user grant-platform --email admin@example.com --role admin
-compose restart axiom # the node loads the site it serves at startup
+compose restart axiom # the node loads the site it serves at startup; restart returns before it is ready again
+for _ in $(seq 1 120); do
+  [ "$(docker inspect --format '{{.State.Health.Status}}' "$(compose ps --quiet axiom)")" != healthy ] || break
+  sleep 1
+done
 public="$(compose port axiom 8080)"
 public="${public##*:}"
 admin="$(compose port axiom 8082)"
