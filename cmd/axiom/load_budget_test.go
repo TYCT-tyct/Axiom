@@ -51,11 +51,10 @@ func checkBudgets(rows []loadRow) []budgetVerdict {
 	if r, ok := find("1. "); !ok {
 		out = append(out, budgetVerdict{streams, "no scenario 1 row", false}, budgetVerdict{overhead, "no scenario 1 row", false})
 	} else {
-		out = append(out,
-			budgetVerdict{streams, fmt.Sprintf("%d of %d calls done, %d failed", r.Done, r.Calls, r.Failed),
-				r.Calls >= concurrentStreams && r.Done == r.Calls && r.Failed == 0},
-			budgetVerdict{overhead, ms(r.Overhead.quantile(0.95)) + " ms",
-				len(r.Overhead) > 0 && r.Overhead.quantile(0.95) <= firstByteOverheadP95})
+		got := fmt.Sprintf("%d of %d calls done, %d failed", r.Done, r.Calls, r.Failed)
+		out = append(out, budgetVerdict{streams, got, r.Calls >= concurrentStreams && r.Done == r.Calls && r.Failed == 0})
+		p95 := r.Overhead.quantile(0.95)
+		out = append(out, budgetVerdict{overhead, ms(p95) + " ms", len(r.Overhead) > 0 && p95 <= firstByteOverheadP95})
 	}
 	for _, workers := range []int{100, 400} {
 		want := hotSettleP95[workers]
