@@ -30,6 +30,7 @@ func TestReplayReached(t *testing.T) {
 	} {
 		script := fmt.Sprintf(`. %s; w=$(segment_of_name %s); [ "$w" = 7 ] || exit 2; replay_reached %d "$w"`,
 			filepath.Join("..", "..", "..", "deploy", "postgres", "wal-segment.sh"), newest, c.lsn)
+		//nolint:gosec // the script is built from this test's own constants
 		out, err := osexec.CommandContext(t.Context(), "sh", "-c", script).CombinedOutput()
 		if code := exitCode(err); code == 2 {
 			t.Fatalf("%s: segment_of_name gave the wrong segment: %s", c.name, strings.TrimSpace(string(out)))
