@@ -189,7 +189,7 @@ export function ModelCatalog({ models, note, count }: { models: PublicModel[]; n
               </Th>
               <Th from="2xl">{t("publicModels.ability")}</Th>
               <PriceHeads show={showPrices} />
-              <Th actions />
+              <Th />
             </tr>
           </thead>
           <tbody>
@@ -307,7 +307,7 @@ function ModelSummary({
           </Td>
         </>
       ) : null}
-      <Td align="end" actions>
+      <Td align="end">
         <Button size="sm" variant="ghost" aria-expanded={open} aria-controls={details} onClick={onToggle}>
           {t(open ? "publicModels.hide" : "publicModels.details")}
           <Icon name={open ? "down" : "right"} />
