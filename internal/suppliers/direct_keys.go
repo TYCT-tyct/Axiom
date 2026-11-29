@@ -97,13 +97,9 @@ func (a *Admin) AddDirectKeys(ctx context.Context, tx pg.Tx, actor audit.Actor, 
 	if err != nil {
 		return nil, err
 	}
-	served, err := q.LineEndpoints(ctx, tx, group)
+	has, err := lineModels(ctx, tx, q, group)
 	if err != nil {
-		return nil, fmt.Errorf("read the line's endpoints: %w", err)
-	}
-	has := make(map[catalog.ModelID]bool, len(served))
-	for _, e := range served {
-		has[catalog.ModelID(e.ModelID)] = true
+		return nil, err
 	}
 	if _, _, err := insertLineModels(ctx, tx, q, supplier, group, snap, p.r.Currency, p.offer(), has, ratio); err != nil {
 		return nil, err
