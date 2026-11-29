@@ -360,6 +360,33 @@ CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS items_k ON quality.items (k);
 	}
 }
 
+// TestMigrateFailsARunThatLeavesAnIndexInvalid: an index made ON ONLY a partitioned table stays invalid until every
+// partition's index is attached, and no statement fails while it is. The run is not declared successful over it; a later
+// migration that attaches the partitions' indexes completes it. Not parallel, for the reason TestMigrateRunsTakeTurns
+// gives.
+func TestMigrateFailsARunThatLeavesAnIndexInvalid(t *testing.T) {
+	database := pgtest.New(t)
+	migrations := fstest.MapFS{
+		"00001_parts.sql": {Data: []byte(`-- +goose Up
+CREATE TABLE quality.parts (id int, k int) PARTITION BY RANGE (id);
+CREATE TABLE quality.parts_1 PARTITION OF quality.parts FOR VALUES FROM (0) TO (10);
+CREATE INDEX parts_k ON ONLY quality.parts (k);
+`)},
+	}
+	if err := pg.Migrate(t.Context(), database.Migrator, pg.Module{Name: "quality", Migrations: migrations}); err == nil ||
+		!strings.Contains(err.Error(), "quality.parts_k") {
+		t.Fatalf("the run that left quality.parts_k invalid: %v, want it to fail naming the index", err)
+	}
+	migrations["00002_parts_k.sql"] = &fstest.MapFile{Data: []byte(`-- +goose NO TRANSACTION
+-- +goose Up
+CREATE INDEX CONCURRENTLY IF NOT EXISTS parts_1_k ON quality.parts_1 (k);
+ALTER INDEX quality.parts_k ATTACH PARTITION quality.parts_1_k;
+`)}
+	if err := pg.Migrate(t.Context(), database.Migrator, pg.Module{Name: "quality", Migrations: migrations}); err != nil {
+		t.Fatalf("the run that attaches the partition's index: %v", err)
+	}
+}
+
 // hold takes a lock in a transaction that stays open until the test ends.
 func hold(t *testing.T, databaseURL, take string, args ...any) {
 	t.Helper()
