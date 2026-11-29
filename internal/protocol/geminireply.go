@@ -212,10 +212,16 @@ type chatReplyMessage struct {
 // GeminiReply writes a Chat reply as Gemini's for a Gemini client: the stream event by event, or the whole body. A
 // stream's calls are held until the choice finishes, since Gemini gives each call whole.
 type GeminiReply struct {
-	opts     GeminiOptions
-	calls    []geminiPart
-	args     [][]byte
-	finished bool // the relay repeats the finish reason on its usage chunk, which Gemini says once
+	opts  GeminiOptions
+	calls []geminiPart
+	args  [][]byte
+	// mem is the node's budget, which the arguments of the calls held are charged to (argsHeld is the capacity
+	// charged): a model can stream megabytes of them across events, and nothing else bounds them. Release gives the
+	// charge back.
+	mem      *Memory
+	argsHeld int64
+	err      error // ErrMemory once the arguments passed the budget
+	finished bool  // the relay repeats the finish reason on its usage chunk, which Gemini says once
 	// held is the event that finished the candidate, kept for the usage the relay sends after it: Google's stream ends
 	// with one event holding both, and the Google SDKs refuse a turn whose last event has no candidate.
 	held *geminiFrame
@@ -234,11 +240,15 @@ type geminiFrame struct {
 	finish string
 }
 
-// NewGeminiReply is the reply for a request GeminiToChat converted with opts.
-func NewGeminiReply(opts GeminiOptions) *GeminiReply { return &GeminiReply{opts: opts} }
+// NewGeminiReply is the reply for a request GeminiToChat converted with opts, holding what it must against mem. The
+// caller calls Release when the reply is over, however it ended.
+func NewGeminiReply(opts GeminiOptions, mem *Memory) *GeminiReply {
+	return &GeminiReply{opts: opts, mem: mem}
+}
 
 // Event converts one Chat stream event's data into the Gemini stream events it makes, framed as server-sent events:
-// none for the end marker with nothing held or a chunk that only opened a call, two for an error after content.
+// none for the end marker with nothing held or a chunk that only opened a call, two for an error after content. It is
+// ErrMemory when the calls' arguments held so far pass the budget.
 func (g *GeminiReply) Event(data []byte) ([]byte, error) {
 	if string(data) == sse.Done {
 		return events(g.release(nil)), nil
@@ -251,21 +261,29 @@ func (g *GeminiReply) Event(data []byte) ([]byte, error) {
 		return g.failed(c), nil
 	}
 	parts, finish := g.chunkParts(c)
-	parts, g.last = append(g.last, parts...), nil
+	if g.err != nil {
+		return nil, g.err
+	}
+	return g.emit(c, append(g.last, parts...), finish), nil
+}
+
+// emit is the events a chunk with parts and the finish reason makes, holding back what Google's stream ends with.
+func (g *GeminiReply) emit(c chatReply, parts []geminiPart, finish string) []byte {
+	g.last = nil
 	switch {
 	case g.held != nil:
 		g.held.parts = append(g.held.parts, parts...)
-		return events(g.release(c.Usage)), nil
+		return events(g.release(c.Usage))
 	case finish != "" && c.Usage == nil:
 		g.held = &geminiFrame{c, parts, finish}
-		return nil, nil
+		return nil
 	case finish == "" && len(parts) > 0:
 		parts, g.last = parts[:len(parts)-1], slices.Clone(parts[len(parts)-1:])
 	}
 	if len(parts) == 0 && finish == "" && c.Usage == nil {
-		return nil, nil
+		return nil
 	}
-	return events(geminiResponseOf(c, parts, finish)), nil
+	return events(geminiResponseOf(c, parts, finish))
 }
 
 // Delivered reports whether the stream converted so far gave the client any content (docs/domains/billing.md「免单规则」):
@@ -350,7 +368,7 @@ func (g *GeminiReply) deltaParts(parts []geminiPart, d *chatReplyMessage) []gemi
 		call := &g.calls[t.Index]
 		call.FunctionCall.ID = cmp.Or(call.FunctionCall.ID, t.ID)
 		call.FunctionCall.Name += t.Function.Name
-		g.args[t.Index] = append(g.args[t.Index], t.Function.Arguments...)
+		g.holdArgs(t.Index, t.Function.Arguments)
 		if s := (canonToolCall{ExtraContent: t.ExtraContent}).signature(); s != "" {
 			call.ThoughtSignature = s
 		}
@@ -358,13 +376,15 @@ func (g *GeminiReply) deltaParts(parts []geminiPart, d *chatReplyMessage) []gemi
 	return parts
 }
 
-// flushCalls gives the calls held so far, whole.
+// flushCalls gives the calls held so far, whole, and the arguments' charge back: they are in the parts now, which go
+// out with the event that made them.
 func (g *GeminiReply) flushCalls() []geminiPart {
 	calls := g.calls
 	for i := range calls {
 		calls[i].FunctionCall.Args = geminiArgs(string(g.args[i]))
 	}
 	g.calls, g.args = nil, nil
+	g.Release()
 	return calls
 }
 
@@ -411,13 +431,8 @@ func (g *GeminiReply) Body(status int, body []byte) (int, []byte, error) {
 		return 0, nil, err
 	}
 	if c.Error != nil || status >= 400 {
-		if c.Error == nil {
-			c.Error = &chatError{Message: "The request failed."}
-		}
-		if status < 400 {
-			status = http.StatusBadGateway
-		}
-		return status, geminiError(status, *c.Error, c.Usage), nil
+		status, body := failedBody(status, c)
+		return status, body, nil
 	}
 	var parts []geminiPart
 	finish := ""
@@ -436,7 +451,22 @@ func (g *GeminiReply) Body(status int, body []byte) (int, []byte, error) {
 			finish = geminiFinishOf(*choice.FinishReason)
 		}
 	}
+	if g.err != nil {
+		return 0, nil, g.err
+	}
 	return status, geminiResponseOf(c, parts, finish), nil
+}
+
+// failedBody is the error of a Chat reply that failed, as Gemini's, at status or, for one that failed after its content,
+// at 502.
+func failedBody(status int, c chatReply) (int, []byte) {
+	if c.Error == nil {
+		c.Error = &chatError{Message: "The request failed."}
+	}
+	if status < 400 {
+		status = http.StatusBadGateway
+	}
+	return status, geminiError(status, *c.Error, c.Usage)
 }
 
 // GeminiErrorBody is Gemini's error object for a Chat-shaped error body answered with status: what a Gemini client
