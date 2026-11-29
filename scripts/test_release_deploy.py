@@ -249,5 +249,55 @@ curl() {
         self.assertFalse(any("scripts/ops/up.sh" in call or call.startswith("build ") for call in calls))
 
 
+
+@unittest.skipUnless(BASH, "Bash is unavailable")
+class ReplacedRelease(unittest.TestCase):
+    """old-release.sh's old_release_commit: production's record first, then the train's base, then the previous commit."""
+
+    def setUp(self):
+        self.repo = Path(tempfile.mkdtemp())
+        self.addCleanup(subprocess.run, ["rm", "-rf", self.repo.as_posix()])
+        git = lambda *args: subprocess.run(["git", "-C", self.repo, *args], check=True, capture_output=True, text=True).stdout.strip()
+        self.git = git
+        git("init", "-q")
+        git("config", "user.email", "ci@example.com")
+        git("config", "user.name", "CI")
+        self.commits = []
+        for n in range(4):
+            git("commit", "-q", "--allow-empty", "-m", f"c{n}")
+            self.commits.append(git("rev-parse", "HEAD"))
+
+    def resolve(self, ref="", **env):
+        script = f'repo={self.repo}; . {ROOT}/scripts/ci/old-release.sh; old_release_commit "$1"'
+        clean = {k: v for k, v in os.environ.items() if k not in ("AXIOM_PRODUCTION_RELEASE", "BASE")}
+        return subprocess.run(["bash", "-c", script, "-", ref], capture_output=True, text=True, env={**clean, **env})
+
+    def test_the_replaced_release_is_production_once_recorded(self):
+        c0, c1, c2, head = self.commits
+        self.git("tag", "-a", "production/20261201T000000Z", c1, "-m", "deployed")
+        self.git("tag", "-a", "production/20261202T000000Z", c0, "-m", "rolled back") # the newest name is production
+        self.git("tag", "-a", "production/20261203T000000Z", head, "-m", "this commit") # the rerun of its own release
+        self.git("tag", "staging/20261204T000000Z", c2)
+        for ref, env, want in (
+            ("", {}, c0),                                    # newest production tag that is not HEAD
+            ("", {"BASE": c2}, c0),                          # production wins over the train's base
+            ("", {"AXIOM_PRODUCTION_RELEASE": c1}, c1),      # an explicit record wins over the tags
+            (c2, {"AXIOM_PRODUCTION_RELEASE": c1}, c2),      # and an explicit argument over everything
+        ):
+            with self.subTest(ref=ref, env=env):
+                result = self.resolve(ref, **env)
+                self.assertEqual(result.stdout.strip(), want, result.stderr)
+
+    def test_before_the_first_deploy_the_replaced_release_is_the_base_or_the_previous_commit(self):
+        c0, _, c2, head = self.commits
+        for env, want in (({"BASE": c0}, c0), ({}, c2)):
+            with self.subTest(env=env):
+                result = self.resolve(**env)
+                self.assertEqual(result.stdout.strip(), want, result.stderr)
+        result = self.resolve(head)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("there is no older release", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
