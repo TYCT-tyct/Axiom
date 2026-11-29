@@ -42,6 +42,7 @@ func (lw *loadWorld) manyStreams() {
 		return lw.driver.wave(lw.t.Context(), n, p.d(40*time.Second), lw.spec)
 	})
 	lw.record(name, outs, peak)
+	lw.setOpen(name, lw.upstream.peak.Load())
 	lw.note(name, "the most streams open at the upstream at once: %d", lw.upstream.peak.Load())
 	lw.finish(node)
 }

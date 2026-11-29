@@ -13,12 +13,14 @@ import (
 	"axiom/internal/platform/containertest"
 )
 
-// ledgerReconcile is the drill's mechanical reconciliation: one line that changes whenever a committed transaction, an
-// entry or a digit of the ordered id list differs. Every transaction has two entries that cancel, so a half-restored
-// transaction shows as a non-zero sum or a wrong entry count.
+// ledgerReconcile is the drill's mechanical reconciliation: one line that changes whenever a committed transaction or
+// any entry (its transaction, account or amount) differs. Every transaction has two entries that cancel, so a
+// half-restored transaction shows as a non-zero sum or a wrong entry count, and two accounts swapped inside a
+// transaction still change the entry hash.
 const ledgerReconcile = `SELECT count(*) || ' txns, ' || (SELECT count(*) FROM drill_entry) || ' entries, sum ' ||
-	(SELECT coalesce(sum(amount), 0) FROM drill_entry) || ', ids ' ||
-	md5(string_agg(id::text, ',' ORDER BY id)) FROM drill_txn`
+	(SELECT coalesce(sum(amount), 0) FROM drill_entry) || ', ids ' || md5(string_agg(id::text, ',' ORDER BY id)) ||
+	', entries ' || (SELECT md5(string_agg(txn_id || ':' || account || ':' || amount, ',' ORDER BY txn_id, account)) FROM drill_entry)
+	FROM drill_txn`
 
 // TestKillPrimaryRecovery is the recovery drill of docs/ops/backup-restore.md「故障与恢复演练」: the primary is killed
 // while a transaction is open, and the two ways back are checked against the rows the primary had committed.
@@ -50,11 +52,12 @@ func TestKillPrimaryRecovery(t *testing.T) {
 	inFlight := make(chan error, 1) // the session dies with the kill; nobody reads its error
 	go func() {
 		_, err := command(ctx, source, "psql", "-U", "postgres", "-d", "axiom", "-c",
-			"BEGIN; INSERT INTO drill_txn VALUES (999999, 'in-flight'); SELECT pg_sleep(600)")
+			"BEGIN; INSERT INTO drill_txn VALUES (999999, 'in-flight'); SET application_name = 'inserted'; SELECT pg_sleep(600)")
 		inFlight <- err
 	}()
-	waitFor(t, "the in-flight transaction to start", func() bool {
-		return sql(t, ctx, source, "SELECT count(*) FROM pg_stat_activity WHERE state = 'active' AND query LIKE 'BEGIN; INSERT%'") == "1"
+	// The marker is set by a statement that runs after the INSERT, so the row is written, and uncommitted, once it shows.
+	waitFor(t, "the in-flight transaction to insert", func() bool {
+		return sql(t, ctx, source, "SELECT count(*) FROM pg_stat_activity WHERE application_name = 'inserted'") == "1"
 	})
 
 	crashStart := time.Now()
@@ -100,6 +103,10 @@ func TestKillPrimaryRecovery(t *testing.T) {
 		t.Fatalf("%s transactions after the target (archived or lost with the host) came back", got)
 	}
 
+	if err := restore.Stop(ctx, nil); err != nil {
+		t.Fatalf("stop the target restore: %v", err)
+	}
+
 	// The disaster path: no target, everything the archive holds, which is every transaction up to the last archived
 	// segment and none of the 50 after it.
 	latestStart := time.Now()
@@ -110,7 +117,29 @@ func TestKillPrimaryRecovery(t *testing.T) {
 	if got := sql(t, ctx, latest, ledgerReconcile); got != atArchiveEnd {
 		t.Fatalf("latest restore is %q, committed up to the last archived segment was %q", got, atArchiveEnd)
 	}
+
+	// Takeover, then a second host loss before the next full backup. The takeover host promoted with archiving off, so
+	// the new timeline's history file is only in its pg_wal; pushing it is what post-takeover.sh does, and without it a
+	// restore from the old full backup would not know the timeline exists. The takeover itself (swapping volumes,
+	// runbook step 6) is not scripted and cannot be done between containers of this test, so the drill covers the part
+	// that decides the outcome: the history file's round trip through the repository, and that the next latest restore
+	// forks from the timeline it names.
+	if got := sql(t, ctx, latest, timelineQuery); got != "2" {
+		t.Fatalf("the first latest restore is on timeline %s, want 2", got)
+	}
+	exec(t, ctx, latest, "sh", "-c", `pgbackrest --stanza=`+stanza+` archive-push "$PGDATA"/pg_wal/00000002.history && pgbackrest --stanza=`+stanza+` archive-get 00000002.history /tmp/history-probe`)
+	again := startPostgres(t, ctx, source.Image, true, env, nil)
+	waitPromoted(t, ctx, again)
+	if got := sql(t, ctx, again, ledgerReconcile); got != atArchiveEnd {
+		t.Fatalf("second latest restore is %q, committed up to the last archived segment was %q", got, atArchiveEnd)
+	}
+	if got := sql(t, ctx, again, timelineQuery); got != "3" {
+		t.Fatalf("the second latest restore is on timeline %s, want 3: it did not follow the pushed history file", got)
+	}
 }
+
+// timelineQuery is the timeline the server writes WAL on; the control file's checkpoint timeline lags a fast promotion.
+const timelineQuery = "SELECT ltrim(substr(pg_walfile_name(pg_current_wal_insert_lsn()), 1, 8), '0')"
 
 // settle commits transactions from..to, each a pair of entries that cancel.
 func settle(t *testing.T, ctx context.Context, ctr *testcontainers.DockerContainer, from, to int) {

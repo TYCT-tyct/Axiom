@@ -27,16 +27,59 @@ fi
 
 # pgBackRest wants the path to exist; the volume is owned by this container's user, so creating it here is enough.
 mkdir -p "$PGDATA"
-# "latest" is the disaster path: no target, so recovery replays every archived record and the server promotes at the end
-# of the archive. A time target past the last archived record cannot do this: PostgreSQL stops with "recovery ended
-# before configured recovery target was reached".
+# "latest" is the disaster path. Invariant: a restore with latest either reaches the last archived WAL of the newest
+# timeline in the repository or fails; it never reports a writable server that stopped short. A time target past the last
+# archived record cannot do this (PostgreSQL stops with "recovery ended before configured recovery target was reached"),
+# and --type=default would promote at the first segment it cannot read, so latest restores as a standby, waits for replay
+# to drain the archive, checks where it stopped against the repository, and only then promotes.
 if [ "$AXIOM_PITR_TARGET" = latest ]; then
-	pgbackrest --stanza=axiom --pg1-path="$PGDATA" --type=default --target-timeline=latest \
+	pgbackrest --stanza=axiom --pg1-path="$PGDATA" --type=standby --target-timeline=latest \
 		--log-level-console=info restore
-else
-	pgbackrest --stanza=axiom --pg1-path="$PGDATA" --type=time --target="$AXIOM_PITR_TARGET" \
-		--target-action=promote --log-level-console=info restore
+	# The newest archived segment, with its timeline in the first eight characters.
+	newest=$(pgbackrest --stanza=axiom info --output=json | grep -o '"max":"[0-9A-F]\{24\}"' | tail -1 | cut -d'"' -f4)
+	[ -n "$newest" ] || {
+		printf 'pitr: the repository reports no archived WAL\n' >&2
+		exit 1
+	}
+	docker-entrypoint.sh postgres &
+	server=$!
+	trap 'kill -TERM "$server" 2>/dev/null' TERM INT
+	fail() {
+		printf 'pitr: latest restore refused: %s\n' "$1" >&2
+		kill -TERM "$server" 2>/dev/null || true
+		wait "$server" || true
+		exit 1
+	}
+	psql_value() { psql -X -U postgres -d postgres -Atc "$1" 2>/dev/null; }
+	# The standby retries a missing segment every few seconds, so a replay position that has not moved for 15 seconds
+	# has drained everything the repository gives it.
+	last="" still=0 waited=0
+	while [ "$still" -lt 5 ]; do
+		kill -0 "$server" 2>/dev/null || fail "the server exited during recovery"
+		sleep 3
+		lsn=$(psql_value "SELECT pg_last_wal_replay_lsn() - '0/0'::pg_lsn") || lsn=""
+		if [ -n "$lsn" ] && [ "$lsn" = "$last" ]; then still=$((still + 1)); else still=0; fi
+		last=$lsn
+		waited=$((waited + 3))
+		[ "$waited" -lt 3600 ] || fail "replay did not settle within an hour"
+	done
+	[ -n "$last" ] || fail "the server never reported a replay position"
+	# 16 MiB segments, the image's default: the segment number is the position divided by the segment size.
+	reached=$((last / 16777216))
+	want=$((0x$(printf %s "$newest" | cut -c9-16) * 256 + 0x$(printf %s "$newest" | cut -c17-24)))
+	[ "$reached" -ge "$want" ] || fail "replay stopped in segment $reached; the repository holds $newest (segment $want)"
+	# PostgreSQL follows the newest timeline only through its .history file; a timeline whose file is not in the
+	# repository would be replayed as if it never forked.
+	timeline=$((0x$(printf %s "$newest" | cut -c1-8)))
+	known=$(ls "$PGDATA"/pg_wal/*.history 2>/dev/null | sed 's#.*/\([0-9A-F]\{8\}\)\.history#\1#' | sort | tail -1)
+	known=$((0x${known:-00000001}))
+	[ "$known" -ge "$timeline" ] || fail "the repository holds WAL of timeline $timeline but no history file for it"
+	psql_value "SELECT pg_promote(true, 120)" >/dev/null || fail "promotion failed"
+	wait "$server"
+	exit $?
 fi
+pgbackrest --stanza=axiom --pg1-path="$PGDATA" --type=time --target="$AXIOM_PITR_TARGET" \
+	--target-action=promote --log-level-console=info restore
 
 # The restored cluster carries pgBackRest's restore_command in postgresql.auto.conf; PostgreSQL replays up to the target
 # and promotes. It starts without archive_mode: this instance is for verification, and its WAL must not enter the
