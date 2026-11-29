@@ -9,6 +9,7 @@
 set -eu
 
 . /usr/local/bin/wal-path.sh
+. /usr/local/bin/wal-segment.sh
 PGBACKREST_REPO1_PATH=$(wal_repo_path)
 export PGBACKREST_REPO1_PATH
 
@@ -52,22 +53,22 @@ if [ "$AXIOM_PITR_TARGET" = latest ]; then
 	}
 	psql_value() { psql -X -U postgres -d postgres -Atc "$1" 2>/dev/null; }
 	# The standby retries a missing segment every few seconds, so a replay position that has not moved for 15 seconds
-	# has drained everything the repository gives it.
-	last="" still=0 waited=0
+	# has drained everything the repository gives it. A restore that keeps advancing is never cut off; one that never
+	# reports a replay position for stall_limit seconds is.
+	stall_limit=1800
+	last="" still=0 idle=0
 	while [ "$still" -lt 5 ]; do
 		kill -0 "$server" 2>/dev/null || fail "the server exited during recovery"
 		sleep 3
 		lsn=$(psql_value "SELECT pg_last_wal_replay_lsn() - '0/0'::pg_lsn") || lsn=""
 		if [ -n "$lsn" ] && [ "$lsn" = "$last" ]; then still=$((still + 1)); else still=0; fi
+		if [ -n "$lsn" ] && [ "$lsn" != "$last" ]; then idle=0; else idle=$((idle + 3)); fi
 		last=$lsn
-		waited=$((waited + 3))
-		[ "$waited" -lt 3600 ] || fail "replay did not settle within an hour"
+		[ "$idle" -lt "$stall_limit" ] || fail "replay made no progress for $stall_limit seconds"
 	done
 	[ -n "$last" ] || fail "the server never reported a replay position"
-	# 16 MiB segments, the image's default: the segment number is the position divided by the segment size.
-	reached=$((last / 16777216))
-	want=$((0x$(printf %s "$newest" | cut -c9-16) * 256 + 0x$(printf %s "$newest" | cut -c17-24)))
-	[ "$reached" -ge "$want" ] || fail "replay stopped in segment $reached; the repository holds $newest (segment $want)"
+	want=$(segment_of_name "$newest")
+	replay_reached "$last" "$want" || fail "replay ended at byte $last, short of segment $want; the repository holds $newest"
 	# PostgreSQL follows the newest timeline only through its .history file; a timeline whose file is not in the
 	# repository would be replayed as if it never forked.
 	timeline=$((0x$(printf %s "$newest" | cut -c1-8)))

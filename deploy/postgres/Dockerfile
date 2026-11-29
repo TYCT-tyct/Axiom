@@ -11,7 +11,7 @@ RUN apk add --no-cache pgbackrest=2.58.0-r0 \
     && install -d -o postgres -g postgres /var/lib/pgbackrest
 
 COPY pgbackrest.conf /etc/pgbackrest/pgbackrest.conf
-COPY wal-path.sh /usr/local/bin/wal-path.sh
+COPY wal-path.sh wal-segment.sh /usr/local/bin/
 COPY pgbackrest.sh /usr/local/bin/pgbackrest
 COPY entrypoint.sh pitr.sh basebackup.sh post-takeover.sh /usr/local/bin/
 RUN chmod 0755 /usr/local/bin/wal-path.sh /usr/local/bin/pgbackrest /usr/local/bin/entrypoint.sh /usr/local/bin/pitr.sh /usr/local/bin/basebackup.sh /usr/local/bin/post-takeover.sh \
