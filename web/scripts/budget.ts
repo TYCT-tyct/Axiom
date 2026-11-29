@@ -6,10 +6,11 @@
 // fonts the first screen preloads are reported beside them, and must be the ones fonts.json marks. Run after
 // `pnpm build`.
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { brotli } from "./compress.ts";
 import { type FontFile, type FontManifest, fontBudget } from "./font-budget.ts";
+import { foreignReferences, unhashed } from "./output.ts";
 
 const kB = 1000;
 // firstPage names the lazily loaded page the entry address opens (its manifest key): the first screen loads it too.
@@ -160,6 +161,19 @@ if (import.meta.main) {
           const added = [...closure(manifest, key)].filter((page) => !firstScreen.has(page));
           measure(`${app}: page ${chunk.file.replace(/^assets\//, "")}`, size(files(added)), budget.perPage);
         }
+      }
+    }
+
+    // What the program serves as the docs say: hashed names to cache for good, nothing fetched from another origin.
+    const built = readdirSync(dist, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && !entry.parentPath.includes(".vite"))
+      .map((entry) => relative(dist, join(entry.parentPath, entry.name)).split(sep).join("/"));
+    for (const file of unhashed(built)) {
+      failures.push(`${app}: ${file} has no content hash in its name, so it would not be cached`);
+    }
+    for (const file of built.filter((name) => name === "index.html" || name.endsWith(".css"))) {
+      for (const found of foreignReferences(readFileSync(join(dist, file), "utf8"))) {
+        failures.push(`${app}: ${file} loads another origin: ${found}`);
       }
     }
 

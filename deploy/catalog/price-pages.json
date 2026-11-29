@@ -17,7 +17,7 @@
   },
   {
     "author": "google",
-    "url": "https://ai.google.dev/gemini-api/docs/pricing",
+    "url": "https://aistudio.google.com/docs/pricing.md",
     "currency": "USD",
     "section_start": "Gemini Developer API pricing",
     "section_end": "Pricing for tools",
@@ -27,8 +27,8 @@
     "author": "deepseek",
     "url": "https://api-docs.deepseek.com/quick_start/pricing/",
     "currency": "USD",
-    "section_start": "Model prices are listed in units of per 1M tokens.",
-    "section_end": "Search & Fetch Pricing",
+    "section_start": "Model prices are listed per 1M tokens.",
+    "section_end": "(3) For more details on concurrency limits",
     "rate_seconds": 10
   },
   {
@@ -36,7 +36,7 @@
     "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
     "currency": "CNY",
     "section_start": "下表所列模型价格以",
-    "section_end": "网页搜索与抓取价格",
+    "section_end": "(3) 更多并发限制细节",
     "rate_seconds": 10
   }
 ]
