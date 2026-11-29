@@ -164,46 +164,54 @@ func TestGeminiAnswerOutOfMemoryIsTheGatewaysFailure(t *testing.T) {
 		status  int
 		want    []string
 		settled billing.Result
+		maxOut  int64 // the output tokens the call may be charged for, when it is the text the client was given alone
 	}{
 		{
 			"a stream whose first event does not fit", 1, true,
 			[]string{textChunk(bigEvent), usage},
 			http.StatusServiceUnavailable,
 			[]string{`"code":503`, `"status":"UNAVAILABLE"`},
-			billing.FailedBeforeCommit,
+			billing.FailedBeforeCommit, 0,
 		},
 		{
 			"a stream that has given text and then an event that does not fit", 1, true,
 			[]string{textChunk(10), textChunk(bigEvent), usage},
 			http.StatusOK,
 			[]string{`"text":"xxxxxxxxxx"`, `"code":503`},
-			billing.Committed,
+			billing.Committed, 10,
+		},
+		{
+			"a stream that has given all its text and cannot be given its end", bigEvent - protocol.BaseMemory + 4096, true,
+			[]string{textChunk(bigEvent), chatChunk(`{}`, `"stop"`), usage},
+			http.StatusOK,
+			[]string{`"text":"xxx`, `"code":503`},
+			billing.Committed, 0,
 		},
 		{
 			"a stream whose call arguments pass the budget", 1 << 10, true,
 			[]string{call(strings.Repeat("a", 600)), call(strings.Repeat("a", 600)), usage},
 			http.StatusOK,
 			[]string{`"code":503`},
-			billing.FailedBeforeCommit,
+			billing.FailedBeforeCommit, 0,
 		},
 		{
 			"a whole reply the conversion has no room for", 1 << 10, false,
 			[]string{textChunk(bigEvent), chatChunk(`{}`, `"stop"`), usage},
 			http.StatusServiceUnavailable,
 			[]string{`"code":503`},
-			billing.FailedBeforeCommit,
+			billing.FailedBeforeCommit, 0,
 		},
 		{
 			"a whole reply the conversion has room for", 4 << 20, false,
 			[]string{textChunk(bigEvent), chatChunk(`{}`, `"stop"`), usage},
 			http.StatusOK,
 			[]string{`"text":"xxx`, `"finishReason":"STOP"`},
-			billing.Aggregated,
+			billing.Aggregated, 0,
 		},
 	} {
 		run(t, func(t *testing.T, ctx context.Context) {
 			h, mem := callOver(t, ctx, c.budget, c.stream, c.events...)
-			checkGeminiFailure(t, c.name, h, c.status, c.settled, c.want)
+			checkGeminiFailure(t, c.name, h, c.status, c.settled, c.want, c.maxOut)
 			if held(mem, c.budget) {
 				t.Errorf("%s: the writer's budget is not given back", c.name)
 			}
@@ -212,11 +220,14 @@ func TestGeminiAnswerOutOfMemoryIsTheGatewaysFailure(t *testing.T) {
 }
 
 // checkGeminiFailure: the client was answered with status and told what it must, and the call settled as settled.
-func checkGeminiFailure(t *testing.T, name string, h *harness, status int, settled billing.Result, want []string) {
+func checkGeminiFailure(t *testing.T, name string, h *harness, status int, settled billing.Result, want []string, maxOut int64) {
 	t.Helper()
 	attempts := h.ended().outcome.Attempts
 	if got := attempts[len(attempts)-1].Result; got != settled {
 		t.Errorf("%s: settled as %v, want %v", name, got, settled)
+	}
+	if out := attempts[len(attempts)-1].Segments; maxOut > 0 && out[len(out)-1].Usage.OutputTotal() > maxOut {
+		t.Errorf("%s: charged %d output tokens, more than the %d the client was given", name, out[len(out)-1].Usage.OutputTotal(), maxOut)
 	}
 	body := h.w.body()
 	if h.w.status != status {

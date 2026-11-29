@@ -48,6 +48,7 @@ func (a *attempt) readHop(ctx context.Context, relay *protocol.Relay, idle *time
 		if st.Kind == protocol.StepCommit || a.moved(p) {
 			idle.Reset(idleFor)
 		}
+		before := a.seen
 		a.seen = p
 		if err := a.metered(ctx, p, st.Kind == protocol.StepUpstreamDone, idle, idleFor); err != nil {
 			st, e := a.truncate(relay, cut(err))
@@ -55,7 +56,7 @@ func (a *attempt) readHop(ctx context.Context, relay *protocol.Relay, idle *time
 		}
 		switch st.Kind {
 		case protocol.StepCommit, protocol.StepData, protocol.StepHeartbeat:
-			if next, e, ok := a.handOut(relay, st); !ok {
+			if next, e, ok := a.handOut(relay, st, before); !ok {
 				return next, e, false
 			}
 		case protocol.StepUpstreamDone:
@@ -72,7 +73,8 @@ func (a *attempt) moved(p protocol.Progress) bool {
 
 // handOut delivers a step, and ends the attempt as the gateway's failure when the node's memory ran out doing it: the
 // hop's events were not held, or a Gemini client's answer could not be converted. ok is false for an ended attempt.
-func (a *attempt) handOut(relay *protocol.Relay, st protocol.Step) (step, ended, bool) {
+// A step the client was not given is not progress to charge: the attempt goes back to what it had seen before it.
+func (a *attempt) handOut(relay *protocol.Relay, st protocol.Step, before protocol.Progress) (step, ended, bool) {
 	s := a.s
 	busy := ended{err: protocol.Error{Type: protocol.Overloaded}, after: 1}
 	if !a.deliver(relay, st) {
@@ -80,6 +82,7 @@ func (a *attempt) handOut(relay *protocol.Relay, st protocol.Step) (step, ended,
 		return over, busy, false
 	}
 	if s.c.gemini != nil && s.isStarved() {
+		a.seen = before
 		next, e := a.truncate(relay, busy)
 		return next, e, false
 	}

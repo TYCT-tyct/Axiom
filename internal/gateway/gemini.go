@@ -149,8 +149,9 @@ const geminiWork = 3
 //
 // Invariant: the node's memory budget bounds what the writer holds. It draws from mem (drawn) the capacity of pending
 // and the arguments of unfinished calls (protocol.GeminiReply) past the allowance a relay's buffers have, and what a
-// whole reply's conversion needs, geminiWork times its size, which the call draws before it records that the reply was
-// delivered (reserve), so a reply is never settled as delivered and then refused. Running out is the gateway's failure:
+// whole reply's conversion needs, geminiWork times its size, and the end of a stream, which the call draws before it
+// records that the reply was delivered (reserve, reserveTail), so a reply is never settled as delivered and then
+// refused; a step the writer refuses is not progress the call is charged for. Running out is the gateway's failure:
 // a stream ends with an error event, or an error status before its headers went, and a reply is answered 503, and the
 // call is charged only for what reached the client. release, which the handler defers, gives all of it back.
 type geminiWriter struct {
@@ -184,6 +185,16 @@ func (g *geminiWriter) ensure(n int64) bool {
 
 // reserve draws the room the conversion of a reply of held bytes needs, before the call records it as delivered.
 func (g *geminiWriter) reserve(held int64) bool { return g.ensure(geminiWork * held) }
+
+// reserveTail draws the room the end of a stream, bound bytes at most, needs in pending: the relay's buffers, which
+// hold the end, bound it.
+func (g *geminiWriter) reserveTail(bound int64) bool {
+	need := int64(len(g.pending)) + bound
+	if have := int64(cap(g.pending)); need > have {
+		return g.ensure(max(need, 2*have))
+	}
+	return true
+}
 
 // release gives back everything the writer holds of the node's budget.
 func (g *geminiWriter) release() {

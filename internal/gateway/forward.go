@@ -299,6 +299,9 @@ func (a *attempt) complete(relay *protocol.Relay) (step, ended) {
 	}
 	rec := &s.ends[a.i]
 	if s.isStarted() {
+		if !s.geminiReserveTail(relay) {
+			return a.truncate(relay, ended{err: protocol.Error{Type: protocol.Overloaded}, after: 1})
+		}
 		rec.Result, rec.Finish = billing.Committed, billing.FinishStop
 		if s.isGone() {
 			rec.Finish = billing.FinishCancelled
@@ -349,6 +352,14 @@ func (a *attempt) completeAggregate(relay *protocol.Relay) (step, ended) {
 func (s *session) geminiReserve(relay *protocol.Relay) bool {
 	g := s.geminiWriter()
 	return g == nil || g.reserve(relay.Held())
+}
+
+// geminiReserveTail draws the room the end of a Gemini client's stream will be written in, before the stream settles
+// as complete: the end is written after the settlement, where a refusal could only be a stream cut off in silence. A
+// stream that cannot be given its end is cut where it is and charged for what it delivered.
+func (s *session) geminiReserveTail(relay *protocol.Relay) bool {
+	g := s.geminiWriter()
+	return g == nil || g.reserveTail(relay.Held())
 }
 
 // geminiWriter is the writer that converts a Gemini client's answer, nil for any other call.
