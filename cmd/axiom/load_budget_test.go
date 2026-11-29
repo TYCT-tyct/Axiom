@@ -100,6 +100,9 @@ func TestCheckBudgets(t *testing.T) {
 			if !v.Pass {
 				fail++
 			}
+			if got := strings.HasPrefix(v.String(), "PASS"); got != v.Pass {
+				t.Errorf("%s: line %q does not say %v", c.name, v, v.Pass)
+			}
 		}
 		if fail != c.fail {
 			t.Errorf("%s: %d budgets fail, want %d", c.name, fail, c.fail)
