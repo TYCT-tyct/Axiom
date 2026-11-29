@@ -39,11 +39,19 @@ func refuseInvalidAfterRun(ctx context.Context, db *sql.DB, modules []Module) er
 		strings.Join(names, ", "))
 }
 
-// invalidIndexes names the invalid indexes of the given kinds (pg_class.relkind) in Axiom's schemas.
+// invalidIndexes names the invalid indexes of the given kinds (pg_class.relkind) in Axiom's schemas, leaving out those
+// on a table another session holds SHARE UPDATE EXCLUSIVE on: a concurrent build or REINDEX CONCURRENTLY in progress,
+// such as maintenance, shows its index invalid until it finishes, and it is neither interrupted nor a migration's.
+// pg_locks, not pg_stat_progress_create_index: the progress row's columns are hidden from a role that is not the
+// building session's without pg_read_all_stats, while every role reads pg_locks. A VACUUM holds the same lock, so an
+// index left invalid on a table being vacuumed escapes one check; the next run's check finds it.
 func invalidIndexes(ctx context.Context, db *sql.DB, modules []Module, kinds ...string) ([]string, error) {
 	rows, err := db.QueryContext(ctx, `SELECT format('%I.%I', n.nspname, c.relname) FROM pg_index i
 		JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_namespace n ON n.oid = c.relnamespace
-		WHERE NOT i.indisvalid AND n.nspname = ANY ($1) AND c.relkind::text = ANY ($2) ORDER BY 1`,
+		WHERE NOT i.indisvalid AND n.nspname = ANY ($1) AND c.relkind::text = ANY ($2)
+		AND NOT EXISTS (SELECT 1 FROM pg_locks l WHERE l.relation = i.indrelid AND l.mode = 'ShareUpdateExclusiveLock'
+			AND l.granted AND l.pid <> pg_backend_pid())
+		ORDER BY 1`,
 		append([]string{queueSchema}, moduleNames(modules)...), kinds)
 	if err != nil {
 		return nil, fmt.Errorf("read the invalid indexes: %w", err)
