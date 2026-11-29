@@ -21,14 +21,14 @@ func TestAdminAlertConfigurationTestAndResolve(t *testing.T) {
 	expectAdmin(t, "getAlertConfiguration", rec, http.StatusOK, "")
 	var config adminapi.AlertConfiguration
 	decode(t, rec, &config)
-	if config.Rev == nil || *config.Rev != 2 || config.Rules == nil || len(*config.Rules) != 5 || (*config.Rules)[4].Kind == nil || *(*config.Rules)[4].Kind != "observability.spend_anomaly" {
+	if config.Rev == nil || *config.Rev != 3 || config.Rules == nil || len(*config.Rules) != 6 || (*config.Rules)[5].Kind == nil || *(*config.Rules)[5].Kind != "observability.archive_lag" {
 		t.Fatalf("defaults: %s", rec.Body)
 	}
 	if config.SpendDetection == nil || config.SpendDetection.WindowSeconds != 3600 {
 		t.Fatalf("spend detection defaults: %s", rec.Body)
 	}
 	key := newKey()
-	body := `{"rev":2,"rules":[],"channels":[{"id":"ops","email":"ops@example.com"}],"spend_detection":{"enabled":true,"window_seconds":900,"baseline_seconds":86400,"min_spend_nano":1000000000,"spend_ratio":4,"min_new_region_calls":3,"min_new_model_calls":3},"reason":"enable alerts"}`
+	body := `{"rev":3,"rules":[],"channels":[{"id":"ops","email":"ops@example.com"}],"spend_detection":{"enabled":true,"window_seconds":900,"baseline_seconds":86400,"min_spend_nano":1000000000,"spend_ratio":4,"min_new_region_calls":3,"min_new_model_calls":3},"reason":"enable alerts"}`
 	expectAdmin(t, "setAlertConfiguration", f.change(s, http.MethodPut, "/alerts/configuration", body, key), http.StatusCreated, "")
 	rec = f.change(s, http.MethodPut, "/alerts/configuration", body, key)
 	if rec.Header().Get("Idempotency-Replayed") != "true" {
@@ -42,7 +42,7 @@ func TestAdminAlertConfigurationTestAndResolve(t *testing.T) {
 	// The first save is the only configuration audit entry checked here; the replacement below adds its own.
 	f.expectAudit("alert_configuration.update", map[string]string{"reason": "enable alerts"})
 	// A node that predates the field replaces rules and channels without it; the saved thresholds must survive.
-	old := `{"rev":3,"rules":[],"channels":[{"id":"ops","email":"ops@example.com"}],"reason":"older node"}`
+	old := `{"rev":4,"rules":[],"channels":[{"id":"ops","email":"ops@example.com"}],"reason":"older node"}`
 	expectAdmin(t, "older node replacement", f.change(s, http.MethodPut, "/alerts/configuration", old, newKey()), http.StatusCreated, "")
 	rec = f.do(http.MethodGet, "/alerts/configuration", "", as(s))
 	decode(t, rec, &config)

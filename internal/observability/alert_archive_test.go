@@ -56,7 +56,7 @@ func TestArchiveLagDecision(t *testing.T) {
 }
 
 // TestArchiveLagRaisesAndResolvesOnce: behind raises a critical signal each run; recovery resolves once and a healthy
-// server then writes nothing. The test server does not archive, so the real read must report archiving off.
+// server then writes nothing. The migrated configuration carries the default rule, and the test server does not archive, so the real read must report archiving off.
 func TestArchiveLagRaisesAndResolvesOnce(t *testing.T) {
 	db := openSpendDB(t)
 	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
@@ -79,6 +79,8 @@ func TestArchiveLagRaisesAndResolvesOnce(t *testing.T) {
 			return alert.Consume(t.Context(), tx, func(s alert.Signal) error { return applyAlert(t.Context(), tx, s, now) })
 		})
 	}
+
+	alertTx(t, db, func(tx pg.Tx) error { return checkArchiveLagRule(t, tx) })
 
 	apply(healthy)
 	if n := signals(); n != 0 {
@@ -112,4 +114,23 @@ func TestArchiveLagRaisesAndResolvesOnce(t *testing.T) {
 	if _, behind := s.archiveLag(); behind {
 		t.Fatal("a server with archiving off alerted")
 	}
+}
+
+// checkArchiveLagRule asserts the migrated configuration holds exactly the default rule, unbound to any channel.
+func checkArchiveLagRule(t *testing.T, tx pg.Tx) error {
+	t.Helper()
+	c, err := GetAlertConfiguration(t.Context(), tx)
+	if err != nil {
+		return err
+	}
+	n := 0
+	for _, r := range c.Rules {
+		if r.Kind == archiveLagKind && r.ID == "archive-lag" && r.Channel == "" && r.Threshold == 1 && r.MinimumSeverity == "warning" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("migrated configuration has %d default archive_lag rules: %+v", n, c.Rules)
+	}
+	return nil
 }
