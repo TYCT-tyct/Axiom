@@ -48,31 +48,7 @@ func TestKillPrimaryRecovery(t *testing.T) {
 	settle(t, ctx, source, 1, 1000)
 	beforeCrash := sql(t, ctx, source, ledgerReconcile)
 
-	// An open transaction at the moment of the kill: it must not be visible afterwards.
-	inFlight := make(chan error, 1) // the session dies with the kill; nobody reads its error
-	go func() {
-		_, err := command(ctx, source, "psql", "-U", "postgres", "-d", "axiom", "-c",
-			"BEGIN; INSERT INTO drill_txn VALUES (999999, 'in-flight'); SET application_name = 'inserted'; SELECT pg_sleep(600)")
-		inFlight <- err
-	}()
-	// The marker is set by a statement that runs after the INSERT, so the row is written, and uncommitted, once it shows.
-	waitFor(t, "the in-flight transaction to insert", func() bool {
-		return sql(t, ctx, source, "SELECT count(*) FROM pg_stat_activity WHERE application_name = 'inserted'") == "1"
-	})
-
-	crashStart := time.Now()
-	kill(t, ctx, source)
-	if err := source.Start(ctx); err != nil {
-		t.Fatalf("restart the killed primary: %v", err)
-	}
-	waitFor(t, "the primary to recover", func() bool {
-		_, err := trySQL(ctx, source, "SELECT 1")
-		return err == nil
-	})
-	t.Logf("crash recovery on the same volume: %s", time.Since(crashStart).Round(time.Millisecond))
-	if got := sql(t, ctx, source, ledgerReconcile); got != beforeCrash {
-		t.Fatalf("after the crash the ledger is %q, committed before it was %q", got, beforeCrash)
-	}
+	crashAndRestart(t, ctx, source, beforeCrash)
 
 	// The target falls between two commits inside archived WAL, as in TestPointInTimeRestore: a target after the last
 	// archived record ends recovery before reaching it, which PostgreSQL treats as a failure. The 100 transactions after
@@ -117,25 +93,7 @@ func TestKillPrimaryRecovery(t *testing.T) {
 	if got := sql(t, ctx, latest, ledgerReconcile); got != atArchiveEnd {
 		t.Fatalf("latest restore is %q, committed up to the last archived segment was %q", got, atArchiveEnd)
 	}
-
-	// Takeover, then a second host loss before the next full backup. The takeover host promoted with archiving off, so
-	// the new timeline's history file is only in its pg_wal; pushing it is what post-takeover.sh does, and without it a
-	// restore from the old full backup would not know the timeline exists. The takeover itself (swapping volumes,
-	// runbook step 6) is not scripted and cannot be done between containers of this test, so the drill covers the part
-	// that decides the outcome: the history file's round trip through the repository, and that the next latest restore
-	// forks from the timeline it names.
-	if got := sql(t, ctx, latest, timelineQuery); got != "2" {
-		t.Fatalf("the first latest restore is on timeline %s, want 2", got)
-	}
-	exec(t, ctx, latest, "sh", "-c", `pgbackrest --stanza=`+stanza+` archive-push "$PGDATA"/pg_wal/00000002.history && pgbackrest --stanza=`+stanza+` archive-get 00000002.history /tmp/history-probe`)
-	again := startPostgres(t, ctx, source.Image, true, env, nil)
-	waitPromoted(t, ctx, again)
-	if got := sql(t, ctx, again, ledgerReconcile); got != atArchiveEnd {
-		t.Fatalf("second latest restore is %q, committed up to the last archived segment was %q", got, atArchiveEnd)
-	}
-	if got := sql(t, ctx, again, timelineQuery); got != "3" {
-		t.Fatalf("the second latest restore is on timeline %s, want 3: it did not follow the pushed history file", got)
-	}
+	secondHostLoss(t, ctx, source, latest, env, atArchiveEnd)
 }
 
 // timelineQuery is the timeline the server writes WAL on; the control file's checkpoint timeline lags a fast promotion.
@@ -166,5 +124,59 @@ func waitFor(t *testing.T, what string, ok func() bool) {
 			t.Fatalf("timed out waiting for %s", what)
 		}
 		time.Sleep(250 * time.Millisecond)
+	}
+}
+
+// crashAndRestart kills the primary with a transaction open and restarts it on the same volume: the committed ledger must
+// be exactly what it was, and the open transaction gone.
+func crashAndRestart(t *testing.T, ctx context.Context, source *testcontainers.DockerContainer, beforeCrash string) {
+	t.Helper()
+	// An open transaction at the moment of the kill: it must not be visible afterwards.
+	inFlight := make(chan error, 1) // the session dies with the kill; nobody reads its error
+	go func() {
+		_, err := command(ctx, source, "psql", "-U", "postgres", "-d", "axiom", "-c",
+			"BEGIN; INSERT INTO drill_txn VALUES (999999, 'in-flight'); SET application_name = 'inserted'; SELECT pg_sleep(600)")
+		inFlight <- err
+	}()
+	// The marker is set by a statement that runs after the INSERT, so the row is written, and uncommitted, once it shows.
+	waitFor(t, "the in-flight transaction to insert", func() bool {
+		return sql(t, ctx, source, "SELECT count(*) FROM pg_stat_activity WHERE application_name = 'inserted'") == "1"
+	})
+
+	crashStart := time.Now()
+	kill(t, ctx, source)
+	if err := source.Start(ctx); err != nil {
+		t.Fatalf("restart the killed primary: %v", err)
+	}
+	waitFor(t, "the primary to recover", func() bool {
+		_, err := trySQL(ctx, source, "SELECT 1")
+		return err == nil
+	})
+	t.Logf("crash recovery on the same volume: %s", time.Since(crashStart).Round(time.Millisecond))
+	if got := sql(t, ctx, source, ledgerReconcile); got != beforeCrash {
+		t.Fatalf("after the crash the ledger is %q, committed before it was %q", got, beforeCrash)
+	}
+}
+
+// secondHostLoss covers takeover followed by a second host loss before the next full backup.
+func secondHostLoss(t *testing.T, ctx context.Context, source, latest *testcontainers.DockerContainer, env map[string]string, atArchiveEnd string) {
+	t.Helper()
+	// Takeover, then a second host loss before the next full backup. The takeover host promoted with archiving off, so
+	// the new timeline's history file is only in its pg_wal; pushing it is what post-takeover.sh does, and without it a
+	// restore from the old full backup would not know the timeline exists. The takeover itself (swapping volumes,
+	// runbook step 6) is not scripted and cannot be done between containers of this test, so the drill covers the part
+	// that decides the outcome: the history file's round trip through the repository, and that the next latest restore
+	// forks from the timeline it names.
+	if got := sql(t, ctx, latest, timelineQuery); got != "2" {
+		t.Fatalf("the first latest restore is on timeline %s, want 2", got)
+	}
+	exec(t, ctx, latest, "sh", "-c", `pgbackrest --stanza=`+stanza+` archive-push "$PGDATA"/pg_wal/00000002.history && pgbackrest --stanza=`+stanza+` archive-get 00000002.history /tmp/history-probe`)
+	again := startPostgres(t, ctx, source.Image, true, env, nil)
+	waitPromoted(t, ctx, again)
+	if got := sql(t, ctx, again, ledgerReconcile); got != atArchiveEnd {
+		t.Fatalf("second latest restore is %q, committed up to the last archived segment was %q", got, atArchiveEnd)
+	}
+	if got := sql(t, ctx, again, timelineQuery); got != "3" {
+		t.Fatalf("the second latest restore is on timeline %s, want 3: it did not follow the pushed history file", got)
 	}
 }
