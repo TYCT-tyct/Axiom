@@ -233,7 +233,7 @@ trap 'rm -rf "$out"' EXIT
 # initdb runs, and the two steps cannot be one. As this user, so that the file it writes into the temporary directory is
 # one this user can copy.
 echo "== 1/6 fetch and decrypt the set's environment file"
-compose run --rm --user "$(id -u):$(id -g)" --env AXIOM_RESTORE_STEP=config --env AXIOM_RESTORE_SET="$set_name" \
+compose run --rm --no-deps --user "$(id -u):$(id -g)" --env AXIOM_RESTORE_STEP=config --env AXIOM_RESTORE_SET="$set_name" \
   --volume "$(docker_path "$AXIOM_RESTORE_DB_IDENTITY"):/identities/db.key:ro" \
   --volume "$(docker_path "$out"):/out" restore
 cp "$out/deploy.env" "$env_file"

@@ -166,6 +166,7 @@ jq -nc --arg d "$d" --slurpfile p "$SBOM" '{payload: ({subject: [{digest: {sha25
         # Interpolation prefers the environment to the installed file, whose DEPLOY_IMAGE is the set's unverified tag.
         self.assertEqual([calls[i + 1] for i in migrations], ["migrate runs registry.example/axiom@sha256:" + "a" * 64] * 2)
         self.assertLess(calls.index("cosign verify"), calls.index("cosign verify-attestation"))
+        self.assertTrue(all(" run --rm --no-deps " in call for call in calls if "AXIOM_RESTORE_STEP=config" in call), calls)
         self.assertLess(calls.index("cosign verify-attestation"), migrations[0])
         self.assertFalse([call for call in calls if " up --detach --wait --wait-timeout 180" in call], calls)
         self.assertFalse(env_file.exists(), "the copy keeps production's credentials in its env file")
