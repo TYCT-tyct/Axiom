@@ -147,7 +147,7 @@ retire 先提交墓碑后删文件，中断可重复；启动、check、在线�
 
 演练得出的边界，运行手册其余部分以此为准：
 
-- 主机丢失丢的是尚未进桶的 WAL：桶和归档正常时不超过 `archive_timeout`（300 秒）加一次上传，与底线指标「最多丢 5 分钟」一致；桶不可达或 archive-push 失败时 WAL 留在主库的 pg_wal，丢失随中断时长增长且可跨多个段，`archive_timeout` 只管切段，不管上传。覆盖它的是对 `pg_stat_archiver` 的告警：`last_archived_time` 落后超过 10 分钟或 `failed_count` 增长（该告警尚未实现，上线前须补，不补则「最多丢 5 分钟」不成立）。崩溃重启不丢已提交的行。
+- 主机丢失丢的是尚未进桶的 WAL：桶和归档正常时不超过 `archive_timeout`（300 秒）加一次上传，与底线指标「最多丢 5 分钟」一致；桶不可达或 archive-push 失败时 WAL 留在主库的 pg_wal，丢失随中断时长增长且可跨多个段，`archive_timeout` 只管切段，不管上传。覆盖它的是告警 `observability.archive_lag`，见[可观测性](../domains/observability.md)。崩溃重启不丢已提交的行。
 - 时间目标必须不晚于已归档 WAL 里的最后一条记录；晚于它时 PostgreSQL 以「recovery ended before configured recovery target was reached」退出。目标是包含边界的：恰等于某笔提交时间时该笔保留，所以目标落在两笔提交之间或等于前一笔都是有效恢复点。
 - `latest` 的不变量：恢复要么到达仓库里最新时间线的最后一个已归档 WAL，要么失败，绝不报告一个停在半路的可写库。`pitr.sh` 先以 standby 重放，重放位置在 15 秒内不再前进后，核对它所在段不早于 `pgbackrest info` 的归档最大段、且已知时间线不低于该段的时间线，通过才提升；否则杀掉实例并以非零退出。演练覆盖通过路径；缺段拒绝的路径尚未在容器里演练（需从桶里删一个段）。
 - 接管后再丢主机：接管主库提升时归档是关的，新时间线的 `.history` 没有入仓库，之后从旧全备做 `latest` 会按旧时间线重放、漏掉接管后已归档的提交。接管并以正常入口（归档开）启动后，立刻在库容器里执行 `post-takeover.sh`：推送 `.history`、用 `archive-get` 读回确认、再做一次全备。演练核对了 `.history` 经仓库来回后，下一次 `latest` 恢复落在新时间线上；换卷接管本身没有脚本，容器之间换不了卷，所以没有演练到「接管后真实提交再丢主机」。
