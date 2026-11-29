@@ -2,6 +2,7 @@
 what they do to the program and to the environment file they install; and the backup job's lock on the call log
 (deploy/ops/common.sh). Run with `python3 -m unittest discover -s scripts`."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -24,15 +25,15 @@ FLOCK = shutil.which("flock")
 # Every call is recorded. The restore stops at its second step, the cluster's start, unless POSTGRES_STATUS=0: everything
 # the first test looks at is done by then. Step 1's job writes the set's environment file into the directory mounted at /out.
 # The configuration resolves the restore job's and the database's images from the environment alone, as Compose's
-# interpolation prefers it to the file; an image's content ID moves once step 1 has run if ID_MOVES is set; and the
-# images the steps that run them would use are recorded.
+# interpolation prefers it to the file; an image's content ID is a hash of its reference; and the images the steps that
+# run them would use are recorded.
 DOCKER = r'''#!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "$*" >> "$CALLS"
 case "$*" in
   *" config --images") echo stub-image ;;
   "image inspect --format {{.Id}} "*)
-    if [ -n "${ID_MOVES-}" ] && [ -e "$CALLS.installed" ]; then echo sha256:moved; else echo "sha256:${*: -1}"; fi ;;
+    echo "sha256:$(printf %s "${*: -1}" | sha256sum | cut -c1-64)" ;;
   "image inspect "*) ;;
   *" config --format json")
     jq -nc --arg ops "${DEPLOY_OPS_IMAGE:-axiom-ops:local}" --arg pg "${DEPLOY_POSTGRES_IMAGE:-axiom-postgres:local}" \
@@ -43,7 +44,7 @@ case "$*" in
       AXIOM_OBJECTSTORE_ACCESS_KEY_ID=a AXIOM_OBJECTSTORE_SECRET_ACCESS_KEY=s AXIOM_OBJECTSTORE_REGION=us-east-1 \
       AXIOM_OBJECTSTORE_PATH_STYLE=true ;;
   *" --env AXIOM_RESTORE_STEP=config "*)
-    printf 'restore runs %s\n' "${DEPLOY_OPS_IMAGE-}" >> "$CALLS"; touch "$CALLS.installed"
+    printf 'restore runs %s\n' "${DEPLOY_OPS_IMAGE-}" >> "$CALLS"
     for arg in "$@"; do case $arg in *:/out) cp "$SET_ENV" "${arg%:/out}/deploy.env" ;; esac; done ;;
   *" --env AXIOM_RESTORE_STEP=data "*) printf 'restore runs %s\n' "${DEPLOY_OPS_IMAGE-}" >> "$CALLS" ;;
   *" up --detach --wait --wait-timeout 120 postgres")
@@ -167,16 +168,12 @@ jq -nc --arg d "$d" --slurpfile p "$SBOM" '{payload: ({subject: [{digest: {sha25
         self.assertFalse([call for call in calls if " up --detach --wait --wait-timeout 180" in call], calls)
         self.assertFalse(env_file.exists(), "the copy keeps production's credentials in its env file")
         self.assertIn("seconds on set 20261109000000-abcdef", result.stdout)
-        # The set's file names other images for the restore job and the database; the ones that ran are those this
-        # run started with, exported over the file.
+        # The set's file names other images for the restore job and the database; the ones that ran are the content
+        # IDs of those this run started with, exported over the file, so no tag is resolved later.
+        content_id = lambda ref: "sha256:" + hashlib.sha256(ref.encode()).hexdigest()
         ran = sorted({call for call in calls if call.startswith(("restore runs", "postgres runs"))})
-        self.assertEqual(ran, ["postgres runs axiom-postgres:local", "restore runs axiom-ops:local"])
-
-    def test_timing_stops_when_a_pinned_image_moves(self):
-        result, calls, env_file = self.time_migrations("sha256:" + "a" * 64, ID_MOVES="1")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("is no longer sha256:", result.stderr)
-        self.assertFalse([call for call in calls if call.startswith("postgres runs")], calls)
+        self.assertEqual(ran, ["postgres runs " + content_id("axiom-postgres:local"),
+                               "restore runs " + content_id("axiom-ops:local")])
 
     def test_timing_without_a_record_runs_nothing(self):
         for record in ("", "/nonexistent/release.json"):

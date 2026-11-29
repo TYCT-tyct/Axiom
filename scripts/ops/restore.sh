@@ -136,17 +136,17 @@ for image in $(compose --profile ops config --images); do
 done
 
 # In timing mode every image that runs is pinned before the set's file can name another. The program's is the verified
-# digest above; the restore job's and the database's are built from this checkout of the verified release, so they are
-# taken from the configuration as this run starts, exported (interpolation prefers the environment to the file step 1
-# installs) and held to the content IDs they have now. pinned_images refuses to go on if any reference or ID moved.
+# digest above; the restore job's and the database's are built from this checkout of the verified release, so the tags
+# the configuration names as this run starts are resolved once to their content IDs, and the IDs are exported
+# (interpolation prefers the environment to the file step 1 installs): Compose then starts exactly those images and never
+# resolves a tag that could be moved meanwhile. pinned_images refuses to go on if any service would run another reference.
 if $timing; then
   config=$(compose --profile ops config --format json)
   export DEPLOY_OPS_IMAGE DEPLOY_POSTGRES_IMAGE
-  DEPLOY_OPS_IMAGE=$(jq -r .services.restore.image <<< "$config")
-  DEPLOY_POSTGRES_IMAGE=$(jq -r .services.postgres.image <<< "$config")
-  declare -A pinned=()
+  DEPLOY_OPS_IMAGE=$(docker image inspect --format '{{.Id}}' "$(jq -r .services.restore.image <<< "$config")")
+  DEPLOY_POSTGRES_IMAGE=$(docker image inspect --format '{{.Id}}' "$(jq -r .services.postgres.image <<< "$config")")
   for image in "$DEPLOY_OPS_IMAGE" "$DEPLOY_POSTGRES_IMAGE"; do
-    pinned[$image]=$(docker image inspect --format '{{.Id}}' "$image") || die "the image $image is not on this machine"
+    [[ "$image" =~ ^sha256:[0-9a-f]{64}$ ]] || die "cannot pin the restore job's and the database's images: '$image'"
   done
 fi
 pinned_images() {
@@ -157,10 +157,6 @@ pinned_images() {
     want=${service#*:}
     image=$(jq -r ".services.${service%%:*}.image" <<< "$config")
     [ "$image" = "$want" ] || die "the ${service%%:*} service would run $image, not the pinned $want; stopped"
-  done
-  for image in "${!pinned[@]}"; do
-    [ "$(docker image inspect --format '{{.Id}}' "$image")" = "${pinned[$image]}" ] ||
-      die "the image $image is no longer ${pinned[$image]}; stopped"
   done
 }
 
