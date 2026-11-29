@@ -332,8 +332,31 @@ func (a *attempt) completeAggregate(relay *protocol.Relay) (step, ended) {
 		s.drop(relay)
 		return s.empty(a)
 	}
+	if !s.geminiReserve(relay) {
+		rec.Result = billing.FailedBeforeCommit
+		s.drop(relay)
+		s.failAttempt(a, protocol.Overloaded.String())
+		s.record(a, true, routing.ScopeEndpoint, routing.ReturnToClient)
+		return over, ended{err: protocol.Error{Type: protocol.Overloaded}, after: 1}
+	}
 	rec.Result = billing.Aggregated
 	return s.answered(a, relay)
+}
+
+// geminiReserve draws the room a Gemini client's answer will be converted in, before the attempt is recorded as
+// delivered: a call that is refused here is a failure of the gateway's that charges nothing, not a reply that was
+// settled and then not given. Other clients' replies are written as they are.
+func (s *session) geminiReserve(relay *protocol.Relay) bool {
+	g := s.geminiWriter()
+	return g == nil || g.reserve(relay.Held())
+}
+
+// geminiWriter is the writer that converts a Gemini client's answer, nil for any other call.
+func (s *session) geminiWriter() *geminiWriter {
+	if s.c.gemini == nil {
+		return nil
+	}
+	return s.c.gemini.w
 }
 
 // answered ends the call with the attempt whose upstream ended normally: its reply is offered to the cache once the

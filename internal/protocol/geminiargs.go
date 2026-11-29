@@ -5,7 +5,7 @@ package protocol
 // Release gives back what the reply holds of the budget. It is safe to call more than once.
 func (g *GeminiReply) Release() {
 	g.mem.Refund(g.argsHeld)
-	g.argsHeld = 0
+	g.argsHeld, g.args = 0, nil
 }
 
 // holdArgs adds a call's arguments to what is held, charging the capacity they grow it by.

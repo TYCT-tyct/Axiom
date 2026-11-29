@@ -24,7 +24,7 @@
 | 模型列表 | `GET /v1/models`、`/v1/models/{model}` | 所有客户端 |
 
 - **前缀**：所有路径同时以 `/v1` 和 `/api/v1` 提供，只挂在公开监听上，在控制台和网站之前截走（不经控制台的压缩和 404）；路由快照可用前节点不报就绪（[运维](operations.md#部署与节点管理)）。调用路径上的 WebSocket 升级回 400 `invalid_request`。
-- **Gemini**：key 取 `x-goog-api-key`、`?key=` 或 bearer；请求在入口换成 Chat 调用（`protocol.GeminiToChat`，按标准档），路由、预留、计费同 Chat，回复、用量和拒绝（含流中错误）在出口写成 Gemini 的形状，错误是 `{"error":{code,message,status}}`，统一错误类型在 `details` 的 `ErrorInfo.reason`。不转换的成员（`cachedContent`、Google 自己的工具、多候选等）点名 400，`safetySettings` 忽略。`countTokens` 收 `contents` 或包着整个请求的 `generateContentRequest`，同 `count_tokens` 估算，回 `{"totalTokens":n}`。公开监听器把 `/v1beta/` 和 `/v1/`、`/api/v1/` 一样挂给网关。流的每个候选都带非空的 parts，最后一个事件同时带候选的最后一段内容、结束原因和用量，同 Google 自己的流（Google 的 SDK 拒收没有内容的候选）。出过内容后失败：流先发暂扣的最后一段和用量，再发错误事件；整份回答回 502，`error` 旁带 `usageMetadata`，同 Messages（Gemini 没有同时装内容和错误的回答，200 会被 SDK 读成空回复），内容没交到客户端，不收模型用量；流里只出过未完成的工具参数或客户端没要的思考，同样算没交到。出口在两次写之间留着的东西都计入节点内存预算（`Memory`）：流里不足一个事件的字节、整份回答的正文，以及还没出完的调用的参数；超出时，流的这次写失败，整份回答回 503 `overloaded`，调用结束时全部退回。转换一个事件或一份正文时的临时副本不计。
+- **Gemini**：key 取 `x-goog-api-key`、`?key=` 或 bearer；请求在入口换成 Chat 调用（`protocol.GeminiToChat`，按标准档），路由、预留、计费同 Chat，回复、用量和拒绝（含流中错误）在出口写成 Gemini 的形状，错误是 `{"error":{code,message,status}}`，统一错误类型在 `details` 的 `ErrorInfo.reason`。不转换的成员（`cachedContent`、Google 自己的工具、多候选等）点名 400，`safetySettings` 忽略。`countTokens` 收 `contents` 或包着整个请求的 `generateContentRequest`，同 `count_tokens` 估算，回 `{"totalTokens":n}`。公开监听器把 `/v1beta/` 和 `/v1/`、`/api/v1/` 一样挂给网关。流的每个候选都带非空的 parts，最后一个事件同时带候选的最后一段内容、结束原因和用量，同 Google 自己的流（Google 的 SDK 拒收没有内容的候选）。出过内容后失败：流先发暂扣的最后一段和用量，再发错误事件；整份回答回 502，`error` 旁带 `usageMetadata`，同 Messages（Gemini 没有同时装内容和错误的回答，200 会被 SDK 读成空回复），内容没交到客户端，不收模型用量；流里只出过未完成的工具参数或客户端没要的思考，同样算没交到。出口留着的东西和整份回答的转换空间都向节点内存预算（`Memory`）要，每个调用有中继那样 64 KiB 的免费额度：流里不足一个事件的字节、还没出完的调用的参数，以及整份回答三倍大小的转换空间，后者在记「已交付」之前就要好。预算用完是网关的失败，调用只按已交到客户端的内容收费：流在第一个事件交出之前，回 503 `overloaded`（响应头此前不发）；交出之后发 Gemini 的错误事件，用量同其他流中失败；整份回答没要到空间，当作失败的尝试，回 503，不按已交付结算。调用结束时全部退回。
 - **直接格式**（embeddings、rerank）：上游回一份 JSON，`stream:true` 回 400；只路由到 `formats` 写了该格式的端点，不做转换。
 - **旧版补全**：只路由到 `formats` 含 `completions` 的端点，不与 Chat 互转；上游一律流式并强制 `stream_options.include_usage:true`，非流式由网关按序聚合每个 choice 的 `text` 和四个 `logprobs` 数组。`prompt` 的数组是一次请求里的多份补全：输入按整批（含 `suffix`）预留、暂估、分档，上下文按最长一份（含 `suffix`）检查，输出按 `n × prompt 数 × 上限` 一次预留、不分段（[计费](billing.md#预留与结算)）。`best_of > 1` 准入前 400；超过报价上限的 `max_tokens` 按上限发；`max_tokens: 0` 是零输出，只带结束原因的空 choice 是正常回答。`echo` 回显算交付文字（决定提交点和空响应）而不算生成输出，无用量时只按回显之后的文字暂估输出，token 数组按每 token 4 字节估。
 - **格式声明**：适配器推不出的格式由管理接口模型映射的 `formats` 声明（省略不改、`[]` 清除、未知 422），与适配器格式取并集，同步不覆盖。
@@ -272,7 +272,7 @@ OpenAI、Anthropic 格式跟随官方规范；扩展只增不改；不兼容的�
 
 | 决策 | 理由 |
 |---|---|
-| Gemini 出口计入内存预算，不绕开中继 | 出口留的字节和未出完的调用参数是节点内存，不计就绕过 5000 路核算；把 Gemini 做成中继的客户端格式能省一次解码，但要改每个转换的接口，等第二种原生客户端格式出现再做。 |
+| Gemini 出口计入内存预算，要在结算前要好，不绕开中继 | 出口留的字节和转换空间是节点内存，不计就绕过 5000 路核算；预算用完若在结算之后才发现，会按已交付收费却回 503，所以整份回答的空间在记结果之前预留，流用完时按网关的失败截断。把 Gemini 做成中继的客户端格式能省一次解码，但要改每个转换的接口，等第二种原生客户端格式出现再做。 |
 | 同时提供 `/v1` 和 `/api/v1` | OpenRouter 的客户端只改地址就能接入。 |
 | 请求头白名单，`anthropic-beta` 不筛值（Vertex AI、Bedrock 除外） | 筛值会让新功能失效；客户端凭证和身份不能流向上游。 |
 | 标识换成派生值 | 删除让上游缓存失效，原样转发会串租户。 |

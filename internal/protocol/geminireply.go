@@ -195,18 +195,20 @@ type chatReply struct {
 }
 
 type chatReplyMessage struct {
-	Content          *string `json:"content"`
-	Reasoning        *string `json:"reasoning"`
-	ReasoningContent *string `json:"reasoning_content"`
-	ToolCalls        []struct {
-		Index    int    `json:"index"`
-		ID       string `json:"id"`
-		Function struct {
-			Name      string `json:"name"`
-			Arguments string `json:"arguments"`
-		} `json:"function"`
-		ExtraContent jsonx.Raw `json:"extra_content"`
-	} `json:"tool_calls"`
+	Content          *string        `json:"content"`
+	Reasoning        *string        `json:"reasoning"`
+	ReasoningContent *string        `json:"reasoning_content"`
+	ToolCalls        []chatToolCall `json:"tool_calls"`
+}
+
+type chatToolCall struct {
+	Index    int    `json:"index"`
+	ID       string `json:"id"`
+	Function struct {
+		Name      string `json:"name"`
+		Arguments string `json:"arguments"`
+	} `json:"function"`
+	ExtraContent jsonx.Raw `json:"extra_content"`
 }
 
 // GeminiReply writes a Chat reply as Gemini's for a Gemini client: the stream event by event, or the whole body. A
@@ -383,7 +385,7 @@ func (g *GeminiReply) flushCalls() []geminiPart {
 	for i := range calls {
 		calls[i].FunctionCall.Args = geminiArgs(string(g.args[i]))
 	}
-	g.calls, g.args = nil, nil
+	g.calls = nil
 	g.Release()
 	return calls
 }
@@ -431,8 +433,13 @@ func (g *GeminiReply) Body(status int, body []byte) (int, []byte, error) {
 		return 0, nil, err
 	}
 	if c.Error != nil || status >= 400 {
-		status, body := failedBody(status, c)
-		return status, body, nil
+		if c.Error == nil {
+			c.Error = &chatError{Message: "The request failed."}
+		}
+		if status < 400 {
+			status = http.StatusBadGateway
+		}
+		return status, geminiError(status, *c.Error, c.Usage), nil
 	}
 	var parts []geminiPart
 	finish := ""
@@ -442,31 +449,23 @@ func (g *GeminiReply) Body(status int, body []byte) (int, []byte, error) {
 		}
 		m := choice.Message
 		parts = g.deltaParts(parts, &chatReplyMessage{Content: m.Content, Reasoning: m.Reasoning, ReasoningContent: m.ReasoningContent})
-		for j := range m.ToolCalls {
-			m.ToolCalls[j].Index = j
-		}
-		g.deltaParts(nil, &chatReplyMessage{ToolCalls: m.ToolCalls})
-		parts = append(parts, g.flushCalls()...)
+		parts = append(parts, wholeCalls(m.ToolCalls)...)
 		if choice.FinishReason != nil {
 			finish = geminiFinishOf(*choice.FinishReason)
 		}
 	}
-	if g.err != nil {
-		return 0, nil, g.err
-	}
 	return status, geminiResponseOf(c, parts, finish), nil
 }
 
-// failedBody is the error of a Chat reply that failed, as Gemini's, at status or, for one that failed after its content,
-// at 502.
-func failedBody(status int, c chatReply) (int, []byte) {
-	if c.Error == nil {
-		c.Error = &chatError{Message: "The request failed."}
+// wholeCalls are the calls of a whole reply as Gemini's parts, each from the arguments the reply already holds: a
+// stream's pieces are gathered in the reply and charged, a whole body's need no copy to gather.
+func wholeCalls(calls []chatToolCall) []geminiPart {
+	parts := make([]geminiPart, len(calls))
+	for i, t := range calls {
+		call := &geminiCall{ID: t.ID, Name: t.Function.Name, Args: geminiArgs(t.Function.Arguments)}
+		parts[i] = geminiPart{FunctionCall: call, ThoughtSignature: (canonToolCall{ExtraContent: t.ExtraContent}).signature()}
 	}
-	if status < 400 {
-		status = http.StatusBadGateway
-	}
-	return status, geminiError(status, *c.Error, c.Usage)
+	return parts
 }
 
 // GeminiErrorBody is Gemini's error object for a Chat-shaped error body answered with status: what a Gemini client

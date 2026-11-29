@@ -263,6 +263,7 @@ type session struct {
 	wmu       sync.Mutex // guards what follows and every write to the client
 	started   bool       // the stream began: nothing is retried from here (I4)
 	gone      bool       // a write failed: the client is not reading
+	starved   bool       // a Gemini client's write failed for the node's memory, not the client's (geminiWriter)
 	closed    bool       // the ending is being written: no more keep-alives
 	keepAlive *time.Timer
 	writeFor  time.Duration           // the deadline of one write
