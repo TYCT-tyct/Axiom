@@ -53,13 +53,19 @@ if [ "$AXIOM_PITR_TARGET" = latest ]; then
 	}
 	psql_value() { psql -X -U postgres -d postgres -Atc "$1" 2>/dev/null; }
 	# The standby retries a missing segment every few seconds, so a replay position that has not moved for 15 seconds
-	# has drained everything the repository gives it. A restore that keeps advancing is never cut off; one that never
-	# reports a replay position for stall_limit seconds is.
+	# has drained everything the repository gives it. Until the server first accepts a connection (it does so only once
+	# recovery is consistent, which after a big base backup and much WAL can take hours) nothing is timed: the only way to
+	# fail then is the server exiting, which a FATAL or PANIC in recovery does. After that, a restore that keeps
+	# advancing is never cut off; one that reports no position for stall_limit seconds is.
 	stall_limit=1800
-	last="" still=0 idle=0
+	last="" still=0 idle=0 connected=0
 	while [ "$still" -lt 5 ]; do
 		kill -0 "$server" 2>/dev/null || fail "the server exited during recovery"
 		sleep 3
+		if [ "$connected" = 0 ]; then
+			psql_value "SELECT 1" >/dev/null || continue
+			connected=1
+		fi
 		lsn=$(psql_value "SELECT pg_last_wal_replay_lsn() - '0/0'::pg_lsn") || lsn=""
 		if [ -n "$lsn" ] && [ "$lsn" = "$last" ]; then still=$((still + 1)); else still=0; fi
 		if [ -n "$lsn" ] && [ "$lsn" != "$last" ]; then idle=0; else idle=$((idle + 3)); fi
