@@ -174,7 +174,7 @@ func TestCaptureChargesItsContainers(t *testing.T) {
 		t.Fatal(err)
 	}
 	containers := int64(blocks) * int64(unsafe.Sizeof(capturedBlock{})+mapEntry)
-	if held := budget - mem.Left(); held < containers-BaseMemory {
+	if held := budget - mem.Left(); held < containers-baseMemory {
 		t.Fatalf("the relay draws %d bytes for %d blocks, want at least their %d bytes of containers", held, blocks, containers)
 	}
 	if r.srv.held != r.srv.footprint() {

@@ -404,7 +404,7 @@ func TestGeminiReply(t *testing.T) {
 	if chat.err != nil {
 		t.Fatal(chat.err)
 	}
-	events := geminiEvents(t, protocol.NewGeminiReply(protocol.GeminiOptions{Thoughts: false}, protocol.NewMemory(64<<20)), chat.out)
+	events := geminiEvents(t, protocol.NewGeminiReply(protocol.GeminiOptions{Thoughts: false}), chat.out)
 	all := strings.Join(events, "\n")
 	// The last event is the candidate's finish with the usage, as Google's own stream ends: a client that keeps the
 	// chat's history (the Google SDKs) refuses a turn whose last event has no candidate.
@@ -426,7 +426,7 @@ func TestGeminiReplyEndsTextWithParts(t *testing.T) {
 	if chat.err != nil {
 		t.Fatal(chat.err)
 	}
-	events := geminiEvents(t, protocol.NewGeminiReply(protocol.GeminiOptions{}, protocol.NewMemory(64<<20)), chat.out)
+	events := geminiEvents(t, protocol.NewGeminiReply(protocol.GeminiOptions{}), chat.out)
 	var text strings.Builder
 	for i, e := range events {
 		var r struct {
@@ -482,7 +482,7 @@ func TestGeminiReplyBody(t *testing.T) {
 	if whole.err != nil {
 		t.Fatal(whole.err)
 	}
-	_, body, err := protocol.NewGeminiReply(protocol.GeminiOptions{Thoughts: true}, protocol.NewMemory(64<<20)).Body(whole.status, whole.body)
+	_, body, err := protocol.NewGeminiReply(protocol.GeminiOptions{Thoughts: true}).Body(whole.status, whole.body)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -511,13 +511,13 @@ func TestGeminiReplyFailsAfterContent(t *testing.T) {
 	if whole.status != http.StatusOK {
 		t.Fatalf("Chat answered %d: %s", whole.status, whole.body)
 	}
-	status, body, err := protocol.NewGeminiReply(protocol.GeminiOptions{}, protocol.NewMemory(64<<20)).Body(whole.status, whole.body)
+	status, body, err := protocol.NewGeminiReply(protocol.GeminiOptions{}).Body(whole.status, whole.body)
 	if err != nil || status != http.StatusBadGateway || !strings.Contains(string(body), `"code":502`) || !strings.Contains(string(body), usage) {
 		t.Errorf("the whole reply is %d (%v): %s", status, err, body)
 	}
 	chat := relayTo(t, protocol.Chat, protocol.Chat, protocol.ChatFromGemini(io.NopCloser(strings.NewReader(geminiCutOff)), ""),
 		protocol.UsageContext{}, protocol.NewMemory(64<<20), settled)
-	events := geminiEvents(t, protocol.NewGeminiReply(protocol.GeminiOptions{}, protocol.NewMemory(64<<20)), chat.out)
+	events := geminiEvents(t, protocol.NewGeminiReply(protocol.GeminiOptions{}), chat.out)
 	if n := len(events); n < 2 || !strings.Contains(events[n-2], `{"text":"Half"}`) || !strings.Contains(events[n-2], usage) ||
 		!strings.HasPrefix(events[n-1], `{"error":`) {
 		t.Errorf("Gemini events:\n%s", strings.Join(events, "\n"))

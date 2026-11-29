@@ -192,9 +192,6 @@ func (s *session) answerAggregate(e ended, fin *protocol.Final, err error) {
 		body = e.relay.Fail(e.err, fin)
 	}
 	status := e.relay.Status()
-	if g := s.geminiWriter(); g != nil {
-		status, body = g.whole(status, body)
-	}
 	s.respond(status, body)
 }
 

@@ -2,7 +2,6 @@ package gateway
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -65,10 +64,6 @@ func (s *session) putFor(b []byte, d time.Duration) bool {
 	_, err := s.w.Write(b)                       //nolint:gosec // an API response, which is never rendered as a page
 	if err == nil {
 		err = s.rc.Flush()
-	}
-	if errors.Is(err, protocol.ErrMemory) { // the node's, not the client's: the call ends with an error it can still be told
-		s.starved = true
-		return false
 	}
 	if err != nil {
 		s.gone = true
@@ -209,13 +204,6 @@ func (s *session) isGone() bool {
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
 	return s.gone
-}
-
-// isStarved reports whether a write to a Gemini client failed for want of the node's memory.
-func (s *session) isStarved() bool {
-	s.wmu.Lock()
-	defer s.wmu.Unlock()
-	return s.starved
 }
 
 func (s *session) isStarted() bool {

@@ -48,7 +48,7 @@ type Relay struct {
 	meter                                         meter
 	progress                                      Progress
 	// held is the capacity of the buffers the relay and its reader hold; charged is the part drawn on o.Memory. free
-	// is what held may reach without drawing: BaseMemory, and nativeConversionMemory for a native-to-native relay.
+	// is what held may reach without drawing: baseMemory, and nativeConversionMemory for a native-to-native relay.
 	held, charged, free int64
 	// For a reply that is aggregated: its aggregator, the data of an event of several lines, joined, and the HTTP
 	// status of the body returned.
@@ -95,7 +95,7 @@ var fromChatConversions = [...]relayFormat{
 // Unsupported pairs fail on their first step.
 func NewRelay(client, upstream Format, body io.Reader, u UsageContext, o RelayOptions) *Relay {
 	o.legacyFunctions = client == Chat && u.LegacyFunctions
-	r := &Relay{o: o, client: client, held: meterMemory, free: BaseMemory} // within the allowance, so nothing is drawn yet
+	r := &Relay{o: o, client: client, held: meterMemory, free: baseMemory} // within the allowance, so nothing is drawn yet
 	var native bool
 	r.format, native = formatFor(client, upstream)
 	if r.format == nil {
@@ -393,9 +393,6 @@ func (r *Relay) uncharge(n int) {
 		r.charged -= back
 	}
 }
-
-// Held is the capacity of the buffers the relay holds, which for one that aggregates is its reply.
-func (r *Relay) Held() int64 { return r.held }
 
 // Release gives back what the relay drew on the node's budget, at its end: its buffers go with it. Finish and Fail
 // call it, but for a relay that aggregates, whose body is those buffers: the gateway holds the budget until the body

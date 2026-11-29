@@ -48,7 +48,6 @@ func (a *attempt) readHop(ctx context.Context, relay *protocol.Relay, idle *time
 		if st.Kind == protocol.StepCommit || a.moved(p) {
 			idle.Reset(idleFor)
 		}
-		before := a.seen
 		a.seen = p
 		if err := a.metered(ctx, p, st.Kind == protocol.StepUpstreamDone, idle, idleFor); err != nil {
 			st, e := a.truncate(relay, cut(err))
@@ -56,8 +55,9 @@ func (a *attempt) readHop(ctx context.Context, relay *protocol.Relay, idle *time
 		}
 		switch st.Kind {
 		case protocol.StepCommit, protocol.StepData, protocol.StepHeartbeat:
-			if next, e, ok := a.handOut(relay, st, before); !ok {
-				return next, e, false
+			if !a.deliver(relay, st) {
+				s.failAttempt(a, protocol.Overloaded.String())
+				return over, ended{err: protocol.Error{Type: protocol.Overloaded}, after: 1}, false
 			}
 		case protocol.StepUpstreamDone:
 			return a.upstreamDone(ctx, relay, idle)
@@ -69,24 +69,6 @@ func (a *attempt) readHop(ctx context.Context, relay *protocol.Relay, idle *time
 // moved reports whether the relay saw something new of the upstream since the last step, which moves the idle timer on.
 func (a *attempt) moved(p protocol.Progress) bool {
 	return p.ContentBytes != a.seen.ContentBytes || p.PartialBytes > a.seen.PartialBytes || p.Searches != a.seen.Searches
-}
-
-// handOut delivers a step, and ends the attempt as the gateway's failure when the node's memory ran out doing it: the
-// hop's events were not held, or a Gemini client's answer could not be converted. ok is false for an ended attempt.
-// A step the client was not given is not progress to charge: the attempt goes back to what it had seen before it.
-func (a *attempt) handOut(relay *protocol.Relay, st protocol.Step, before protocol.Progress) (step, ended, bool) {
-	s := a.s
-	busy := ended{err: protocol.Error{Type: protocol.Overloaded}, after: 1}
-	if !a.deliver(relay, st) {
-		s.failAttempt(a, protocol.Overloaded.String())
-		return over, busy, false
-	}
-	if s.c.gemini != nil && s.isStarved() {
-		a.seen = before
-		next, e := a.truncate(relay, busy)
-		return next, e, false
-	}
-	return over, ended{}, true
 }
 
 // deliver passes a step's events on: to the client, or, while the hop may still be a tool call of the loop, into the

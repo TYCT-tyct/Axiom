@@ -195,35 +195,27 @@ type chatReply struct {
 }
 
 type chatReplyMessage struct {
-	Content          *string        `json:"content"`
-	Reasoning        *string        `json:"reasoning"`
-	ReasoningContent *string        `json:"reasoning_content"`
-	ToolCalls        []chatToolCall `json:"tool_calls"`
-}
-
-type chatToolCall struct {
-	Index    int    `json:"index"`
-	ID       string `json:"id"`
-	Function struct {
-		Name      string `json:"name"`
-		Arguments string `json:"arguments"`
-	} `json:"function"`
-	ExtraContent jsonx.Raw `json:"extra_content"`
+	Content          *string `json:"content"`
+	Reasoning        *string `json:"reasoning"`
+	ReasoningContent *string `json:"reasoning_content"`
+	ToolCalls        []struct {
+		Index    int    `json:"index"`
+		ID       string `json:"id"`
+		Function struct {
+			Name      string `json:"name"`
+			Arguments string `json:"arguments"`
+		} `json:"function"`
+		ExtraContent jsonx.Raw `json:"extra_content"`
+	} `json:"tool_calls"`
 }
 
 // GeminiReply writes a Chat reply as Gemini's for a Gemini client: the stream event by event, or the whole body. A
 // stream's calls are held until the choice finishes, since Gemini gives each call whole.
 type GeminiReply struct {
-	opts  GeminiOptions
-	calls []geminiPart
-	args  [][]byte
-	// mem is the node's budget, which the arguments of the calls held are charged to (argsHeld is the capacity
-	// charged): a model can stream megabytes of them across events, and nothing else bounds them. Release gives the
-	// charge back.
-	mem      *Memory
-	argsHeld int64
-	err      error // ErrMemory once the arguments passed the budget
-	finished bool  // the relay repeats the finish reason on its usage chunk, which Gemini says once
+	opts     GeminiOptions
+	calls    []geminiPart
+	args     [][]byte
+	finished bool // the relay repeats the finish reason on its usage chunk, which Gemini says once
 	// held is the event that finished the candidate, kept for the usage the relay sends after it: Google's stream ends
 	// with one event holding both, and the Google SDKs refuse a turn whose last event has no candidate.
 	held *geminiFrame
@@ -242,15 +234,11 @@ type geminiFrame struct {
 	finish string
 }
 
-// NewGeminiReply is the reply for a request GeminiToChat converted with opts, holding what it must against mem. The
-// caller calls Release when the reply is over, however it ended.
-func NewGeminiReply(opts GeminiOptions, mem *Memory) *GeminiReply {
-	return &GeminiReply{opts: opts, mem: mem}
-}
+// NewGeminiReply is the reply for a request GeminiToChat converted with opts.
+func NewGeminiReply(opts GeminiOptions) *GeminiReply { return &GeminiReply{opts: opts} }
 
 // Event converts one Chat stream event's data into the Gemini stream events it makes, framed as server-sent events:
-// none for the end marker with nothing held or a chunk that only opened a call, two for an error after content. It is
-// ErrMemory when the calls' arguments held so far pass the budget.
+// none for the end marker with nothing held or a chunk that only opened a call, two for an error after content.
 func (g *GeminiReply) Event(data []byte) ([]byte, error) {
 	if string(data) == sse.Done {
 		return events(g.release(nil)), nil
@@ -263,29 +251,21 @@ func (g *GeminiReply) Event(data []byte) ([]byte, error) {
 		return g.failed(c), nil
 	}
 	parts, finish := g.chunkParts(c)
-	if g.err != nil {
-		return nil, g.err
-	}
-	return g.emit(c, append(g.last, parts...), finish), nil
-}
-
-// emit is the events a chunk with parts and the finish reason makes, holding back what Google's stream ends with.
-func (g *GeminiReply) emit(c chatReply, parts []geminiPart, finish string) []byte {
-	g.last = nil
+	parts, g.last = append(g.last, parts...), nil
 	switch {
 	case g.held != nil:
 		g.held.parts = append(g.held.parts, parts...)
-		return events(g.release(c.Usage))
+		return events(g.release(c.Usage)), nil
 	case finish != "" && c.Usage == nil:
 		g.held = &geminiFrame{c, parts, finish}
-		return nil
+		return nil, nil
 	case finish == "" && len(parts) > 0:
 		parts, g.last = parts[:len(parts)-1], slices.Clone(parts[len(parts)-1:])
 	}
 	if len(parts) == 0 && finish == "" && c.Usage == nil {
-		return nil
+		return nil, nil
 	}
-	return events(geminiResponseOf(c, parts, finish))
+	return events(geminiResponseOf(c, parts, finish)), nil
 }
 
 // Delivered reports whether the stream converted so far gave the client any content (docs/domains/billing.md「免单规则」):
@@ -370,7 +350,7 @@ func (g *GeminiReply) deltaParts(parts []geminiPart, d *chatReplyMessage) []gemi
 		call := &g.calls[t.Index]
 		call.FunctionCall.ID = cmp.Or(call.FunctionCall.ID, t.ID)
 		call.FunctionCall.Name += t.Function.Name
-		g.holdArgs(t.Index, t.Function.Arguments)
+		g.args[t.Index] = append(g.args[t.Index], t.Function.Arguments...)
 		if s := (canonToolCall{ExtraContent: t.ExtraContent}).signature(); s != "" {
 			call.ThoughtSignature = s
 		}
@@ -378,15 +358,13 @@ func (g *GeminiReply) deltaParts(parts []geminiPart, d *chatReplyMessage) []gemi
 	return parts
 }
 
-// flushCalls gives the calls held so far, whole, and the arguments' charge back: they are in the parts now, which go
-// out with the event that made them.
+// flushCalls gives the calls held so far, whole.
 func (g *GeminiReply) flushCalls() []geminiPart {
 	calls := g.calls
 	for i := range calls {
 		calls[i].FunctionCall.Args = geminiArgs(string(g.args[i]))
 	}
-	g.calls = nil
-	g.Release()
+	g.calls, g.args = nil, nil
 	return calls
 }
 
@@ -449,23 +427,16 @@ func (g *GeminiReply) Body(status int, body []byte) (int, []byte, error) {
 		}
 		m := choice.Message
 		parts = g.deltaParts(parts, &chatReplyMessage{Content: m.Content, Reasoning: m.Reasoning, ReasoningContent: m.ReasoningContent})
-		parts = append(parts, wholeCalls(m.ToolCalls)...)
+		for j := range m.ToolCalls {
+			m.ToolCalls[j].Index = j
+		}
+		g.deltaParts(nil, &chatReplyMessage{ToolCalls: m.ToolCalls})
+		parts = append(parts, g.flushCalls()...)
 		if choice.FinishReason != nil {
 			finish = geminiFinishOf(*choice.FinishReason)
 		}
 	}
 	return status, geminiResponseOf(c, parts, finish), nil
-}
-
-// wholeCalls are the calls of a whole reply as Gemini's parts, each from the arguments the reply already holds: a
-// stream's pieces are gathered in the reply and charged, a whole body's need no copy to gather.
-func wholeCalls(calls []chatToolCall) []geminiPart {
-	parts := make([]geminiPart, len(calls))
-	for i, t := range calls {
-		call := &geminiCall{ID: t.ID, Name: t.Function.Name, Args: geminiArgs(t.Function.Arguments)}
-		parts[i] = geminiPart{FunctionCall: call, ThoughtSignature: (canonToolCall{ExtraContent: t.ExtraContent}).signature()}
-	}
-	return parts
 }
 
 // GeminiErrorBody is Gemini's error object for a Chat-shaped error body answered with status: what a Gemini client

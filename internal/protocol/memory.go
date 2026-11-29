@@ -5,9 +5,9 @@ import (
 	"sync/atomic"
 )
 
-// BaseMemory is what each stream may hold without drawing on the node's budget; the gateway counts it per stream
+// baseMemory is what each stream may hold without drawing on the node's budget; the gateway counts it per stream
 // (internal/gateway/README.md「并发、背压与共享状态」).
-const BaseMemory = 64 << 10
+const baseMemory = 64 << 10
 
 // meterMemory is what the meter may hold, at its bounds (meter.go), charged when the relay starts: the meter lives
 // until the settlement, past every buffer. TestRelayMemoryHeld measures it.
