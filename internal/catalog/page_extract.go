@@ -3,17 +3,22 @@ package catalog
 import (
 	"bytes"
 	"errors"
+	"regexp"
 	"strings"
 
 	"golang.org/x/net/html"
 )
 
 // The version keys stored snapshots.
-const pageExtractorVersion = 2
+const pageExtractorVersion = 3
 
 // zeroWidth is what rendering engines hide inside a word: Docusaurus puts one after a heading to anchor a link, and it is
 // not content, so keeping it would change a page's hash when only the anchor moved.
 var zeroWidth = strings.NewReplacer("\u200b", "", "\u200c", "", "\u200d", "", "\ufeff", "")
+
+// templateTag matches a Markdoc or Liquid tag such as `{% card-grid %}`. A page served as template source (Google's
+// pricing.md) keeps them in the text; they only lay out the page, so a layout change must not change its hash.
+var templateTag = regexp.MustCompile(`(?s)\{%.*?%\}`)
 
 // Layout whitespace and scripts must not change price evidence; table cells still need a word boundary.
 func extractPriceSection(body []byte, start, end string) (string, error) {
@@ -87,7 +92,7 @@ func normalizedPriceDocument(body []byte) (string, error) {
 	}
 	var text strings.Builder
 	appendPriceText(&text, priceDocumentRoot(root))
-	return strings.Join(strings.Fields(zeroWidth.Replace(text.String())), " "), nil
+	return strings.Join(strings.Fields(templateTag.ReplaceAllString(zeroWidth.Replace(text.String()), " ")), " "), nil
 }
 
 func skipPriceNode(n *html.Node) bool {
