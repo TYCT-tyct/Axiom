@@ -138,6 +138,7 @@ func (s *session) webSearch(ctx context.Context) *ended {
 	restoreFile(&req, s.c.Request.File, s.parses, s.pages, s.fileBilling)
 	req.SearchBytes = 0
 	s.c.Body, s.c.Request = body, req
+	s.customScanned = false // the names customTools read were of the body before
 	s.searches = 1
 	s.citations = make([]protocol.Citation, len(results))
 	for i, r := range results {
