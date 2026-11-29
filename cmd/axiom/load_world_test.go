@@ -244,6 +244,17 @@ func (lw *loadWorld) report() {
 	for _, n := range lw.notes {
 		b.WriteString("- " + n + "\n")
 	}
+	b.WriteString("\nbudgets (docs/performance.md)\n")
+	if lw.plan.scale < 1 {
+		b.WriteString("- not applied: a scale below 1 shrinks the counts and times, so the numbers are not the budgets' to judge\n")
+	} else {
+		for _, v := range checkBudgets(lw.rows) {
+			b.WriteString("- " + v.String() + "\n")
+			if !v.Pass {
+				lw.t.Errorf("budget missed: %s", v)
+			}
+		}
+	}
 	fmt.Print(b.String())
 }
 
