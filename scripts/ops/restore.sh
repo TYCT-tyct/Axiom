@@ -159,6 +159,8 @@ pinned_images() {
     [ "$image" = "$want" ] || die "the ${service%%:*} service would run $image, not the pinned $want; stopped"
   done
 }
+# Before any container starts: a compose file that names a service's image outright is not overridden by the exports.
+pinned_images
 
 # The bucket as this run found it: the endpoint, the bucket, the prefix and the credentials, read from the container that
 # will use them, so that they are the values compose resolved and not a second reading of the file. They are exported as

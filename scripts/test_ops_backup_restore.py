@@ -36,7 +36,8 @@ case "$*" in
     echo "sha256:$(printf %s "${*: -1}" | sha256sum | cut -c1-64)" ;;
   "image inspect "*) ;;
   *" config --format json")
-    jq -nc --arg ops "${DEPLOY_OPS_IMAGE:-axiom-ops:local}" --arg pg "${DEPLOY_POSTGRES_IMAGE:-axiom-postgres:local}" \
+    ops="${DEPLOY_OPS_IMAGE:-axiom-ops:local}"; case "$*" in *override.yaml*) ops=registry.example/ops:mutable ;; esac
+    jq -nc --arg ops "$ops" --arg pg "${DEPLOY_POSTGRES_IMAGE:-axiom-postgres:local}" \
       --arg app "${DEPLOY_IMAGE:-axiom:local}" \
       '{services: {restore: {image: $ops}, postgres: {image: $pg}, migrate: {image: $app}}}' ;;
   *" --entrypoint env restore")
@@ -117,7 +118,7 @@ class Restore(unittest.TestCase):
                 for path, want in ((root / "set.env", "audit"), (env_file, "")):
                     self.assertEqual(self.replica_bucket(path), want, path.name)
 
-    def time_migrations(self, record_digest: str, record_arg=None, **extra: str) -> tuple[subprocess.CompletedProcess, list, Path]:
+    def time_migrations(self, record_digest: str, record_arg=None, files=(), **extra: str) -> tuple[subprocess.CompletedProcess, list, Path]:
         image = "registry.example/axiom@sha256:" + "a" * 64
         root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, root)
@@ -146,7 +147,8 @@ jq -nc --arg d "$d" --slurpfile p "$SBOM" '{payload: ({subject: [{digest: {sha25
         for name in ("db.key", "keys.key"):
             (root / name).write_text("identity\n")
         result = subprocess.run(
-            [BASH, "scripts/ops/restore.sh", "--time-migrations", str(record) if record_arg is None else record_arg,
+            [BASH, "scripts/ops/restore.sh", *[arg for f in files for arg in ("-f", str(f))],
+             "--time-migrations", str(record) if record_arg is None else record_arg,
              "--env-file", str(env_file),
              "20261109000000-abcdef"], cwd=ROOT,
             env=clean_environment(root, SET_ENV=str(root / "set.env"), AXIOM_RESTORE_DB_IDENTITY=str(root / "db.key"),
@@ -174,6 +176,16 @@ jq -nc --arg d "$d" --slurpfile p "$SBOM" '{payload: ({subject: [{digest: {sha25
         ran = sorted({call for call in calls if call.startswith(("restore runs", "postgres runs"))})
         self.assertEqual(ran, ["postgres runs " + content_id("axiom-postgres:local"),
                                "restore runs " + content_id("axiom-ops:local")])
+
+    def test_timing_refuses_a_compose_file_that_names_an_image_by_tag_before_any_container_starts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            override = Path(tmp) / "override.yaml"
+            override.write_text("services:\n  restore:\n    image: registry.example/ops:mutable\n")
+            result, calls, env_file = self.time_migrations("sha256:" + "a" * 64,
+                                                           files=(ROOT / "deploy" / "compose.yaml", override))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("would run registry.example/ops:mutable", result.stderr)
+        self.assertFalse([call for call in calls if " run " in f" {call} " or " up " in f" {call} "], calls)
 
     def test_timing_without_a_record_runs_nothing(self):
         for record in ("", "/nonexistent/release.json"):
