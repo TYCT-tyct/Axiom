@@ -203,13 +203,9 @@ func (p *CloudPlan) refreshLine(ctx context.Context, tx pg.Tx, q *store.Queries,
 	if p.cloud.Type().Has(adapter.FieldDeployments) {
 		return nil // the models a person named are the line's already, mapped by the models they named
 	}
-	served, err := q.LineEndpoints(ctx, tx, group)
+	has, err := lineModels(ctx, tx, q, group)
 	if err != nil {
-		return fmt.Errorf("read the line's endpoints: %w", err)
-	}
-	has := make(map[catalog.ModelID]bool, len(served))
-	for _, m := range served {
-		has[catalog.ModelID(m.ModelID)] = true
+		return err
 	}
 	_, _, err = insertLineModels(ctx, tx, q, p.supplier, group, snap, p.r.Currency, p.offer(snap), has, p.ratio)
 	return err
