@@ -34,7 +34,7 @@ type channelKind struct {
 	check    func(string) (host string, err error) // the destination's form, and the host a post connects to
 	secret   secretRule
 	// post is the request that delivers text on ch with the channel's live secrets, nil for email. Webhook posts the
-	// frozen signed event instead (webhookWorker.send).
+	// frozen signed event instead (webhookWorker.send, which builds the request and posts it through deliver).
 	post func(ctx context.Context, ch AlertChannel, text string, keys []secret.Secret, now time.Time) (*http.Request, error)
 	// delivered reads a 2xx answer's body: the bots answer 200 with an error code for a refusal.
 	delivered func(body []byte) bool
@@ -231,28 +231,37 @@ func (w *webhookWorker) sendBot(ctx context.Context, k *channelKind, d alertDeli
 	if err := jsonx.Unmarshal(d.payload, &frozen); err != nil {
 		return errors.New("bot: unreadable notice")
 	}
+	return w.deliver(ctx, k.delivered, func(ctx context.Context) (*http.Request, error) {
+		return k.post(ctx, d.ch, frozen.Text, keys, w.now().UTC())
+	})
+}
+
+// deliver is the one HTTPS post of a notification, whatever the kind: 10 seconds, through the egress client, a
+// failure named by category only so no address or answer text reaches a job, and a 2xx answer that delivered (reads
+// the body, nil when the status alone says so).
+func (w *webhookWorker) deliver(ctx context.Context, delivered func([]byte) bool, build func(context.Context) (*http.Request, error)) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	req, err := k.post(ctx, d.ch, frozen.Text, keys, w.now().UTC())
+	req, err := build(ctx)
 	if err != nil {
 		return err
 	}
 	resp, err := w.exit.Do(req)
 	if err != nil {
-		return errors.New("bot: request failed")
+		return errors.New("webhook: request failed")
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 	if closed := resp.Body.Close(); err == nil {
 		err = closed
 	}
 	if err != nil {
-		return errors.New("bot: answer unreadable")
+		return errors.New("webhook: answer unreadable")
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("bot: HTTP status %d", resp.StatusCode)
+		return fmt.Errorf("webhook: HTTP status %d", resp.StatusCode)
 	}
-	if !k.delivered(body) {
-		return errors.New("bot: refused")
+	if delivered != nil && !delivered(body) {
+		return errors.New("webhook: refused")
 	}
 	return nil
 }
