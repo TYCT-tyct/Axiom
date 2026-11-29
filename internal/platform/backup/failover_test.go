@@ -80,6 +80,7 @@ func TestKillPrimaryRecovery(t *testing.T) {
 	settle(t, ctx, source, 1501, 1600)
 	archived := sql(t, ctx, source, "SELECT pg_walfile_name(l - 1) FROM (SELECT pg_switch_wal() AS l) s")
 	waitArchived(t, ctx, source, archived)
+	atArchiveEnd := sql(t, ctx, source, ledgerReconcile)
 	// Committed after the last archived segment: the host-loss window (at most archive_timeout, 300 s). It is in no
 	// bucket, so no restore can return it.
 	settle(t, ctx, source, 1601, 1650)
@@ -97,6 +98,17 @@ func TestKillPrimaryRecovery(t *testing.T) {
 	}
 	if got := sql(t, ctx, restore, "SELECT count(*) FROM drill_txn WHERE id > 1500"); got != "0" {
 		t.Fatalf("%s transactions after the target (archived or lost with the host) came back", got)
+	}
+
+	// The disaster path: no target, everything the archive holds, which is every transaction up to the last archived
+	// segment and none of the 50 after it.
+	latestStart := time.Now()
+	env["AXIOM_PITR_TARGET"] = "latest"
+	latest := startPostgres(t, ctx, source.Image, true, env, nil)
+	waitPromoted(t, ctx, latest)
+	t.Logf("restore from the bucket to the end of the archive: %s", time.Since(latestStart).Round(time.Millisecond))
+	if got := sql(t, ctx, latest, ledgerReconcile); got != atArchiveEnd {
+		t.Fatalf("latest restore is %q, committed up to the last archived segment was %q", got, atArchiveEnd)
 	}
 }
 
