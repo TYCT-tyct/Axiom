@@ -47,9 +47,11 @@ func TestKillPrimaryRecovery(t *testing.T) {
 	beforeCrash := sql(t, ctx, source, ledgerReconcile)
 
 	// An open transaction at the moment of the kill: it must not be visible afterwards.
+	inFlight := make(chan error, 1) // the session dies with the kill; nobody reads its error
 	go func() {
-		_, _ = command(ctx, source, "psql", "-U", "postgres", "-d", "axiom", "-c",
+		_, err := command(ctx, source, "psql", "-U", "postgres", "-d", "axiom", "-c",
 			"BEGIN; INSERT INTO drill_txn VALUES (999999, 'in-flight'); SELECT pg_sleep(600)")
+		inFlight <- err
 	}()
 	waitFor(t, "the in-flight transaction to start", func() bool {
 		return sql(t, ctx, source, "SELECT count(*) FROM pg_stat_activity WHERE state = 'active' AND query LIKE 'BEGIN; INSERT%'") == "1"
@@ -109,6 +111,7 @@ func settle(t *testing.T, ctx context.Context, ctr *testcontainers.DockerContain
 // like to PostgreSQL. Stop would send SIGTERM and let it checkpoint.
 func kill(t *testing.T, ctx context.Context, ctr *testcontainers.DockerContainer) {
 	t.Helper()
+	//nolint:gosec // the arguments are a fixed command and the id of a container this test started
 	if out, err := osexec.CommandContext(ctx, "docker", "kill", "--signal", "KILL", ctr.GetContainerID()).CombinedOutput(); err != nil {
 		t.Fatalf("kill the primary: %v\n%s", err, strings.TrimSpace(string(out)))
 	}
