@@ -134,6 +134,23 @@ retire 先提交墓碑后删文件，中断可重复；启动、check、在线�
 
 指纹总核表清单，不允许少表；行比较跳过自动变化的 River 队列、billing.holders/expiry_cursor、platform.alert_signals/credential_share_departures、catalog.sync_state、platform.billing_preference_readiness/model_prices_public_readiness。observability.alert_events 与 platform.discarded_jobs 只要求原行都在；billing.price_policies 仅排除 confirmed_at，rev 与三个乘数仍逐行比较。
 
+### 故障与恢复演练
+
+`TestKillPrimaryRecovery`（`just recovery-drill`，起 3 个容器，约 4 分钟）演练设计里的两条回路，没有备库（热备推迟到 [#642](https://github.com/TYCT-tyct/Axiom/issues/642)），所以「切换」就是这两条：
+
+| 回路 | 做法 | 断言 |
+|---|---|---|
+| 进程崩溃 | 有一笔未提交事务时对主库容器发 SIGKILL，在同一卷上重启 | 已提交的账目逐笔都在，未提交的不可见，用同一条对账语句前后比较 |
+| 主机丢失 | 基础备份加 WAL 进桶后，杀主库、不用它的卷，由全新容器按 `pitr.sh` 恢复到目标时间 | 恢复库的对账行等于目标时刻的；目标之后已归档的 100 笔不回来；最后一个归档段之后提交的 50 笔不在任何桶里，不可能回来 |
+
+对账语句是一行：事务数、分录数、分录金额总和、有序 id 列表的 md5；每笔事务的两条分录互为相反数，半恢复的事务会让总和或分录数对不上。账目是账本形状的演练表，不经过 Axiom 程序，也不替代上面 `rehearse.sh` 的全库指纹；它守的是「杀主库后提交过的行不丢」。
+
+演练得出的边界，运行手册其余部分以此为准：
+
+- 主机丢失最多丢最后一个未归档段里提交的行，上限是 `archive_timeout`（300 秒），与底线指标「最多丢 5 分钟」一致；崩溃重启不丢已提交的行。
+- `AXIOM_PITR_TARGET` 必须落在已归档 WAL 的两笔提交之间；晚于最后一条归档记录时 PostgreSQL 以「recovery ended before configured recovery target was reached」退出。要恢复到「尽可能新」，取 `pgbackrest info` 里最新归档段内一个略早的时间，接受再多丢几笔。
+- 本机 8 核、共用 Docker 的一次实测：崩溃恢复 7.6 秒，从桶恢复到可读写 35.8 秒（含拉基础备份与回放，库只有演练表）。真实库的 RTO 以[上线前在正式环境](https://github.com/TYCT-tyct/Axiom/issues/497)的演练为准，不用这两个数代替。
+
 ### 恢复演练记录
 
 演练输出 set、RTO、检查结果，保存在发布或演练 Issue，不在本文追加历史。RTO 从执行恢复脚本到 up --wait 返回，不含备份；被保留策略清掉的 set 仍可作为该次运行标识。

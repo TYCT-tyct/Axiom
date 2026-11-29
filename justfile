@@ -175,6 +175,11 @@ bench-once: web-embed
 load scale="1" only="": web-embed
     AXIOM_LOAD_SCALE={{ scale }} go run ./internal/platform/pgtest/cmd/withcluster go test -tags load -count=1 -timeout 35m -run '^TestLoad$/{{ only }}' -v ./cmd/axiom
 
+# The recovery drill of docs/ops/backup-restore.md「故障与恢复演练」: kill the database under a ledger and bring it back by a
+# restart and from the bucket's base backup and WAL, reconciling the committed rows. Three containers, about four minutes.
+recovery-drill:
+    go test -count=1 -p 1 -timeout 15m -run '^TestKillPrimaryRecovery$' -v ./internal/platform/backup
+
 # Every check, including one run of each benchmark under the race detector
 check-all: check bench-once
 
