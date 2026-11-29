@@ -555,7 +555,7 @@ jobs:
       !inputs.gate_stress &&
       needs.changes.result == 'success' &&
       needs.changes.outputs.deploy == 'true'
-    timeout-minutes: 22
+    timeout-minutes: 34
     runs-on: ${{ fromJSON(inputs.runs_on || (inputs.base && vars.RUNS_ON_TRAIN) || vars.RUNS_ON_HEAVY || vars.RUNS_ON || '"ubuntu-latest"') }}
     # cosign obtains a short-lived Fulcio certificate for this workflow and ref from GitHub's OIDC token, so no signing
     # key is stored. Only the release job needs the token; every other job keeps the workflow's read-only default.
@@ -565,10 +565,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # the frontend and program versions use this tree's history
+          fetch-depth: 0 # the versions use this tree's history; the production/* tags name the release replaced
       - uses: ./.github/actions/setup
-      # release-check ends by running deploy-check, so a train rehearses deployment once; this stays for a manual
-      # branch dispatch with no base.
+      # release-check runs deploy-check and then the release drill (upgrade and rollback against the previous release), so
+      # a train rehearses deployment once; deploy-check alone stays for a manual branch dispatch with no base.
       - name: Rehearse train deployment
         if: github.ref != 'refs/heads/main' && inputs.base == ''
         run: bash scripts/ci/deploy-check.sh
@@ -576,7 +576,7 @@ jobs:
       - name: Build and rehearse release by digest
         if: github.ref == 'refs/heads/main' || inputs.base != ''
         run: bash scripts/ci/release-check.sh
-        timeout-minutes: 20
+        timeout-minutes: 32
         env:
           GH_TOKEN: ${{ github.token }} # release-asset.sh's API fallback
           RELEASE_DIR: ${{ runner.temp }}/release-${{ github.run_id }}-${{ github.run_attempt }}

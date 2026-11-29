@@ -65,7 +65,7 @@ clean_stale() {
   local -A newest=()
   for id in $(docker ps -aq --filter label=axiom.ci.deploy-check=true); do
     project="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$id" 2>/dev/null)" || continue
-    case "$project" in axiom-ci-*) ;; *) continue ;; esac
+    case "$project" in axiom-ci-* | axiom-drill-*) ;; *) continue ;; esac # release-drill.sh names its own axiom-drill-*
     created="$(date -d "$(docker inspect --format '{{.Created}}' "$id" 2>/dev/null)" +%s 2>/dev/null)" || continue
     if [ "${newest[$project]:-0}" -lt "$created" ]; then newest[$project]=$created; fi
   done
@@ -74,7 +74,8 @@ clean_stale() {
     [ $(( now - newest[$project] )) -ge "$STALE_AFTER" ] || continue
     echo "removing the abandoned CI deploy stack $project"
     docker compose --project-name "$project" down --volumes --timeout 5 || true
-    docker image rm --force "axiom-ci:${project#axiom-ci-}" "axiom-ci-postgres:${project#axiom-ci-}" > /dev/null 2>&1 || true
+    docker image rm --force "axiom-ci:${project#axiom-ci-}" "axiom-ci-postgres:${project#axiom-ci-}" \
+      "axiom-drill-postgres:${project#axiom-drill-}" > /dev/null 2>&1 || true
   done
   # The old-binary check runs a database of its own, outside this job's compose project; a job killed before its trap
   # leaves it behind. The label keeps this away from every other container, and the age keeps a live check's database.
@@ -222,13 +223,6 @@ unset statement_password statement_cookie
 # app would, does. The program's own health check (deploy/Dockerfile) says the node is healthy throughout.
 admin_api="http://127.0.0.1:$admin/api/admin/v1"
 admin_curl() { curl -sS -H 'Host: localhost:8082' -H 'Origin: http://localhost:8082' -H 'Content-Type: application/json' "$@"; }
-totp() {
-  python3 -c 'import base64, hmac, struct, sys, time
-secret = base64.b32decode(sys.argv[1] + "=" * (-len(sys.argv[1]) % 8))
-mac = hmac.new(secret, struct.pack(">Q", int(time.time()) // 30), "sha1").digest()
-at = mac[-1] & 15
-print("%06d" % ((struct.unpack(">I", mac[at:at + 4])[0] & 0x7fffffff) % 1000000))' "$1"
-}
 signed_in="$(jq -cn --arg password "$admin_password" '{email:"admin@example.com", password:$password}' |
   admin_curl -D - --data-binary @- "$admin_api/auth/sign-in" | tr -d '\r')"
 admin_cookie="$(sed -n -E 's/^[Ss]et-[Cc]ookie: ([^;]*axiom_session=[^;]+);.*/\1/p' <<< "$signed_in")"
@@ -237,7 +231,7 @@ csrf="$(sed -n '/^{/p' <<< "$signed_in" | jq -r .csrf_token)"
 [ "$(admin_curl -o /dev/null -w '%{http_code}' -H "Cookie: $admin_cookie" "$admin_api/users")" = 403 ] \
   || { echo "::error::a password alone opened the admin's users"; exit 1; }
 secret="$(admin_curl -f -X POST -H "Cookie: $admin_cookie" -H "X-CSRF-Token: $csrf" "$admin_api/auth/totp/setup" | jq -r .secret)"
-enabled="$(jq -cn --arg secret "$secret" --arg password "$admin_password" --arg code "$(totp "$secret")" \
+enabled="$(jq -cn --arg secret "$secret" --arg password "$admin_password" --arg code "$(python3 scripts/ci/totp.py "$secret")" \
   '{secret:$secret, password:$password, code:$code}' |
   admin_curl -f -D - -H "Cookie: $admin_cookie" -H "X-CSRF-Token: $csrf" --data-binary @- "$admin_api/auth/totp/confirm" | tr -d '\r')"
 admin_cookie="$(sed -n -E 's/^[Ss]et-[Cc]ookie: ([^;]*axiom_session=[^;]+);.*/\1/p' <<< "$enabled")"

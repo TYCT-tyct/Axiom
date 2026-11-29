@@ -48,19 +48,24 @@ export PATH="$tools:$PATH"
 identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/ci.yml@$GITHUB_REF"
 issuer=https://token.actions.githubusercontent.com
 cosign_args=(--allow-insecure-registry --allow-http-registry)
-cosign sign --yes --oidc-provider=github-actions "${cosign_args[@]}" "$image"
-syft "oci-archive:$RELEASE_DIR/image.oci.tar" --output "spdx-json=$RELEASE_DIR/sbom.spdx.json" --quiet
-cosign attest --yes --oidc-provider=github-actions "${cosign_args[@]}" \
-  --type spdxjson --predicate "$RELEASE_DIR/sbom.spdx.json" "$image"
+# sign IMAGE DIR: signs IMAGE, attests the SBOM of DIR/image.oci.tar as DIR/sbom.spdx.json, and records the signing
+# identity and the SBOM's hash in DIR/release.json, which verify-release.sh checks.
+sign() {
+  local image=$1 dir=$2 record
+  cosign sign --yes --oidc-provider=github-actions "${cosign_args[@]}" "$image"
+  syft "oci-archive:$dir/image.oci.tar" --output "spdx-json=$dir/sbom.spdx.json" --quiet
+  cosign attest --yes --oidc-provider=github-actions "${cosign_args[@]}" \
+    --type spdxjson --predicate "$dir/sbom.spdx.json" "$image"
+  record="$(mktemp "$dir/release.json.XXXXXX")"
+  jq --arg identity "$identity" --arg issuer "$issuer" --arg sbom "$(sha256sum "$dir/sbom.spdx.json" | cut -d ' ' -f1)" \
+    '.signing_identity = $identity | .signing_issuer = $issuer | .sbom_sha256 = $sbom' \
+    "$dir/release.json" > "$record"
+  mv -f "$record" "$dir/release.json"
+}
+sign "$image" "$RELEASE_DIR"
 # The signature and attestation live beside the image in the loopback registry; save them with the image so the owner can
 # upload both to the deployment registry without rebuilding, and the retained artifact carries the proof with the bytes.
 cosign save --dir "$RELEASE_DIR/signed" "${cosign_args[@]}" "$image"
-sbom_sha256="$(sha256sum "$RELEASE_DIR/sbom.spdx.json" | cut -d ' ' -f1)"
-record="$(mktemp "$RELEASE_DIR/release.json.XXXXXX")"
-jq --arg identity "$identity" --arg issuer "$issuer" --arg sbom "$sbom_sha256" \
-  '.signing_identity = $identity | .signing_issuer = $issuer | .sbom_sha256 = $sbom' \
-  "$RELEASE_DIR/release.json" > "$record"
-mv -f "$record" "$RELEASE_DIR/release.json"
 RELEASE_SIGNING_IDENTITY="$identity" RELEASE_SIGNING_ISSUER="$issuer" RELEASE_ALLOW_INSECURE_REGISTRY=true \
   bash scripts/ci/verify-release.sh "$image" "$RELEASE_DIR/release.json"
 # Pull the archive's exact digest: a divergent registry export fails before deployment.
@@ -69,3 +74,26 @@ RELEASE_SIGNING_IDENTITY="$identity" RELEASE_ALLOW_INSECURE_REGISTRY=true \
   CI_DEPLOY_IMAGE="$image" CI_DEPLOY_RELEASE="$RELEASE_DIR/release.json" \
   CI_DEPLOY_VERSION="$(jq -r .frontend_version "$RELEASE_DIR/release.json")" \
   bash scripts/ci/deploy-check.sh
+
+# The release drill (docs/ops/release.md「发布演练」): the release this one replaces, built and signed the same way into
+# the same registry, deployed, upgraded to this one and rolled back, each through its own tree's deploy.sh.
+repo="$(pwd)"
+# shellcheck source=scripts/ci/old-release.sh
+. scripts/ci/old-release.sh
+old_commit="$(old_release_commit)"
+if old_release_predates_baseline "$old_commit"; then
+  echo "release drill skipped: $old_commit predates the pre-production baseline"
+  exit 0
+fi
+previous="$(mktemp -d)"
+trap 'rm -rf "$previous"; cleanup' EXIT
+build_old_release "$old_commit" "$previous"
+docker buildx build --builder "$builder" --platform linux/amd64 --provenance=false \
+  --metadata-file "$previous/build.json" \
+  --output "type=oci,dest=$previous/image.oci.tar,oci-mediatypes=true" \
+  --output "type=image,name=$address/axiom:previous,push=true,registry.insecure=true,oci-mediatypes=true" "$previous/src/deploy"
+old_image="$address/axiom@$(jq -r '."containerimage.digest"' "$previous/build.json")"
+jq -n --arg commit "$old_commit" --arg digest "${old_image##*@}" '{source_commit: $commit, image_digest: $digest}' > "$previous/release.json"
+sign "$old_image" "$previous"
+RELEASE_SIGNING_IDENTITY="$identity" RELEASE_SIGNING_ISSUER="$issuer" RELEASE_ALLOW_INSECURE_REGISTRY=true \
+  bash scripts/ci/release-drill.sh "$old_image" "$previous/release.json" "$old_commit" "$image" "$RELEASE_DIR/release.json"

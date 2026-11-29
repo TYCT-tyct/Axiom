@@ -82,6 +82,7 @@ PATH="$tools:$PATH" bash scripts/ci/verify-release.sh "$RELEASE_REPOSITORY@$dige
 
    不允许通过重新构建或转换 manifest 来消除 digest 不一致。保留 release JSON、归档、签名、SBOM 及成功运行的引用到发布记录；90 天的
    Actions 保留期不能替代负责人维护的长期归档。provenance 和 digest 核对都不是签名证明；上面的 verify 才是。
+   库里已有数据（首次部署之后的每次发布）时，先在接近生产规模的副本上给迁移计时：在另一台机器上按[恢复](backup-restore.md#恢复)把最近一份 set 恢复到空白环境，再在那里执行下一步的部署命令，记下 `migrate` 服务从启动到退出的时间（`docker compose ps --all migrate` 的创建与退出时间）。迁移持有强锁的时间超过节点的排空期限（30 秒）就不发布，把那条迁移按[在线迁移](../../internal/platform/pg/README.md#在线迁移)拆开。首次部署是空库，不需要这一步。
 4. 在生产 `deploy/.env` 设置 `DEPLOY_IMAGE=<负责人选择的仓库>@sha256:<上一步的 digest>`；迁移和服务共用此值。部署走[生产入口](backup-restore.md#生产入口)的脚本，它在验签通过前不 pull、不启动：
 
    ```bash
@@ -94,6 +95,16 @@ PATH="$tools:$PATH" bash scripts/ci/verify-release.sh "$RELEASE_REPOSITORY@$dige
    回滚选择上次成功发布记录里的 digest，重复核对和部署步骤；已经执行的迁移不会因此自动撤回，先确认旧程序仍兼容当前 schema。回滚到不认识待定调用记录的构建时，节点的调用记录 spill 里若有段头为 `AXIOM-WAL-2` 的段，旧程序会拒绝启动：先让当前版本把 spill 写完（`Close` 不再报告未写记录），再回滚（[记录与告警的「写入路径」](../domains/observability.md#写入路径)）。本版本之前的构建没有签名，`verify-release.sh` 会拒绝，回滚窗口从第一个按此流程发布的签名版本开始算。
    本版本起 `axiom migrate` 在 `platform.migration_checksums` 记下每个已应用迁移的文件名和 SHA-256，迁移和节点启动都核对：
    已合并的迁移被改过、改名或删掉时两者都停下并报出文件与摘要，改动要走新的迁移；回滚到不认识这张表的旧版本不受影响，它只多看到一张启用行级安全的表（[platform 的「迁移」](../../internal/platform/README.md#迁移)）。
+5. 部署（或回滚）完成、核对通过后，在仓库记下生产现在运行的版本：给这次 `release.json` 的源码提交打一个带注释的标签并推送。标签名是 UTC 时间，回滚也打一个新的，指向回滚到的那次发布的提交：
+
+   ```bash
+   commit="$(jq -r .source_commit tmp/release/release.json)"
+   tag="production/$(date -u +%Y%m%dT%H%M%SZ)"
+   git tag -a "$tag" "$commit" -m "deployed $(jq -r .image_digest tmp/release/release.json)"
+   git push origin "$tag"
+   ```
+
+   名字最新的 `production/*` 标签就是生产正在运行的版本；CI 的兼容检查和[发布演练](#发布演练)以它为被替换的版本（见[滚动发布](#滚动发布)）。忘了打标签，CI 会拿更早的版本当基线，检查就不再证明能从生产升级。
 
 ### 决策与理由
 
@@ -114,7 +125,7 @@ PATH="$tools:$PATH" bash scripts/ci/verify-release.sh "$RELEASE_REPOSITORY@$dige
 
 **一次换一个节点，换之前新节点已经就绪。** 同时停掉所有旧节点会让滚动期间没有节点接流量；核心和入口都要至少留一个就绪的节点。
 
-**被替换的版本必须在新 schema 上启动。** CI 的部署检查在列车和 `main` 上构建被替换的版本（设了 `AXIOM_PRODUCTION_RELEASE` 时是生产正在运行的提交；否则列车的 `BASE`，`main` 落地提交的 `Train` 记录里的基础提交，普通提交的上一提交），先用旧程序的迁移建一个独立数据库、用它的命令行写入站点和用户，再用本树的 `axiom migrate` 向前迁移，启动旧程序，等它的 `/readyz` 通过并让那个用户登录成功（`scripts/ci/old-binary-check.sh`，在 `scripts/ci/deploy-check.sh` 里先于旧迁移角色升级运行）。只回溯一个发布；更旧的版本可能被一次性的单向改动破坏，兜底价移除旧加价字段就是一次（[billing 的决策与理由](../domains/billing.md#决策与理由)）。当前发布如果再做这种改动，这个检查会失败，是否接受必须作为发布决定显式记录；检查不把任意历史提交当作兼容目标。首次生产部署前的基线压缩是明确例外（[#774](https://github.com/TYCT-tyct/Axiom/pull/774)）：仅当旧版本迁移集合等于比较脚本固定的完整历史、当前集合恰为各模块基线时跳过旧二进制启动；static 必须通过结构与参考行等价比较。基线之后仍执行正常滚动发布检查。旧版本的程序在本树里没有前端构建，检查给它一个最小的嵌入前端；页面与 schema 兼容无关。
+**被替换的版本必须在新 schema 上启动，并能与新版本并行、被回滚到。** 被替换的版本按顺序取：设了 `AXIOM_PRODUCTION_RELEASE` 时是它；否则名字最新、且不是本提交的 `production/*` 标签（上节第 5 步）；还没有生产记录时，列车的 `BASE`、`main` 落地提交的 `Train` 记录里的基础提交、普通提交的上一提交（`scripts/ci/old-release.sh`）。它必须是本提交的祖先。CI 的部署检查在列车和 `main` 上构建这个版本，先用旧程序的迁移建一个独立数据库、用它的命令行写入站点和用户，再用本树的 `axiom migrate` 向前迁移，启动旧程序，等它的 `/readyz` 并让那个用户登录；然后在同一个库和密钥环上并排启动本树的节点，用本树的命令行建第二个用户，两边各自登录对方版本建的用户；最后停掉本树的节点（回滚），旧程序仍能登录本树建的用户（`scripts/ci/old-binary-check.sh`，在 `scripts/ci/deploy-check.sh` 里先于旧迁移角色升级运行）。只回溯到被替换的那一个版本；更旧的版本可能被一次性的单向改动破坏，兜底价移除旧加价字段就是一次（[billing 的决策与理由](../domains/billing.md#决策与理由)）。当前发布如果再做这种改动，这个检查会失败，是否接受必须作为发布决定显式记录。首次生产部署前的基线压缩是明确例外（[#774](https://github.com/TYCT-tyct/Axiom/pull/774)）：仅当旧版本迁移集合等于比较脚本固定的完整历史、当前集合恰为各模块基线时跳过；static 必须通过结构与参考行等价比较。旧版本的程序在本树里没有前端构建，检查给它一个最小的嵌入前端；页面与 schema 兼容无关。
 
 **排空**（`axiom serve` 收到 SIGTERM 后自己完成，部署不需要发额外信号）：
 
@@ -139,6 +150,21 @@ docker compose -f deploy/compose.yaml --env-file deploy/.env run --rm --no-deps 
 - **调用的排空只看一个计数。** 请求、执行中的调用和交给后台的结算记在同一个计数上，交出方先让接手方计上再释放自己；归零就是做完了。不选「handler 和执行器各一个计数，再协调两者」：每一种协调都在交接的瞬间读到某一边为空，abort 前后各漏过一次（结算 context 被提前取消、后台重试被提前停掉）。
 - **新旧构建的带哈希文件放共享卷，入口页仍各用各的。** 滚动期间页面和代码块的请求会落到不同构建；只保留带哈希的文件，既让旧页面在新节点上取到旧代码块，又不会让旧入口页盖掉新页面，回滚到旧 digest 也直接可用。代价是部署多一个卷和发布前的一步写入。不选「入口按会话粘到同一节点」：要求所有入口都做会话粘滞，节点故障时仍然断；不选「把整份旧构建也放进去」：入口页和策略会跟着旧构建走，新页面反而可能拿到旧入口。
 
+
+## 发布演练
+
+`ci.yml` 的 `deploy` 作业在非轻量列车和 `main` 上，`release-check.sh` 签完本次发布后，把被替换的版本（上节的取法）用同一流程构建、签名进同一个回环 registry，再运行 `scripts/ci/release-drill.sh`，在独立的 Compose 项目里照[选择和核对](#选择和核对)第 4 步部署三次，每次都在那个版本的源码树里、用它自己的 `scripts/ops/deploy.sh` 和 `release.json`（先验签再拉取）：
+
+1. **首次部署**被替换的版本，空库，密钥环生成后设 `AXIOM_KEYRING_GENERATE=false`。用它的命令行建站点、用户和第一个管理员；用户登录、建一个 API key；管理员开两步验证后给用户发额度。
+2. **升级**到本次发布，在运行的旧栈上原地进行；`deploy/postgres/` 变了时带 `--database`，和生产一样。新版本再建一个 key。
+3. **回滚**到被替换的版本，schema 保持新版本迁移后的样子。
+
+每一步之后核对：回答的节点运行刚部署的镜像（版本 API 与镜像自己的 `version` 相同），用户能登录，余额等于发的额度，key 恰好是此前建的那些；回滚后包括新版本建的。任何一步失败作业即失败，栈和卷随后删除。演练不碰真实 registry、服务器或密钥；它证明的是本文的命令能照着走通，不证明生产的网络、域名和容量。旧版本用最小前端构建，签名身份是本次运行的 ref，所以演练里的旧镜像不是生产的那份字节；兼容的是程序和 schema。
+
+### 决策与理由
+
+- **生产版本记成 `production/<UTC 时间>` 标签，而不是仓库里的文件或 Actions 变量。** 标签就在 CI 已经取下的历史里（`fetch-depth: 0`），不需要额外权限或 API；每次部署和回滚各一个，名字按时间排序，最新的就是生产，历史也留着。写进仓库文件要为每次部署开 PR、等列车；Actions 变量没有历史，也不在本地检出里。代价是负责人部署后多推一个标签，忘了推，CI 会用更旧的基线。
+- **演练走负责人用的同一个入口。** 旧版本和新版本都经各自源码树的 `deploy.sh` 验签、拉取、发布前端、启动，所以 `deploy.sh`、`up.sh` 或签名流程坏了，在合并前的列车里失败。不选「只在 CI 里起两个二进制」：那测不到 Compose、验签和数据库不随应用重建这些发布步骤；进程级的并排和回滚已由 `old-binary-check.sh` 覆盖。
 
 ## 目录的规格要补全
 
