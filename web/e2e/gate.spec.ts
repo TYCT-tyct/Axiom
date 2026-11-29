@@ -30,7 +30,12 @@ const layouts = [
       [390, "zh"],
       [390, "en"],
     ] as const
-  ).map(([width, language]) => ({ width, scheme: "light" as const, language, title: `${width}px (light, ${language})` })),
+  ).map(([width, language]) => ({
+    width,
+    scheme: "light" as const,
+    language,
+    title: `${width}px (light, ${language})`,
+  })),
 ];
 const axeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
