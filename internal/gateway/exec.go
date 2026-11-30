@@ -236,6 +236,9 @@ type session struct {
 	pages       int64
 	fileBilling bool
 	files       []protocol.FileAnnotation
+	// customNames are the Responses client's custom tools, read once from the body (customTools).
+	customNames   []string
+	customScanned bool
 	// echo is the prompt sizes a legacy completion that echoes repeats at the start of its choices, nil without echo;
 	// echoHeld is the part of the node's budget they hold until the call is over.
 	echo     *protocol.EchoPrompts

@@ -7,7 +7,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -86,23 +85,15 @@ func webhookPayload(d alertDelivery) ([]byte, error) {
 }
 
 func (w *webhookWorker) send(ctx context.Context, d alertDelivery, keys []secret.Secret) error {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.ch.WebhookURL, bytes.NewReader(d.payload))
-	if err != nil {
-		return errors.New("webhook: invalid destination")
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Axiom-Signature", webhookSignature(d.payload, keys, w.now().UTC()))
-	resp, err := w.exit.Do(req)
-	if err != nil {
-		return errors.New("webhook: request failed")
-	}
-	defer resp.Body.Close() //nolint:errcheck // A response body is never used as a receipt.
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("webhook: HTTP status %d", resp.StatusCode)
-	}
-	return nil
+	return w.deliver(ctx, nil, func(ctx context.Context) (*http.Request, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.ch.WebhookURL, bytes.NewReader(d.payload))
+		if err != nil {
+			return nil, errors.New("webhook: invalid destination")
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Axiom-Signature", webhookSignature(d.payload, keys, w.now().UTC()))
+		return req, nil
+	})
 }
 
 func webhookSignature(body []byte, keys []secret.Secret, now time.Time) string {

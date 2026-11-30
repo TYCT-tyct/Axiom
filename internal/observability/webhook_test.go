@@ -316,3 +316,29 @@ func assertWebhookBackoff(t *testing.T, job *rivertype.JobRow, err error, now ti
 		t.Fatalf("failure lost backoff or attempts: %+v", job)
 	}
 }
+
+// A signed webhook is delivered by its 2xx alone: an answer body that cannot be read must not retry the event.
+func TestWebhookSendIgnoresUnreadableAnswerBody(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/cut" {
+			w.Header().Set("Content-Length", "100")
+			w.WriteHeader(http.StatusOK)
+			if _, err := w.Write([]byte("ok")); err != nil {
+				return
+			}
+			w.(http.Flusher).Flush()
+			panic(http.ErrAbortHandler)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	exit := egress.NewForTesting(egresstest.Loopback(t, server.Certificate()))
+	defer exit.CloseIdleConnections()
+	w := &webhookWorker{alertWorker: &alertWorker{now: func() time.Time { return time.Unix(1, 0) }}, exit: exit}
+	for _, path := range []string{"/ok", "/cut"} {
+		d := alertDelivery{ch: AlertChannel{ID: "hook", WebhookURL: server.URL + path}, payload: []byte(`{}`)}
+		if err := w.send(t.Context(), d, []secret.Secret{secret.New(strings.Repeat("s", 32))}); err != nil {
+			t.Errorf("%s: a 2xx answer was not delivered: %v", path, err)
+		}
+	}
+}

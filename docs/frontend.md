@@ -82,6 +82,8 @@
 - 数字和时间按语言和查看者的时区格式化，时间标出时区；按 UTC 定义的目标月份在控件旁写明 UTC。
 - 页面在严格的内容安全策略下工作，没有需要 `unsafe-inline` 的内联脚本和样式。
 
+证明：哈希文件名与不缓存入口页——`web/scripts/budget.ts` 查构建产物，`TestCacheControl`；压缩、流式不压缩——`TestEncoding`、`TestCompressDoesNotHoldBackAStream`；新版本提示与加载失败自动刷新——`admin-version.spec.ts`、`console.spec.ts`；自托管（入口页和样式不引用别的来源）——`budget.ts`；内容安全策略——`csp-deferred.spec.ts`。
+
 ### 前端性能指标
 
 下表是目标。脚本与字体由 `web/scripts/budget.ts` 强制；运行时测量的实际门禁、方法和限制见[实测](#实测)。
