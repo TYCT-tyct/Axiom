@@ -21,6 +21,9 @@ type handTimer struct {
 	f                func()
 	done             bool
 	started, stopped chan struct{}
+	// stopping and hold, when set, hold a Stop until the test lets it go, so that the test can fire the wait in
+	// between, as a timer does that fires while the call stops it.
+	stopping, hold chan struct{}
 }
 
 func newHandTimer() *handTimer {
@@ -36,6 +39,10 @@ func (h *handTimer) after(_ time.Duration, f func()) stopper {
 }
 
 func (h *handTimer) Stop() bool {
+	if h.hold != nil {
+		close(h.stopping)
+		<-h.hold
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	was := !h.done
@@ -91,20 +98,15 @@ func TestTheHeaderWaitCoversTheHeadersAlone(t *testing.T) {
 	w.pointAt(server.URL)
 	cases := []struct {
 		name string
-		want adapter.Failure
+		want *adapter.Failure // nil: any failure that is not Waited
 	}{
-		{"silent", adapter.Failure{Scope: adapter.ScopeEndpoint, Cause: adapter.Transport{}, Waited: true}},
-		{"error", adapter.Failure{Scope: adapter.ScopeEndpoint, Cause: adapter.Unknown{Status: 503}}},
+		{"silent", &adapter.Failure{Scope: adapter.ScopeEndpoint, Cause: adapter.Transport{}, Waited: true}},
+		{"error", &adapter.Failure{Scope: adapter.ScopeEndpoint, Cause: adapter.Unknown{Status: 503}}},
+		// The caller cancelled first and the wait ran out as the call stopped it: the cancel ended the request.
+		{"gone", nil},
 	}
 	for _, c := range cases {
-		f := sendTimed(t, w, c.name, release)
-		// Whether the request was all written when the wait ran out is the transport's race; either way nothing is charged.
-		if f != nil {
-			c.want.Executed = f.Executed
-		}
-		if f == nil || *f != c.want {
-			t.Errorf("%s: %+v, want %+v", c.name, f, c.want)
-		}
+		checkTimed(t, c.name, sendTimed(t, w, c.name, release), c.want)
 		// Nothing rests: the credential is picked again at once.
 		next, err := w.svc.Acquire(w.endpoint)
 		if err != nil {
@@ -114,11 +116,33 @@ func TestTheHeaderWaitCoversTheHeadersAlone(t *testing.T) {
 	}
 }
 
+// checkTimed compares a timed call's failure with want; nil wants any failure the wait did not end. Whether the request
+// was all written when the wait ran out is the transport's race, and either way nothing is charged, so it is not
+// compared.
+func checkTimed(t *testing.T, name string, f, want *Failure) {
+	t.Helper()
+	switch {
+	case want == nil && (f == nil || f.Waited):
+		t.Errorf("%s: %+v, want a failure the wait did not end", name, f)
+	case want != nil && f == nil:
+		t.Errorf("%s: no failure, want %+v", name, want)
+	case want != nil:
+		w := *want
+		w.Executed = f.Executed
+		if *f != w {
+			t.Errorf("%s: %+v, want %+v", name, f, w)
+		}
+	}
+}
+
 // sendTimed sends a call whose body names the server's case, with a header wait the test ends: a silent server's wait
 // is fired once it began, an error's only after the headers stopped it, and then its held body is let go.
 func sendTimed(t *testing.T, w *world, name string, release chan<- struct{}) *Failure {
 	t.Helper()
 	timer := newHandTimer()
+	if name == "gone" {
+		timer.stopping, timer.hold = make(chan struct{}), make(chan struct{})
+	}
 	w.svc.afterFunc = timer.after
 	a, err := w.svc.Acquire(w.endpoint)
 	if err != nil {
@@ -136,6 +160,13 @@ func sendTimed(t *testing.T, w *world, name string, release chan<- struct{}) *Fa
 		got <- f
 	}()
 	within(t, timer.started, name+": the wait's start")
+	if name == "gone" {
+		cancel() // the client leaves first
+		within(t, timer.stopping, "the call's stop of the wait")
+		timer.fire() // the wait runs out as the call stops it
+		close(timer.hold)
+		return <-got
+	}
 	if name == "error" {
 		within(t, timer.stopped, "the wait's stop at the headers") // before the body, which the server holds
 	}

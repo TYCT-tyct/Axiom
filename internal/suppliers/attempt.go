@@ -389,15 +389,28 @@ func (a *Attempt) send(ctx context.Context, call Call) (*http.Response, *Failure
 
 // headerWait bounds the wait for the response headers by wait, when it is set: the context it returns is cancelled
 // when wait runs out, and waited, called once the headers came or the request failed, stops the timer and reports
-// whether it ran out. A timer that fired as the headers came counts as run out: the body it cancelled cannot be read.
+// whether the wait is what ended the request. A wait that ran out as the headers came counts: the body it cancelled
+// cannot be read.
 // The context is never cancelled after the headers, so it bounds no body read; it ends with the attempt's own.
 func (s *Service) headerWait(ctx context.Context, wait time.Duration) (context.Context, func() bool) {
 	if wait <= 0 {
 		return ctx, func() bool { return false }
 	}
 	ctx, cancel := context.WithCancelCause(ctx)
-	timer := s.afterFunc(wait, func() { cancel(errHeaderWait) })
-	return ctx, func() bool { return !timer.Stop() }
+	fired := make(chan struct{})
+	timer := s.afterFunc(wait, func() {
+		cancel(errHeaderWait)
+		close(fired)
+	})
+	// The wait ran out only if its cancel was the request's first: a caller that cancelled before it (the client gone)
+	// keeps that cause, and its attempt is the cancel's, not the wait's.
+	return ctx, func() bool {
+		if timer.Stop() {
+			return false
+		}
+		<-fired
+		return errors.Is(context.Cause(ctx), errHeaderWait)
+	}
 }
 
 // stopper is a timer as headerWait uses it.
