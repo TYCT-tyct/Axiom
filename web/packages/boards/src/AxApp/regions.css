@@ -378,11 +378,13 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qpsp{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:8px;background:var(--hover);color:var(--t1);box-shadow:inset 0 0 0 var(--bw) var(--line)}
 .ov .qpsp.sm{width:22px;height:22px;border-radius:6px}
 .ov .qpsp.sm svg{stroke-width:1.7}
+.ov .qpsp.md{width:34px;height:34px;border-radius:8px}
 .ov .qteam{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:8px;
   background:linear-gradient(145deg,color-mix(in srgb,var(--team) 62%,#fff) 0%,var(--team) 55%,color-mix(in srgb,var(--team) 80%,#000) 100%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,0.28),0 1px 2px color-mix(in srgb,var(--team) 35%,transparent)}
 .ov .qteam svg{width:70%;height:70%}
 .ov .qteam.sm{width:22px;height:22px;border-radius:6px}
+.ov .qteam.md{width:34px;height:34px;border-radius:8px}
 .ov .v8 .qav{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:50%;
   background:color-mix(in srgb,var(--p,var(--accentSolid)) 20%,var(--cardBg));color:color-mix(in srgb,var(--p,var(--accentSolid)) 50%,var(--t1));font-size:12px;font-weight:500;line-height:1}
 .ov .v8 .qav.sm{width:24px;height:24px}
@@ -403,7 +405,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 @keyframes qline{from{transform:scaleX(0)}to{transform:none}}
 .ov .qbc{display:flex;align-items:center;gap:2px;min-width:0}
 .ov .qbcb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 6px;border-radius:8px;font-size:14px;color:var(--t1);cursor:pointer;white-space:nowrap;transition:background-color var(--dur) var(--ease)}
-.ov .qbcb:hover{background:var(--hover)}
+.ov .qbcb:hover,.ov .pw:has(> .pm.open) > .qbcb{background:var(--hover)}
 .ov .qbci{display:inline-flex;align-items:center;gap:8px;min-width:0}
 .ov .qbci b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .ov .qbcs{margin:0 2px;font-size:16px;font-weight:400;color:var(--t3);opacity:0.55}
@@ -420,6 +422,12 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qgav{background:none;width:auto;height:auto;margin-left:10px;border-radius:50%}
 .ov .qgav .qav{width:30px;height:30px}
 .ov .qgav.on{box-shadow:0 0 0 2px var(--page),0 0 0 3.5px var(--t1)}
+.ov .qspm{width:330px}
+.ov .qspi{min-height:54px}
+.ov .qspi .ck{opacity:0;flex:none}
+.ov .qspi.on .ck{opacity:1}
+.ov .qspi.on{background:var(--hover)}
+.ov .qspb{margin-left:auto;font-size:12px;color:var(--t2);white-space:nowrap}
 .ov .sbar.q8{padding:6px 12px 12px}
 .ov .qsl{position:relative;flex:1;min-height:0}
 .ov .qpn{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;opacity:0;visibility:hidden;pointer-events:none;
@@ -503,6 +511,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .lvS .pnP,.ov .lvW .pnP{transform:translateY(-10px)}
 .ov .lvP .pnM{transform:translateX(40px)}
 .ov .spP{--wc:var(--accentSolid)}
+.ov .qspi .ck{margin-left:12px}
 .ov .qch .btn{white-space:nowrap;flex:none}
 @container ov (max-width: 600px){.ov .qch{flex-wrap:wrap;row-gap:10px}}
 .ov .qcode2{overflow-x:auto;scrollbar-width:none}
@@ -590,6 +599,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .v8 .sfl{padding-left:5px}
 .ov .cold .sfl{padding-left:0}
 .ov .sbar .nm{display:none}
+.ov .qspi.on:not(:hover){background:transparent}
 .ov .p-ov .qkpi b{display:block;height:32px;white-space:nowrap}
 .ov .p-ov .qchc{display:flex;flex-direction:column}
 .ov .p-ov .qch2{flex:1;display:flex;flex-direction:column}
@@ -1196,6 +1206,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qseg[data-rows="2"] > i{bottom:auto;height:calc((100% - 4px) / 2);transform:translate(calc(var(--i) * 100%),calc(var(--r) * 100%))}
 .ov .pin.wide.qpages{width:100%}
 .ov .qses .btn.pri span{color:inherit}
+.ov .pmi[aria-disabled=true], .ov .pmi[aria-disabled=true]:hover{opacity:.55;cursor:default;background:none}
 .ov .usc > .qch{flex-wrap:wrap;row-gap:10px}
 .ov .otabs{position:absolute;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(5,1fr);height:84px;padding:8px 8px 30px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 var(--bw) 0 var(--line)}
 .ov .otabs a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--t2)}
