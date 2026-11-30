@@ -33,6 +33,7 @@ import {
 } from "./security-data";
 import { ChangePasswordDialog, ReplaceTotpDialog } from "./security-dialogs";
 import { IdentitiesSection, InvitesSection, PasskeysSection } from "./security-sections";
+import { displayNameQuery } from "./settings-data";
 
 // the route's loader asks for the page's first screen with its code (warm.ts)
 export { warmSecurity as warm } from "./security-data";
@@ -123,7 +124,11 @@ function SecurityMainCard({
 }) {
   const { t } = useTranslation();
   const SecurityRegion = wide ? DesktopSecurity : PhoneSecurity;
-  const authRows = buildAuthRows(t, status);
+  const profile = useQuery(displayNameQuery);
+  const authRows = buildAuthRows(t, status, {
+    changedAt: profile.data?.passwordChangedAt,
+    formatDateTime: sessions.formatDateTime,
+  });
   const sessionRows = buildSessionRows(
     t,
     sessions.formatDateTime,

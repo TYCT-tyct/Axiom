@@ -13,6 +13,9 @@ import {
 } from "../queries";
 import { ask, type Warm } from "../warm";
 
+// The threshold of the list's 「慢于 5 秒」 filter.
+export const slowCallMs = 5000;
+
 export type RangePreset = "all" | "today" | "d7" | "d30" | "month" | "custom";
 export type PresetChoice = Exclude<RangePreset, "all" | "custom">;
 
@@ -263,6 +266,7 @@ export function cleanSearchFilters(
     workspace_id: trimmed(next.workspace_id),
     status: next.status || undefined,
     fell_back: next.fell_back ? true : undefined,
+    slower_than_ms: next.slower_than_ms || undefined,
     request_id: trimmed(next.request_id),
     group_by: next.group_by && next.group_by !== "day" ? next.group_by : undefined,
     tab: next.tab === "sessions" ? ("sessions" as const) : undefined,
@@ -272,7 +276,18 @@ export function cleanSearchFilters(
 
 export function hasActiveCallFilters(filters: CallFilters) {
   return (
-    ["since", "until", "model", "client_app", "key_id", "workspace_id", "status", "fell_back", "request_id"] as const
+    [
+      "since",
+      "until",
+      "model",
+      "client_app",
+      "key_id",
+      "workspace_id",
+      "status",
+      "fell_back",
+      "slower_than_ms",
+      "request_id",
+    ] as const
   ).some((k) => Boolean(filters[k]));
 }
 

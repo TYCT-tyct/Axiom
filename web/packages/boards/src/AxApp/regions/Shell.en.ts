@@ -42,6 +42,9 @@ export default {
   "m650eb042f0": "Management keys",
   "m572cf45ba4": "Back",
   "m81e531c3b1": "Appearance and language",
-  "m1bf1ab1035": "Collapse or expand the sidebar"
+  "m1bf1ab1035": "Collapse or expand the sidebar",
+  "m0d8f3231cc": "",
+  "m364ca15da1": "",
+  "me68cd1fada": ""
 } satisfies Record<keyof typeof zh, string>;
 /* jscpd:ignore-end */

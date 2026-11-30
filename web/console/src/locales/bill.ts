@@ -16,6 +16,11 @@ export const zh = {
   frozenLabel: "退款冻结",
   frozenNote: "申请退款后先冻结的额度；等待审核期间仍计入余额，但不可消费。",
   batchOrderLink: "查看订单",
+  runway: {
+    lead: "近 7 天日均 {{amount}}，余额约能用到 ",
+    end: "。",
+    today: "今天",
+  },
   topUpModal: {
     title: "充值",
     subtitle: "余额到账后所有 API key 共用",
@@ -23,6 +28,9 @@ export const zh = {
     amountPlaceholder: "输入金额",
     amountInvalid: "请输入大于 0 的金额（最多九位小数）。",
     afterBalance: "充值后余额",
+    runway: "到账后能用到",
+    addedDays: "+{{days}} 天",
+    addedDay: "+{{days}} 天",
     feeAndTotal: "手续费与应付",
     creating: "正在提交充值请求…",
     feeZero: "免手续费，实付 {{total}}",
@@ -98,6 +106,11 @@ export const en: Messages<typeof zh> = {
   frozenLabel: "Refund hold",
   frozenNote: "Held for pending refunds. Included in total balance while under review, not spendable.",
   batchOrderLink: "View order",
+  runway: {
+    lead: "At the recent 7-day average of {{amount}} per day, your balance should last until ",
+    end: ".",
+    today: "Today",
+  },
   topUpModal: {
     title: "Top up",
     subtitle: "Shared across all API keys once credited",
@@ -105,6 +118,9 @@ export const en: Messages<typeof zh> = {
     amountPlaceholder: "Enter amount",
     amountInvalid: "Enter an amount greater than 0 (up to 9 decimal places).",
     afterBalance: "Balance after",
+    runway: "Estimated to last until",
+    addedDays: "+{{days}} days",
+    addedDay: "+{{days}} day",
     feeAndTotal: "Fee & total",
     creating: "Submitting the top-up request…",
     feeZero: "No fee, pay {{total}}",

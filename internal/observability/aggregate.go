@@ -19,10 +19,11 @@ type OwnAggregate struct {
 	Bucket, Currency, Calls, PriceNano string
 }
 
-// AggregateOwn groups all matching calls, independently of pagination. Day buckets use UTC; currencies stay separate.
+// AggregateOwn groups matching calls independently of pagination. Preset groups omit calls without a named
+// request preset. Day buckets use UTC; currencies stay separate.
 func AggregateOwn(ctx context.Context, tx pg.Tx, q OwnQuery, groupBy string) ([]OwnAggregate, error) {
 	switch groupBy {
-	case "day", "model", "key":
+	case "day", "model", "key", "preset":
 	default:
 		return nil, fmt.Errorf("aggregate calls: unknown grouping %q", groupBy)
 	}

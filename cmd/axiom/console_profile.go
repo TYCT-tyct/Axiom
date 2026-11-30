@@ -38,9 +38,9 @@ func (c consoleAPI) ConfirmEmailChange(ctx context.Context, r consoleapi.Confirm
 }
 
 func (c consoleAPI) GetDisplayName(ctx context.Context, _ consoleapi.GetDisplayNameRequestObject) (consoleapi.GetDisplayNameResponseObject, error) {
-	name, err := c.accounts.DisplayName(ctx, callOf(ctx).principal)
+	profile, err := c.accounts.Profile(ctx, callOf(ctx).principal)
 	if err != nil {
 		return nil, err
 	}
-	return consoleapi.GetDisplayName200JSONResponse{Name: &name}, nil
+	return consoleapi.GetDisplayName200JSONResponse{Name: &profile.Name, RegisteredAt: profile.RegisteredAt, PasswordChangedAt: profile.PasswordChangedAt}, nil
 }

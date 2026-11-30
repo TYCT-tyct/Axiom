@@ -119,6 +119,9 @@ func (c consoleAPI) ListCalls(ctx context.Context, request consoleapi.ListCallsR
 	}
 	q.PageSize = pageSize(request.Params.Limit)
 	q.FellBack = request.Params.FellBack != nil && *request.Params.FellBack
+	if request.Params.SlowerThanMs != nil {
+		q.SlowerThan = time.Duration(*request.Params.SlowerThanMs) * time.Millisecond
+	}
 	var calls []observability.OwnCall
 	var next *observability.Cursor
 	var charges map[uuid.UUID]billing.ChargeDetails
@@ -131,7 +134,7 @@ func (c consoleAPI) ListCalls(ctx context.Context, request consoleapi.ListCallsR
 	}); err != nil {
 		return nil, err
 	}
-	list := consoleapi.CallList{Data: make([]consoleapi.Call, len(calls)), StatusFilter: request.Params.Status, FellBackFilter: new(q.FellBack)}
+	list := consoleapi.CallList{Data: make([]consoleapi.Call, len(calls)), StatusFilter: request.Params.Status, FellBackFilter: new(q.FellBack), SlowerThanMsFilter: request.Params.SlowerThanMs}
 	for i, call := range calls {
 		list.Data[i] = callBody(call)
 		if d, ok := charges[call.ID]; ok {

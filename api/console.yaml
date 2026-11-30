@@ -67,6 +67,14 @@ paths:
                 type: object
                 properties:
                   name: {type: string, description: "Optional so older nodes can be handled as unavailable."}
+                  registered_at:
+                    type: string
+                    format: date-time
+                    description: "When the user signed up, read from the time in the user's ID. Absent when the ID carries none."
+                  password_changed_at:
+                    type: string
+                    format: date-time
+                    description: "When the password was last set. Absent for a password set before the node recorded it; the next change records it."
         "401": {$ref: "#/components/responses/Unauthenticated"}
         "403": {$ref: "#/components/responses/Forbidden"}
         default: {$ref: "#/components/responses/Failure"}
@@ -818,7 +826,8 @@ paths:
       tags: [Keys]
       summary: Rename, disable or enable a workspace
       description: >-
-        Replaces the workspace's name and whether it is disabled. Disabling refuses the next call of every key of the
+        Replaces the workspace's name and whether it is disabled; `description`, `icon` and `color`, which only the
+        console's display reads, are replaced when sent and kept when omitted. Disabling refuses the next call of every key of the
         workspace on every node, and keys cannot be made in it; its keys stay listed and editable, and `disabled:
         false` makes them usable again. The default workspace cannot be disabled (409 `conflict`): it is where keys go
         when no workspace is named; disable the account instead. A name another live workspace of the account has,
@@ -2195,7 +2204,7 @@ paths:
       description: >-
         Every key of the session's account that is not deleted, disabled and expired ones included, newest first by
         making. `name` and `prefix` search part of a key's name or prefix, ignoring case; `status` keeps active,
-        disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys. A page reads the
+        disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys; `kind` keeps call or management keys. A page reads the
         keys in the index's order and applies the filters as it goes, so a later page starts after the last key read,
         whatever the filters match. The text of a key is never returned again after `createKey`.
       security:
@@ -2209,6 +2218,7 @@ paths:
         - $ref: "#/components/parameters/KeyCreatedAfter"
         - $ref: "#/components/parameters/KeyCreatedBefore"
         - $ref: "#/components/parameters/KeyWorkspace"
+        - $ref: "#/components/parameters/KeyKindFilter"
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
       responses:
@@ -2286,8 +2296,10 @@ paths:
       summary: Change an API key's settings
       description: >-
         Replaces every setting the user may change: what the request leaves out is unrestricted (no spend limit, any
-        model, any IP), so a page sends back all of the key's current settings with its edit. The routing preset is
-        the exception: left out, the key keeps its preset. The expiry cannot be changed after the key is made. Disabling takes effect on the next call on every node; `disabled: false`
+        model, any IP, no expiry), so a page sends back all of the key's current settings with its edit. The routing
+        preset is the exception: left out, the key keeps its preset. The expiry may be set, moved or left out to remove
+        it; a new one must be in the future, the one the key already has is always accepted, and a management key
+        must keep one (400). A key past its expiry is usable again once the expiry moves on. Disabling takes effect on the next call on every node; `disabled: false`
         enables the key again.
       security:
         - session: []
@@ -2486,6 +2498,7 @@ paths:
       x-axiom-permission: calls.view
       parameters:
         - $ref: "#/components/parameters/CallFellBack"
+        - $ref: "#/components/parameters/CallSlowerThan"
         - $ref: "#/components/parameters/CallSince"
         - $ref: "#/components/parameters/CallUntil"
         - $ref: "#/components/parameters/CallModel"
@@ -2514,7 +2527,7 @@ paths:
       description: >-
         Account-scoped, eventually consistent statistics; never scans call detail. Defaults to the last 30 days
         ending at the latest closed UTC hour, or 7 days for hour granularity. Both bounds must be whole UTC hours;
-        partial hours, empty windows, ranges over 90 days (7 days for hour), and over 10000 result rows return 400
+        partial hours, empty windows, ranges over 366 days (7 days for hour), and over 10000 result rows return 400
         invalid_request. Day buckets start at UTC midnight; weeks start Monday UTC. Partial day/week edge buckets
         contain only hours inside [since,until). Missing buckets and groups are omitted, meaning zero requests and
         spend; empty totals arrays also mean zero. Currencies stay separate. Tokens sum only reported fields;
@@ -2548,6 +2561,12 @@ paths:
         - name: compare
           in: query
           schema: {type: string, enum: [previous]}
+        - name: first_token
+          in: query
+          description: >-
+            true adds first_token_median_ms, which reads one more rollup; leave it out for a long window that needs
+            only spend and requests.
+          schema: {type: boolean}
       responses:
         "200":
           description: Complete rollup result for the selected window, subject to asynchronous ingestion and backfill
@@ -2605,11 +2624,12 @@ paths:
     get:
       operationId: aggregateCalls
       tags: [Calls]
-      summary: Calls and user charges grouped by UTC day, model or key
+      summary: Calls and user charges grouped by UTC day, model, key or named preset
       description: >-
         All matching calls in the window, independent of list pagination. Defaults to the last 30 days ending now;
         at most 31 days and 1000 groups. A larger result is refused with 400; narrow the window or filters.
         Currencies are grouped separately. Charges are exact integer text in billionths, never supplier cost.
+        A preset bucket is the named request preset's slug. Calls without a recorded slug are omitted from preset groups.
         No conversation content, endpoint or routing data. Ten-second request deadline.
       security:
         - session: []
@@ -2627,7 +2647,7 @@ paths:
         - name: group_by
           in: query
           required: false
-          schema: {type: string, enum: [day, model, key], default: day}
+          schema: {type: string, enum: [day, model, key, preset], default: day}
       responses:
         "200":
           description: Complete totals for the selected window
@@ -3194,6 +3214,11 @@ components:
       in: query
       schema: {type: boolean}
       description: When true, only calls with attempt_count greater than one.
+    CallSlowerThan:
+      name: slower_than_ms
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 3600000}
+      description: Only calls whose latency_ms is greater than this. Listing only; aggregates and exports do not accept it.
     CallStatus:
       name: status
       in: query
@@ -3233,6 +3258,11 @@ components:
       in: query
       description: Keys of this workspace only; another account's workspace has none.
       schema: {$ref: "#/components/schemas/WorkspaceId"}
+    KeyKindFilter:
+      name: kind
+      in: query
+      description: Keys of this kind only. Omit for both.
+      schema: {type: string, enum: [call, management]}
     Cursor:
       name: cursor
       in: query
@@ -3669,7 +3699,7 @@ components:
           items: {$ref: "#/components/schemas/CallAggregate"}
         since: {type: string, format: date-time}
         until: {type: string, format: date-time}
-        group_by: {type: string, enum: [day, model, key]}
+        group_by: {type: string, enum: [day, model, key, preset]}
     UsageStatistics:
       type: object
       additionalProperties: false
@@ -3679,6 +3709,13 @@ components:
         granularity: {type: string, enum: [hour, day, week]}
         group_by: {type: string, enum: [model, key, workspace]}
         backfill_complete: {type: boolean}
+        first_token_median_ms:
+          type: integer
+          format: int64
+          description: >-
+            Median time to first token of the window's calls that produced one, over the same filters, read from
+            latency bins (as exact as a bin is wide, at most a third of the value). Present only with first_token=true
+            and when such a call exists; calls before the rollup existed are not in it.
         buckets:
           type: array
           items: {$ref: "#/components/schemas/UsageBucket"}
@@ -3999,6 +4036,8 @@ components:
         top_up: {type: boolean}
         factor_changed: {type: boolean, description: "Controls background factor-change email and webhooks. Password-change security email is always sent."}
         spend_anomaly: {type: boolean, description: "Controls account spend-anomaly email and webhooks. Absent from a node that predates the preference; a client must then neither show the switch nor send the field."}
+        new_location: {type: boolean, description: "Controls the email and webhook for a sign-in from a network (an IPv4 /24 or IPv6 /48) the user has not signed in from before. Absent from a node that predates the preference."}
+        key_leak: {type: boolean, description: "Stored for the key-leak notice, which nothing sends yet. Absent from a node that predates the preference."}
         threshold: {type: string, pattern: '^[0-9]+$', maxLength: 19, description: "Billionths of site credits."}
         webhook_url: {type: string, maxLength: 2048}
         language: {type: string, enum: [en, zh]}
@@ -4011,6 +4050,8 @@ components:
         top_up: {type: boolean}
         factor_changed: {type: boolean, description: "Controls background factor-change email and webhooks. Password-change security email is always sent."}
         spend_anomaly: {type: boolean, description: "Controls account spend-anomaly email and webhooks. Omit to keep the stored value."}
+        new_location: {type: boolean, description: "Controls the email and webhook for a sign-in from a new network. Omit to keep the stored value."}
+        key_leak: {type: boolean, description: "Stored for the key-leak notice, which nothing sends yet. Omit to keep the stored value."}
         threshold: {type: string, pattern: '^[0-9]+$', maxLength: 19, description: "Billionths of site credits."}
         webhook_url: {type: string, maxLength: 2048}
         language: {type: string, enum: [en, zh]}
@@ -4576,6 +4617,9 @@ components:
         name: {type: string, minLength: 1, maxLength: 100}
         is_default: {type: boolean}
         disabled: {type: boolean, description: "A disabled workspace's keys are refused on every call."}
+        description: {$ref: "#/components/schemas/WorkspaceDescription"}
+        icon: {$ref: "#/components/schemas/WorkspaceIcon"}
+        color: {$ref: "#/components/schemas/WorkspaceColor"}
     WorkspaceList:
       type: object
       required: [data]
@@ -4594,6 +4638,12 @@ components:
       properties:
         name: {type: string, minLength: 1, maxLength: 100, description: "Unique among the account's live workspaces, ignoring case."}
         disabled: {type: boolean}
+        description: {allOf: [{$ref: "#/components/schemas/WorkspaceDescription"}], description: "Omit to keep the stored value; an empty string clears it."}
+        icon: {allOf: [{$ref: "#/components/schemas/WorkspaceIcon"}], description: "Omit to keep the stored value; an empty string clears it."}
+        color: {allOf: [{$ref: "#/components/schemas/WorkspaceColor"}], description: "Omit to keep the stored value; an empty string clears it."}
+    WorkspaceDescription: {type: string, maxLength: 500, description: "Shown beside the workspace's name; display only. Absent when not set."}
+    WorkspaceIcon: {type: string, pattern: '^[a-z0-9-]{0,40}$', description: "A name from the console's icon set; display only. Absent when not set."}
+    WorkspaceColor: {type: string, pattern: '^(#[0-9a-f]{6})?$', description: "A #rrggbb colour in lower case; display only. Absent when not set."}
     WorkspaceBudget:
       type: object
       description: >-
@@ -4916,6 +4966,10 @@ components:
         workspace_id:
           allOf: [{$ref: "#/components/schemas/WorkspaceId"}]
           description: The applied workspace filter. Absent from a node that predates it, which returned every workspace's keys.
+        kind:
+          type: string
+          enum: [call, management]
+          description: The applied kind filter. Absent from a node that predates it, which returned both kinds.
     LimitReset:
       type: string
       enum: [daily, weekly, monthly]
@@ -4934,7 +4988,7 @@ components:
             The enabled workspace of the account the key belongs to, for good; absent is the default workspace. Another
             account's or a deleted one is 400, a disabled one 409 `conflict`. A node that predates workspaces ignores
             it and makes the key in the default workspace, so a page compares the response's `workspace_id`.
-        expires_at: {type: string, format: date-time, description: "UTC, in the future. It cannot be set later."}
+        expires_at: {type: string, format: date-time, description: "UTC, in the future. Changed later by updateKey."}
         spend_limit: {$ref: "#/components/schemas/Money"}
         limit_reset: {$ref: "#/components/schemas/LimitReset"}
         models:
@@ -4975,6 +5029,12 @@ components:
             The routing preset a call key is routed by: a live preset of the platform, the site or the account. Absent,
             a new key takes its layers' default and a changed key keeps its preset. The system preset, a disabled one,
             another tenant's and any for a management key are 400 `preset_not_selectable`.
+        expires_at:
+          type: string
+          format: date-time
+          description: >-
+            When the key stops working, UTC. Left out, it never expires (400 for a management key). A value other than
+            the key's current one must be in the future.
     CreatedKey:
       type: object
       required: [key, secret]
@@ -5223,6 +5283,7 @@ components:
       required: [data, next_cursor]
       properties:
         fell_back_filter: {type: boolean, description: Applied fell_back filter; absent on older nodes.}
+        slower_than_ms_filter: {type: integer, description: Applied slower_than_ms filter; absent when none was asked and on older nodes.}
         status_filter:
           description: Echoes an applied status filter. Missing on old nodes; recent errors are unavailable then.
           allOf:

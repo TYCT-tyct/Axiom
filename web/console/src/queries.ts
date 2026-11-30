@@ -50,6 +50,7 @@ export type KeyFilters = {
   created_after?: string;
   created_before?: string;
   workspace_id?: string;
+  kind?: "call" | "management";
 };
 
 // The key filters of the keys page's address: the address keeps parameters the page does not know, and the router
@@ -76,6 +77,9 @@ export const keysQuery = (filters: KeyFilters = {}) =>
     initialPageParam: undefined as string | undefined,
     getNextPageParam: nextCursor,
   });
+
+// The management keys page's list: the account's management keys only.
+export const managementKeysQuery = keysQuery({ kind: "management" });
 
 // The routing presets a key of the account may be bound to, the account's default for new keys, and the source classes
 // a rule can name. A change to a preset or the default makes the presets page and the key form ask again; the classes
@@ -190,6 +194,7 @@ export type CallFilters = {
   workspace_id?: string;
   status?: "success" | "error";
   fell_back?: boolean;
+  slower_than_ms?: number;
   request_id?: string;
 };
 export type CallGroupBy = "day" | "model" | "key";
@@ -204,12 +209,13 @@ export type UsageFilters = {
   granularity?: UsageGranularity;
   group_by?: UsageGroupBy;
   compare?: "previous";
+  first_token?: boolean;
 };
 
 // The summary of the same filters, grouped for the page. It covers at most 31 days and defaults to the last 30, so its
 // window is shown beside the table.
-export const callAggregateQuery = (filters: CallFilters, groupBy: CallGroupBy) => {
-  const { fell_back: _, ...query } = filters;
+export const callAggregateQuery = (filters: CallFilters, groupBy: CallGroupBy | "preset") => {
+  const { fell_back: _, slower_than_ms: __, ...query } = filters;
   return queryOptions({
     queryKey: [accountKey, "calls", "aggregate", query, groupBy],
     queryFn: ({ signal }) =>
@@ -222,7 +228,7 @@ export const callAggregateQuery = (filters: CallFilters, groupBy: CallGroupBy) =
   });
 };
 
-// Hourly rollups for /usage: up to 90 days for day/week granularity, or 7 days for hour granularity, with UTC whole-hour bounds.
+// Hourly rollups for /usage: up to 366 days for day/week granularity, or 7 days for hour granularity, with UTC whole-hour bounds.
 export const usageStatisticsQuery = (filters: UsageFilters, enabled = true) =>
   queryOptions({
     queryKey: [accountKey, "usage", "statistics", filters],
@@ -250,9 +256,17 @@ export const callsQuery = (filters: CallFilters) =>
     getNextPageParam: nextCursor,
   });
 
+// The newest page of the list, which live mode asks for again and again; unlike the list it is one page, not a feed.
+export const callsLiveQuery = (filters: CallFilters) =>
+  queryOptions({
+    queryKey: [accountKey, "calls", "live", filters],
+    queryFn: ({ signal }) =>
+      unwrap(consoleApi.GET("/api/console/v1/calls", { params: { query: { ...filters, limit: pageSize } }, signal })),
+  });
+
 type SessionPageParam = { cursor: string; since?: string; until?: string };
 
-export const callSessionsQuery = (filters: CallFilters) =>
+export const callSessionsQuery = ({ slower_than_ms: _, ...filters }: CallFilters) =>
   infiniteQueryOptions({
     queryKey: [accountKey, "calls", "sessions", filters],
     queryFn: ({ pageParam, signal }) =>
@@ -279,6 +293,25 @@ export const recentErrorsQuery = queryOptions({
   queryKey: [accountKey, "recent-errors"],
   queryFn: ({ signal }) =>
     unwrap(consoleApi.GET("/api/console/v1/calls", { params: { query: { status: "error", limit: 5 } }, signal })),
+});
+
+// The newest calls of any status, for the overview's recent list.
+export const recentCallsQuery = queryOptions({
+  queryKey: [accountKey, "recent-calls"],
+  queryFn: ({ signal }) => unwrap(consoleApi.GET("/api/console/v1/calls", { params: { query: { limit: 5 } }, signal })),
+});
+
+// The live bar's rolling hour: the window is taken when the query runs, so the key does not move with the clock.
+export const lastHourCallsQuery = queryOptions({
+  queryKey: [accountKey, "calls", "last-hour"],
+  refetchInterval: 60_000,
+  queryFn: ({ signal }) =>
+    unwrap(
+      consoleApi.GET("/api/console/v1/calls", {
+        params: { query: { since: new Date(Date.now() - 3_600_000).toISOString(), limit: 200 } },
+        signal,
+      }),
+    ),
 });
 
 export const callQuery = (id: string) =>

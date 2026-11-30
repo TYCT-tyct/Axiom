@@ -217,6 +217,7 @@ function OrdersTopUpModal({
   currency,
   currencyQuery,
   currentBalance,
+  availableBalance,
   session,
   onClose,
 }: {
@@ -224,6 +225,7 @@ function OrdersTopUpModal({
   currency: string | undefined;
   currencyQuery: UseQueryResult<unknown, unknown>;
   currentBalance: Schemas["Money"] | undefined;
+  availableBalance: Schemas["Money"] | undefined;
   session: ReturnType<typeof useBillTopUpSession>;
   onClose: () => void;
 }) {
@@ -235,6 +237,7 @@ function OrdersTopUpModal({
         currency={currency}
         currencyQuery={currencyQuery}
         currentBalance={currentBalance}
+        availableBalance={availableBalance}
         session={session}
         onClose={onClose}
       />
@@ -313,6 +316,7 @@ export default function OrdersPage() {
         currency={currency}
         currencyQuery={currencyQuery}
         currentBalance={currentBalance}
+        availableBalance={balance.data?.available}
         session={topUpSession}
         onClose={() => setTopUpOpen(false)}
       />

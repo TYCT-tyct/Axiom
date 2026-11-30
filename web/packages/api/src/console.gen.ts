@@ -374,7 +374,7 @@ export interface paths {
         get: operations["getWorkspace"];
         /**
          * Rename, disable or enable a workspace
-         * @description Replaces the workspace's name and whether it is disabled. Disabling refuses the next call of every key of the workspace on every node, and keys cannot be made in it; its keys stay listed and editable, and `disabled: false` makes them usable again. The default workspace cannot be disabled (409 `conflict`): it is where keys go when no workspace is named; disable the account instead. A name another live workspace of the account has, ignoring case, is 409 `name_taken`.
+         * @description Replaces the workspace's name and whether it is disabled; `description`, `icon` and `color`, which only the console's display reads, are replaced when sent and kept when omitted. Disabling refuses the next call of every key of the workspace on every node, and keys cannot be made in it; its keys stay listed and editable, and `disabled: false` makes them usable again. The default workspace cannot be disabled (409 `conflict`): it is where keys go when no workspace is named; disable the account instead. A name another live workspace of the account has, ignoring case, is 409 `name_taken`.
          */
         put: operations["updateWorkspace"];
         post?: never;
@@ -1223,7 +1223,7 @@ export interface paths {
         };
         /**
          * The account's API keys
-         * @description Every key of the session's account that is not deleted, disabled and expired ones included, newest first by making. `name` and `prefix` search part of a key's name or prefix, ignoring case; `status` keeps active, disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys. A page reads the keys in the index's order and applies the filters as it goes, so a later page starts after the last key read, whatever the filters match. The text of a key is never returned again after `createKey`.
+         * @description Every key of the session's account that is not deleted, disabled and expired ones included, newest first by making. `name` and `prefix` search part of a key's name or prefix, ignoring case; `status` keeps active, disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys; `kind` keeps call or management keys. A page reads the keys in the index's order and applies the filters as it goes, so a later page starts after the last key read, whatever the filters match. The text of a key is never returned again after `createKey`.
          */
         get: operations["listKeys"];
         put?: never;
@@ -1251,7 +1251,7 @@ export interface paths {
         get: operations["getKey"];
         /**
          * Change an API key's settings
-         * @description Replaces every setting the user may change: what the request leaves out is unrestricted (no spend limit, any model, any IP), so a page sends back all of the key's current settings with its edit. The routing preset is the exception: left out, the key keeps its preset. The expiry cannot be changed after the key is made. Disabling takes effect on the next call on every node; `disabled: false` enables the key again.
+         * @description Replaces every setting the user may change: what the request leaves out is unrestricted (no spend limit, any model, any IP, no expiry), so a page sends back all of the key's current settings with its edit. The routing preset is the exception: left out, the key keeps its preset. The expiry may be set, moved or left out to remove it; a new one must be in the future, the one the key already has is always accepted, and a management key must keep one (400). A key past its expiry is usable again once the expiry moves on. Disabling takes effect on the next call on every node; `disabled: false` enables the key again.
          */
         put: operations["updateKey"];
         post?: never;
@@ -1394,7 +1394,7 @@ export interface paths {
         };
         /**
          * Usage trends and totals from hourly rollups
-         * @description Account-scoped, eventually consistent statistics; never scans call detail. Defaults to the last 30 days ending at the latest closed UTC hour, or 7 days for hour granularity. Both bounds must be whole UTC hours; partial hours, empty windows, ranges over 90 days (7 days for hour), and over 10000 result rows return 400 invalid_request. Day buckets start at UTC midnight; weeks start Monday UTC. Partial day/week edge buckets contain only hours inside [since,until). Missing buckets and groups are omitted, meaning zero requests and spend; empty totals arrays also mean zero. Currencies stay separate. Tokens sum only reported fields; an absent token kind means no reports, and a present sum may cover only some requests. input includes non-cache text, audio and image tokens; output includes reasoning, audio and image tokens. cache_write combines five-minute and one-hour writes. Cache hit rate is cache_read divided by physical input, using only calls reporting both; cache_rate_requests states their count. Missing or zero denominators omit the rate. Success means empty error_kind. Pending billing records are excluded, as in listCalls. compare=previous returns totals for [since-(until-since),since) from the same snapshot with the same filters. Historical backfill covers existing hot call records, not already archived records; backfill_complete=false means history is still incomplete; recent data may also lag while backfill and live ingestion compete for capacity. Each batch can consume its backfilled events plus another batch of live events. Rollups survive call-log archival. No content, supplier identity, cost or routing data. New response members are optional for rolling release; old nodes return 404 for this operation. Ten-second request deadline.
+         * @description Account-scoped, eventually consistent statistics; never scans call detail. Defaults to the last 30 days ending at the latest closed UTC hour, or 7 days for hour granularity. Both bounds must be whole UTC hours; partial hours, empty windows, ranges over 366 days (7 days for hour), and over 10000 result rows return 400 invalid_request. Day buckets start at UTC midnight; weeks start Monday UTC. Partial day/week edge buckets contain only hours inside [since,until). Missing buckets and groups are omitted, meaning zero requests and spend; empty totals arrays also mean zero. Currencies stay separate. Tokens sum only reported fields; an absent token kind means no reports, and a present sum may cover only some requests. input includes non-cache text, audio and image tokens; output includes reasoning, audio and image tokens. cache_write combines five-minute and one-hour writes. Cache hit rate is cache_read divided by physical input, using only calls reporting both; cache_rate_requests states their count. Missing or zero denominators omit the rate. Success means empty error_kind. Pending billing records are excluded, as in listCalls. compare=previous returns totals for [since-(until-since),since) from the same snapshot with the same filters. Historical backfill covers existing hot call records, not already archived records; backfill_complete=false means history is still incomplete; recent data may also lag while backfill and live ingestion compete for capacity. Each batch can consume its backfilled events plus another batch of live events. Rollups survive call-log archival. No content, supplier identity, cost or routing data. New response members are optional for rolling release; old nodes return 404 for this operation. Ten-second request deadline.
          */
         get: operations["getUsageStatistics"];
         put?: never;
@@ -1433,8 +1433,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Calls and user charges grouped by UTC day, model or key
-         * @description All matching calls in the window, independent of list pagination. Defaults to the last 30 days ending now; at most 31 days and 1000 groups. A larger result is refused with 400; narrow the window or filters. Currencies are grouped separately. Charges are exact integer text in billionths, never supplier cost. No conversation content, endpoint or routing data. Ten-second request deadline.
+         * Calls and user charges grouped by UTC day, model, key or named preset
+         * @description All matching calls in the window, independent of list pagination. Defaults to the last 30 days ending now; at most 31 days and 1000 groups. A larger result is refused with 400; narrow the window or filters. Currencies are grouped separately. Charges are exact integer text in billionths, never supplier cost. A preset bucket is the named request preset's slug. Calls without a recorded slug are omitted from preset groups. No conversation content, endpoint or routing data. Ten-second request deadline.
          */
         get: operations["aggregateCalls"];
         put?: never;
@@ -1989,7 +1989,7 @@ export interface components {
             /** Format: date-time */
             until?: string;
             /** @enum {string} */
-            group_by?: "day" | "model" | "key";
+            group_by?: "day" | "model" | "key" | "preset";
         };
         UsageStatistics: {
             /** Format: date-time */
@@ -2001,6 +2001,11 @@ export interface components {
             /** @enum {string} */
             group_by?: "model" | "key" | "workspace";
             backfill_complete?: boolean;
+            /**
+             * Format: int64
+             * @description Median time to first token of the window's calls that produced one, over the same filters, read from latency bins (as exact as a bin is wide, at most a third of the value). Present only with first_token=true and when such a call exists; calls before the rollup existed are not in it.
+             */
+            first_token_median_ms?: number;
             buckets?: components["schemas"]["UsageBucket"][];
             totals?: components["schemas"]["UsageMetrics"][];
             /** @description Present only for compare=previous; currencies remain separate. */
@@ -2221,6 +2226,10 @@ export interface components {
             factor_changed?: boolean;
             /** @description Controls account spend-anomaly email and webhooks. Absent from a node that predates the preference; a client must then neither show the switch nor send the field. */
             spend_anomaly?: boolean;
+            /** @description Controls the email and webhook for a sign-in from a network (an IPv4 /24 or IPv6 /48) the user has not signed in from before. Absent from a node that predates the preference. */
+            new_location?: boolean;
+            /** @description Stored for the key-leak notice, which nothing sends yet. Absent from a node that predates the preference. */
+            key_leak?: boolean;
             /** @description Billionths of site credits. */
             threshold?: string;
             webhook_url?: string;
@@ -2234,6 +2243,10 @@ export interface components {
             factor_changed: boolean;
             /** @description Controls account spend-anomaly email and webhooks. Omit to keep the stored value. */
             spend_anomaly?: boolean;
+            /** @description Controls the email and webhook for a sign-in from a new network. Omit to keep the stored value. */
+            new_location?: boolean;
+            /** @description Stored for the key-leak notice, which nothing sends yet. Omit to keep the stored value. */
+            key_leak?: boolean;
             /** @description Billionths of site credits. */
             threshold: string;
             webhook_url: string;
@@ -2601,6 +2614,9 @@ export interface components {
             is_default: boolean;
             /** @description A disabled workspace's keys are refused on every call. */
             disabled: boolean;
+            description?: components["schemas"]["WorkspaceDescription"];
+            icon?: components["schemas"]["WorkspaceIcon"];
+            color?: components["schemas"]["WorkspaceColor"];
         };
         WorkspaceList: {
             data: components["schemas"]["Workspace"][];
@@ -2613,7 +2629,19 @@ export interface components {
             /** @description Unique among the account's live workspaces, ignoring case. */
             name: string;
             disabled: boolean;
+            /** @description Omit to keep the stored value; an empty string clears it. */
+            description?: components["schemas"]["WorkspaceDescription"];
+            /** @description Omit to keep the stored value; an empty string clears it. */
+            icon?: components["schemas"]["WorkspaceIcon"];
+            /** @description Omit to keep the stored value; an empty string clears it. */
+            color?: components["schemas"]["WorkspaceColor"];
         };
+        /** @description Shown beside the workspace's name; display only. Absent when not set. */
+        WorkspaceDescription: string;
+        /** @description A name from the console's icon set; display only. Absent when not set. */
+        WorkspaceIcon: string;
+        /** @description A #rrggbb colour in lower case; display only. Absent when not set. */
+        WorkspaceColor: string;
         /** @description A workspace's budget, which all its keys share, and the current window's use of it. Every field is absent for a workspace without a budget. */
         WorkspaceBudget: {
             limit?: components["schemas"]["Money"];
@@ -2858,6 +2886,11 @@ export interface components {
             created_before?: string;
             /** @description The applied workspace filter. Absent from a node that predates it, which returned every workspace's keys. */
             workspace_id?: components["schemas"]["WorkspaceId"];
+            /**
+             * @description The applied kind filter. Absent from a node that predates it, which returned both kinds.
+             * @enum {string}
+             */
+            kind?: "call" | "management";
         };
         /**
          * @description When the spend limit's count starts again, at midnight UTC, Monday midnight UTC, or the first of the month. Absent means never; it needs a `spend_limit`.
@@ -2875,7 +2908,7 @@ export interface components {
             workspace_id?: components["schemas"]["WorkspaceId"];
             /**
              * Format: date-time
-             * @description UTC, in the future. It cannot be set later.
+             * @description UTC, in the future. Changed later by updateKey.
              */
             expires_at?: string;
             spend_limit?: components["schemas"]["Money"];
@@ -2900,6 +2933,11 @@ export interface components {
              * @description The routing preset a call key is routed by: a live preset of the platform, the site or the account. Absent, a new key takes its layers' default and a changed key keeps its preset. The system preset, a disabled one, another tenant's and any for a management key are 400 `preset_not_selectable`.
              */
             preset_id?: string;
+            /**
+             * Format: date-time
+             * @description When the key stops working, UTC. Left out, it never expires (400 for a management key). A value other than the key's current one must be in the future.
+             */
+            expires_at?: string;
         };
         CreatedKey: {
             key: components["schemas"]["Key"];
@@ -3092,6 +3130,8 @@ export interface components {
         CallList: {
             /** @description Applied fell_back filter; absent on older nodes. */
             fell_back_filter?: boolean;
+            /** @description Applied slower_than_ms filter; absent when none was asked and on older nodes. */
+            slower_than_ms_filter?: number;
             /** @description Echoes an applied status filter. Missing on old nodes; recent errors are unavailable then. */
             status_filter?: components["schemas"]["CallStatus"];
             data: components["schemas"]["Call"][];
@@ -3288,6 +3328,8 @@ export interface components {
         CallWorkspace: components["schemas"]["WorkspaceId"];
         /** @description When true, only calls with attempt_count greater than one. */
         CallFellBack: boolean;
+        /** @description Only calls whose latency_ms is greater than this. Listing only; aggregates and exports do not accept it. */
+        CallSlowerThan: number;
         /** @description success means empty error_kind; error means nonempty error_kind. Omit for both. */
         CallStatus: components["schemas"]["CallStatus"];
         CallRequestId: components["schemas"]["CallId"];
@@ -3303,6 +3345,8 @@ export interface components {
         KeyCreatedBefore: string;
         /** @description Keys of this workspace only; another account's workspace has none. */
         KeyWorkspace: components["schemas"]["WorkspaceId"];
+        /** @description Keys of this kind only. Omit for both. */
+        KeyKindFilter: "call" | "management";
         /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
         Cursor: string;
         /** @description How many items a page holds at most. */
@@ -3364,6 +3408,16 @@ export interface operations {
                     "application/json": {
                         /** @description Optional so older nodes can be handled as unavailable. */
                         name?: string;
+                        /**
+                         * Format: date-time
+                         * @description When the user signed up, read from the time in the user's ID. Absent when the ID carries none.
+                         */
+                        registered_at?: string;
+                        /**
+                         * Format: date-time
+                         * @description When the password was last set. Absent for a password set before the node recorded it; the next change records it.
+                         */
+                        password_changed_at?: string;
                     };
                 };
             };
@@ -5453,6 +5507,8 @@ export interface operations {
                 created_before?: components["parameters"]["KeyCreatedBefore"];
                 /** @description Keys of this workspace only; another account's workspace has none. */
                 workspace_id?: components["parameters"]["KeyWorkspace"];
+                /** @description Keys of this kind only. Omit for both. */
+                kind?: components["parameters"]["KeyKindFilter"];
                 /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
                 cursor?: components["parameters"]["Cursor"];
                 /** @description How many items a page holds at most. */
@@ -5726,6 +5782,8 @@ export interface operations {
             query?: {
                 /** @description When true, only calls with attempt_count greater than one. */
                 fell_back?: components["parameters"]["CallFellBack"];
+                /** @description Only calls whose latency_ms is greater than this. Listing only; aggregates and exports do not accept it. */
+                slower_than_ms?: components["parameters"]["CallSlowerThan"];
                 since?: components["parameters"]["CallSince"];
                 until?: components["parameters"]["CallUntil"];
                 /** @description Exactly the model name the client asked for. */
@@ -5774,6 +5832,8 @@ export interface operations {
                 granularity?: "hour" | "day" | "week";
                 group_by?: "model" | "key" | "workspace";
                 compare?: "previous";
+                /** @description true adds first_token_median_ms, which reads one more rollup; leave it out for a long window that needs only spend and requests. */
+                first_token?: boolean;
             };
             header?: never;
             path?: never;
@@ -5850,7 +5910,7 @@ export interface operations {
                 /** @description success means empty error_kind; error means nonempty error_kind. Omit for both. */
                 status?: components["parameters"]["CallStatus"];
                 request_id?: components["parameters"]["CallRequestId"];
-                group_by?: "day" | "model" | "key";
+                group_by?: "day" | "model" | "key" | "preset";
             };
             header?: never;
             path?: never;

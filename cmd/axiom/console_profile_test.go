@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"axiom/internal/platform/consoleapi"
 	"axiom/internal/platform/jsonx"
@@ -35,13 +36,18 @@ func TestConsoleDisplayNameReadsBack(t *testing.T) {
 	response := f.do(http.MethodGet, "/profile/name", "", as(session))
 	expect(t, "read name", response, http.StatusOK, "")
 	var body struct {
-		Name *string `json:"name"`
+		Name              *string    `json:"name"`
+		RegisteredAt      *time.Time `json:"registered_at"`
+		PasswordChangedAt *time.Time `json:"password_changed_at"`
 	}
 	if err := jsonx.Unmarshal(response.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
 	if body.Name == nil || *body.Name != "New name" {
 		t.Fatalf("name did not survive refresh: %+v", body.Name)
+	}
+	if body.RegisteredAt == nil || body.RegisteredAt.IsZero() || body.PasswordChangedAt != nil {
+		t.Fatalf("dates of a user who never changed the password: registered %v, password changed %v", body.RegisteredAt, body.PasswordChangedAt)
 	}
 }
 

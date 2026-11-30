@@ -144,13 +144,22 @@ export function totpStatus(
   return passkeyCount === 0 ? "on" : "unknown";
 }
 
-export function buildAuthRows(t: TFunction, status: TotpStatus): AuthRows {
+// password is when the password was last set, which the profile read gives: absent for a password set before the node
+// recorded it, and for a node that does not give it at all.
+export function buildAuthRows(
+  t: TFunction,
+  status: TotpStatus,
+  password?: { changedAt?: string; formatDateTime: (date: Date) => string },
+): AuthRows {
   const title = t("security.twoStep.title");
+  const changed = password?.changedAt
+    ? t("security.password.changedAt", { date: password.formatDateTime(new Date(password.changedAt)) })
+    : t("security.password.changedUnknown");
   const rows = [
     {
       key: "password",
       title: t("security.password.title"),
-      hint: t("security.password.hint"),
+      hint: `${t("security.password.hint")} · ${changed}`,
       action: t("security.password.change"),
     },
   ];
@@ -216,7 +225,8 @@ export function buildSessionRows(
     const lastSeen = device.last_seen_at ? formatDateTime(new Date(device.last_seen_at)) : "-";
     const created = device.created_at ? formatDateTime(new Date(device.created_at)) : "-";
     const title = device.client?.trim() || t("security.sessions.unknownClient");
-    const meta = t("security.sessions.meta", { network, lastSeen, created });
+    const city = t("security.sessions.cityPending");
+    const meta = t("security.sessions.meta", { network, city, lastSeen, created });
     if (device.current) {
       return {
         key: device.id ?? `current-${index}`,

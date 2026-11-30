@@ -1,24 +1,13 @@
 import { can, useSession } from "@axiom/app";
 import type { PaletteItem, PaletteSection, ShellEntry, ShellGroup } from "@axiom/ui";
-import { usePreferences } from "@axiom/ui";
+import { usePreferences, useRecentPages } from "@axiom/ui";
 import { useNavigate } from "@tanstack/react-router";
 import i18next from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { groups, settingsGroups, settingsRoutes } from "./nav";
+import { groups, permissionsForPage, settingsGroups, settingsRoutes } from "./nav";
 
 type Navigation = { main: ShellGroup[]; settings?: { entry: ShellEntry; groups: ShellGroup[] } };
-
-// The pages the last few navigations left, newest first, the open one aside (adGo's S.recent).
-function useRecent(current: string | undefined) {
-  const [recent, setRecent] = useState<string[]>([]);
-  const [last, setLast] = useState(current);
-  if (current !== last) {
-    setLast(current);
-    if (last) setRecent((was) => [last, ...was.filter((href) => href !== last && href !== current)].slice(0, 4));
-  }
-  return recent.filter((href) => href !== current).slice(0, 3);
-}
 
 // The routes the design folds into a page's tabs, found by the page's name and the tab's (adPalAll's 「页面，分页」).
 function useTabPages(entries: ShellEntry[]) {
@@ -29,7 +18,7 @@ function useTabPages(entries: ShellEntry[]) {
       const parent = entries.find((entry) => entry.href === item.to);
       if (!parent || !can(session, item.permission)) return [];
       return (item.also ?? []).flatMap((page) =>
-        page.label
+        page.label && permissionsForPage(page.to)?.every((permission) => can(session, permission))
           ? [
               {
                 ...parent,
@@ -91,18 +80,22 @@ function useSettingSearch(open: boolean): SettingSearch | undefined {
 // Every registered setting by its name, to its page with the row named so that the page flashes it (adPalAll).
 function useSettingItems(open: boolean): PaletteItem[] {
   const { t } = useTranslation();
+  const session = useSession();
   const navigate = useNavigate();
   const search = useSettingSearch(open);
-  return (search?.(t) ?? []).map((setting) => {
+  return (search?.(t) ?? []).flatMap((setting) => {
     const page = settingsRoutes[setting.page];
-    return {
-      key: `setting:${setting.key}`,
-      label: setting.label,
-      meta: t(`shell.nav.${page.nav}`),
-      icon: "settings",
-      keywords: setting.detail,
-      onSelect: () => void navigate({ to: page.to, search: setting.search }),
-    };
+    if (!permissionsForPage(page.to)?.every((permission) => can(session, permission))) return [];
+    return [
+      {
+        key: `setting:${setting.key}`,
+        label: setting.label,
+        meta: t(`shell.nav.${page.nav}`),
+        icon: "settings",
+        keywords: setting.detail,
+        onSelect: () => void navigate({ to: page.to, search: setting.search }),
+      },
+    ];
   });
 }
 
@@ -127,7 +120,7 @@ export function usePaletteSections(nav: Navigation, signOut: () => void, open: b
   const pages = nav.main.flatMap((group) => group.entries);
   const settings = nav.settings?.groups.flatMap((group) => group.entries) ?? [];
   const all = [...pages, ...settings];
-  const recent = useRecent(all.find((entry) => entry.current)?.href);
+  const recent = useRecentPages(all.find((entry) => entry.current)?.href);
   const tabPages = useTabPages(all);
   const actions = useActions(signOut);
   const settingRows = useSettingItems(open);

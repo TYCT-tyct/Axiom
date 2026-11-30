@@ -1,6 +1,7 @@
 import { isValidElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { DataState, EmptyState, LoadingState } from "./states";
+import { DataState, EmptyState, LoadingState, StateActionsProvider } from "./states";
 
 const loaded = (data: string[]) => ({
   status: "success" as const,
@@ -35,4 +36,24 @@ it.each([
 ])("$case", ({ data, empty, want }) => {
   const shown: ReactNode = DataState({ query: loaded(data), isEmpty, empty, children: show });
   expect(isValidElement(shown) && shown.type === EmptyState ? "EmptyState" : shown).toBe(want);
+});
+
+// An app's actions show under the shared states: the permission request under a refusal, the report under a failure
+// with that failure's request ID; without a provider the states are as they were.
+const failedQuery = (error: unknown) => ({ ...pending(), status: "error" as const, error });
+const actions = { forbidden: <i>{"ask"}</i>, failed: (id: string | null) => <b>{`report ${id}`}</b> };
+const view = (error: unknown) => <DataState query={failedQuery(error)}>{show}</DataState>;
+
+it.each([
+  { case: "a refusal", error: { status: 403, requestId: "r1" }, has: "<i>ask</i>", not: "report" },
+  { case: "a failure with its request ID", error: { status: 500, requestId: "r1" }, has: "report r1", not: "ask" },
+  { case: "a failure without one", error: new Error("x"), has: "report null", not: "ask" },
+])("$case gets the app's own action", ({ error, has, not }) => {
+  const html = renderToStaticMarkup(<StateActionsProvider value={actions}>{view(error)}</StateActionsProvider>);
+  expect(html).toContain(has);
+  expect(html).not.toContain(not);
+});
+
+it("shows no app action without a provider", () => {
+  expect(renderToStaticMarkup(view({ status: 403, requestId: null }))).not.toContain("<i>ask</i>");
 });

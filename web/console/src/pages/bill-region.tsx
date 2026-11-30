@@ -9,11 +9,25 @@ import { type BoardKind, useBoardKind } from "./bill-data";
 
 export type BillRegionProps = {
   boardKind?: BoardKind;
-  text: BillProps["text"];
+  text: Omit<BillProps["text"], keyof typeof EMPTY_RUNWAY> & Partial<typeof EMPTY_RUNWAY>;
   rows?: BillProps["rows"];
   values?: BillProps["values"];
   tabs?: ReactNode;
   extra?: ReactNode;
+};
+
+const EMPTY_RUNWAY = {
+  runwayLine0: "",
+  runwayLine1: "",
+  runwayDate: "",
+  runwayLabels0: "",
+  runwayLabels1: "",
+  runwayLabels2: "",
+  runwayLabels3: "",
+  runwayFill: "",
+  runwayTicks0: "",
+  runwayTicks1: "",
+  runwayEnd: "",
 };
 
 const EMPTY_ROWS: BillProps["rows"] = { quick0: [], cols0: [], entries0: [] };
@@ -34,7 +48,13 @@ export function BillRegion({ boardKind, text, rows = EMPTY_ROWS, values, tabs, e
       : "width: 100%; max-width: 1180px; margin: 0 auto; padding: 30px 40px 96px";
   return (
     <>
-      <Region t={billT} text={text} rows={rows} values={{ pageStyle, ...values }} tabs={tabsSlot}>
+      <Region
+        t={billT}
+        text={{ ...EMPTY_RUNWAY, ...text }}
+        rows={rows}
+        values={{ pageStyle, hideRunway: !text.runwayDate, ...values }}
+        tabs={tabsSlot}
+      >
         {slot}
       </Region>
       {keptTabs}

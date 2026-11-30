@@ -12,8 +12,11 @@ import { siteQuery } from "@axiom/login";
 import {
   BoardMark,
   BoardShell,
+  CommandPalette,
+  type GlyphName,
   Notice,
   pressBoardButton,
+  searchKeys,
   useBoardMedia,
   useFormat,
   useKeptPage,
@@ -25,7 +28,9 @@ import { type AnchorHTMLAttributes, type ReactNode, type SyntheticEvent, useEffe
 import { useTranslation } from "react-i18next";
 import { useWide } from "./board";
 import { phoneWidth } from "./board-interaction";
-import { balanceQuery } from "./queries";
+import { balanceQuery, usageStatisticsQuery } from "./queries";
+import { type PalettePage, usePaletteSections } from "./shell-palette";
+import { historyDays, runway } from "./shell-runway";
 
 // The pages the shell links to, by the board's page key: the address, what the session must hold to open it, and the
 // other addresses the same entry stands for. The board's other entries are not built yet (#816); the workspaces page is
@@ -35,9 +40,12 @@ const pages = {
   usage: { to: "/usage", permission: "calls.view" },
   logs: { to: "/calls", permission: "calls.view" },
   keys: { to: "/keys", permission: "api_keys.view" },
+  mkeys: { to: "/management-keys", permission: "api_keys.view" },
   presets: { to: "/request-presets", permission: "api_keys.view" },
   route: { to: "/routing-presets", permission: "api_keys.view" },
+  plugins: { to: "/plugins", permission: "api_keys.view" },
   byok: { to: "/provider-keys", permission: "api_keys.view" },
+  observe: { to: "/observability", permission: "calls.view" },
   bill: { to: "/balance", permission: "balance.view", under: ["/redeem", "/orders", "/statement"] },
   profile: { to: "/settings", under: ["/workspaces"] },
   security: { to: "/security" },
@@ -91,7 +99,7 @@ function usePage(): Page | undefined {
   });
 }
 
-const popovers = ["bal", "help", "me", "more"] as const;
+const popovers = ["bal", "help", "me", "more", "sps"] as const;
 type Popover = (typeof popovers)[number];
 
 // One popover is open at a time, on the page it was opened on: following a link closes it. A press outside every
@@ -129,11 +137,15 @@ function usePopover() {
     helpOpen: open === "help",
     meOpen: open === "me",
     moreOpen: open === "more",
+    spsOpen: open === "sps",
+    // The space switch lists the personal space, which is the one open: choosing it closes the list.
+    spSet0: () => setState(null),
     moreC: open === "more" ? "on" : "",
     oBal: toggle("bal"),
     oHelp: toggle("help"),
     oMe: toggle("me"),
     oMore: toggle("more"),
+    segA: toggle("sps"),
   };
 }
 
@@ -264,6 +276,98 @@ function useBalanceText() {
   return { balance: shown, ...parts(shown) };
 }
 
+// The help entries drawn but not built (#816): the site configures no address for its docs, status or contact, and
+// there is no way to report a problem yet. They say so and do not answer.
+const unbuilt: string[] = ["me0b97e179f", "mc044f887b3", "m2687ccdbb1", "me8a4f7c09d"];
+
+const hourMs = 3_600_000;
+
+// The balance popover's runway and the timeline under it, from the balance and the last days' spend in the usage
+// rollups. Asked for once the popover has been opened, not with the first screen; the line and the timeline are left
+// out when there is no spend to go by, or its history is still being filled in. The board's words for them are replaced
+// by the computed ones, which `labels` carries by the board's own keys.
+function useRunway(open: boolean) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const format = useFormat();
+  const [asked, setAsked] = useState(false);
+  if (open && !asked) setAsked(true);
+  const allowed = asked && can(session, "balance.view") && can(session, "calls.view");
+  const balance = useQuery({ ...balanceQuery, enabled: allowed });
+  const until = Math.floor(Date.now() / hourMs) * hourMs;
+  const since = new Date(until - historyDays * 24 * hourMs).toISOString();
+  const statistics = useQuery(
+    usageStatisticsQuery({ since, until: new Date(until).toISOString(), granularity: "day" }, allowed),
+  );
+  const available = balance.data?.available;
+  const spend = statistics.data?.totals?.find((total) => total.spend?.currency === available?.currency)?.spend;
+  const found =
+    available && spend && statistics.data?.backfill_complete !== false
+      ? runway(BigInt(available.amount), BigInt(spend.amount ?? "0"), new Date())
+      : undefined;
+  if (!found || !spend) return { values: { noRunway: true }, labels: {} as Record<string, string> };
+  const [first, second] = found.marks;
+  const mark = (at?: number) => (at === undefined ? "display: none" : `left: ${at * 100}%`);
+  const average = format.money({
+    amount: String(BigInt(spend.amount ?? "0") / BigInt(historyDays)),
+    currency: spend.currency ?? "",
+  });
+  return {
+    values: {
+      noRunway: false,
+      runFill: `width: ${found.fill * 100}%`,
+      runMark0: mark(first?.at),
+      runMark1: mark(second?.at),
+    },
+    labels: {
+      md1f3e891d3: t("shell.runway", { average }),
+      m3bb8a15d6e: format.day(found.out),
+      m47912ebb84: first ? format.monthName(first.month) : "",
+      m57844391cf: second ? format.monthName(second.month) : "",
+    },
+  };
+}
+
+// The palette's pages: the shell's entries by the name the sidebar gives them, and the pages that stand under one.
+const named = {
+  ov: { label: "nav.overview", icon: "overview" },
+  usage: { label: "nav.usage", icon: "usage" },
+  logs: { label: "nav.calls", icon: "logs" },
+  keys: { label: "nav.keys", icon: "keys" },
+  mkeys: { label: "keys.management.title", icon: "mkey" },
+  presets: { label: "requestPresets.copy.title", icon: "presets" },
+  route: { label: "nav.routingPresets", icon: "route" },
+  plugins: { label: "nav.plugins", icon: "plugin" },
+  byok: { label: "nav.providerKeys", icon: "byok" },
+  observe: { label: "nav.observe", icon: "cloud" },
+  bill: { label: "nav.balance", icon: "wallet" },
+  profile: { label: "nav.settings", icon: "settings" },
+  security: { label: "nav.security", icon: "security" },
+  notify: { label: "nav.notifications", icon: "bell" },
+  models: { label: "nav.models", icon: "models" },
+} as const satisfies Record<Page, { label: string; icon: GlyphName }>;
+const billingPages = [
+  { to: "/redeem", label: "nav.redeem" },
+  { to: "/orders", label: "nav.orders" },
+  { to: "/statement", label: "nav.statement" },
+] as const;
+
+function usePalettePages(): PalettePage[] {
+  const { t } = useTranslation();
+  return [
+    ...keys.map((key) => {
+      const { to, permission }: { to: string; permission?: string } = pages[key];
+      return { to, permission, label: t(named[key].label), icon: named[key].icon };
+    }),
+    ...billingPages.map((page) => ({
+      ...page,
+      label: t(page.label),
+      icon: "wallet" as const,
+      permission: pages.bill.permission,
+    })),
+  ];
+}
+
 // ConsoleShell is the AxApp board's shell with the session's data: the bar with the path, the balance, help and the
 // account menu, the sidebar on wide windows and the tabs on phones. What fails to load is said in its place; the rest
 // of the shell works without it.
@@ -286,12 +390,19 @@ function ConsoleShell({
   const { level, ...pageValues } = usePageValues();
   const { dark, language, locale, ...preferenceValues } = usePreferenceValues();
   const balance = useBalanceText();
+  const popover = usePopover();
+  const runway = useRunway(popover.balanceOpen);
+  const [searching, setSearching] = useState(false);
+  const current = usePage();
+  const sections = usePaletteSections(usePalettePages(), current && pages[current].to, signOut, searching);
   const values = {
     ...frame,
     ...pageValues,
     ...preferenceValues,
-    ...usePopover(),
+    ...popover,
+    ...runway.values,
     ...useSidebarValues(),
+    oK: () => setSearching(true),
     rootC: `${level} ${drawn}${dark}`,
     home: name ?? t("brand", { ns: "common" }),
     path: t("shell.path"),
@@ -299,9 +410,26 @@ function ConsoleShell({
     fnOut: signOut,
   };
   const english = i18n.language === "en";
-  const presetLabels = {
+  // What the board names differently here: the console's names, the computed runway, and the entries drawn but not
+  // built, which say so.
+  const pending = (label: string) => `${label} · ${t("shell.pending")}`;
+  const labels: Record<string, string> = {
     mf1de1e2621: t("requestPresets.copy.title"),
     mb9670c85a4: t("nav.routingPresets"),
+    ...runway.labels,
+  };
+  const dictionary =
+    <K extends string>(board: Record<K, string>) =>
+    (key: K) =>
+      labels[key] ?? (unbuilt.includes(key) ? pending(board[key]) : board[key]);
+  const spaces = {
+    spUser: pageValues.meN,
+    spBalance: balance.balance,
+    teamName: t("shell.space.other"),
+    teamNote: t("shell.space.otherNote"),
+    teamBalance: t("shell.pending"),
+    newTeam: pending(t("shell.space.newTeam")),
+    keyHint: searchKeys(),
   };
   const mark = <BoardMark name={name} logoUrl={logoUrl} />;
   // The page comes after the board, so the slot holds the page's element before the page's own effects run.
@@ -309,7 +437,7 @@ function ConsoleShell({
     <>
       {phone ? (
         <Phone
-          t={(key) => (presetLabels as Record<string, string>)[key] ?? (english ? phoneEn : phoneZh)[key]}
+          t={dictionary(english ? phoneEn : phoneZh)}
           values={values}
           text={{ language, lang: locale, frameStyle }}
           link={RouterLink}
@@ -319,9 +447,9 @@ function ConsoleShell({
         </Phone>
       ) : (
         <Wide
-          t={(key) => (presetLabels as Record<string, string>)[key] ?? (english ? wideEn : wideZh)[key]}
+          t={dictionary(english ? wideEn : wideZh)}
           values={values}
-          text={{ language, lang: locale, frameStyle, ...balance }}
+          text={{ language, lang: locale, frameStyle, ...balance, ...spaces }}
           link={RouterLink}
           mark={mark}
         >
@@ -329,6 +457,19 @@ function ConsoleShell({
         </Wide>
       )}
       {page}
+      <CommandPalette
+        open={searching}
+        onOpenChange={setSearching}
+        sections={sections}
+        text={{
+          label: t("shell.palette.label"),
+          placeholder: t("shell.palette.placeholder"),
+          empty: (query) => t("shell.palette.empty", { query }),
+          move: t("shell.palette.move"),
+          open: t("shell.palette.open"),
+          close: t("shell.palette.close"),
+        }}
+      />
     </>
   );
 }

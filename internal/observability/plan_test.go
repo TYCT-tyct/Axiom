@@ -21,6 +21,7 @@ const (
 
 // seedForPlans fills the table as the superuser: one heavy account and 100 light ones over eight hours.
 // Every 1000th row falls back: 120 calls, or 0.2% of the heavy account.
+// Every 1500th call took 6 seconds.
 // Every 1200th call is of the model "rare" and from the application "codex", all of them the heavy account's; the others are of "m" and "cli" (a dense one); "absent" matches nothing.
 func seedForPlans(t *testing.T, database pgtest.Database, sparseSuccess bool) {
 	t.Helper()
@@ -39,7 +40,7 @@ func seedForPlans(t *testing.T, database pgtest.Database, sparseSuccess bool) {
             CASE WHEN n % 1200 = 0 THEN '00000000-0000-4000-8000-000000000122'::uuid ELSE '00000000-0000-4000-8000-000000000121'::uuid END,
             '203.0.113.7', CASE WHEN n % 1200 = 0 THEN 'codex' ELSE 'cli' END, 'chat', false, false,
 			false, CASE WHEN n % 1200 = 0 THEN 'rare' ELSE 'm' END, uuidv7(), CASE WHEN n % 1000 = 0 THEN 2 ELSE 1 END, '{}', 'standard', 1, 1,
-			'USD', false, 1, 0, 'v', true, `+errorKind+`
+			'USD', false, CASE WHEN n % 1500 = 0 THEN 6000 ELSE 1 END, 0, 'v', true, `+errorKind+`
 		FROM generate_series(1, 120000) n`, "ANALYZE observability.call_log"); err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +56,7 @@ func listCall(q OwnQuery, size int) (string, []any) {
 	at, id := cursorOf(q)
 	return store.ListQuery, []any{
 		q.Account.String(), at, id, q.Since, q.Until, q.Model, q.ClientApp,
-		uuidFilter(q.Key), uuidFilter(q.Workspace), q.Status, uuidFilter(q.RequestID), q.FellBack, size + 1,
+		uuidFilter(q.Key), uuidFilter(q.Workspace), q.Status, uuidFilter(q.RequestID), q.FellBack, q.slowerThanMs(), size + 1,
 	}
 }
 
@@ -172,6 +173,7 @@ func TestListPlansFollowTheIndexes(t *testing.T) {
 	base := func(account uuid.UUID) OwnQuery { return OwnQuery{Account: account, Since: since, Until: until} }
 	with := func(q OwnQuery, model, app string) OwnQuery { q.Model, q.ClientApp = model, app; return q }
 	fallback := func(q OwnQuery) OwnQuery { q.FellBack = true; return q }
+	slow := func(q OwnQuery) OwnQuery { q.SlowerThan = 5 * time.Second; return q }
 	allTimeFallback := OwnQuery{Account: heavy, FellBack: true, Until: time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)}
 	cases := []struct {
 		name  string
@@ -183,6 +185,9 @@ func TestListPlansFollowTheIndexes(t *testing.T) {
 		{"fallback, sparse", fallback(base(heavy)), false, 400},
 		{"fallback, sparse, later page", fallback(base(heavy)), true, 400},
 		{"fallback, no match", fallback(base(light)), false, 20},
+		{"slow, sparse", slow(base(heavy)), false, 400},
+		{"slow, sparse, later page", slow(base(heavy)), true, 400},
+		{"slow, no match", slow(base(light)), false, 20},
 		{"heavy, first page", base(heavy), false, 40},
 		{"heavy, later page", base(heavy), true, 40},
 		{"light, first page", base(light), false, 800},

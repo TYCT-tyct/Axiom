@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   // What one key's own read answers: the server's truth, which the list may have missed, and whether that read works.
   single: undefined as Schemas["Key"] | undefined,
   readFails: false,
+  usage: { buckets: [] } as Schemas["UsageStatistics"],
 }));
 
 const aKey = (over: Partial<Schemas["Key"]> = {}): Schemas["Key"] => ({
@@ -78,6 +79,8 @@ vi.mock("@axiom/api", async (importOriginal) => {
             return answer(200, { data: [] });
           case "/api/console/v1/routing-default":
             return answer(200, { version: 0 });
+          case "/api/console/v1/usage/statistics":
+            return answer(200, api.usage);
           case "/api/console/v1/balance":
             return answer(500, "internal");
           default:
@@ -114,6 +117,7 @@ beforeEach(() => {
   api.sent = [];
   api.single = undefined;
   api.readFails = false;
+  api.usage = { buckets: [] };
 });
 
 // Opens a key, flips its switch and saves, as a user does.
@@ -229,4 +233,65 @@ it("offers one workspace choice and keeps the one chosen", async () => {
   await choose(choices[0] as HTMLSelectElement, "ws_2");
   await submit(page.container.querySelector("form") as HTMLFormElement);
   expect(api.navigated.at(-1)).toMatchObject({ search: { workspace_id: "ws_2" } });
+});
+
+// Saves the open key's form after setting the expiry field (untouched when undefined) and the name, and returns what the
+// page sent.
+async function saveWith(container: HTMLElement, fields: { expires_at?: string; name?: string }) {
+  const detail = await openKey(container);
+  await act(async () => {
+    for (const [name, value] of Object.entries(fields)) {
+      (detail.querySelector(`input[name="${name}"]`) as HTMLInputElement).value = value;
+    }
+  });
+  await submit(detail.querySelector("form") as HTMLFormElement);
+  return api.sent.at(-1);
+}
+
+// The expiry is a setting like the others (the contract replaces them all): what the key has goes back as the API gave
+// it, so a key that has expired can be renamed without being given a new date; a new time is sent as an instant, and an
+// emptied field removes it.
+it("keeps the expiry the key has to the second, however the field rounds it", async () => {
+  api.keys = [aKey({ expires_at: "2026-10-02T03:04:05.678Z" })];
+  const sent = await saveWith(await open(), { name: "Renamed" });
+  expect(sent).toMatchObject({ name: "Renamed", expires_at: "2026-10-02T03:04:05.678Z" });
+});
+
+it("sends a new expiry as an instant and removes it when the field is emptied", async () => {
+  api.keys = [aKey({ expires_at: "2026-10-02T03:04:05Z" })];
+  const container = await open();
+  const moved = await saveWith(container, { expires_at: "2099-01-02T03:04" });
+  expect(moved?.expires_at).toBe(new Date("2099-01-02T03:04").toISOString());
+  const cleared = await saveWith(container, { expires_at: "" });
+  expect(cleared?.expires_at).toBeUndefined();
+});
+
+// A management key cannot lose its expiry: the form says so before it asks.
+it("keeps a management key from being saved without an expiry", async () => {
+  api.keys = [aKey({ kind: "management", expires_at: "2099-01-02T03:04:05Z" })];
+  const container = await open();
+  const sent = await saveWith(container, { expires_at: "" });
+  expect(sent).toBeUndefined();
+  expect(container.textContent).toContain("keys.form.expiresRequired");
+});
+
+// The detail says what it can of a call key's spending and rate limit from what the page has.
+it("shows the month's spending, the runway and the rate limit as coming", async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  api.keys = [
+    aKey({
+      limit_reset: undefined,
+      limit_remaining: { amount: "1000000000", currency: "USD" },
+      daily_spend: [{ date: today, amount: { amount: "700000000", currency: "USD" } }],
+    }),
+  ];
+  api.usage = { buckets: [{ at: `${today}T00:00:00Z`, metrics: { spend: { amount: "700000000", currency: "USD" } } }] };
+  const container = await open();
+  const detail = await openKey(container);
+  const text = detail.textContent ?? "";
+  expect(text).toContain("keys.detail.runway");
+  expect(text).toContain("keys.detail.viewUsage");
+  expect(text).toContain("keys.detail.viewLogs");
+  expect(text).toContain("keys.detail.rate.pending");
+  expect(detail.querySelector('[role="img"]')).not.toBeNull();
 });

@@ -100,6 +100,17 @@ WITH batch AS (
         spend=h.spend+excluded.spend,
         tokens=h.tokens+excluded.tokens -- a row without them, from before 00051, keeps none (docs/domains/observability.md「监控汇总」)
     RETURNING 1
+), first_tokens_by_account AS (
+    -- The calls that produced a first token, counted where usage_hourly counts them: a pending call is left out.
+    INSERT INTO observability.usage_first_token_hourly AS f (account_id,hour,site_id,workspace_id,key_id,model,bin,calls)
+    SELECT account_id, date_trunc('hour',at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC', site_id, workspace_id, key_id, model,
+        width_bucket(first_token_ms, $2::int[])::smallint, count(*)
+    FROM batch
+    WHERE first_token_ms > 0 AND NOT billing_pending
+    GROUP BY 1, 2, 3, 4, 5, 6, 7
+    ORDER BY 1, 2, 3, 4, 5, 6, 7
+    ON CONFLICT (account_id,hour,site_id,workspace_id,key_id,model,bin) DO UPDATE SET calls=f.calls+excluded.calls
+    RETURNING 1
 ), calls AS (
     -- A call switched when one of its attempts was on another endpoint than the last; a retry with another key on the
     -- same endpoint is not a switch. The attempts were written in the call's own transaction. A row journaled before
@@ -196,6 +207,60 @@ WHERE (width = 60 AND bucket < now() - interval '2 hours') OR (width = 3600 AND 
 func (q *Queries) PruneMonitorLatency(ctx context.Context, db DBTX) error {
 	_, err := db.Exec(ctx, pruneMonitorLatency)
 	return err
+}
+
+const readUsageFirstTokens = `-- name: ReadUsageFirstTokens :many
+SELECT bin, sum(calls)::bigint AS calls
+FROM observability.usage_first_token_hourly
+WHERE account_id = ($1::text)::uuid
+    AND hour >= $2::timestamptz AND hour < $3::timestamptz
+    AND ($4::text = '' OR model = $4)
+    AND ($5::text = '' OR key_id = nullif($5,'')::uuid)
+    AND ($6::text = '' OR workspace_id = nullif($6,'')::uuid)
+GROUP BY bin
+ORDER BY bin
+`
+
+type ReadUsageFirstTokensParams struct {
+	AccountID   string
+	Since       time.Time
+	Until       time.Time
+	Model       string
+	KeyID       string
+	WorkspaceID string
+}
+
+type ReadUsageFirstTokensRow struct {
+	Bin   int16
+	Calls int64
+}
+
+// The window's calls by latency bin, under the filters ReadUsageStatistics takes; the caller reads the median from them.
+func (q *Queries) ReadUsageFirstTokens(ctx context.Context, db DBTX, arg ReadUsageFirstTokensParams) ([]ReadUsageFirstTokensRow, error) {
+	rows, err := db.Query(ctx, readUsageFirstTokens,
+		arg.AccountID,
+		arg.Since,
+		arg.Until,
+		arg.Model,
+		arg.KeyID,
+		arg.WorkspaceID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReadUsageFirstTokensRow
+	for rows.Next() {
+		var i ReadUsageFirstTokensRow
+		if err := rows.Scan(&i.Bin, &i.Calls); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const readUsageStatistics = `-- name: ReadUsageStatistics :many

@@ -1,5 +1,6 @@
 import type { Schemas } from "@axiom/api";
 import type DesktopOverview from "@axiom/boards/AxApp/regions/Overview";
+import type { MonthForecast } from "./month-forecast";
 import type { MonthWindow } from "./overview-data";
 import { aggregateGroups, formatBigDeltaPercent, type GroupAggregate, seriesColor, toUsageTotals } from "./usage-model";
 
@@ -7,6 +8,7 @@ import { aggregateGroups, formatBigDeltaPercent, type GroupAggregate, seriesColo
 // how the answers become the board's bars and sentence.
 
 type BarRow = Parameters<typeof DesktopOverview>[0]["rows"]["bars0"][number];
+type ForecastRow = Parameters<typeof DesktopOverview>[0]["rows"]["forecast0"][number];
 type Statistics = Schemas["UsageStatistics"];
 
 const HOUR_MS = 3_600_000;
@@ -48,14 +50,13 @@ const chartHeadroom = 1.15;
 const segmentGap = 1.2;
 
 // barRows draws each day as a stack of segments from the bottom, in the order given. A segment too small to clear the
-// gap is still drawn one unit high, so a day that spent anything shows.
-export function barRows(stacks: Map<number, Segment[]> | undefined, days: number): BarRow[] {
-  const totals = [...(stacks?.values() ?? [])].map((day) => day.reduce((sum, segment) => sum + segment.amount, 0n));
-  const max = totals.reduce((a, b) => (b > a ? b : a), 0n);
-  if (!stacks || max === 0n) {
+// gap is still drawn one unit high, so a day that spent anything shows. The scale reaches the busiest day or the
+// forecast's daily average, whichever is higher, so the dashed days (forecastRows) stand on the same scale.
+export function barRows(stacks: Map<number, Segment[]> | undefined, days: number, forecastAverage = 0n): BarRow[] {
+  const scale = chartScale(stacks, forecastAverage);
+  if (!stacks || scale === undefined) {
     return [];
   }
-  const scale = chartHeight / chartHeadroom / Number(max);
   const slot = 1000 / days;
   const width = slot * 0.6;
   const rows: BarRow[] = [];
@@ -80,6 +81,38 @@ export function barRows(stacks: Map<number, Segment[]> | undefined, days: number
     }
   }
   return rows;
+}
+
+// chartScale is the height of one unit of money; undefined when no day spent anything, which has no chart.
+function chartScale(stacks: Map<number, Segment[]> | undefined, forecastAverage: bigint): number | undefined {
+  const totals = [...(stacks?.values() ?? [])].map((day) => day.reduce((sum, segment) => sum + segment.amount, 0n));
+  const max = totals.reduce((a, b) => (b > a ? b : a), forecastAverage);
+  return stacks && max > 0n ? chartHeight / chartHeadroom / Number(max) : undefined;
+}
+
+// forecastRows draws each day to come as a dashed outline as high as the forecast's daily average.
+function forecastRows(
+  forecast: MonthForecast | undefined,
+  stacks: Map<number, Segment[]> | undefined,
+  days: number,
+): ForecastRow[] {
+  const scale = chartScale(stacks, forecast?.average ?? 0n);
+  if (!forecast || scale === undefined) {
+    return [];
+  }
+  const slot = 1000 / days;
+  const width = slot * 0.6;
+  const height = Math.max(Number(forecast.average) * scale - segmentGap, 1);
+  return forecast.comingDays.map((day) => ({
+    key: `forecast-${day}`,
+    kind: "0" as const,
+    f0: "fut",
+    f1: (slot * (day - 1) + (slot - width) / 2).toFixed(1),
+    f2: (chartHeight - height).toFixed(1),
+    f3: width.toFixed(1),
+    f4: height.toFixed(1),
+    f5: "2",
+  }));
 }
 
 // dayStacks is each day as one segment, for when the spend by model is not to be had: the day's total from the calls.
@@ -192,8 +225,13 @@ export function spendChart(
   currency: string | undefined,
   ranked: Schemas["CallAggregate"][] | undefined,
   days: number,
+  forecast?: MonthForecast,
 ) {
   const order = new Map((ranked ?? []).map((row, index) => [row.bucket ?? "", index]));
   const stacks = chartStacks(daily, statistics.byModel, currency, order);
-  return { bars: barRows(stacks, days), change: spendChange(statistics.month, statistics.lastMonth, spent) };
+  return {
+    bars: barRows(stacks, days, forecast?.average),
+    forecast: forecastRows(forecast, stacks, days),
+    change: spendChange(statistics.month, statistics.lastMonth, spent),
+  };
 }

@@ -43,6 +43,7 @@ func (h *Handler) expandPreset(c *Call, body []byte) ([]byte, protocol.Request, 
 	if err != nil {
 		return nil, req, err
 	}
+	c.presetSlug = slug
 	c.hold(func() { h.Memory.Refund(held) })
 	return merged, req, nil
 }

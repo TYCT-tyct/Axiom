@@ -92,7 +92,9 @@ export function ExportScopeNote({ t, filters }: { t: TFunction; filters: CallFil
           : t("callsBoard.export.scopeDefault");
   return (
     <>
-      {filters.fell_back ? <CallsCardNotice message={t("callsBoard.export.fallbackIgnored")} /> : null}
+      {filters.fell_back || filters.slower_than_ms ? (
+        <CallsCardNotice message={t("callsBoard.export.fallbackIgnored")} />
+      ) : null}
       <Logs
         t={(k) => logsZh[k]}
         values={{

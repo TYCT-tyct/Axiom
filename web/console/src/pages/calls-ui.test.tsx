@@ -125,3 +125,37 @@ it("discards the custom date draft on reset and when navigating away from its fi
   await act(() => history.forward());
   expect(range("d7")?.classList.contains("on")).toBe(true);
 });
+
+it("picks the slow calls as the one status choice and clears the others", async () => {
+  const onApply = vi.fn();
+  const root = createRootRoute();
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: "/calls",
+    component: () => (
+      <CallsFilterBar
+        t={t}
+        filters={{ fell_back: true }}
+        canKeys={false}
+        hasMoreKeys={false}
+        onLoadMoreKeys={() => {}}
+        models={[]}
+        keys={[]}
+        workspaces={[]}
+        onApply={onApply}
+      />
+    ),
+  });
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: ["/calls"] }),
+    routeTree: root.addChildren([route]),
+  });
+  const { container } = await render(<RouterProvider router={router} />);
+  const slow = Array.from(container.querySelectorAll("button")).find(
+    (button) => button.textContent === "callsBoard.filter.statusSlow",
+  );
+  await act(() => slow?.click());
+  expect(onApply).toHaveBeenCalledWith(
+    expect.objectContaining({ slower_than_ms: 5000, fell_back: undefined, status: undefined }),
+  );
+});

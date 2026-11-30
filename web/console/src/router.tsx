@@ -4,7 +4,10 @@ import { accountRoutes } from "./routes/account";
 import { authRoutes } from "./routes/auth";
 import { billingRoutes } from "./routes/billing";
 import { keysRoutes } from "./routes/keys";
+import { managementKeysRoutes } from "./routes/management-keys";
 import { modelsRoutes } from "./routes/models";
+import { observeRoutes } from "./routes/observe";
+import { pluginsRoutes } from "./routes/plugins";
 import { app, root } from "./routes/shell";
 import { usageRoutes } from "./routes/usage";
 import type { RouterContext } from "./warm";
@@ -16,9 +19,12 @@ const routeTree = root.addChildren([
   app.addChildren([
     ...usageRoutes,
     ...keysRoutes,
+    ...managementKeysRoutes,
     ...modelsRoutes,
     ...billingRoutes,
     ...accountRoutes,
+    ...pluginsRoutes,
+    ...observeRoutes,
     createRoute({ getParentRoute: () => app, path: "$", component: NotFoundState }),
   ]),
 ]);

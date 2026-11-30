@@ -4,10 +4,12 @@ import type { Messages } from "@axiom/ui";
 export const zh = {
   description: "决定邮件和 webhook 何时提醒，同开关控制两者。",
   title: "提醒",
-  channelHeader: "接收提醒",
+  channelHeader: "邮件",
+  inAppHeader: "站内（待定）",
+  inAppPending: "站内 待定",
   dismiss: "关闭",
   saved: "偏好已保存。",
-  savedPartialSpend: "其他偏好已保存；账户异常活动提醒没有保存：这个控制台节点还不支持这项设置，请等升级完成后再试。",
+  savedPartial: "其他偏好已保存；较新的提醒开关没有保存：这个控制台节点还不支持，请等升级完成后再试。",
   balance: {
     title: "余额提醒",
     body: "可用余额跌破阈值时发送一次提醒。",
@@ -24,6 +26,10 @@ export const zh = {
   factorChangedHint: "安全变更通知邮件和 webhook，改密必发。",
   spendAnomaly: "账户异常活动",
   spendAnomalyHint: "花费突变发邮件和 webhook；可疑请停 key。",
+  newLocation: "新地点登录",
+  newLocationHint: "从没登录过的网络（IPv4 的 /24、IPv6 的 /48）登录时发邮件和 webhook。",
+  keyLeak: "Key 泄露",
+  keyLeakHint: "待定：还没有检测来源，开关先存下，功能上线后按它发送。",
   delivery: { title: "发送方式" },
   webhook: "Webhook 地址",
   webhookHint: "仅支持 HTTPS，留空表示不调用 webhook。",
@@ -48,11 +54,13 @@ export const zh = {
 export const en: Messages<typeof zh> = {
   description: "When Axiom alerts you by email and any configured webhook; each toggle controls both.",
   title: "Alerts",
-  channelHeader: "Alerts",
+  channelHeader: "Email",
+  inAppHeader: "In-app (coming soon)",
+  inAppPending: "in-app, coming soon",
   dismiss: "Close",
   saved: "Preferences saved.",
-  savedPartialSpend:
-    "Your other preferences were saved. The unusual-activity reminder was not: this console node does not support it yet, so try again after the rollout.",
+  savedPartial:
+    "Your other preferences were saved. The newer alert switches were not: this console node does not support them yet, so try again after the rollout.",
   balance: {
     title: "Balance reminders",
     body: "A reminder is sent when the available balance crosses below the threshold.",
@@ -71,6 +79,11 @@ export const en: Messages<typeof zh> = {
   spendAnomaly: "Unusual account activity",
   spendAnomalyHint:
     "Notify by email and configured webhook when this account's spend, source regions or models change sharply. If it was not you, disable any API keys you do not recognize.",
+  newLocation: "Sign-in from a new location",
+  newLocationHint:
+    "Notify by email and configured webhook when you sign in from a network you have not used before (an IPv4 /24 or IPv6 /48).",
+  keyLeak: "Key leak",
+  keyLeakHint: "Coming soon: nothing detects leaks yet. The switch is stored and applies once detection ships.",
   delivery: { title: "Delivery" },
   webhook: "Webhook URL",
   webhookHint: "HTTPS only. Leave empty to turn webhooks off.",

@@ -20,11 +20,11 @@ import {
   buildNotificationSwitches,
   initialSettings,
   type NotificationSettings,
+  optionalSwitchChanges,
   putPreferences,
-  spendAnomalyChange,
 } from "./notifications-data";
 
-export { initialSettings, putPreferences, spendAnomalyChange };
+export { initialSettings, optionalSwitchChanges, putPreferences };
 
 export default function Notifications() {
   const { t } = useTranslation();
@@ -71,19 +71,21 @@ function useNotificationForm(preferences: Schemas["NotificationPreferences"]) {
           low_balance: settings.lowBalance,
           top_up: settings.topUp,
           factor_changed: settings.factorChanged,
-          ...spendAnomalyChange(settings, preferences.spend_anomaly),
+          ...optionalSwitchChanges(settings, preferences),
           threshold: amount ?? "0",
           webhook_url: settings.webhook.trim(),
           language: settings.language,
         },
         (body) => unwrap(consoleApi.PUT("/api/console/v1/notification-preferences", { body })),
       ),
-    onSuccess: ({ data, spendSaved }, _vars, context) => {
+    onSuccess: ({ data, optionalSaved }, _vars, context) => {
       if (!context?.claim || !holdsIdentity(client, context.claim.identity)) return;
       client.setQueryData(notificationPreferencesQuery.queryKey, data);
       setFailure(null);
-      if (context.version === draftVersion.current) setOutcome(spendSaved ? "saved" : "partial");
-      if (!spendSaved) setSettings((held) => ({ ...held, spendAnomaly: undefined }));
+      if (context.version === draftVersion.current) setOutcome(optionalSaved ? "saved" : "partial");
+      if (!optionalSaved) {
+        setSettings((held) => ({ ...held, spendAnomaly: undefined, newLocation: undefined, keyLeak: undefined }));
+      }
     },
     onError: (err, _vars, context) => {
       if (!context?.claim || !holdsIdentity(client, context.claim.identity)) return;
@@ -109,13 +111,15 @@ function NotificationsBoard({
   const form = useNotificationForm(preferences);
   const NotifyRegion = wide ? DesktopNotify : PhoneNotify;
   const { keys: switchKeys, rows: switchRows } = buildNotificationSwitches(t, form.settings);
-  const rowStyle = wide ? "grid-template-columns: minmax(0, 1fr) 64px;" : "grid-template-columns: minmax(0, 1fr) 52px;";
+  const rowStyle = wide
+    ? "grid-template-columns: minmax(0, 1fr) 64px 96px;"
+    : "grid-template-columns: minmax(0, 1fr) 52px 72px;";
 
   return (
     <>
       {form.outcome ? (
         <Notice action={<Button onClick={form.clearOutcome}>{t("notifications.dismiss")}</Button>}>
-          {t(form.outcome === "partial" ? "notifications.savedPartialSpend" : "notifications.saved")}
+          {t(form.outcome === "partial" ? "notifications.savedPartial" : "notifications.saved")}
         </Notice>
       ) : null}
       {form.amount === null ? <FormError>{t("notifications.thresholdInvalid")}</FormError> : null}
@@ -124,10 +128,10 @@ function NotificationsBoard({
         t={makeBoardT(english, wide ? DesktopNotifyEn : PhoneNotifyEn, wide ? DesktopNotifyZh : PhoneNotifyZh, {
           m512b281f73: t("notifications.description"),
           m3d708e8e8b: t("notifications.channelHeader"),
+          m36e623b19e: t("notifications.inAppHeader"),
         })}
         values={{
           pageStyle: boardPageStyle(wide, { first: true }),
-          singleChannel: true,
           rowStyle,
           toggleDisabled: form.save.isPending,
           onToggle: (event) => {

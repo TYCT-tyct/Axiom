@@ -281,7 +281,7 @@ func (f consoleFixture) assertNotFound(s session, path string) {
 }
 
 // TestUpdateKey: the settings are replaced whole, so what the request leaves out is cleared; a key can be disabled and
-// enabled again; the expiry stays.
+// enabled again.
 func TestUpdateKey(t *testing.T) {
 	t.Parallel()
 	f := newConsoleFixture(t)
@@ -289,11 +289,11 @@ func TestUpdateKey(t *testing.T) {
 	tomorrow := time.Now().Add(24 * time.Hour).UTC().Truncate(time.Second)
 	key := f.createKey(s, `{"name":"Before","expires_at":"`+tomorrow.Format(time.RFC3339)+`","models":["a"],"ip_allow":["10.0.0.0/8"]}`).Key
 	var after consoleapi.Key
-	rec := f.do(http.MethodPut, "/keys/"+key.Id, `{"name":"After","disabled":true}`, as(s))
+	rec := f.do(http.MethodPut, "/keys/"+key.Id, `{"name":"After","disabled":true,"expires_at":"`+tomorrow.Format(time.RFC3339)+`"}`, as(s))
 	expect(t, "updateKey", rec, http.StatusOK, "")
 	decode(t, rec, &after)
 	checkKey(t, "after the update", after, keyView{Name: "After", Prefix: "sk-ax-v1-", Disabled: true, Expires: tomorrow})
-	rec = f.do(http.MethodPut, "/keys/"+key.Id, `{"name":"After","disabled":false,"spend_limit":{"amount":"7","currency":"USD"},"limit_reset":"monthly"}`, as(s))
+	rec = f.do(http.MethodPut, "/keys/"+key.Id, `{"name":"After","disabled":false,"spend_limit":{"amount":"7","currency":"USD"},"limit_reset":"monthly","expires_at":"`+tomorrow.Format(time.RFC3339)+`"}`, as(s))
 	expect(t, "enabling again", rec, http.StatusOK, "")
 	decode(t, rec, &after)
 	checkKey(t, "enabled again", after, keyView{Name: "After", Prefix: "sk-ax-v1-", Limit: "7", Remaining: "7", Reset: "monthly", Expires: tomorrow})
@@ -302,6 +302,116 @@ func TestUpdateKey(t *testing.T) {
 	if got := f.text("SELECT count(*)::text FROM platform.audit_log WHERE action = 'api_key.update'"); got != "2" {
 		t.Errorf("%s audit entries for two updates", got)
 	}
+}
+
+// TestUpdateKeyExpiry: a key's expiry is moved or removed by the same replacement of settings, and a rejected change
+// leaves the other settings as they were; a past date is refused, but a key that has expired can be renamed with the
+// expiry it has; a management key cannot lose its expiry.
+func TestUpdateKeyExpiry(t *testing.T) {
+	t.Parallel()
+	f := newConsoleFixture(t)
+	s := f.owner()
+	at := func(d time.Duration) string {
+		return time.Now().Add(d).UTC().Truncate(time.Second).Format(time.RFC3339)
+	}
+	call := f.createKey(s, `{"name":"call","expires_at":"`+at(24*time.Hour)+`"}`).Key
+	manager := f.createKey(s, `{"name":"manager","kind":"management","expires_at":"`+at(24*time.Hour)+`"}`).Key
+	expiryOf := func(id string) string {
+		var k consoleapi.Key
+		decode(t, f.do(http.MethodGet, "/keys/"+id, "", as(s)), &k)
+		if k.ExpiresAt == nil {
+			return "none"
+		}
+		return k.ExpiresAt.UTC().Format(time.RFC3339)
+	}
+	later, soon := at(72*time.Hour), at(2*time.Hour)
+	for _, step := range []struct {
+		name, id, body, wantExpiry string
+		status                     int
+	}{
+		{"move it later", call.Id, `{"name":"call","disabled":false,"expires_at":"` + later + `"}`, later, http.StatusOK},
+		{"a past date", call.Id, `{"name":"renamed","disabled":false,"expires_at":"` + at(-time.Hour) + `"}`, later, http.StatusBadRequest},
+		{"move it earlier", call.Id, `{"name":"call","disabled":false,"expires_at":"` + soon + `"}`, soon, http.StatusOK},
+		{"left out removes it", call.Id, `{"name":"call","disabled":false}`, "none", http.StatusOK},
+		{"set again on a key without one", call.Id, `{"name":"call","disabled":false,"expires_at":"` + later + `"}`, later, http.StatusOK},
+		{"a management key moves it", manager.Id, `{"name":"manager","disabled":false,"expires_at":"` + later + `"}`, later, http.StatusOK},
+		{"a management key cannot drop it", manager.Id, `{"name":"renamed","disabled":false}`, later, http.StatusBadRequest},
+		{"a management key refuses a past one", manager.Id, `{"name":"renamed","disabled":false,"expires_at":"` + at(-time.Hour) + `"}`, later, http.StatusBadRequest},
+	} {
+		expect(t, step.name, f.do(http.MethodPut, "/keys/"+step.id, step.body, as(s)), step.status, "")
+		if got := expiryOf(step.id); got != step.wantExpiry {
+			t.Errorf("%s: the key expires %s, want %s", step.name, got, step.wantExpiry)
+		}
+	}
+	var after consoleapi.Key
+	decode(t, f.do(http.MethodGet, "/keys/"+manager.Id, "", as(s)), &after)
+	if after.Name != "manager" {
+		t.Errorf("a refused change renamed the management key to %q", after.Name)
+	}
+
+	if err := pgtest.Run(t.Context(), f.database.Superuser, `UPDATE accounts.api_keys SET expires_at = now() - interval '1 hour' WHERE name = 'call'`); err != nil {
+		t.Fatal(err)
+	}
+	var expired consoleapi.Key
+	decode(t, f.do(http.MethodGet, "/keys/"+call.Id, "", as(s)), &expired)
+	body := `{"name":"call, renamed","disabled":false,"expires_at":"` + expired.ExpiresAt.UTC().Format(time.RFC3339Nano) + `"}`
+	expect(t, "renaming an expired key with its own expiry", f.do(http.MethodPut, "/keys/"+call.Id, body, as(s)), http.StatusOK, "")
+	if got := expiryOf(call.Id); got != expired.ExpiresAt.UTC().Format(time.RFC3339) {
+		t.Errorf("the expired key's expiry became %s", got)
+	}
+	expect(t, "extending the expired key", f.do(http.MethodPut, "/keys/"+call.Id, `{"name":"call","disabled":false,"expires_at":"`+later+`"}`, as(s)), http.StatusOK, "")
+	if got := expiryOf(call.Id); got != later {
+		t.Errorf("the extended key expires %s, want %s", got, later)
+	}
+}
+
+// TestListKeysByKind: the kind filter keeps one kind of key and is echoed, so a page can tell a node that applied it
+// from one that did not; an unknown kind is a 400.
+func TestListKeysByKind(t *testing.T) {
+	t.Parallel()
+	f := newConsoleFixture(t)
+	s := f.owner()
+	f.createKey(s, `{"name":"call"}`)
+	f.createKey(s, `{"name":"manager","kind":"management","expires_at":"`+time.Now().Add(time.Hour).UTC().Format(time.RFC3339)+`"}`)
+	for kind, want := range map[string]string{"management": "manager", "call": "call"} {
+		var list consoleapi.KeyList
+		decode(t, f.do(http.MethodGet, "/keys?kind="+kind, "", as(s)), &list)
+		if len(list.Data) != 1 || list.Data[0].Name != want || list.Filters == nil || list.Filters.Kind == nil || string(*list.Filters.Kind) != kind {
+			t.Errorf("kind=%s: %+v, filters %+v, want only %q", kind, list.Data, list.Filters, want)
+		}
+	}
+	expect(t, "an unknown kind", f.do(http.MethodGet, "/keys?kind=root", "", as(s)), http.StatusBadRequest, consoleapi.ErrorCodeInvalidRequest)
+}
+
+// TestManagementKeyExpiryNeedsViewKeys: moving or clearing a management key's expiry takes the permissions issuing one
+// takes, api_keys.view as well as api_keys.manage, since it can give an expired key its access back; a change that
+// leaves the expiry as it is takes only manage.
+func TestManagementKeyExpiryNeedsViewKeys(t *testing.T) {
+	t.Parallel()
+	f := newConsoleFixture(t)
+	s := f.owner()
+	soon := time.Now().Add(time.Hour).UTC().Truncate(time.Second).Format(time.RFC3339)
+	later := time.Now().Add(48 * time.Hour).UTC().Truncate(time.Second).Format(time.RFC3339)
+	manager := f.createKey(s, `{"name":"manager","kind":"management","expires_at":"`+soon+`"}`).Key
+	f.run(`ALTER TABLE accounts.roles NO FORCE ROW LEVEL SECURITY`,
+		`UPDATE accounts.roles SET additional_permissions='{}', permissions = '{api_keys.manage}' WHERE name = 'owner'`,
+		`ALTER TABLE accounts.roles FORCE ROW LEVEL SECURITY`)
+	f = f.restarted()
+	expiry := func() string {
+		return f.text(`SELECT to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') FROM accounts.api_keys WHERE kind = 'management'`)
+	}
+	for name, body := range map[string]string{
+		"moving it":   `{"name":"manager","disabled":false,"expires_at":"` + later + `"}`,
+		"clearing it": `{"name":"manager","disabled":false}`,
+		"a past date": `{"name":"manager","disabled":false,"expires_at":"2020-01-01T00:00:00Z"}`,
+	} {
+		expect(t, name, f.do(http.MethodPut, "/keys/"+manager.Id, body, as(s)), http.StatusForbidden, consoleapi.ErrorCodeForbidden)
+		if got := expiry(); got != soon {
+			t.Errorf("%s: refused, but the expiry became %s, want %s", name, got, soon)
+		}
+	}
+	expect(t, "renaming it with the expiry it has", f.do(http.MethodPut, "/keys/"+manager.Id,
+		`{"name":"renamed","disabled":false,"expires_at":"`+soon+`"}`, as(s)), http.StatusOK, "")
 }
 
 // TestDeleteKey: a deleted key is gone from the list and the read, and cannot be deleted or changed again.

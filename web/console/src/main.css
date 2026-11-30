@@ -7,3 +7,13 @@
 :root {
   --family-ui: var(--family-console);
 }
+
+/* Display preferences kept in this browser (display-preferences.ts): a compact table tightens its rows from the board's
+   52px to 36px, and the top bar's path can do without the icon before each step. */
+:root[data-density="compact"] .qtbl td {
+  height: 36px;
+}
+
+:root[data-path-icons="off"] .qbci {
+  display: none;
+}

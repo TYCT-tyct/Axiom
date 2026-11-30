@@ -381,7 +381,7 @@ func recordOf(t trail, route []byte, o billing.Outcome, f billing.Final, end tim
 		Workspace: uuid.UUID(c.caller.WorkspaceID()), Key: uuid.UUID(c.caller.KeyID()), IP: c.ip,
 		EndUser: t.endUser, SessionID: t.sessionID,
 		UsedTools: c.Request.Needs.Has(protocol.Tools), HasImage: c.Request.Images > 0, HasFile: c.Request.Documents > 0,
-		Model: c.Request.Model, ClientApp: t.clientApp,
+		Model: c.Request.Model, PresetSlug: c.presetSlug, ClientApp: t.clientApp,
 		AppReferer: t.app.referer, AppTitle: t.app.title, AppCategories: t.app.categories,
 		Class: classOf(c), ConsentVersion: consentOf(c.Admission.Consent()), ErrorKind: t.errorKind,
 		// The cost is what the attempts cost us, whether or not the user paid it.

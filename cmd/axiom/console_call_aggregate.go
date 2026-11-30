@@ -23,13 +23,13 @@ func (c consoleAPI) AggregateCalls(ctx context.Context, request consoleapi.Aggre
 	if err != nil {
 		return nil, err
 	}
-	group := "day"
+	group := consoleapi.AggregateCallsParamsGroupByDay
 	if request.Params.GroupBy != nil {
-		group = string(*request.Params.GroupBy)
+		group = *request.Params.GroupBy
 	}
 	var rows []observability.OwnAggregate
 	err = c.db.ReadTx(ctx, cl.scope, func(tx pg.Tx) (err error) {
-		rows, err = observability.AggregateOwn(ctx, tx, q, group)
+		rows, err = observability.AggregateOwn(ctx, tx, q, string(group))
 		return err
 	})
 	if errors.Is(err, observability.ErrAggregateSize) {
@@ -41,7 +41,7 @@ func (c consoleAPI) AggregateCalls(ctx context.Context, request consoleapi.Aggre
 	data := make([]consoleapi.CallAggregate, len(rows))
 	for i, row := range rows {
 		bucket := row.Bucket
-		if group == "key" {
+		if group == consoleapi.AggregateCallsParamsGroupByKey {
 			bucket = accounts.KeyID(uuid.MustParse(bucket)).TypeID()
 		}
 		data[i] = consoleapi.CallAggregate{

@@ -17,7 +17,7 @@ func TestApplicationChangesOnlyUpdatableColumns(t *testing.T) {
 	db, _ := open(t)
 	updatable := map[string][]string{
 		"presets":                  {"name", "config", "updated_at", "deleted_at"},
-		"notification_preferences": {"low_balance", "top_up", "factor_changed", "spend_anomaly", "threshold", "webhook_url", "language"},
+		"notification_preferences": {"low_balance", "top_up", "factor_changed", "spend_anomaly", "new_location", "key_leak", "threshold", "webhook_url", "language"},
 		"user_notices":             {"email_done", "email_failed", "dispatched", "webhook_url", "webhook_state"},
 		"announcements":            {"withdrawn_at"},
 		"sites":                    {"name", "status", "key_prefix", "registration", "brand_color", "default_tier_id", "logo_hash", "login_domain"},
@@ -27,10 +27,10 @@ func TestApplicationChangesOnlyUpdatableColumns(t *testing.T) {
 		"roles":                    {"permissions", "additional_permissions"},
 		"accounts":                 {"name", "status", "tier_id", "max_keys", "key_creations_per_hour", "rate_requests", "billing_preference", "max_workspaces"},
 		"site_billing_preferences": {"preference"},
-		"workspaces":               {"name", "status", "budget", "budget_reset", "deleted_at"},
+		"workspaces":               {"name", "status", "budget", "budget_reset", "deleted_at", "description", "icon", "color"},
 		"users": {
 			"email", "email_verified_at", "password_hash", "factor_version", "status", "totp_ciphertext", "totp_nonce", "totp_wrapped_dek",
-			"totp_key_version", "totp_last_step", "mfa_enabled_at",
+			"totp_key_version", "totp_last_step", "mfa_enabled_at", "password_changed_at",
 		},
 		"members":                 nil,
 		"legal_documents":         nil,
