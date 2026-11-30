@@ -61,7 +61,7 @@ func serveForTestBound(ctx context.Context, environ []string, logger *slog.Logge
 	if !hasDir && core {
 		environ = append(environ, callLogDirVar+"="+dir)
 	}
-	return serveWith(ctx, environ, logger, directEgress, startRecorder, nil, testGatewayConfig(), bound)
+	return serveWith(ctx, environ, logger, nodeDeps{outbound: directEgress, record: startRecorder, limits: testGatewayConfig(), bound: bound})
 }
 
 func TestServeCancelsAPriceFetchOnShutdown(t *testing.T) {
@@ -116,7 +116,9 @@ func checkPriceFetchShutdown(t *testing.T, body bool) {
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
-		done <- serveWith(ctx, environ, slog.New(slog.NewJSONHandler(logs, nil)), loopback, startRecorder, prices, testGatewayConfig(), func([]*listening) {})
+		done <- serveWith(ctx, environ, slog.New(slog.NewJSONHandler(logs, nil)), nodeDeps{
+			outbound: loopback, record: startRecorder, prices: prices, limits: testGatewayConfig(),
+		})
 	}()
 	servingAddrs(t, logs, done)
 	select {

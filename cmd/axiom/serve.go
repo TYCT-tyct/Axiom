@@ -9,16 +9,13 @@ import (
 	"net/http"
 	"time"
 
-	"axiom/internal/accounts"
 	"axiom/internal/billing"
 	"axiom/internal/catalog"
 	"axiom/internal/gateway"
 	"axiom/internal/observability"
-	"axiom/internal/operations"
 	"axiom/internal/payments"
 	"axiom/internal/platform/alert"
 	"axiom/internal/platform/egress"
-	"axiom/internal/platform/httpserver"
 	"axiom/internal/platform/kv"
 	"axiom/internal/platform/objectstore"
 	"axiom/internal/platform/pg"
@@ -58,170 +55,14 @@ type listening struct {
 // login escapes row-level security, that lacks this program's migrations, or that does not answer within
 // AXIOM_STARTUP_TIMEOUT, with key files it cannot read, or with a console contract it cannot enforce.
 func serve(ctx context.Context, environ []string, logger *slog.Logger) error {
-	return serveWith(ctx, environ, logger, directEgress, startRecorder, catalog.NewFetcher, gateway.DefaultConfig(), func([]*listening) {})
+	return serveWith(ctx, environ, logger, nodeDeps{
+		outbound: directEgress, record: startRecorder, prices: catalog.NewFetcher, limits: gateway.DefaultConfig(),
+	})
 }
 
 // directEgress is the client a node reaches its suppliers through in production.
 func directEgress(tel *telemetry.Telemetry) (*egress.Client, error) {
 	return egress.New(egress.Direct, egress.WithTracerProvider(tel.Traces))
-}
-
-// serveWith lets a test capture its recorder, opt into price syncing with local datasets, and choose the node's
-// in-process limits. A nil prices constructor disables the periodic price job, so tests of the listeners and call path
-// never download the production datasets; a test world passes limits sized for the shared machines it runs on, not
-// production's. bound observes the claimed listeners before the database check; tests read their actual addresses
-// and check closure on the same handles, without trying to reclaim ports another process may have taken.
-//
-//nolint:funlen,cyclop // startup order is the contract: listeners drain before the recorder, the queue, the cache and the database.
-func serveWith(ctx context.Context, environ []string, logger *slog.Logger, outbound func(*telemetry.Telemetry) (*egress.Client, error),
-	record func(context.Context, *pg.DB, *telemetry.Telemetry, string, *slog.Logger) (*observability.Recorder, error),
-	prices func(*egress.Client) *catalog.Fetcher, limits gateway.Config, bound func([]*listening),
-) error {
-	cfg, err := readSettings(environ)
-	if err != nil {
-		return err
-	}
-	if !cfg.roles.has(roleCore) {
-		return serveWithoutCore(ctx, cfg, logger)
-	}
-	console, err := loadConsole(cfg, limits)
-	if err != nil {
-		return err
-	}
-	archive, err := openBucket(cfg.objectstore)
-	if err != nil {
-		return fmt.Errorf("object store:\n%w", err)
-	}
-	var archiveStore observability.ArchiveStore
-	if archive != nil {
-		archiveStore = archive
-		defer archive.Close()
-	}
-	replica, closeReplica, err := openReplica(cfg.auditReplica)
-	if err != nil {
-		return err
-	}
-	defer closeReplica()
-	// Claim every listener before the slow steps (database check, cache, queue, call path), so a taken address is named
-	// at once instead of after them. The same listeners serve; shutdown closes them, and a failed start closes them here.
-	servers := listeners(cfg)
-	if err := listen(ctx, servers); err != nil {
-		return err
-	}
-	defer closeListeners(servers)
-	bound(servers)
-	tel, db, master, err := openCoreNode(ctx, cfg, console.master, logger)
-	if err != nil {
-		return err
-	}
-	defer tel.Shutdown(context.WithoutCancel(ctx)) //nolint:errcheck // nothing exports yet, so there is nothing to lose
-	defer db.Close()                               // after the listeners and the recorder close: requests in flight may still need it
-	retentionDB, err := openRetentionDB(ctx, cfg.retentionURL, archive != nil)
-	if err != nil {
-		return err
-	}
-	if retentionDB != nil {
-		defer retentionDB.Close()
-	}
-	console.master = master // the same ring, with the check's write version
-
-	exit, err := outbound(tel)
-	if err != nil {
-		return err
-	}
-	syncCtx, cancelSync := context.WithCancel(ctx)
-	defer cancelSync()
-	// The shared store opens before the queue: the mail worker's recipient throttles live in it. The heartbeat is deleted
-	// on every way out, so a restart is not refused for a row that only a crash would leave. It runs once the listeners
-	// have drained and nothing prechecks any more, and before the database closes.
-	cache, stopCache, err := openNodeCache(ctx, syncCtx, cfg, console.master, db, tel, logger)
-	if err != nil {
-		return err
-	}
-	defer stopCache()
-	queue, recorder, recovery, registration, signals, paymentSignals, err := startBackground(syncCtx, db, retentionDB, cfg, console, cache, exit, prices, archiveStore, replica, tel, logger, record)
-	if err != nil {
-		return err
-	}
-	console.paymentSignals, console.datasets = paymentSignals, datasetReader(prices, exit)
-	defer startAlerts(ctx, db, recorder, &console, logger, signals)()
-	// Every way out closes the recorder, or its writer would outlive a failed start. The normal shutdown closes it
-	// earlier, after the listeners drain and with the shutdown deadline; Close is idempotent, so this one then
-	// returns at once. It runs before db.Close, which was deferred first.
-	defer closeRecorder(ctx, recorder, cfg.shutdownTimeout, logger)
-	// Like the recorder, the queue is stopped on every way out; the normal shutdown stops it earlier, with the shutdown
-	// deadline, and a second Stop does nothing.
-	defer func() {
-		cancelSync()
-		stopQueue(ctx, queue, cfg.shutdownTimeout, logger)
-	}()
-	requests, err := requestTelemetry(tel)
-	if err != nil {
-		return err
-	}
-	routes, err := console.routes(ctx, db, tel, logger, recorder, exit, cache, recovery, registration)
-	if err != nil {
-		return err
-	}
-	defer routes.calls.stop() // every way out ends the loops; the normal shutdown does it earlier, after the drain
-	return runNode(ctx, cfg, servers, routes, tel, requests, logger, queue, recorder, cache, cancelSync)
-}
-
-// runNode attaches the handlers to the listeners startup claimed, serves until ctx ends, and then shuts the node down
-// in stopNode's order.
-func runNode(ctx context.Context, cfg nodeSettings, servers []*listening, routes nodeRoutes, tel *telemetry.Telemetry, requests httpserver.Telemetry,
-	logger *slog.Logger, queue *pg.Queue, recorder *observability.Recorder, cache *kv.Client, cancelSync context.CancelFunc,
-) error {
-	health := httpserver.Health{Metrics: tel.MetricsHandler()}
-	node(servers, cfg, routes, &health, logger, requests)
-	served := startServing(cfg.roles, servers, logger)
-	// Not ready until a routing snapshot can route, which startCallPath has already published or will on its next
-	// rebuild.
-	stopAnnouncing := announceReady(ctx, routes.calls.ready, readinessEvery, &health, logger)
-	stopped := awaitEnd(ctx, served, routes.calls.reaped, cache.Lost())
-	cancelSync()
-	stopAnnouncing()
-	logger.Info("shutting down", "timeout", cfg.shutdownTimeout.String(), "edge_delay", drainDelay(cfg.shutdownTimeout).String())
-	err := stopNode(context.WithoutCancel(ctx), cfg.shutdownTimeout, &health, servers, routes.calls, queue, recorder)
-	return errors.Join(stopped, err)
-}
-
-// stopNode stops what serve started, in an order that loses nothing it need not: it reports not ready and refuses new
-// requests, waits for the edge to stop routing here, then stops the listeners and drains the calls and their settlements
-// together under one deadline, so a long stream gets the whole AXIOM_SHUTDOWN_TIMEOUT and the two stages cannot add up
-// to more. The calls are aborted and settled within the same deadline. Then the loops that keep the holder alive end,
-// and the queue and the recorder, which the calls may still have fed, drain together under a deadline of their own: a
-// slow job cannot use up the recorder's time, and a stream that used the drain's time does not take their deadline with
-// it. Health also finishes bounded paid probes and flushes their costs before the database closes;
-// deploy/compose.yaml's stop_grace_period covers every stage and the edge delay.
-func stopNode(ctx context.Context, timeout time.Duration, health *httpserver.Health, servers []*listening,
-	calls callNode, queue *pg.Queue, recorder *observability.Recorder,
-) error {
-	beginDrain(health, timeout)
-	drainCtx, cancelDrain := context.WithTimeout(ctx, timeout)
-	defer cancelDrain()
-	// The listeners and the calls wait on the same deadline: a call in flight is also a request the listener waits for,
-	// so running the two side by side makes the deadline the whole answer instead of one stage's share of it. The
-	// calls abort early enough inside it to settle.
-	drained := make(chan struct{})
-	go func() {
-		defer close(drained)
-		calls.Drain(drainCtx)
-	}()
-	err := shutdown(drainCtx, servers)
-	<-drained
-	calls.stop()
-	ctx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-	var queueErr error
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		queueErr = queue.Stop(ctx)
-	}()
-	recorderErr := recorder.Close(ctx)
-	<-done
-	return errors.Join(err, queueErr, recorderErr)
 }
 
 // awaitEnd waits until the node is asked to stop (nil), a listener stops, the billing loop ends because this node's
@@ -318,87 +159,6 @@ func loadConsole(cfg nodeSettings, limits gateway.Config) (consoleParts, error) 
 	}, nil
 }
 
-// startSync starts the queue with supplier syncing and the price datasets' daily round on the syncs queue, and charge
-// reconciliation, the ledger's daily check and the expiry of credit on the money queue. Each queue has its own workers,
-// so a burst of syncs cannot hold a money job back (internal/platform/README.md「任务队列」). It reaches the suppliers and
-// the datasets through exit, the client the whole node shares.
-func startSync(ctx context.Context, db, retentionDB *pg.DB, cfg nodeSettings, console consoleParts,
-	cache *kv.Client, exit *egress.Client, prices func(*egress.Client) *catalog.Fetcher,
-	archive observability.ArchiveStore, replica *operations.Replica, tel *telemetry.Telemetry,
-	logger *slog.Logger, signals *alert.Bus, paymentSignals *payments.SignalState,
-) (*pg.Queue, *accounts.PasswordRecovery, *accounts.Registration, error) {
-	queue := db.NewQueue(logger, pg.PlatformScope(), tel.Metrics.Meter("axiom/pg"))
-	recovery, registration, err := registerNotifications(ctx, db, queue, cfg.smtp, cache, console.masterKeys, console.master, exit, logger)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	if err := suppliers.RegisterSync(suppliers.SyncConfig{
-		DB: db, Scope: pg.PlatformScope(), Keys: console.master, Egress: exit, Queue: queue, Logger: logger, Rates: exchangeBases,
-		LowBalance: observability.LowBalanceLines,
-	}); err != nil {
-		return nil, nil, nil, err
-	}
-	if err := registerCatalogJobs(ctx, db, queue, exit, prices, tel, logger); err != nil {
-		return nil, nil, nil, err
-	}
-	if err := registerExchangeSource(ctx, db, queue, exit, logger, cfg.exchangeSource); err != nil {
-		return nil, nil, nil, err
-	}
-	if err := registerSalePrices(db, queue); err != nil {
-		return nil, nil, nil, err
-	}
-	// What the operations agent asked the owner to approve expires once its time is up, on whichever node leads the
-	// queue (docs/domains/operations.md「风险分级与审批」).
-	// The cap counters are added up again from the money they count; a scope where they differ is paused until the
-	// owner repairs it (docs/domains/operations.md「转账的累计金额上限」).
-	// Every committed audit entry is linked into a hash chain after it commits, and the whole chain is checked daily
-	// and copied to the replica bucket; each UTC day ends with the owner's digest (docs/domains/operations.md「审计」).
-	if err := errors.Join(operations.RegisterExpiry(db, pg.PlatformScope(), queue, logger),
-		operations.RegisterReconcile(db, pg.PlatformScope(), queue, logger),
-		operations.RegisterAuditChain(db, pg.PlatformScope(), queue, logger),
-		operations.RegisterAuditDigest(db, pg.PlatformScope(), queue, logger),
-		registerAuditReplica(db, queue, replica, logger)); err != nil {
-		return nil, nil, nil, err
-	}
-
-	if err := registerBillingJobs(db, queue, tel, logger); err != nil {
-		return nil, nil, nil, err
-	}
-	// The call log's partitions move to the object store and leave PostgreSQL on the archive queue; with no bucket
-	// they stay, because a drop without a confirmed archive loses records. It connects as its own login, so SQL run as
-	// the application cannot own or drop the log tables.
-	if err := registerRetention(retentionDB, archive, queue, tel, logger); err != nil {
-		return nil, nil, nil, err
-	}
-	if err := suppliers.RegisterReconcile(suppliers.ReconcileJobConfig{
-		DB: db, Scope: pg.PlatformScope(), Queue: queue, Logger: logger,
-	}); err != nil {
-		return nil, nil, nil, err
-	}
-	// Orders past their deadline expire every minute, on whichever node leads the queue
-	// (docs/domains/payments.md「补单与过期」). Callbacks and polling register the same protocol plugins.
-	if err = registerPaymentJobs(db, console.master, exit, logger, queue, signals, paymentSignals, cfg.valkey.NodeID); err != nil {
-		return nil, nil, nil, err
-	}
-	if err := queue.Start(ctx); err != nil {
-		return nil, nil, nil, err
-	}
-	return queue, recovery, registration, nil
-}
-
-// registerCatalogJobs keeps both catalog schedules on the node's shared queue and egress client.
-func registerCatalogJobs(ctx context.Context, db *pg.DB, queue *pg.Queue, exit *egress.Client,
-	prices func(*egress.Client) *catalog.Fetcher, tel *telemetry.Telemetry, logger *slog.Logger,
-) error {
-	if err := catalog.RegisterPages(ctx, catalog.PageJobConfig{DB: db, Scope: pg.PlatformScope(), Queue: queue, Client: exit, Logger: logger}); err != nil {
-		return err
-	}
-	if prices == nil {
-		return nil
-	}
-	return catalog.RegisterSync(ctx, catalog.SyncJobConfig{DB: db, Scope: pg.PlatformScope(), Queue: queue, Fetcher: prices(exit), Logger: logger, Meter: tel.Metrics.Meter("axiom/catalog")})
-}
-
 // registerBillingJobs adds billing's jobs, which need only the database, to the queue before it starts.
 func registerBillingJobs(db *pg.DB, queue *pg.Queue, tel *telemetry.Telemetry, logger *slog.Logger) error {
 	// The ledger checks itself once a day, on whichever node leads the queue (the check needs only the database, so it
@@ -440,22 +200,6 @@ func stopQueue(ctx context.Context, queue *pg.Queue, timeout time.Duration, logg
 	if err := closeWithin(ctx, timeout, queue.Stop); err != nil {
 		logger.Error("stopping the job queue", "err", err)
 	}
-}
-
-// openCoreNode opens the providers and the database a serving core needs, shutting the providers down if the database
-// refuses the start so a failed start does not leave them running.
-func openCoreNode(ctx context.Context, cfg nodeSettings, master *secret.Keyring,
-	logger *slog.Logger,
-) (*telemetry.Telemetry, *pg.DB, *secret.Keyring, error) {
-	tel, err := telemetry.New()
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	db, ring, err := openCheckedDatabase(ctx, cfg, tel, master, logger)
-	if err != nil {
-		return nil, nil, nil, errors.Join(err, tel.Shutdown(context.WithoutCancel(ctx)))
-	}
-	return tel, db, ring, nil
 }
 
 // openCheckedDatabase opens the node's database and checks that the key ring it needs is complete and agrees with the
@@ -504,34 +248,6 @@ func logConnectionBudget(logger *slog.Logger, db *pg.DB) {
 		logger.Info("database connection budget", "max_connections", budget.MaxConnections, "reserved", budget.Reserved,
 			"nodes", budget.Nodes, "share", budget.Share, "pool", budget.Pool, "completion", budget.Completion)
 	}
-}
-
-// startBackground starts what serves the call path and outlives it: the call-record writer and the job queue. Both are
-// closed on every way out (closeWithin), before the database they use; a recorder that started before a
-// failing step, including the queue, is closed here, since the caller has no defer of its own yet.
-func startBackground(ctx context.Context, db, retentionDB *pg.DB, cfg nodeSettings, console consoleParts,
-	cache *kv.Client, exit *egress.Client, prices func(*egress.Client) *catalog.Fetcher,
-	archive observability.ArchiveStore, replica *operations.Replica, tel *telemetry.Telemetry, logger *slog.Logger,
-	record func(context.Context, *pg.DB, *telemetry.Telemetry, string, *slog.Logger) (*observability.Recorder, error),
-) (*pg.Queue, *observability.Recorder, *accounts.PasswordRecovery, *accounts.Registration, *alert.Bus, *payments.SignalState, error) {
-	recorder, err := record(ctx, db, tel, cfg.callLogDir, logger)
-	if err != nil {
-		if recorder != nil {
-			closeRecorder(ctx, recorder, cfg.shutdownTimeout, logger)
-		}
-		return nil, nil, nil, nil, nil, nil, err
-	}
-	signals := alert.New(ctx, db, pg.PlatformScope(), logger)
-	paymentSignals := payments.NewSignalState()
-	queue, recovery, registration, err := startSync(ctx, db, retentionDB, cfg, console, cache, exit, prices, archive, replica, tel, logger, signals, paymentSignals)
-	if err != nil {
-		closeRecorder(ctx, recorder, cfg.shutdownTimeout, logger)
-		if closeErr := closeWithin(ctx, cfg.shutdownTimeout, signals.Close); closeErr != nil {
-			logger.Error("closing alert signals", "err", closeErr)
-		}
-		return nil, nil, nil, nil, nil, nil, err
-	}
-	return queue, recorder, recovery, registration, signals, paymentSignals, nil
 }
 
 // startRecorder starts the call-record writer, reporting to the node's metrics. It completes a pending record from

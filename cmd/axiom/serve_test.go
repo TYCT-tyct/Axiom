@@ -459,8 +459,7 @@ func TestFailedStartClosesWhatStarted(t *testing.T) {
 				"AXIOM_KEY_HASH_FILE=" + keyFile(t, 'h'), "AXIOM_IDENTITY_KEY_FILE=" + keyFile(t, 'i'), "AXIOM_DATABASE_URL=" + pgtest.New(t, modules()...).App, "AXIOM_CALL_LOG_DIR=" + t.TempDir(),
 			}
 			probe := &startProbe{failAt: tc.failAt}
-			if err := serveWith(t.Context(), environ, slog.New(slog.DiscardHandler),
-				probe.outbound, probe.record, probe.prices, testGatewayConfig(), probe.bound); !errors.Is(err, errInjected) {
+			if err := serveWith(t.Context(), environ, slog.New(slog.DiscardHandler), probe.deps()); !errors.Is(err, errInjected) {
 				t.Fatalf("serveWith: %v, want the injected failure", err)
 			}
 			if !slices.Equal(probe.steps, tc.want) {
@@ -480,6 +479,10 @@ type startProbe struct {
 	servers  []*listening
 	db       *pg.DB
 	recorder *observability.Recorder
+}
+
+func (p *startProbe) deps() nodeDeps {
+	return nodeDeps{outbound: p.outbound, record: p.record, prices: p.prices, limits: testGatewayConfig(), bound: p.bound}
 }
 
 func (p *startProbe) bound(servers []*listening) {
