@@ -4,7 +4,7 @@ import wideZh from "@axiom/boards/AxApp/regions/Observe.zh";
 import Phone from "@axiom/boards/AxAppPhone/regions/Observe";
 import phoneEn from "@axiom/boards/AxAppPhone/regions/Observe.en";
 import phoneZh from "@axiom/boards/AxAppPhone/regions/Observe.zh";
-import { PageFrame, Text, usePageTitle } from "@axiom/ui";
+import { PageFrame, Tag, Text, usePageTitle } from "@axiom/ui";
 import { type SyntheticEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useWide } from "../board";
@@ -22,7 +22,7 @@ export default function Observe() {
   const words = (en: Record<string, string>, zh: Record<string, string>) => (key: string) =>
     (english ? en : zh)[key] as string;
   const props = {
-    badge: <span className="qtag">{t("observe.pending")}</span>,
+    badge: <Tag>{t("observe.pending")}</Tag>,
     values: {
       open: (event: SyntheticEvent<Element>) => {
         const name = (event.currentTarget as HTMLElement).dataset.ob;
