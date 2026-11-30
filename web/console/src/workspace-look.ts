@@ -30,6 +30,6 @@ export function knownIcon(name: string | undefined): WorkspaceIcon | undefined {
   return workspaceIcons.find((icon) => icon === name);
 }
 
-export function knownColor(value: string | undefined): string | undefined {
-  return workspaceColors.find((color) => color.value === value)?.value;
+export function knownColor(value: string | undefined) {
+  return workspaceColors.find((color) => color.value === value);
 }
