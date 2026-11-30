@@ -69,6 +69,17 @@ WITH batch AS (
         spend=h.spend+excluded.spend,
         tokens=h.tokens+excluded.tokens -- a row without them, from before 00051, keeps none (docs/domains/observability.md「监控汇总」)
     RETURNING 1
+), first_tokens_by_account AS (
+    -- The calls that produced a first token, counted where usage_hourly counts them: a pending call is left out.
+    INSERT INTO observability.usage_first_token_hourly AS f (account_id,hour,site_id,workspace_id,key_id,model,bin,calls)
+    SELECT account_id, date_trunc('hour',at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC', site_id, workspace_id, key_id, model,
+        width_bucket(first_token_ms, @bounds::int[])::smallint, count(*)
+    FROM batch
+    WHERE first_token_ms > 0 AND NOT billing_pending
+    GROUP BY 1, 2, 3, 4, 5, 6, 7
+    ORDER BY 1, 2, 3, 4, 5, 6, 7
+    ON CONFLICT (account_id,hour,site_id,workspace_id,key_id,model,bin) DO UPDATE SET calls=f.calls+excluded.calls
+    RETURNING 1
 ), calls AS (
     -- A call switched when one of its attempts was on another endpoint than the last; a retry with another key on the
     -- same endpoint is not a switch. The attempts were written in the call's own transaction. A row journaled before
@@ -168,3 +179,15 @@ GROUP BY GROUPING SETS ((previous,currency,bucket,group_name),(previous,currency
 HAVING NOT previous OR grouping(bucket)=1
 ORDER BY previous,total DESC,bucket,group_name,currency
 LIMIT @group_limit;
+
+-- name: ReadUsageFirstTokens :many
+-- The window's calls by latency bin, under the filters ReadUsageStatistics takes; the caller reads the median from them.
+SELECT bin, sum(calls)::bigint AS calls
+FROM observability.usage_first_token_hourly
+WHERE account_id = (@account_id::text)::uuid
+    AND hour >= @since::timestamptz AND hour < @until::timestamptz
+    AND (@model::text = '' OR model = @model)
+    AND (@key_id::text = '' OR key_id = nullif(@key_id,'')::uuid)
+    AND (@workspace_id::text = '' OR workspace_id = nullif(@workspace_id,'')::uuid)
+GROUP BY bin
+ORDER BY bin;

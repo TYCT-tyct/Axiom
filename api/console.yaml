@@ -2457,7 +2457,7 @@ paths:
       description: >-
         Account-scoped, eventually consistent statistics; never scans call detail. Defaults to the last 30 days
         ending at the latest closed UTC hour, or 7 days for hour granularity. Both bounds must be whole UTC hours;
-        partial hours, empty windows, ranges over 90 days (7 days for hour), and over 10000 result rows return 400
+        partial hours, empty windows, ranges over 366 days (7 days for hour), and over 10000 result rows return 400
         invalid_request. Day buckets start at UTC midnight; weeks start Monday UTC. Partial day/week edge buckets
         contain only hours inside [since,until). Missing buckets and groups are omitted, meaning zero requests and
         spend; empty totals arrays also mean zero. Currencies stay separate. Tokens sum only reported fields;
@@ -2491,6 +2491,12 @@ paths:
         - name: compare
           in: query
           schema: {type: string, enum: [previous]}
+        - name: first_token
+          in: query
+          description: >-
+            true adds first_token_median_ms, which reads one more rollup; leave it out for a long window that needs
+            only spend and requests.
+          schema: {type: boolean}
       responses:
         "200":
           description: Complete rollup result for the selected window, subject to asynchronous ingestion and backfill
@@ -3622,6 +3628,13 @@ components:
         granularity: {type: string, enum: [hour, day, week]}
         group_by: {type: string, enum: [model, key, workspace]}
         backfill_complete: {type: boolean}
+        first_token_median_ms:
+          type: integer
+          format: int64
+          description: >-
+            Median time to first token of the window's calls that produced one, over the same filters, read from
+            latency bins (as exact as a bin is wide, at most a third of the value). Present only with first_token=true
+            and when such a call exists; calls before the rollup existed are not in it.
         buckets:
           type: array
           items: {$ref: "#/components/schemas/UsageBucket"}
