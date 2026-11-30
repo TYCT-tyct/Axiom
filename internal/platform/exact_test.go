@@ -37,6 +37,11 @@ func TestCeilExact(t *testing.T) {
 		{"1e999999999", "", false},
 		{"1/3", "", false},
 		{"x", "", false},
+		{"1p1000000", "", false},
+		{"1p-1000000", "", false},
+		{"0x1p-3", "", false},
+		{"0x10", "", false},
+		{"1_0", "", false},
 		{"0." + strings.Repeat("1", 64), "", false},
 	} {
 		got, err := CeilDecimal(c.in)

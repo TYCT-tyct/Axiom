@@ -153,9 +153,10 @@ var errOverflow = errors.New("exact amount: the sum overflows 128 bits")
 // CeilDecimal reads a supplier's figure written as a JSON number (an exponent allowed, as a float is written) from its
 // text, never through a float, rounded up to a whole 10⁻¹⁵ (CeilExact). Text longer than 64 bytes or an exponent past
 // ±30 is refused before it is parsed: an exponent sizes the number built, and one in the millions would take that many
-// digits of memory.
+// digits of memory. Only the characters of a JSON number are let through, since big.Rat also reads hexadecimal
+// mantissas and binary (p) exponents, which the exponent check above does not see.
 func CeilDecimal(s string) (Exact, error) {
-	if len(s) > 64 {
+	if len(s) > 64 || strings.Trim(s, "0123456789.eE+-") != "" {
 		return Exact{}, errDecimal
 	}
 	if i := strings.IndexAny(s, "eE"); i >= 0 {
