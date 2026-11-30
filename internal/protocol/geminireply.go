@@ -404,7 +404,7 @@ func geminiResponseOf(c chatReply, parts []geminiPart, finish string) jsonx.Raw 
 // Body converts a whole Chat reply, or the error a call answered with, into Gemini's, with the status to answer it at.
 // A reply that failed after its content, which Chat answers 200 with the content and the error, is a 502 with the
 // error and the usage, as Messages answers it: Gemini has no answer that holds both, and its SDKs would read a 200 as
-// an empty reply (docs/domains/gateway.md「错误」).
+// an empty reply (docs/domains/gateway.md「路径与格式」, the Gemini entry; not charged as delivered, billing.md「免单规则」).
 func (g *GeminiReply) Body(status int, body []byte) (int, []byte, error) {
 	var c chatReply
 	if err := jsonx.Unmarshal(body, &c); err != nil {

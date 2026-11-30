@@ -130,7 +130,7 @@ func (a *Adapter) ReadGeneration(ctx context.Context, c adapter.Client, key secr
 	}
 	g, err := a.p.Aggregator.Generation(resp.Body)
 	if err != nil {
-		return adapter.Generation{}, fmt.Errorf("direct: read the generation's answer: %w", err)
+		return adapter.Generation{}, fmt.Errorf("direct: read the generation's answer: %w: %w", adapter.ErrUnreadableRecord, err)
 	}
 	return g, nil
 }

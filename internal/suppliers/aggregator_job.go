@@ -90,25 +90,21 @@ func (l *lines) lookUp(ctx context.Context) error {
 		return err
 	}
 	read := make([]adapter.Generation, len(due))
+	unreadable := make([]error, len(due)) // each its own element
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, ceilingParallel)
 	for i, d := range due {
 		slots <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-slots }()
-			g, err := d.ag.ReadGeneration(ctx, d.client, d.key, settingsOf(d.Settings), d.GenerationID)
-			if err != nil {
-				l.logger.WarnContext(ctx, "suppliers: a generation's record did not read", "generation_id", d.GenerationID, "err", err)
-				return // its zero value is no record: read again next run
-			}
-			read[i] = g // each its own element
+			read[i], unreadable[i] = l.readRecord(ctx, d) // each its own element
 		})
 	}
 	wg.Wait()
 	return l.db.Tx(ctx, l.scope, func(tx pg.Tx) error {
 		q := store.New()
 		for i, d := range due {
-			if err := bookLookup(ctx, tx, q, d.CeilingLookupsRow, read[i]); err != nil {
+			if err := l.bookOrEnd(ctx, tx, q, d, read[i], unreadable[i]); err != nil {
 				return err
 			}
 		}
@@ -120,6 +116,35 @@ func (l *lines) lookUp(ctx context.Context) error {
 		_, err := q.EndStaleLookups(ctx, tx, now.Add(-lookupFor))
 		return err
 	})
+}
+
+// readRecord reads one record. A read that failed is logged and is no record, read again next run; one the aggregator
+// answered but whose figure cannot be read is returned as unreadable, which reading again would not change.
+func (l *lines) readRecord(ctx context.Context, d lookup) (g adapter.Generation, unreadable error) {
+	g, err := d.ag.ReadGeneration(ctx, d.client, d.key, settingsOf(d.Settings), d.GenerationID)
+	switch {
+	case errors.Is(err, adapter.ErrUnreadableRecord):
+		return adapter.Generation{}, err
+	case err != nil:
+		l.logger.WarnContext(ctx, "suppliers: a generation's record did not read", "generation_id", d.GenerationID, "err", err)
+		return adapter.Generation{}, nil
+	}
+	return g, nil
+}
+
+// bookOrEnd books one record, or ends its attempt at the bound when the record cannot be costed (unreadable, or a
+// *badRecord): logged with its ids, and it never keeps the others of its key out of a run.
+func (l *lines) bookOrEnd(ctx context.Context, tx pg.Tx, q *store.Queries, d lookup, g adapter.Generation, unreadable error) error {
+	err := unreadable
+	if err == nil {
+		err = bookLookup(ctx, tx, q, d.CeilingLookupsRow, g)
+		if bad, ok := errors.AsType[*badRecord](err); !ok || bad == nil {
+			return err
+		}
+	}
+	l.logger.ErrorContext(ctx, "suppliers: a generation's record cannot be booked, the bound stands", "generation_id", d.GenerationID, "credential", d.CredentialID.String(), "err", err)
+	_, err = q.EndLookup(ctx, tx, &d.GenerationID)
+	return err
 }
 
 // lookupsPerKey is the most attempts of one key a run reads, so that a key whose records cannot be read now leaves the
@@ -180,37 +205,53 @@ func (l *lines) lookupKey(ctx context.Context, tx pg.Tx, opened map[uuid.UUID]*s
 	return key, false
 }
 
+// badRecord is a record that cannot be booked against its attempt, however often it is tried: its figure or the row's
+// ratio or bound is no number, or the cost leaves the range of an Exact. Told apart from a database error, which ends
+// the run.
+type badRecord struct{ err error }
+
+func (e *badRecord) Error() string { return e.err.Error() }
+func (e *badRecord) Unwrap() error { return e.err }
+
 // bookLookup books one record found against its attempt (SettleLookup, once a generation): the cost is the record's
 // figure times the line's ratio the attempt ran at, and for a BYOK call that fee on top of the bound the attempt was
-// booked at, since the provider bills the model apart. No record found books nothing.
+// booked at, since the provider bills the model apart. No record found books nothing. A record that cannot be costed
+// is a *badRecord and has booked nothing, so the caller ends only that attempt and the run books the others.
 func bookLookup(ctx context.Context, tx pg.Tx, q *store.Queries, r store.CeilingLookupsRow, g adapter.Generation) error {
 	if !g.Found {
 		return nil
 	}
+	native, figure, report, err := lookupCost(r, g)
+	if err != nil {
+		return &badRecord{fmt.Errorf("generation %s: %w", r.GenerationID, err)}
+	}
+	_, err = q.SettleLookup(ctx, tx, store.SettleLookupParams{ActualNative: native, ReportedCost: figure, CostReport: &report, GenerationID: &r.GenerationID})
+	return err
+}
+
+// lookupCost is the cost a record makes of its attempt, the figure, and how the cost was reported.
+func lookupCost(r store.CeilingLookupsRow, g adapter.Generation) (native, figure, report string, err error) {
 	ratio, ok := new(big.Rat).SetString(r.LineRatio)
 	bound, err := platform.ParseExact(r.EstimatedNative)
 	if !ok || err != nil {
-		return fmt.Errorf("generation %s: its ratio %q or its cost %q is not a number", r.GenerationID, r.LineRatio, r.EstimatedNative)
+		return "", "", "", fmt.Errorf("its ratio %q or its cost %q is not a number", r.LineRatio, r.EstimatedNative)
 	}
 	cost, err := platform.CeilExact(new(big.Rat).Mul(g.Cost.Rat(), ratio))
-	report := reportCharged
+	report = reportCharged
 	if err == nil && g.BYOK {
 		cost, err = cost.Add(bound)
 		report = reportBYOKFee
 	}
 	if err != nil {
-		return fmt.Errorf("generation %s: %w", r.GenerationID, err)
+		return "", "", "", err
 	}
-	native, err := decimal(cost)
-	if err != nil {
-		return err
+	if native, err = decimal(cost); err != nil {
+		return "", "", "", err
 	}
-	figure, err := decimal(g.Cost)
-	if err != nil {
-		return err
+	if figure, err = decimal(g.Cost); err != nil {
+		return "", "", "", err
 	}
-	_, err = q.SettleLookup(ctx, tx, store.SettleLookupParams{ActualNative: native, ReportedCost: figure, CostReport: &report, GenerationID: &r.GenerationID})
-	return err
+	return native, figure, report, nil
 }
 
 // judge judges each figure against its bound, in credits before the ratio: a BYOK call's always takes its endpoint out,

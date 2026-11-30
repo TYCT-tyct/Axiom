@@ -56,6 +56,11 @@ WHERE check_state = 'lookup' AND finished_at < @before;
 UPDATE suppliers.attempt_costs SET check_state = 'done'
 WHERE credential_id = @credential_id AND check_state = 'lookup';
 
+-- name: EndLookup :execrows
+-- One attempt whose record cannot be booked: it stays booked at the bound rather than being read again every run.
+UPDATE suppliers.attempt_costs SET check_state = 'done'
+WHERE generation_id = @generation_id AND check_state = 'lookup';
+
 -- name: SettleLookup :execrows
 -- Books the aggregator's record of the generation against its attempt, once: the cost the record makes it and the
 -- figure, after which the attempt waits to be judged. A second time finds no attempt still to look up and changes nothing.
