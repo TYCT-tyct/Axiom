@@ -63,7 +63,10 @@ const connect = (board: string): Region => ({
   // the hidden canvas and the detail views (the board's other way of showing the pick)
   omit: [".hfm1 .frame > canvas", ".hfm1 .loupe"],
   // the key's place in each line of the configuration is the way to sign up
-  attributes: { signUpHref: { selector: ".hfm1 .kc", attribute: "href" } },
+  attributes: {
+    signUpHref: { selector: ".hfm1 .kc", attribute: "href" },
+    docsHref: { selector: ".hfm1 .more", attribute: "href" },
+  },
   // the comma after the first phrase is the language's: the Chinese keeps the board's kern, the English writes its own;
   // the heading's promise and the lede are the page's words, which name the site and hold for a key that may use only
   // some models (site/src/locales, script.connect)

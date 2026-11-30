@@ -5,13 +5,15 @@ import { Home } from "./home";
 import en from "./locales/en";
 import zh from "./locales/zh";
 
-// The website has two pages; a plain path switch keeps the console's router out of its bundle, and loading /models on
-// demand keeps the AxApp shared stylesheet out of the public home page.
+// The website has a few pages; a plain path switch keeps the console's router out of its bundle, and loading the others
+// on demand keeps the AxApp shared stylesheet out of the public home page.
 crossDocuments();
 prepareArrival();
-const models = window.location.pathname.replace(/\/+$/, "").endsWith("/models");
-if (models) {
+const page = window.location.pathname.replace(/\/+$/, "").split("/").pop();
+if (page === "models") {
   void import("./models").then(({ Models }) => startApp("site", { zh, en }, <Models />));
+} else if (page === "docs" || page === "terms" || page === "privacy") {
+  void import("./reserved").then(({ Reserved }) => startApp("site", { zh, en }, <Reserved kind={page} />));
 } else {
   startApp("site", { zh, en }, <Home />);
 }

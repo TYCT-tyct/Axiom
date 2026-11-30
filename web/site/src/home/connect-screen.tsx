@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useApiAddress } from "./api-address";
 import styles from "./connect-screen.module.css";
 import { start } from "./connect-script";
-import { joinHref } from "./links";
+import { joinHref, links } from "./links";
 import { useScheme } from "./scheme";
 import { screenVars, useBoardWords, useScript } from "./script";
 import { useSite } from "./site-context";
@@ -83,6 +83,7 @@ export function ConnectScreen({ wide, onWhale }: { wide: boolean; onWhale: () =>
     every: t("script.connect.every"),
     lede: t("script.connect.lede", { site: name }),
     ...keyLinks(joinHref(join)),
+    docsHref: links.docs,
   };
   const Region = wide ? Wide : Narrow;
   return (

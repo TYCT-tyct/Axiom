@@ -7,6 +7,9 @@ export const links = {
   home: "/",
   models: "/models",
   pricing: "/models",
+  docs: "/docs",
+  terms: "/terms",
+  privacy: "/privacy",
   signIn: "/console/sign-in",
   signUp: "/console/register",
 };

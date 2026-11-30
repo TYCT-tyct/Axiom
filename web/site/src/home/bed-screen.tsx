@@ -89,6 +89,10 @@ export function BedScreen({ wide }: { wide: boolean }) {
           homeHref: links.home,
           modelsHref: links.models,
           pricingHref: pricesHref(prices),
+          docsHref: links.docs,
+          footDocsHref: links.docs,
+          termsHref: links.terms,
+          privacyHref: links.privacy,
         }}
         // the footer's brand is the site's own, as the header's is (brand.tsx)
         brand={<Brand logoUrl={brand?.logo_url} name={name} />}

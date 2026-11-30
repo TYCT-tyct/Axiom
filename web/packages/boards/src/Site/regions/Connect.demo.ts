@@ -13,5 +13,6 @@ signUpHref4: "#",
 signUpHref5: "#",
 signUpHref6: "#",
 signUpHref7: "#",
-signUpHref8: "#"},  });
+signUpHref8: "#",
+docsHref: "#"},  });
 /* jscpd:ignore-end */

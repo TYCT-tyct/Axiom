@@ -31,7 +31,7 @@ export function ModelsFrame({ filters, children }: { filters: ReactNode; childre
 // SiteShell is the website's frame: the site's mark, the public pages and the way into the console. The pages are
 // plain links, not a client router, because the website has only a few pages and each opens as its own document. The
 // preference switches sit in the header from 640px and in the footer below it.
-function SiteShell({ children }: { children: ReactNode }) {
+export function SiteShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const site = useSiteState();
   const brand = site.status === "ready" ? site.brand : undefined;

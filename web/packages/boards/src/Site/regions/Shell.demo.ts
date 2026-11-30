@@ -11,10 +11,12 @@ home: "#",
 islandLabel: "Axiom",
 modelsHref: "#",
 pricingHref: "#",
+docsHref: "#",
 signInHref: "#",
 signUpHref: "#",
 menuModelsHref: "#",
 menuPricingHref: "#",
+menuDocsHref: "#",
 menuSignInHref: "#",
 menuSignUpHref: "#"},  });
 /* jscpd:ignore-end */
