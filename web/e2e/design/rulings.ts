@@ -66,7 +66,7 @@ const screenFrame: Omit<Ruling, "scene">[] = [
   },
   { basis: "§5.4: Chinese at 500 is drawn at 400 until the coverage crawl", ...both(".ho .btn") },
 ];
-const siteScreens = ["site connect", "site faq", "site bed"];
+const siteScreens = ["site connect", "site models screen", "site steps", "site trust", "site faq", "site bed"];
 const accountShell = (scene: string): Ruling[] =>
   [
     { basis: "O1: no team spaces", board: { selector: spaceSwitch } },
@@ -488,6 +488,35 @@ export const rulings: Ruling[] = [
     basis: "§8.2: engines are off on the board; the dune is drawn by script and tested by fx.spec.ts",
     board: { canvas: "canvas.art" },
     page: { canvas: "canvas.art" },
+  },
+  // The models screen (S2a): the stats, list, route panel and choice card show the mocked public catalogue, where the
+  // board shows its demo models, and 待定 where the API publishes no figure; the title, tabs and the screen's frame are
+  // what is compared.
+  {
+    scene: "site models screen",
+    basis: "the models, routes, prices and figures are the site's own (mocked here), and 待定 where the API has none",
+    ...both(".hfm2 .stats, .hfm2 .mrows, .hfm2 .pnl, .hfm2 .more, .hfm2 .leads"),
+  },
+  // The steps screen (S2a): the page draws the step badge, title and text 1px lower than the board at every width and
+  // in both schemes; everything else on the screen lines up. Not isolated: the badge is an inline-flex box on a text
+  // baseline, so its line box follows the font metrics, which the shipped font cuts may differ in from the board's sources.
+  {
+    scene: "site steps",
+    basis: "a 1px baseline offset of the step badge and the text under it, in the line box of the inline-flex badge",
+    ...both(".hfm3 .sx .st"),
+  },
+  // The trust screen (S2a): the ledger is live (its times follow the clock), and paying as a company is not in the
+  // product (docs/frontend.md「不做」).
+  {
+    scene: "site trust",
+    basis: "the ledger card (its rows and total) is demonstration data on a live clock",
+    ...both(".hfm4 .vis.v2"),
+  },
+  {
+    scene: "site trust",
+    basis: "docs/frontend.md「不做」: paying as a company (bank transfer, invoices) is not in the product",
+    board: { selector: ".hfm4 .ent" },
+    omitted: true,
   },
   {
     scene: "site models",
