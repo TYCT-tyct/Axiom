@@ -60,6 +60,17 @@ function search(sections: readonly PaletteSection[], query: string): Row[] {
     .map((item) => ({ ...item, row: item.key }));
 }
 
+// useRecentPages lists the pages the last few navigations left, newest first, the open one aside (adGo's S.recent).
+export function useRecentPages(current: string | undefined) {
+  const [recent, setRecent] = useState<string[]>([]);
+  const [last, setLast] = useState(current);
+  if (current !== last) {
+    setLast(current);
+    if (last) setRecent((was) => [last, ...was.filter((href) => href !== last && href !== current)].slice(0, 4));
+  }
+  return recent.filter((href) => href !== current).slice(0, 3);
+}
+
 // The key caps the palette draws; they name keys, not words, so no language changes them.
 const caps = { up: "↑", down: "↓", enter: "↵", esc: "esc" };
 

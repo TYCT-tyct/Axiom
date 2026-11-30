@@ -72,8 +72,6 @@ const frame = (app: string) => ({
   ".gbar": styled("barStyle"),
   "main.scr": styled("mainStyle", { id: "main", tabindex: "-1" }),
   ".qpages": styled("pagesStyle"),
-  // Of the help menu only the models page is built.
-  ".qhlp > :not([onclick*=soonM])": unbuilt,
   [unbuiltPages.map((pg) => `:is(.qnav, .otabs a, .qmi)[data-pg=${pg}]`).join(", ")]: unbuilt,
 });
 
@@ -82,6 +80,10 @@ const menus = {
   ".glogo": { tag: "link", set: { href: "{{to_ov}}", "aria-label": "{{home}}" } },
   ".ghlp": { set: expanded("helpOpen") },
   ".qhlp > [onclick*=soonM]": { tag: "link", set: { href: "{{to_models}}" } },
+  // The help entries whose function is not built (#816): drawn, named 待定 by the page, and not pressable.
+  ".qhlp > :is([onclick*=rpOpen], [onclick*=fnContact], [onclick*=soonD], [onclick*=soonS])": {
+    set: { "aria-disabled": "true" },
+  },
   ".qgav": { set: expanded("meOpen") },
   ".qme [data-pg=prefs]": { set: { ...button, lang: "{{languageTag}}" } },
   ".qme .pmi.mut2": { set: button },
@@ -96,10 +98,16 @@ const wide = {
   ".pm": { set: { "data-shell": "popover" } },
   ".qbc": { set: { "aria-label": "{{path}}" } },
   ".qnv": { set: { "aria-label": "{{navigation}}" } },
-  // The space switch (O1: no team spaces) and what the balance popover estimates and tops up automatically.
-  ".gbar .qbc > .pw:first-child, .bp .bpt, .bp .rwb, .bp .rwl, .bp .pmd, .bp .bpr": unbuilt,
-  // The command palette is not built; its place in the bar's grid stays.
-  ".gsr": placeholder,
+  // The balance popover's automatic top-up is not built; its runway and timeline need a spend history.
+  ".bp .pmd, .bp .bpr": unbuilt,
+  ".bp .bpt, .bp .rwb, .bp .rwl": { unless: "noRunway" },
+  ".bp .rwb > i": styled("runFill"),
+  ".bp .rwb > em:nth-of-type(1)": styled("runMark0"),
+  ".bp .rwb > em:nth-of-type(2)": styled("runMark1"),
+  // The space switch lists the personal space; the team spaces are drawn and named 待定 (O1).
+  ".gbar .qbc > .pw:first-child .qbcb": { set: { ...expanded("spsOpen"), "aria-haspopup": "menu" } },
+  ".qspm .tmon, .qspm .mut2": { set: { "aria-disabled": "true" } },
+  ".qspm .qspi:not(.tmon)": { set: { "aria-current": "true" } },
   ".gsr .mono": styled("monoStyle"),
   ".abody": styled("bodyStyle", { "data-shell": "body" }),
   ".sbar": styled("sidebarStyle"),
@@ -113,8 +121,8 @@ const wide = {
 const phone = {
   ...frame("phone"),
   ".pm": styled("sheetStyle", { "data-shell": "popover" }),
-  // The space switch and the command palette; the bar keeps their places, as it lays out the buttons after them.
-  ".gbar > .qbcp, .gsi": placeholder,
+  // The space switch is not built here; the bar keeps its place, as it lays out the buttons after it.
+  ".gbar > .qbcp": placeholder,
   ".otabs": styled("tabsStyle", { "aria-label": "{{navigation}}", "data-shell": "tabs" }),
   ".otabs > a:not([data-pg])": { set: { ...button, ...expanded("moreOpen") } },
   ...links(".otabs > a", ["ov", "usage", "logs", "keys"]),
@@ -133,6 +141,11 @@ const phoneTabs: NonNullable<Region["css"]> = {
   ".ov .otabs a.on .ic .o": "opacity:0",
 };
 
+// What is drawn but not built reads as such: dimmed, and not answering the pointer.
+const disabled: NonNullable<Region["css"]> = {
+  ".ov .pmi[aria-disabled=true], .ov .pmi[aria-disabled=true]:hover": "opacity:.55;cursor:default;background:none",
+};
+
 const shell = (board: string): Region => ({
   board,
   name: "Shell",
@@ -146,7 +159,6 @@ const shell = (board: string): Region => ({
     ".tst",
     ".pnS",
     ".pnW",
-    ".qspm",
     ".gbar .qbc > .onW",
     ".gbal .sxT",
     ".bp > .sxT",
@@ -168,6 +180,13 @@ const shell = (board: string): Region => ({
           balanceCurrency: ".bp > .sxP .bpv .cy",
           balanceWhole: ".bp > .sxP .bpv",
           balanceFraction: ".bp > .sxP .bpv .ct",
+          keyHint: ".gsr .mono",
+          spUser: ".qspm .qspi:not(.tmon) .pmt > span",
+          spBalance: ".qspm .qspi:not(.tmon) .qspb",
+          teamName: ".qspm .tmon .pmt > b",
+          teamNote: ".qspm .tmon .pmt > span",
+          teamBalance: ".qspm .tmon .qspb",
+          newTeam: ".qspm .mut2 > span",
         }
       : {}),
   },
@@ -178,7 +197,7 @@ const shell = (board: string): Region => ({
     frameStyle: { selector: ".frame", attribute: "style" },
   },
   elements: { ...menus, ...(board === "AxApp" ? wide : phone) },
-  ...(board === "AxApp" ? {} : { css: phoneTabs }),
+  css: { ...disabled, ...(board === "AxApp" ? {} : phoneTabs) },
 });
 
 /** @public loaded by regions.ts from the directory listing */

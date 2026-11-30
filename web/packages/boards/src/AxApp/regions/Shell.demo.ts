@@ -7,6 +7,13 @@ balance: "¥215.40",
 balanceCurrency: "¥",
 balanceWhole: "215",
 balanceFraction: ".40",
+keyHint: "⌘K",
+spUser: t("m0d8f3231cc"),
+spBalance: "¥215.40",
+teamName: "Axiom Labs",
+teamNote: t("m364ca15da1"),
+teamBalance: "¥1,284.60",
+newTeam: t("me68cd1fada"),
 lang: "zh-CN",
 frameStyle: "height: 900px;"}, mark: "A", });
 /* jscpd:ignore-end */

@@ -41,6 +41,9 @@ export default {
   "m650eb042f0": "管理 Key",
   "m572cf45ba4": "返回",
   "m81e531c3b1": "外观和语言",
-  "m1bf1ab1035": "收起或展开侧栏"
+  "m1bf1ab1035": "收起或展开侧栏",
+  "m0d8f3231cc": "林知远",
+  "m364ca15da1": "团队，6 位成员",
+  "me68cd1fada": "新建团队"
 } as const;
 /* jscpd:ignore-end */
