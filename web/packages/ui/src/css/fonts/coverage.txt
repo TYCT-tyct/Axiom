@@ -65,16 +65,16 @@ console/auth/verify-email    AX Serif 600 normal: 103 chars in 1 files, 24980 by
 console/auth/verify-email    AX Serif 600 normal: 96 chars in 1 files, 13160 bytes
 console/auth/verify-email    AX Serif Latin 400 italic: 8 chars in 1 files, 3828 bytes
 console/auth/verify-email    Axiom CJK 400 normal: 452 chars in 2 files, 58256 bytes
-console/pages/balance        Axiom CJK Console 400 normal: 512 chars in 5 files, 81804 bytes
+console/pages/balance        Axiom CJK Console 400 normal: 513 chars in 5 files, 81976 bytes
 console/pages/call           Axiom CJK Console 400 normal: 492 chars in 3 files, 71724 bytes
 console/pages/calls          Axiom CJK Console 400 normal: 514 chars in 4 files, 75420 bytes
-console/pages/keys           Axiom CJK Console 400 normal: 471 chars in 3 files, 73012 bytes
+console/pages/keys           Axiom CJK Console 400 normal: 471 chars in 3 files, 73184 bytes
 console/pages/models         Axiom CJK Console 400 normal: 439 chars in 2 files, 66396 bytes
 console/pages/notifications  Axiom CJK Console 400 normal: 480 chars in 2 files, 67208 bytes
 console/pages/observe        Axiom CJK Console 400 normal: 447 chars in 2 files, 68280 bytes
-console/pages/orders         Axiom CJK Console 400 normal: 494 chars in 3 files, 71380 bytes
+console/pages/orders         Axiom CJK Console 400 normal: 495 chars in 3 files, 71552 bytes
 console/pages/overview       Axiom CJK Console 400 normal: 444 chars in 2 files, 67440 bytes
-console/pages/plugins        Axiom CJK Console 400 normal: 445 chars in 2 files, 67684 bytes
+console/pages/plugins        Axiom CJK Console 400 normal: 445 chars in 2 files, 67856 bytes
 console/pages/provider-keys  Axiom CJK Console 400 normal: 448 chars in 1 files, 62112 bytes
 console/pages/receipt        Axiom CJK Console 400 normal: 443 chars in 2 files, 65808 bytes
 console/pages/redeem         Axiom CJK Console 400 normal: 451 chars in 2 files, 65808 bytes
