@@ -31,15 +31,18 @@ func (a *Admin) MapModel(ctx context.Context, tx pg.Tx, actor audit.Actor, suppl
 	if err != nil {
 		return Mapping{}, err
 	}
-	m := Mapping{Supplier: supplier, Group: group, UpstreamName: name, Model: model, Revision: 1}
-	detail := map[string]any{"upstream_name": name, "model": model.String()}
+	w := &mappingWrite{
+		actor: actor, reason: reason, formats: formats, declared: declared,
+		m:      Mapping{Supplier: supplier, Group: group, UpstreamName: name, Model: model, Revision: 1},
+		detail: map[string]any{"upstream_name": name, "model": model.String()},
+	}
 	if group != nil {
-		detail["group"] = group.String()
+		w.detail["group"] = group.String()
 	}
 	if len(rows) == 0 {
-		return a.insertMapping(ctx, tx, q, actor, supplier, group, name, model, declared, formats, m, detail, reason)
+		return a.insertMapping(ctx, tx, q, w)
 	}
-	return a.reviseMapping(ctx, tx, q, actor, supplier, model, declared, formats, rows[0], m, detail, reason)
+	return a.reviseMapping(ctx, tx, q, w, rows[0])
 }
 
 // MapPending makes a group alias for a name the group lists as waiting for a model (what PendingMappings lists of the
@@ -107,58 +110,71 @@ func declaredFormats(formats *[]string) ([]string, error) {
 	return declared, nil
 }
 
+// mappingWrite is one MapModel call's values as they travel through the insert or revise path to the audit entry: who
+// acts and why, the requested formats (nil leaves a declaration alone) with their canonical form, the mapping being
+// built and the audit detail collected so far.
+type mappingWrite struct {
+	actor    audit.Actor
+	reason   string
+	formats  *[]string
+	declared []string
+	m        Mapping
+	detail   map[string]any
+}
+
 // insertMapping writes a new alias and its audit entry.
-func (a *Admin) insertMapping(ctx context.Context, tx pg.Tx, q *store.Queries, actor audit.Actor, supplier uuid.UUID, group *uuid.UUID, name string, model uuid.UUID, declared []string, formats *[]string, m Mapping, detail map[string]any, reason string) (Mapping, error) {
+func (a *Admin) insertMapping(ctx context.Context, tx pg.Tx, q *store.Queries, w *mappingWrite) (Mapping, error) {
 	var inserted []string
-	if formats != nil {
-		inserted = declared
+	if w.formats != nil {
+		inserted = w.declared
 	}
-	id, err := q.InsertAlias(ctx, tx, store.InsertAliasParams{SupplierID: supplier, SupplierGroupID: group, UpstreamName: name, ModelID: model, Formats: inserted})
+	id, err := q.InsertAlias(ctx, tx, store.InsertAliasParams{SupplierID: w.m.Supplier, SupplierGroupID: w.m.Group, UpstreamName: w.m.UpstreamName, ModelID: w.m.Model, Formats: inserted})
 	if err != nil {
 		return Mapping{}, fmt.Errorf("write the alias: %w", err)
 	}
-	m.ID, m.Formats = id, inserted
-	return a.finishMapping(ctx, tx, q, actor, supplier, "supplier_alias.create", reason, formats, declared, detail, m)
+	w.m.ID, w.m.Formats = id, inserted
+	return a.finishMapping(ctx, tx, q, w, "supplier_alias.create")
 }
 
 // reviseMapping applies a formats-only change at the current revision, or appends a model revision and audits it.
-func (a *Admin) reviseMapping(ctx context.Context, tx pg.Tx, q *store.Queries, actor audit.Actor, supplier uuid.UUID, model uuid.UUID, declared []string, formats *[]string, current store.CurrentAliasRow, m Mapping, detail map[string]any, reason string) (Mapping, error) {
+func (a *Admin) reviseMapping(ctx context.Context, tx pg.Tx, q *store.Queries, w *mappingWrite, current store.CurrentAliasRow) (Mapping, error) {
+	m := &w.m
 	m.ID, m.Revision, m.Formats = current.ID, current.Revision, current.Formats
 	changed := false
-	if formats != nil && !slices.Equal(current.Formats, declared) {
+	if w.formats != nil && !slices.Equal(current.Formats, w.declared) {
 		// A declaration is capability configuration, not the model mapping: it changes without a revision, but it
 		// is still audited like one and raises the generation so every node reprojects it.
-		if err := q.UpdateAliasFormats(ctx, tx, store.UpdateAliasFormatsParams{ID: m.ID, Formats: declared}); err != nil {
+		if err := q.UpdateAliasFormats(ctx, tx, store.UpdateAliasFormatsParams{ID: m.ID, Formats: w.declared}); err != nil {
 			return Mapping{}, fmt.Errorf("write the alias formats: %w", err)
 		}
-		detail["formats_from"], detail["formats_to"] = current.Formats, declared
-		m.Formats, changed = declared, true
+		w.detail["formats_from"], w.detail["formats_to"] = current.Formats, w.declared
+		m.Formats, changed = w.declared, true
 	}
-	sameModel := current.ModelID == model
+	sameModel := current.ModelID == m.Model
 	if sameModel && !changed {
-		return m, nil
+		return *m, nil
 	}
 	if sameModel {
-		return a.finishMapping(ctx, tx, q, actor, supplier, "supplier_alias.formats", reason, formats, declared, detail, m)
+		return a.finishMapping(ctx, tx, q, w, "supplier_alias.formats")
 	}
 	m.Revision++
 	if err := q.InsertAliasRevision(ctx, tx, store.InsertAliasRevisionParams{
-		AliasID: m.ID, SupplierID: supplier, Revision: m.Revision,
-		PreviousModelID: current.ModelID, ModelID: model, Actor: actor.String(), Reason: reason,
+		AliasID: m.ID, SupplierID: m.Supplier, Revision: m.Revision,
+		PreviousModelID: current.ModelID, ModelID: m.Model, Actor: w.actor.String(), Reason: w.reason,
 	}); err != nil {
 		return Mapping{}, fmt.Errorf("write the alias: %w", err)
 	}
-	detail["model_from"], detail["model_to"] = current.ModelID.String(), model.String()
-	return a.finishMapping(ctx, tx, q, actor, supplier, "supplier_alias.revise", reason, formats, declared, detail, m)
+	w.detail["model_from"], w.detail["model_to"] = current.ModelID.String(), m.Model.String()
+	return a.finishMapping(ctx, tx, q, w, "supplier_alias.revise")
 }
 
 // finishMapping records the audit entry and the config generation bump after the row is written.
-func (a *Admin) finishMapping(ctx context.Context, tx pg.Tx, q *store.Queries, actor audit.Actor, supplier uuid.UUID, action, reason string, formats *[]string, declared []string, detail map[string]any, m Mapping) (Mapping, error) {
-	if formats != nil {
-		detail["formats"] = declared
+func (a *Admin) finishMapping(ctx context.Context, tx pg.Tx, q *store.Queries, w *mappingWrite, action string) (Mapping, error) {
+	if w.formats != nil {
+		w.detail["formats"] = w.declared
 	}
-	if err := a.afterMapping(ctx, tx, q, actor, supplier, action, reason, detail, m); err != nil {
+	if err := a.afterMapping(ctx, tx, q, w.actor, w.m.Supplier, action, w.reason, w.detail, w.m); err != nil {
 		return Mapping{}, err
 	}
-	return m, nil
+	return w.m, nil
 }

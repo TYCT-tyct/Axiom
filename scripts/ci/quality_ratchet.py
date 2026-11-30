@@ -15,6 +15,9 @@ What is measured, in hand-written non-test Go:
   branching test cannot hide behind the test exclusion the other counts have.
 - files over 500 physical lines. This is stricter than revive's file-length-limit, which skips comments and blank
   lines, and is what the review counted. Test files are not counted here: the test half is about function complexity.
+- functions with 8 or more parameters (receiver not counted, a variadic as one, `a, b int` as two), because a long
+  parameter list of same-typed values is where an argument swap compiles and moves money. Only the count is recorded;
+  a failure lists every current offender with file:line.
 - statement coverage per package from the profile CI's race test run writes with -coverprofile, so the suite runs once.
   Generated code is dropped from both sides of the fraction, and so is the withcluster test command whose test skips
   under CI's Ryuk-disabled setting. The baseline stores hundredths of a percentage point
@@ -76,6 +79,7 @@ COGNITIVE_LIMIT = 15
 COGNITIVE_CEILING = 30
 TEST_COGNITIVE_CEILING = 30
 FILE_LIMIT = 500
+PARAM_LIMIT = 8
 FILE_CEILING = 800
 # Hundredths of a percentage point. The floor is 60%: the measured distribution is p25 58.59%, median 84.61%, and the
 # 2026-11-04 review put the tree at 57.2%; 60% starts a new package at the lower quartile, above the weakest quarter and
@@ -131,9 +135,11 @@ def current(measured):
     functions = measured.get("functions_over_15")
     tests = measured.get("test_functions_over_15")
     files = measured.get("files_over_500")
+    params = measured.get("functions_with_many_params")
     if not isinstance(nolint, dict) or not isinstance(functions, list) or not isinstance(tests, list) \
-            or not isinstance(files, list):
-        raise SystemExit("quality ratchet: the measurement has no nolint map or function, test or file list")
+            or not isinstance(files, list) or not isinstance(params, list):
+        raise SystemExit("quality ratchet: the measurement has no nolint map or function, test, file or "
+                         "parameter list")
     result = {
         "nolint_directives": measured.get("nolint_directives", 0),
         "nolint": {name: count for name, count in nolint.items() if count},
@@ -144,6 +150,8 @@ def current(measured):
         "test_gocognit_ceiling": {function["name"]: function["complexity"] for function in tests
                                   if function["complexity"] > TEST_COGNITIVE_CEILING},
         "files_over_500_lines": len(files),
+        "functions_with_8_plus_params": len(params),
+        "param_offenders": [f"{function['name']} ({function['params']} parameters)" for function in params],
         "file_ceiling": {file["path"]: file["lines"] for file in files if file["lines"] > FILE_CEILING},
         "coverage": None,
     }
@@ -248,6 +256,9 @@ def checked(data, path, allow_old=False):
         "test_functions_over_gocognit_15": None,
         "test_gocognit_ceiling": None,
         "files_over_500_lines": number(data.get("files_over_500_lines"), "files_over_500_lines", path),
+        # A base that predates this count has none to compare against; the current baseline must carry it.
+        "functions_with_8_plus_params": None if allow_old and "functions_with_8_plus_params" not in data
+        else number(data.get("functions_with_8_plus_params"), "functions_with_8_plus_params", path),
         "file_ceiling": entries(data.get("file_ceiling"), "file", "lines", path),
         "coverage": coverage,
     }
@@ -325,12 +336,15 @@ def compare(now, baseline):
 
     for key, label in (("functions_over_gocognit_15", f"functions over gocognit {COGNITIVE_LIMIT}"),
                        ("test_functions_over_gocognit_15", f"test functions over gocognit {COGNITIVE_LIMIT}"),
-                       ("files_over_500_lines", f"files over {FILE_LIMIT} lines")):
+                       ("files_over_500_lines", f"files over {FILE_LIMIT} lines"),
+                       ("functions_with_8_plus_params", f"functions with {PARAM_LIMIT} or more parameters")):
         if now[key] is None or baseline[key] is None:
             continue
         have, want = now[key], baseline[key]
         if have > want:
             problems.append(f"{label} grew from {want} to {have}")
+            if key == "functions_with_8_plus_params":
+                problems += [f"  {offender}" for offender in now["param_offenders"]]
         elif have < want:
             fallen.append(f"{label} fell from {want} to {have}")
 
@@ -413,7 +427,8 @@ def base_problems(now, base):
 
     for key, label in (("functions_over_gocognit_15", f"functions over gocognit {COGNITIVE_LIMIT}"),
                        ("test_functions_over_gocognit_15", f"test functions over gocognit {COGNITIVE_LIMIT}"),
-                       ("files_over_500_lines", f"files over {FILE_LIMIT} lines")):
+                       ("files_over_500_lines", f"files over {FILE_LIMIT} lines"),
+                       ("functions_with_8_plus_params", f"functions with {PARAM_LIMIT} or more parameters")):
         if now[key] is None or base[key] is None:
             continue
         have, want = now[key], base[key]
@@ -465,6 +480,17 @@ def baseline_problems(baseline, base, now):
         elif have < want:
             problems.append(f"base baseline: the baseline of {name} fell from {percent(want)} to {percent(have)}")
     return problems
+
+
+def recorded_growth(baseline, base):
+    """The committed baseline may not record more than the base's, for every count and ceiling the ratchet keeps.
+
+    base_problems compares the measurement with the base, so a pull request could still raise a recorded number while
+    the measurement stays put, leaving room for a later pull request to grow into. The recorded baseline has the shape
+    of a measurement, so the same comparison applies to it; coverage has its own rule in baseline_problems.
+    """
+    recorded = dict(baseline, coverage=None)
+    return [problem.replace("base baseline:", "recorded baseline:", 1) for problem in base_problems(recorded, base)]
 
 
 def report(problems, fallen, allow_unrecorded=False):
@@ -530,6 +556,7 @@ def document(now, baseline=None):
         "test_gocognit_ceiling": [{"function": name, "complexity": now["test_gocognit_ceiling"][name]}
                                   for name in sorted(now["test_gocognit_ceiling"])],
         "files_over_500_lines": now["files_over_500_lines"],
+        "functions_with_8_plus_params": now["functions_with_8_plus_params"],
         "file_ceiling": [{"file": name, "lines": now["file_ceiling"][name]}
                          for name in sorted(now["file_ceiling"])],
     }
@@ -547,7 +574,8 @@ def summary(now, recorded=True):
             f"({sum(now['nolint'].values())} per-linter entries) in {len(now['nolint'])} linters, "
             f"{now['functions_over_gocognit_15']} functions over {COGNITIVE_LIMIT}, "
             f"{now['test_functions_over_gocognit_15']} test functions over {COGNITIVE_LIMIT}, "
-            f"{now['files_over_500_lines']} files over {FILE_LIMIT} lines")
+            f"{now['files_over_500_lines']} files over {FILE_LIMIT} lines, "
+            f"{now['functions_with_8_plus_params']} functions with {PARAM_LIMIT}+ parameters")
     if now["coverage"] is not None:
         text += f", coverage measured for {len(now['coverage']['packages'])} packages"
     return text + ("; baseline matches" if recorded else "; the baseline is behind the measurement")
@@ -636,6 +664,7 @@ def main(argv=None):
         else:
             problems += base_problems(now, base)
             problems += baseline_problems(baseline, base, now)
+            problems += recorded_growth(baseline, base)
     status = report(problems, fallen, args.allow_unrecorded_gains)
     if not status:
         print(summary(now, recorded=not (fallen and args.allow_unrecorded_gains)))

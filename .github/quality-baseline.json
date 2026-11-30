@@ -31,6 +31,7 @@
   "test_functions_over_gocognit_15": 65,
   "test_gocognit_ceiling": [],
   "files_over_500_lines": 17,
+  "functions_with_8_plus_params": 73,
   "file_ceiling": [],
   "coverage": {
     "tolerance_basis_points": 50,

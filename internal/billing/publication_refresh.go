@@ -39,8 +39,9 @@ func RefreshPrices(ctx context.Context, tx pg.Tx, site uuid.UUID, currency platf
 	if err != nil {
 		return nil, err
 	}
+	inputs := refreshInputs{site: site, currency: currency, snap: snap, costs: byModel, defaults: defaults, policy: policy, rates: rates}
 	refresh := func(audience Selector, bases map[catalog.ModelID]scaledBase) error {
-		return refreshAudience(ctx, tx, site, currency, snap, byModel, defaults, policy, audience, grouped[audience], bases, previous[audience], rates)
+		return refreshAudience(ctx, tx, inputs, audience, grouped[audience], bases, previous[audience])
 	}
 	if err := refreshEveryoneFirst(ctx, tx, site, policy, grouped, refresh); err != nil {
 		return nil, err
@@ -104,8 +105,19 @@ func publicationInputs(rules []Rule, rows []ReadPublicationsRow) (map[Selector][
 	return grouped, previous
 }
 
-func refreshAudience(ctx context.Context, tx pg.Tx, site uuid.UUID, currency platform.Currency, snap *catalog.Snapshot, costs map[catalog.ModelID][]PriceCost, defaults fallbacks, policy PricePolicy, audience Selector, rules []Rule, bases map[catalog.ModelID]scaledBase, previous map[catalog.ModelID]ReadPublicationsRow, rates []platform.ExchangeRate) error {
-	for m := range snap.Models() {
+// refreshInputs is what one RefreshPrices call reads once and every audience's refresh shares.
+type refreshInputs struct {
+	site     uuid.UUID
+	currency platform.Currency
+	snap     *catalog.Snapshot
+	costs    map[catalog.ModelID][]PriceCost
+	defaults fallbacks
+	policy   PricePolicy
+	rates    []platform.ExchangeRate
+}
+
+func refreshAudience(ctx context.Context, tx pg.Tx, in refreshInputs, audience Selector, rules []Rule, bases map[catalog.ModelID]scaledBase, previous map[catalog.ModelID]ReadPublicationsRow) error {
+	for m := range in.snap.Models() {
 		old := previous[m.ID]
 		if audience.Kind != "all" && old.CandidateID == uuid.Nil() && !slices.ContainsFunc(rules, func(r Rule) bool { return r.Enabled && pricesModel(r.Target, m) }) {
 			continue
@@ -114,14 +126,14 @@ func refreshAudience(ctx context.Context, tx pg.Tx, site uuid.UUID, currency pla
 		if b, ok := bases[m.ID]; ok {
 			base = &b
 		}
-		p, err := proposeAudiencePrice(audience, policy, rules, base, m, snap, currency, costs[m.ID], defaults, rates...)
+		p, err := proposeAudiencePrice(audience, in.policy, rules, base, m, in.snap, in.currency, in.costs[m.ID], in.defaults, in.rates...)
 		if err != nil {
 			return err
 		}
 		if audience.Kind != "all" && !p.matched && old.CandidateID == uuid.Nil() {
 			continue
 		}
-		if _, err := reconcilePrice(ctx, tx, site, policy, p, old); err != nil {
+		if _, err := reconcilePrice(ctx, tx, in.site, in.policy, p, old); err != nil {
 			return fmt.Errorf("billing: refresh price %s: %w", m.ID, err)
 		}
 	}
