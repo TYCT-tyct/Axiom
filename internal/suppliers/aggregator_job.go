@@ -125,10 +125,11 @@ func (l *lines) lookUp(ctx context.Context) error {
 // bookOrEnd books one record; one that cannot be costed is logged and ends only its own attempt at the bound.
 func (l *lines) bookOrEnd(ctx context.Context, tx pg.Tx, q *store.Queries, d lookup, g adapter.Generation) error {
 	err := bookLookup(ctx, tx, q, d.CeilingLookupsRow, g)
-	if _, bad := errors.AsType[*badRecord](err); !bad {
+	bad, ok := errors.AsType[*badRecord](err)
+	if !ok {
 		return err
 	}
-	l.logger.ErrorContext(ctx, "suppliers: a generation's record cannot be booked, the bound stands", "generation_id", d.GenerationID, "credential", d.CredentialID.String(), "err", err)
+	l.logger.ErrorContext(ctx, "suppliers: a generation's record cannot be booked, the bound stands", "generation_id", d.GenerationID, "credential", d.CredentialID.String(), "err", bad)
 	_, err = q.EndLookup(ctx, tx, &d.GenerationID)
 	return err
 }
