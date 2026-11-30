@@ -4,22 +4,13 @@ import wideZh from "@axiom/boards/AxApp/regions/Plugins.zh";
 import Phone from "@axiom/boards/AxAppPhone/regions/Plugins";
 import phoneEn from "@axiom/boards/AxAppPhone/regions/Plugins.en";
 import phoneZh from "@axiom/boards/AxAppPhone/regions/Plugins.zh";
-import { PageFrame, Text, usePageTitle } from "@axiom/ui";
+import { PageFrame, Tag, Text, usePageTitle } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { useWide } from "../board";
 
 // The ids a request may name today (internal/protocol/plugins.go applyPlugin), so the snippet below the cards is a
 // request the gateway accepts. The board's own snippet names code, which the gateway refuses with 400.
-const snippet = (
-  <>
-    <span className="c2">"plugins"</span>: [{"{ "}
-    <span className="c2">"id"</span>: <span className="c2">"web"</span>
-    {" }, { "}
-    <span className="c2">"id"</span>: <span className="c2">"response-healing"</span>,{" "}
-    <span className="c2">"enabled"</span>: <span className="c1">false</span>
-    {" }]"}
-  </>
-);
+const snippet = '"plugins": [{ "id": "web" }, { "id": "response-healing", "enabled": false }]';
 
 // Plugins is the board's plugins page (#816, owner decision 3): the cards and the snippet as drawn. The switches are
 // disabled and the page says the function is coming; no count is drawn because the console API has no per-plugin
@@ -31,7 +22,7 @@ export default function Plugins() {
   usePageTitle(t("nav.plugins"));
   const words = (en: Record<string, string>, zh: Record<string, string>) => (key: string) =>
     (english ? en : zh)[key] as string;
-  const badge = <span className="qtag">{t("plugins.pending")}</span>;
+  const badge = <Tag>{t("plugins.pending")}</Tag>;
   const props = { badge, code: snippet };
   return (
     <PageFrame>
