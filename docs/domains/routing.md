@@ -276,7 +276,7 @@
 - **I2**：关闭时每个模型只走首条线路：请求的 `order` 只决定哪条是首条，有自带 key 的模型不回落平台（不论 key 自己的回落设置）；只有显式的 `provider.allow_fallbacks: true` 能重新打开（同 OpenRouter《Provider Routing》）。同一线路换凭证、`models` 跨模型回退照旧；平台预设的 `no_fallbacks` 打不开。
 - **I3**：账户超时不改共享状态：不让凭证休息，不计入端点健康。
 - **超时**：只计签好的请求发出到响应头到达（不含令牌交换和错误正文），不超过网关的等待（默认 60 秒）时替代它；compact、嵌入、重排不用。到了有下一条就换，没有就回 408 `timeout` 写明秒数。
-- **接口**：`/api/console/v1/routing-failover`，读 `api_keys.view`、写 `api_keys.manage`，版本不符 409 `stale_revision`；审计 `routing.failover.update`。
+- **接口**：`/api/console/v1/routing-failover`，读 `api_keys.view`、写 `api_keys.manage`，版本不符 409 `stale_revision`；审计 `routing.failover.update`。后台只读：`/api/admin/v1/accounts/{account_id}/failover`（`users.view`），回 `fallbacks` 和 `timeout_seconds`（没设为空）；账户不存在回 404。
 
 ### 没有可用端点时
 

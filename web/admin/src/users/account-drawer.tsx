@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AccountActions } from "../account-actions";
 import { AccountLimits } from "../account-limits";
+import { AccountFailover, AccountKeys } from "../account-reads";
 import { AccountSubscriptions } from "../account-subscriptions";
 import { GrantButton } from "../credit-dialog";
 import { State } from "../parts";
@@ -94,6 +95,8 @@ function AccountBody({ account }: { account: Account }) {
       />
       <AccountLimits account={account} />
       <AccountSubscriptions account={account} />
+      <AccountKeys account={account} />
+      <AccountFailover account={account} />
     </>
   );
 }

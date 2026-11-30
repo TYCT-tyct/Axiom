@@ -61,7 +61,9 @@ FROM accounts.tiers t JOIN accounts.sites s ON s.id = t.site_id WHERE t.site_id 
 
 -- name: ListUsers :many
 -- Newest first: an ID is a UUIDv7, so its order is the order of making, and a page starts after the last ID of the one
--- before. The prefix is matched literally (its % and _ are escaped by the caller) against the lower-cased email.
+-- before. The prefix is matched literally (its % and _ are escaped by the caller) against the lower-cased email. A user
+-- who deactivated is also disabled, so the three states are told apart by deactivated_at: active, disabled (by an
+-- administrator, not deactivated) and deactivated.
 SELECT u.id, u.account_id, u.site_id, u.email, u.status, (u.mfa_enabled_at IS NOT NULL)::boolean AS mfa,
     a.tier_id, t.name AS tier_name, uuid_extract_timestamp(u.id)::timestamptz AS created_at, u.deactivated_at
 FROM accounts.users u
@@ -69,6 +71,10 @@ JOIN accounts.accounts a ON a.site_id = u.site_id AND a.id = u.account_id
 JOIN accounts.tiers t ON t.site_id = a.site_id AND t.id = a.tier_id
 WHERE (sqlc.narg(site_id)::uuid IS NULL OR u.site_id = sqlc.narg(site_id))
     AND (sqlc.narg(email_prefix)::text IS NULL OR u.email LIKE sqlc.narg(email_prefix) || '%')
+    AND (sqlc.narg(status)::text IS NULL
+        OR (sqlc.narg(status)::text = 'active' AND u.status = 'active')
+        OR (sqlc.narg(status)::text = 'disabled' AND u.status = 'disabled' AND u.deactivated_at IS NULL)
+        OR (sqlc.narg(status)::text = 'deactivated' AND u.deactivated_at IS NOT NULL))
     AND (sqlc.narg(after)::uuid IS NULL OR u.id < sqlc.narg(after))
 ORDER BY u.id DESC
 LIMIT @page_size::int;

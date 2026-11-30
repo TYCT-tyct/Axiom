@@ -31,6 +31,9 @@ func (a adminAPI) ListUsers(ctx context.Context, request adminapi.ListUsersReque
 	if p.EmailPrefix != nil {
 		q.EmailPrefix = *p.EmailPrefix
 	}
+	if p.Status != nil {
+		q.Status = string(*p.Status)
+	}
 	if p.Cursor != nil {
 		after, err := accounts.ParseUserID(*p.Cursor)
 		if err != nil {

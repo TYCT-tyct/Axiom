@@ -17,7 +17,7 @@ export type Open = {
 
 // The users a search found, as a table whose rows open a drawer: what the users, accounts and roles tabs share, each with
 // its own columns and its own drawer, which it makes from what is open. The search is on the server (the start of an
-// email), the state filter on what has been loaded, and "load more" asks for the next page. A row is opened by what keyOf
+// email), the state filter too, and "load more" asks for the next page. A row is opened by what keyOf
 // says: the user's own ID, or the account's.
 export function UserTable({
   label,
@@ -40,7 +40,8 @@ export function UserTable({
   const { t } = useTranslation();
   const list = useUserList();
   const [selected, select] = useSelected();
-  const { query, loaded, rows, q } = list;
+  const { query, rows, q, filter } = list;
+  const searching = Boolean(q) || filter !== "all";
   return (
     <>
       {lede ? <Text tone="muted">{lede}</Text> : null}
@@ -54,35 +55,29 @@ export function UserTable({
           onChange: list.setFilter,
         }}
         shown={rows.length}
-        total={loaded.length}
+        total={rows.length}
         unit={unit}
       />
       <Card layout="flush">
         <DataState
           query={query}
-          isEmpty={() => loaded.length === 0}
+          isEmpty={() => rows.length === 0}
           empty={
-            <EmptyState title={q ? t("users.noMatch.title") : t("users.empty.title")}>
-              {q ? t("users.noMatch.body") : t("users.empty.body")}
+            <EmptyState title={searching ? t("users.noMatch.title") : t("users.empty.title")}>
+              {searching ? t("users.noMatch.body") : t("users.empty.body")}
             </EmptyState>
           }
         >
-          {() =>
-            rows.length === 0 ? (
-              <EmptyState compact title={t("users.noMatch.title")}>
-                {t("users.filter.none")}
-              </EmptyState>
-            ) : (
-              <DataTable
-                label={label}
-                columns={columns}
-                rows={rows}
-                rowKey={keyOf}
-                onOpen={(user) => select(keyOf(user))}
-                selected={selected}
-              />
-            )
-          }
+          {() => (
+            <DataTable
+              label={label}
+              columns={columns}
+              rows={rows}
+              rowKey={keyOf}
+              onOpen={(user) => select(keyOf(user))}
+              selected={selected}
+            />
+          )}
         </DataState>
         <LoadMore list={query} />
       </Card>
@@ -90,7 +85,7 @@ export function UserTable({
       {children?.({
         selected,
         select,
-        open: loaded.find((user) => keyOf(user) === selected),
+        open: rows.find((user) => keyOf(user) === selected),
         keys: rows.map(keyOf),
       })}
     </>

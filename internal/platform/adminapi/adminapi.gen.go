@@ -28,9 +28,15 @@ type ServerInterface interface {
 	// GrantCredit Give an account credit
 	// (POST /api/admin/v1/accounts/{account_id}/credit-grants)
 	GrantCredit(w http.ResponseWriter, r *http.Request, accountId AccountId, params GrantCreditParams)
+	// GetAccountFailover An account's failover setting, read-only
+	// (GET /api/admin/v1/accounts/{account_id}/failover)
+	GetAccountFailover(w http.ResponseWriter, r *http.Request, accountId AccountId)
 	// UpdateAccountKeyLimits Set an account's own limits on its keys
 	// (PUT /api/admin/v1/accounts/{account_id}/key-limits)
 	UpdateAccountKeyLimits(w http.ResponseWriter, r *http.Request, accountId AccountId, params UpdateAccountKeyLimitsParams)
+	// ListAccountKeys An account's keys, read-only
+	// (GET /api/admin/v1/accounts/{account_id}/keys)
+	ListAccountKeys(w http.ResponseWriter, r *http.Request, accountId AccountId, params ListAccountKeysParams)
 	// GrantSubscription Sell or give an account a subscription
 	// (POST /api/admin/v1/accounts/{account_id}/subscription-grants)
 	GrantSubscription(w http.ResponseWriter, r *http.Request, accountId AccountId, params GrantSubscriptionParams)
@@ -758,6 +764,32 @@ func (siw *ServerInterfaceWrapper) GrantCredit(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// GetAccountFailover operation middleware
+func (siw *ServerInterfaceWrapper) GetAccountFailover(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "account_id" -------------
+	var accountId AccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "account_id", r.PathValue("account_id"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAccountFailover(w, r, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // UpdateAccountKeyLimits operation middleware
 func (siw *ServerInterfaceWrapper) UpdateAccountKeyLimits(w http.ResponseWriter, r *http.Request) {
 
@@ -803,6 +835,61 @@ func (siw *ServerInterfaceWrapper) UpdateAccountKeyLimits(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateAccountKeyLimits(w, r, accountId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAccountKeys operation middleware
+func (siw *ServerInterfaceWrapper) ListAccountKeys(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "account_id" -------------
+	var accountId AccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "account_id", r.PathValue("account_id"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAccountKeysParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAccountKeys(w, r, accountId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10352,6 +10439,19 @@ func (siw *ServerInterfaceWrapper) ListUsers(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "cursor" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -10785,6 +10885,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/tiers/{tier_id}/default", wrapper.SetDefaultTier)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/users", wrapper.ListUsers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/accounts/{account_id}", wrapper.GetAccount)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/accounts/{account_id}/keys", wrapper.ListAccountKeys)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/accounts/{account_id}/failover", wrapper.GetAccountFailover)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/accounts/{account_id}/key-limits", wrapper.UpdateAccountKeyLimits)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/accounts/{account_id}/workspace-limit", wrapper.UpdateAccountWorkspaceLimit)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/admin/v1/accounts/{account_id}/credit-grants", wrapper.GrantCredit)
@@ -11124,6 +11226,87 @@ func (response GrantCreditdefaultJSONResponse) VisitGrantCreditResponse(w http.R
 	return err
 }
 
+type GetAccountFailoverRequestObject struct {
+	AccountId AccountId `json:"account_id"`
+}
+
+type GetAccountFailoverResponseObject interface {
+	VisitGetAccountFailoverResponse(w http.ResponseWriter) error
+}
+
+type GetAccountFailover200JSONResponse AccountFailover
+
+func (response GetAccountFailover200JSONResponse) VisitGetAccountFailoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountFailover401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetAccountFailover401JSONResponse) VisitGetAccountFailoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountFailover403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetAccountFailover403JSONResponse) VisitGetAccountFailoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountFailover404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetAccountFailover404JSONResponse) VisitGetAccountFailoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountFailoverdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetAccountFailoverdefaultJSONResponse) VisitGetAccountFailoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type UpdateAccountKeyLimitsRequestObject struct {
 	AccountId AccountId `json:"account_id"`
 	Params    UpdateAccountKeyLimitsParams
@@ -11234,6 +11417,102 @@ type UpdateAccountKeyLimitsdefaultJSONResponse struct {
 }
 
 func (response UpdateAccountKeyLimitsdefaultJSONResponse) VisitUpdateAccountKeyLimitsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountKeysRequestObject struct {
+	AccountId AccountId `json:"account_id"`
+	Params    ListAccountKeysParams
+}
+
+type ListAccountKeysResponseObject interface {
+	VisitListAccountKeysResponse(w http.ResponseWriter) error
+}
+
+type ListAccountKeys200JSONResponse AccountKeyList
+
+func (response ListAccountKeys200JSONResponse) VisitListAccountKeysResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountKeys400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListAccountKeys400JSONResponse) VisitListAccountKeysResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountKeys401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response ListAccountKeys401JSONResponse) VisitListAccountKeysResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountKeys403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListAccountKeys403JSONResponse) VisitListAccountKeysResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountKeys404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListAccountKeys404JSONResponse) VisitListAccountKeysResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountKeysdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ListAccountKeysdefaultJSONResponse) VisitListAccountKeysResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -34138,9 +34417,15 @@ type StrictServerInterface interface {
 	// GrantCredit Give an account credit
 	// (POST /api/admin/v1/accounts/{account_id}/credit-grants)
 	GrantCredit(ctx context.Context, request GrantCreditRequestObject) (GrantCreditResponseObject, error)
+	// GetAccountFailover An account's failover setting, read-only
+	// (GET /api/admin/v1/accounts/{account_id}/failover)
+	GetAccountFailover(ctx context.Context, request GetAccountFailoverRequestObject) (GetAccountFailoverResponseObject, error)
 	// UpdateAccountKeyLimits Set an account's own limits on its keys
 	// (PUT /api/admin/v1/accounts/{account_id}/key-limits)
 	UpdateAccountKeyLimits(ctx context.Context, request UpdateAccountKeyLimitsRequestObject) (UpdateAccountKeyLimitsResponseObject, error)
+	// ListAccountKeys An account's keys, read-only
+	// (GET /api/admin/v1/accounts/{account_id}/keys)
+	ListAccountKeys(ctx context.Context, request ListAccountKeysRequestObject) (ListAccountKeysResponseObject, error)
 	// GrantSubscription Sell or give an account a subscription
 	// (POST /api/admin/v1/accounts/{account_id}/subscription-grants)
 	GrantSubscription(ctx context.Context, request GrantSubscriptionRequestObject) (GrantSubscriptionResponseObject, error)
@@ -34878,6 +35163,32 @@ func (sh *strictHandler) GrantCredit(w http.ResponseWriter, r *http.Request, acc
 	}
 }
 
+// GetAccountFailover operation middleware
+func (sh *strictHandler) GetAccountFailover(w http.ResponseWriter, r *http.Request, accountId AccountId) {
+	var request GetAccountFailoverRequestObject
+
+	request.AccountId = accountId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAccountFailover(ctx, request.(GetAccountFailoverRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAccountFailover")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAccountFailoverResponseObject); ok {
+		if err := validResponse.VisitGetAccountFailoverResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // UpdateAccountKeyLimits operation middleware
 func (sh *strictHandler) UpdateAccountKeyLimits(w http.ResponseWriter, r *http.Request, accountId AccountId, params UpdateAccountKeyLimitsParams) {
 	var request UpdateAccountKeyLimitsRequestObject
@@ -34905,6 +35216,33 @@ func (sh *strictHandler) UpdateAccountKeyLimits(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateAccountKeyLimitsResponseObject); ok {
 		if err := validResponse.VisitUpdateAccountKeyLimitsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAccountKeys operation middleware
+func (sh *strictHandler) ListAccountKeys(w http.ResponseWriter, r *http.Request, accountId AccountId, params ListAccountKeysParams) {
+	var request ListAccountKeysRequestObject
+
+	request.AccountId = accountId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAccountKeys(ctx, request.(ListAccountKeysRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAccountKeys")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAccountKeysResponseObject); ok {
+		if err := validResponse.VisitListAccountKeysResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
