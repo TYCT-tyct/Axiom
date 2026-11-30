@@ -6,7 +6,7 @@ import wideZh from "@axiom/boards/AxApp/regions/Route.zh";
 import Phone from "@axiom/boards/AxAppPhone/regions/Route";
 import phoneEn from "@axiom/boards/AxAppPhone/regions/Route.en";
 import phoneZh from "@axiom/boards/AxAppPhone/regions/Route.zh";
-import { Button, Icon, PageFrame, useFormat, usePageTitle } from "@axiom/ui";
+import { Button, Icon, PageFrame, Text, useFormat, usePageTitle } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type SyntheticEvent, useEffect, useState } from "react";
@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { ListStates, pressKey, useWide } from "../board";
 import { PresetDialog } from "../preset-dialogs";
 import { routingDefaultQuery, routingPresetsQuery } from "../queries";
+import { FailoverNotes, useFailover } from "./routing-failover";
 import { Defaults, PresetActionsDialog } from "./routing-presets-actions";
 
 type Preset = Schemas["RoutingPreset"];
@@ -21,8 +22,9 @@ type Props = Parameters<typeof Wide>[0];
 type Row = Props["rows"]["presets0"][number];
 type Format = ReturnType<typeof useFormat>;
 
-// RoutingPresets is the board's Routing page (#747): the presets a key of the account may be bound to, the widest layer
-// first (docs/domains/routing.md「路由预设」). A row's name opens the preset, which the design has no editor for
+// RoutingPresets is the board's Routing page (#747, #816): the account's failover switch and timeout
+// (docs/domains/routing.md「账户的失败换线路」), the sort cards marked 「待定」, and the presets a key of the account may be
+// bound to, the widest layer first (「路由预设」). A row's name opens the preset, which the design has no editor for
 // (console-gap L2), and the account's default for new keys is set from there too.
 export default function RoutingPresets() {
   const { t, i18n } = useTranslation();
@@ -33,6 +35,7 @@ export default function RoutingPresets() {
   const manage = can(session, "api_keys.manage");
   const presets = useQuery({ ...routingPresetsQuery, enabled: view });
   const defaults = useQuery({ ...routingDefaultQuery, enabled: view });
+  const failover = useFailover(view);
   const [open, setOpen] = useState<Preset | "create" | null>(null);
   const wide = useWide();
   const format = useFormat();
@@ -52,6 +55,7 @@ export default function RoutingPresets() {
     }
   }, [permitted]);
   const values = {
+    ...failover.values,
     openPreset: (event: SyntheticEvent) =>
       setOpen(presetOf(rows.length ? presets.data?.data : undefined, event) ?? null),
     press: pressKey,
@@ -63,6 +67,13 @@ export default function RoutingPresets() {
     rows: { presets0: rows },
     description: t("routingPresets.description"),
     create: <CreatePreset manage={manage} permitted={permitted} onOpen={() => setOpen("create")} />,
+    sortHeading: (
+      <div>
+        <h2>
+          {t("routingFailover.sortTitle")} <span className="qtag">{t("routingFailover.pending")}</span>
+        </h2>
+      </div>
+    ),
   };
   return (
     <PageFrame>
@@ -71,6 +82,8 @@ export default function RoutingPresets() {
       ) : (
         <Phone t={(key) => (english ? phoneEn : phoneZh)[key]} {...props} />
       )}
+      <Text tone="muted">{t("routingFailover.sortNote")}</Text>
+      {view ? <FailoverNotes failover={failover} /> : null}
       <ListStates query={presets} view={view} ns="routingPresets" />
       <EmptyNote presets={presets.data?.data} permitted={permitted} />
       {permitted ? <Opened open={open} onClose={() => setOpen(null)} /> : null}

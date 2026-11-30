@@ -10,6 +10,7 @@ import { zh as plugins } from "./plugins";
 import { zh as providerKeys } from "./provider-keys";
 import { zh as receipt } from "./receipt";
 import { zh as requestPresets } from "./request-presets";
+import { zh as routingFailover } from "./routing-failover";
 import { zh as routingPresets } from "./routing-presets";
 import { zh as security } from "./security";
 import { zh as settings } from "./settings";
@@ -206,6 +207,7 @@ export const initial = {
   observe,
   workspaces,
   routingPresets,
+  routingFailover,
   requestPresets: { copy: requestPresets },
   calls: {
     priceVersion: "价格版本 {{version}}",
