@@ -200,6 +200,20 @@ func (q *Queries) EndKeyLookups(ctx context.Context, db DBTX, credentialID uuid.
 	return result.RowsAffected(), nil
 }
 
+const endLookup = `-- name: EndLookup :execrows
+UPDATE suppliers.attempt_costs SET check_state = 'done'
+WHERE generation_id = $1 AND check_state = 'lookup'
+`
+
+// One attempt whose record cannot be booked: it stays booked at the bound rather than being read again every run.
+func (q *Queries) EndLookup(ctx context.Context, db DBTX, generationID *string) (int64, error) {
+	result, err := db.Exec(ctx, endLookup, generationID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const endStaleLookups = `-- name: EndStaleLookups :execrows
 UPDATE suppliers.attempt_costs SET check_state = 'done'
 WHERE check_state = 'lookup' AND finished_at < $1

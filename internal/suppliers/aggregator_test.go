@@ -455,3 +455,35 @@ func (w *pastedWorld) expectStandardPlan(endpoint uuid.UUID, model catalog.Model
 		w.t.Errorf("the plan prices a tier of %b besides standard", others)
 	}
 }
+
+// TestOneRecordThatCannotBeBookedDoesNotBlockTheOthers: each record found is booked against its own attempt once, and
+// a record whose cost leaves the range of an Exact (here at the line's ratio of 10) ends only its own attempt, which
+// stays at the bound, while the others of the run are booked.
+func TestOneRecordThatCannotBeBookedDoesNotBlockTheOthers(t *testing.T) {
+	t.Parallel()
+	w := newPastedWorld(t)
+	line, jobs := routerLine(t, w, "10")
+	w.relistAt(jobs, stoneCeiling)
+	usage := map[catalog.Item]int64{catalog.ItemInput: 1000, catalog.ItemOutput: 100}
+	endpoint := w.endpoint(line, "stone")
+	bad := w.settle(endpoint, "gen-bad", usage, nil, "0.09", false)
+	good := w.settle(endpoint, "gen-good", usage, nil, "0.09", false)
+	w.setGeneration("gen-bad", answer{body: `{"cost":"100000000000000000000000"}`})
+	w.setGeneration("gen-good", answer{body: `{"cost":"0.008"}`})
+	w.clock.advance(2 * time.Minute)
+	for range 2 {
+		if err := jobs.checkCeilings(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		name string
+		r    AttemptRecord
+		want string
+	}{{"bad", bad, "0.09/done"}, {"good", good, "0.08/done"}} {
+		got := w.text("SELECT trim_scale(coalesce(actual_native, estimated_native))::text || '/' || check_state FROM suppliers.attempt_costs WHERE request_id = $1", uuid.UUID(c.r.Request))
+		if got != c.want {
+			t.Errorf("the %s attempt is %s, want %s", c.name, got, c.want)
+		}
+	}
+}
