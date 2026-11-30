@@ -118,12 +118,12 @@ PATH="$tools:$PATH" bash scripts/ci/verify-release.sh "$RELEASE_REPOSITORY@$dige
    compose='docker compose -f deploy/compose.yaml -f deploy/compose.edge.yaml --env-file deploy/.env'
    $compose exec axiom /axiom site init --name <站点名> --currency USD \
      --console <控制台域名> --api <API 域名> --admin <后台域名>
-   read -rs password && printf '%s\n' "$password" | $compose exec -T axiom /axiom user create --email <管理员邮箱>
+   IFS= read -rs password && printf '%s\n' "$password" | $compose exec -T axiom /axiom user create --email <管理员邮箱>
    $compose exec axiom /axiom user grant-platform --email <管理员邮箱> --role admin
    ```
 
    没有 `site init`，三个域名都不会被站点认出；没有管理员，后台没人能进。命令见[账户模块的「命令行」](../../internal/accounts/README.md#命令行)。
-4. 后台默认只对这台机器的回环地址开放（`compose.edge.yaml` 的 `AXIOM_ADMIN_SOURCES` 默认 `127.0.0.1/32,::1/128`），从别处访问后台域名会被拒。在 `deploy/.env` 写入负责人的固定地址或网段（逗号分隔，例如 `AXIOM_ADMIN_SOURCES=<地址>/32`），再按步骤 4 部署一次生效；不要用 `0.0.0.0/0`。后台只认两步验证的会话：第一次登录后按页面提示开启 TOTP（[前端接口](../frontend-api.md)）。
+4. 后台默认只对这台机器的回环地址开放（`compose.edge.yaml` 的 `AXIOM_ADMIN_SOURCES` 默认 `127.0.0.1/32,::1/128`），从别处访问后台域名会被拒。在 `deploy/.env` 写入负责人的固定地址或网段（逗号分隔）：单个地址可以直接写（或写 IPv4 的 `/32`、IPv6 的 `/128`），写了前缀就放开整个网段，例如 `/24` 是 256 个地址；再按步骤 4 部署一次生效；不要用 `0.0.0.0/0`。后台只认两步验证的会话：第一次登录后按页面提示开启 TOTP（[前端接口](../frontend-api.md)）。
 
 ### 决策与理由
 

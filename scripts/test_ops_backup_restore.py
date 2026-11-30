@@ -31,7 +31,10 @@ DOCKER = r'''#!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "$*" >> "$CALLS"
 case "$*" in
-  *" config --images") if [ -e "$CALLS.step1" ]; then echo "${SET_IMAGE:-stub-image}"; else echo stub-image; fi ;;
+  *" config --images")
+    # Compose's order is not stable: reversed once the set's file is in play, whose app image SET_IMAGE may change.
+    app="${DEPLOY_IMAGE:-axiom:local}"; ops="${DEPLOY_OPS_IMAGE:-axiom-ops:local}"; pg="${DEPLOY_POSTGRES_IMAGE:-axiom-postgres:local}"
+    if [ -e "$CALLS.step1" ]; then printf '%s\n' "$pg" "$ops" "${SET_IMAGE:-$app}"; else printf '%s\n' "$app" "$ops" "$pg"; fi ;;
   "image inspect --format {{.Id}} "*)
     echo "sha256:$(printf %s "${*: -1}" | sha256sum | cut -c1-64)" ;;
   "image inspect "*) ;;
@@ -119,7 +122,7 @@ class Restore(unittest.TestCase):
                     self.assertEqual(self.replica_bucket(path), want, path.name)
 
     def test_a_set_that_names_another_image_stops_before_the_cluster_is_created(self):
-        for set_image, stops in (("stub-image", False), ("registry.example/axiom@sha256:" + "c" * 64, True)):
+        for set_image, stops in (("axiom:local", False), ("registry.example/axiom@sha256:" + "c" * 64, True)):
             with self.subTest(set_image=set_image), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 stub(root)
@@ -138,6 +141,7 @@ class Restore(unittest.TestCase):
                 self.assertEqual("up --detach --wait --wait-timeout 120 postgres" not in calls, stops, result.stderr)
                 if stops:
                     self.assertIn("names other images", result.stderr)
+                    self.assertEqual(env_file.read_text(), "AXIOM_BACKUP_BUCKET=sets\nAXIOM_POSTGRES_PASSWORD=unset-before-the-restore\nAXIOM_APP_PASSWORD=unset-before-the-restore\nAXIOM_MIGRATOR_PASSWORD=unset-before-the-restore\n")
 
     def time_migrations(self, record_digest: str, record_arg=None, files=(), **extra: str) -> tuple[subprocess.CompletedProcess, list, Path]:
         image = "registry.example/axiom@sha256:" + "a" * 64

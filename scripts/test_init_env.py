@@ -12,7 +12,9 @@ ROOT = Path(__file__).parents[1]
 @unittest.skipUnless(BASH, "Bash is unavailable")
 class InitEnv(unittest.TestCase):
     def run_init(self, file: Path) -> subprocess.CompletedProcess:
-        return subprocess.run([BASH, "scripts/ops/init-env.sh", str(file)], cwd=ROOT, text=True, capture_output=True)
+        # umask 0 stands for a directory whose default ACL would widen what a umask narrows.
+        return subprocess.run([BASH, "-c", 'umask 0; exec bash scripts/ops/init-env.sh "$1"', "_", str(file)], cwd=ROOT,
+                              text=True, capture_output=True)
 
     def test_writes_every_password_compose_requires_once_and_never_overwrites(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -30,6 +32,7 @@ class InitEnv(unittest.TestCase):
             again = self.run_init(file)
             self.assertNotEqual(again.returncode, 0)
             self.assertEqual(file.read_text(), before)
+            self.assertEqual([p.name for p in file.parent.iterdir()], [".env"], "a temporary file was left")
             self.assertFalse(re.search(r"[0-9a-f]{48}", again.stdout + again.stderr))
 
 

@@ -150,6 +150,10 @@ if $timing; then
     [[ "$image" =~ ^sha256:[0-9a-f]{64}$ ]] || die "cannot pin the restore job's and the database's images: '$image'"
   done
 fi
+# The images this run starts with, as a set: Compose's order is not stable. Read after the pins above, so that in timing
+# mode both sides of the comparison below name the pinned content IDs, not tags on one side and IDs on the other.
+image_set() { compose "$@" --profile ops config --images | sort -u; }
+checked=$(image_set)
 pinned_images() {
   $timing || return 0
   local config service want image
@@ -237,6 +241,12 @@ echo "== 1/6 fetch and decrypt the set's environment file"
 compose run --rm --no-deps --user "$(id -u):$(id -g)" --env AXIOM_RESTORE_STEP=config --env AXIOM_RESTORE_SET="$set_name" \
   --volume "$(docker_path "$AXIOM_RESTORE_DB_IDENTITY"):/identities/db.key:ro" \
   --volume "$(docker_path "$out"):/out" restore
+# If the set's own file names other images (its DEPLOY_IMAGE is the digest of the day it was written), the later steps would
+# pull and run what nothing here checked: stop, before the file in use is replaced. An exported DEPLOY_IMAGE wins over
+# the file, so exporting the verified digest keeps the set.
+set_images=$(image_set --env-file "$out/deploy.env")
+[ "$set_images" = "$checked" ] ||
+  die "the set's environment file names other images than the ones checked before ($(tr '\n' ' ' <<< "$set_images")): export DEPLOY_IMAGE=<the verified digest> or restore a set of the same release; $env_file is unchanged"
 cp "$out/deploy.env" "$env_file"
 chmod 600 "$env_file"
 # The cluster this creates has a new system identifier, while the WAL repository in the bucket belongs to the one that was
@@ -265,11 +275,6 @@ if [ -n "$replica" ]; then
 fi
 for name in "${replica_vars[@]}"; do export "$name="; done
 
-# Step 1 replaced the file this list was read from. If the set's own file names other images (its DEPLOY_IMAGE is the
-# digest of the day it was written), the later steps would pull and run what nothing here checked, and the database is
-# already gone: stop. An exported DEPLOY_IMAGE wins over the file, so exporting the verified digest keeps the list.
-[ "$(compose --profile ops config --images)" = "$images" ] ||
-  die "the set's environment file names other images than the ones checked before ($(compose --profile ops config --images | tr '\n' ' ')): export DEPLOY_IMAGE=<the verified digest> or restore a set of the same release; stopped before the cluster is created"
 pinned_images
 echo "== 2/6 create the cluster from it, with the login roles the image's init scripts make"
 # The installed file has the WAL bucket empty, so this start and every later one keep the new cluster out of the old
