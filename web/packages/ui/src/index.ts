@@ -19,6 +19,7 @@ export { BarRows } from "./components/bar-rows";
 export { BoardDialog } from "./components/board-dialog";
 export { BoardMark, BoardShell, focusHeading, useKeptPage, usePreferences } from "./components/board-shell";
 export { BrandSwatch } from "./components/brand-swatch";
+export { ButtonRow } from "./components/button-row";
 export { Card } from "./components/card";
 export { BarChart, LineChart } from "./components/chart";
 export { ChipField } from "./components/chip-field";

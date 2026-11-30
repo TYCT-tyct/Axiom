@@ -1,5 +1,6 @@
 import type { Schemas } from "@axiom/api";
 import { siteQuery } from "@axiom/login";
+import { ActionButton, ButtonRow } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -34,10 +35,9 @@ function CallActions({ call, t }: { call: Schemas["Call"]; t: TFunction }) {
   const curl = callCurl(call, site.data?.api_base_url ?? "");
   const { state, copy } = useCopy(curl);
   return (
-    <div className="lgsec lgact">
-      <button
-        type="button"
-        className="btn sec sm"
+    <ButtonRow>
+      <ActionButton
+        size="sm"
         disabled={!curl}
         aria-live="polite"
         title={t("callsBoard.detail.actions.curlHint")}
@@ -50,16 +50,16 @@ function CallActions({ call, t }: { call: Schemas["Call"]; t: TFunction }) {
               ? "callsBoard.detail.actions.curlFailed"
               : "callsBoard.detail.actions.copyCurl",
         )}
-      </button>
-      <button type="button" className="btn sec sm" disabled title={t("callsBoard.detail.actions.reportHint")}>
+      </ActionButton>
+      <ActionButton size="sm" disabled title={t("callsBoard.detail.actions.reportHint")}>
         {`${t("callsBoard.detail.actions.report")} · ${t("callsBoard.detail.actions.reportPending")}`}
-      </button>
+      </ActionButton>
       {call.error_kind !== "" ? (
-        <Link to="/routing-presets" className="btn sec sm">
-          {t("callsBoard.detail.actions.routes")}
-        </Link>
+        <ActionButton size="sm" asChild>
+          <Link to="/routing-presets">{t("callsBoard.detail.actions.routes")}</Link>
+        </ActionButton>
       ) : null}
-    </div>
+    </ButtonRow>
   );
 }
 
