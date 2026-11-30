@@ -20,6 +20,8 @@ type NotificationPreferences struct {
 	TopUp         bool   `json:"top_up"`
 	FactorChanged bool   `json:"factor_changed"`
 	SpendAnomaly  bool   `json:"spend_anomaly"`
+	NewLocation   bool   `json:"new_location"`
+	KeyLeak       bool   `json:"key_leak"`
 	Threshold     int64  `json:"-"`
 	WebhookURL    string `json:"webhook_url"`
 	Language      string `json:"language"`
@@ -29,7 +31,7 @@ type NotificationPreferences struct {
 var ErrNotificationPreferences = errors.New("accounts: invalid notification preferences")
 
 func notificationDefaults() NotificationPreferences {
-	return NotificationPreferences{LowBalance: true, TopUp: true, FactorChanged: true, SpendAnomaly: true, Threshold: 5_000_000_000, Language: "en"}
+	return NotificationPreferences{LowBalance: true, TopUp: true, FactorChanged: true, SpendAnomaly: true, NewLocation: true, KeyLeak: true, Threshold: 5_000_000_000, Language: "en"}
 }
 
 // ValidateNotificationWebhookURL validates structure; the HTTP boundary also checks egress DNS policy.
@@ -44,19 +46,24 @@ func ValidateNotificationWebhookURL(raw string) (string, error) {
 // GetNotificationPreferences uses code defaults when the user has not saved preferences.
 func GetNotificationPreferences(ctx context.Context, tx pg.Tx, user uuid.UUID) (NotificationPreferences, error) {
 	p := notificationDefaults()
-	err := tx.QueryRow(ctx, `SELECT low_balance,top_up,factor_changed,spend_anomaly,threshold,webhook_url,language FROM accounts.notification_preferences WHERE user_id=$1`, user).
-		Scan(&p.LowBalance, &p.TopUp, &p.FactorChanged, &p.SpendAnomaly, &p.Threshold, &p.WebhookURL, &p.Language)
+	err := tx.QueryRow(ctx, `SELECT low_balance,top_up,factor_changed,spend_anomaly,new_location,key_leak,threshold,webhook_url,language FROM accounts.notification_preferences WHERE user_id=$1`, user).
+		Scan(&p.LowBalance, &p.TopUp, &p.FactorChanged, &p.SpendAnomaly, &p.NewLocation, &p.KeyLeak, &p.Threshold, &p.WebhookURL, &p.Language)
 	if errors.Is(err, pg.ErrNoRows) {
 		return p, nil
 	}
 	return p, err
 }
 
-// SetNotificationPreferences replaces preferences in the authenticated user's tenant transaction. spendAnomaly is
-// separate from p because a client that omits the field means "leave it alone", not "set the default": writing a value
-// read in an earlier transaction would undo another request that changed it in between. A first insert with no value
-// takes the default.
-func SetNotificationPreferences(ctx context.Context, tx pg.Tx, site, account, user uuid.UUID, p NotificationPreferences, spendAnomaly *bool) error {
+// OptionalSwitches are the switches a client may leave out of an update: an omitted one means "leave it alone", not
+// "set the default", because writing a value read in an earlier transaction would undo another request that changed it
+// in between. A first insert with no value takes the default.
+type OptionalSwitches struct {
+	SpendAnomaly, NewLocation, KeyLeak *bool
+}
+
+// SetNotificationPreferences replaces preferences in the authenticated user's tenant transaction; the switches in
+// optional are written only when set.
+func SetNotificationPreferences(ctx context.Context, tx pg.Tx, site, account, user uuid.UUID, p NotificationPreferences, optional OptionalSwitches) error {
 	if p.Threshold < 0 || (p.Language != "en" && p.Language != "zh") {
 		return ErrNotificationPreferences
 	}
@@ -65,8 +72,10 @@ func SetNotificationPreferences(ctx context.Context, tx pg.Tx, site, account, us
 			return err
 		}
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO accounts.notification_preferences(site_id,account_id,user_id,low_balance,top_up,factor_changed,spend_anomaly,threshold,webhook_url,language)
- VALUES($1,$2,$3,$4,$5,$6,coalesce($7,true),$8,$9,$10) ON CONFLICT(user_id) DO UPDATE SET low_balance=$4,top_up=$5,factor_changed=$6,spend_anomaly=coalesce($7,accounts.notification_preferences.spend_anomaly),threshold=$8,webhook_url=$9,language=$10`, site, account, user, p.LowBalance, p.TopUp, p.FactorChanged, spendAnomaly, p.Threshold, p.WebhookURL, p.Language)
+	_, err := tx.Exec(ctx, `INSERT INTO accounts.notification_preferences(site_id,account_id,user_id,low_balance,top_up,factor_changed,spend_anomaly,new_location,key_leak,threshold,webhook_url,language)
+ VALUES($1,$2,$3,$4,$5,$6,coalesce($7,true),coalesce($8,true),coalesce($9,true),$10,$11,$12) ON CONFLICT(user_id) DO UPDATE SET low_balance=$4,top_up=$5,factor_changed=$6,
+ spend_anomaly=coalesce($7,accounts.notification_preferences.spend_anomaly),new_location=coalesce($8,accounts.notification_preferences.new_location),key_leak=coalesce($9,accounts.notification_preferences.key_leak),
+ threshold=$10,webhook_url=$11,language=$12`, site, account, user, p.LowBalance, p.TopUp, p.FactorChanged, optional.SpendAnomaly, optional.NewLocation, optional.KeyLeak, p.Threshold, p.WebhookURL, p.Language)
 	return err
 }
 
@@ -240,13 +249,13 @@ func (s *Service) NotificationPreferences(ctx context.Context, p Principal) (out
 }
 
 // UpdateNotificationPreferences binds all tenant identifiers to the authenticated principal and returns the stored
-// preferences, including the spend reminder the request left unchanged.
-func (s *Service) UpdateNotificationPreferences(ctx context.Context, p Principal, prefs NotificationPreferences, spendAnomaly *bool) (out NotificationPreferences, err error) {
+// preferences, including the switches the request left unchanged.
+func (s *Service) UpdateNotificationPreferences(ctx context.Context, p Principal, prefs NotificationPreferences, optional OptionalSwitches) (out NotificationPreferences, err error) {
 	if p.user == (UserID{}) || p.Pending() || p.surface != Console {
 		return out, ErrNoSession
 	}
 	err = s.db.Tx(ctx, pg.AccountScope(uuid.UUID(p.account)), func(tx pg.Tx) error {
-		if err := SetNotificationPreferences(ctx, tx, uuid.UUID(p.site), uuid.UUID(p.account), uuid.UUID(p.user), prefs, spendAnomaly); err != nil {
+		if err := SetNotificationPreferences(ctx, tx, uuid.UUID(p.site), uuid.UUID(p.account), uuid.UUID(p.user), prefs, optional); err != nil {
 			return err
 		}
 		if out, err = GetNotificationPreferences(ctx, tx, uuid.UUID(p.user)); err != nil {

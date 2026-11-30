@@ -241,6 +241,9 @@ func (s *Service) issue(ctx context.Context, tx pg.Tx, n newSession) (Issued, er
 		ip = n.ip.String()
 	}
 	session := uuid.NewV7()
+	if err := recordNewLocation(ctx, tx, n, session); err != nil {
+		return Issued{}, err
+	}
 	if err := s.queries.InsertSession(ctx, tx, InsertSessionParams{
 		ID: session, SiteID: uuid.UUID(n.site.ID), AccountID: n.account, UserID: n.user, Surface: string(n.surface),
 		TokenHash: hash[:], CsrfToken: csrf, Level: n.level, FactorVersion: n.factorVersion,

@@ -16,7 +16,7 @@ import (
 // enables them, and sets their budgets; the guard has authorized the permission the contract names on the session's account.
 
 func workspaceBody(w accounts.WorkspaceInfo) consoleapi.Workspace {
-	return consoleapi.Workspace{Id: w.ID.TypeID(), Name: w.Name, IsDefault: w.Default, Disabled: w.Disabled}
+	return consoleapi.Workspace{Id: w.ID.TypeID(), Name: w.Name, IsDefault: w.Default, Disabled: w.Disabled, Description: unset(w.Description), Icon: unset(w.Icon), Color: unset(w.Color)}
 }
 
 // workspacePath is the workspace a path names; an ID the contract's pattern let through but that does not decode is as
@@ -79,7 +79,7 @@ func (c consoleAPI) GetWorkspace(ctx context.Context, r consoleapi.GetWorkspaceR
 	return consoleapi.GetWorkspace200JSONResponse(workspaceBody(w)), nil
 }
 
-// UpdateWorkspace renames, disables or enables a workspace of the account.
+// UpdateWorkspace renames, disables or enables a workspace of the account and sets how the console draws it.
 func (c consoleAPI) UpdateWorkspace(ctx context.Context, r consoleapi.UpdateWorkspaceRequestObject) (consoleapi.UpdateWorkspaceResponseObject, error) {
 	cl := callOf(ctx)
 	id, err := workspacePath(r.WorkspaceId)
@@ -88,7 +88,8 @@ func (c consoleAPI) UpdateWorkspace(ctx context.Context, r consoleapi.UpdateWork
 	}
 	var w accounts.WorkspaceInfo
 	err = c.db.Tx(ctx, cl.scope, func(tx pg.Tx) (err error) {
-		w, err = c.accounts.UpdateWorkspace(ctx, tx, audit.User(uuid.UUID(cl.principal.UserID())), cl.principal.AccountID(), id, r.Body.Name, r.Body.Disabled)
+		w, err = c.accounts.UpdateWorkspace(ctx, tx, audit.User(uuid.UUID(cl.principal.UserID())), cl.principal.AccountID(), id, r.Body.Name, r.Body.Disabled,
+			accounts.LookChange{Description: r.Body.Description, Icon: r.Body.Icon, Color: r.Body.Color})
 		return err
 	})
 	if err != nil {
@@ -170,4 +171,12 @@ func budgetBody(ctx context.Context, tx pg.Tx, w accounts.WorkspaceInfo, currenc
 		body.LimitReset, body.ResetsAt = new(consoleapi.LimitReset(w.Budget.Reset)), &use.ResetsAt
 	}
 	return body, nil
+}
+
+// unset is the contract's absent for a part of a workspace's look that is not set.
+func unset(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }

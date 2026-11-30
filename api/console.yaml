@@ -67,6 +67,14 @@ paths:
                 type: object
                 properties:
                   name: {type: string, description: "Optional so older nodes can be handled as unavailable."}
+                  registered_at:
+                    type: string
+                    format: date-time
+                    description: "When the user signed up, read from the time in the user's ID. Absent when the ID carries none."
+                  password_changed_at:
+                    type: string
+                    format: date-time
+                    description: "When the password was last set. Absent for a password set before the node recorded it; the next change records it."
         "401": {$ref: "#/components/responses/Unauthenticated"}
         "403": {$ref: "#/components/responses/Forbidden"}
         default: {$ref: "#/components/responses/Failure"}
@@ -761,7 +769,8 @@ paths:
       tags: [Keys]
       summary: Rename, disable or enable a workspace
       description: >-
-        Replaces the workspace's name and whether it is disabled. Disabling refuses the next call of every key of the
+        Replaces the workspace's name and whether it is disabled; `description`, `icon` and `color`, which only the
+        console's display reads, are replaced when sent and kept when omitted. Disabling refuses the next call of every key of the
         workspace on every node, and keys cannot be made in it; its keys stay listed and editable, and `disabled:
         false` makes them usable again. The default workspace cannot be disabled (409 `conflict`): it is where keys go
         when no workspace is named; disable the account instead. A name another live workspace of the account has,
@@ -3942,6 +3951,8 @@ components:
         top_up: {type: boolean}
         factor_changed: {type: boolean, description: "Controls background factor-change email and webhooks. Password-change security email is always sent."}
         spend_anomaly: {type: boolean, description: "Controls account spend-anomaly email and webhooks. Absent from a node that predates the preference; a client must then neither show the switch nor send the field."}
+        new_location: {type: boolean, description: "Controls the email and webhook for a sign-in from a network (an IPv4 /24 or IPv6 /48) the user has not signed in from before. Absent from a node that predates the preference."}
+        key_leak: {type: boolean, description: "Stored for the key-leak notice, which nothing sends yet. Absent from a node that predates the preference."}
         threshold: {type: string, pattern: '^[0-9]+$', maxLength: 19, description: "Billionths of site credits."}
         webhook_url: {type: string, maxLength: 2048}
         language: {type: string, enum: [en, zh]}
@@ -3954,6 +3965,8 @@ components:
         top_up: {type: boolean}
         factor_changed: {type: boolean, description: "Controls background factor-change email and webhooks. Password-change security email is always sent."}
         spend_anomaly: {type: boolean, description: "Controls account spend-anomaly email and webhooks. Omit to keep the stored value."}
+        new_location: {type: boolean, description: "Controls the email and webhook for a sign-in from a new network. Omit to keep the stored value."}
+        key_leak: {type: boolean, description: "Stored for the key-leak notice, which nothing sends yet. Omit to keep the stored value."}
         threshold: {type: string, pattern: '^[0-9]+$', maxLength: 19, description: "Billionths of site credits."}
         webhook_url: {type: string, maxLength: 2048}
         language: {type: string, enum: [en, zh]}
@@ -4484,6 +4497,9 @@ components:
         name: {type: string, minLength: 1, maxLength: 100}
         is_default: {type: boolean}
         disabled: {type: boolean, description: "A disabled workspace's keys are refused on every call."}
+        description: {$ref: "#/components/schemas/WorkspaceDescription"}
+        icon: {$ref: "#/components/schemas/WorkspaceIcon"}
+        color: {$ref: "#/components/schemas/WorkspaceColor"}
     WorkspaceList:
       type: object
       required: [data]
@@ -4502,6 +4518,12 @@ components:
       properties:
         name: {type: string, minLength: 1, maxLength: 100, description: "Unique among the account's live workspaces, ignoring case."}
         disabled: {type: boolean}
+        description: {allOf: [{$ref: "#/components/schemas/WorkspaceDescription"}], description: "Omit to keep the stored value; an empty string clears it."}
+        icon: {allOf: [{$ref: "#/components/schemas/WorkspaceIcon"}], description: "Omit to keep the stored value; an empty string clears it."}
+        color: {allOf: [{$ref: "#/components/schemas/WorkspaceColor"}], description: "Omit to keep the stored value; an empty string clears it."}
+    WorkspaceDescription: {type: string, maxLength: 500, description: "Shown beside the workspace's name; display only. Absent when not set."}
+    WorkspaceIcon: {type: string, pattern: '^[a-z0-9-]{0,40}$', description: "A name from the console's icon set; display only. Absent when not set."}
+    WorkspaceColor: {type: string, pattern: '^(#[0-9a-f]{6})?$', description: "A #rrggbb colour in lower case; display only. Absent when not set."}
     WorkspaceBudget:
       type: object
       description: >-

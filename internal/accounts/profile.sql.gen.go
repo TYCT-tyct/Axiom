@@ -76,6 +76,23 @@ func (q *Queries) ProfileName(ctx context.Context, db DBTX, accountID uuid.UUID)
 	return name, err
 }
 
+const profileUser = `-- name: ProfileUser :one
+SELECT id, password_changed_at FROM accounts.users WHERE id = $1
+`
+
+type ProfileUserRow struct {
+	ID                uuid.UUID
+	PasswordChangedAt *time.Time
+}
+
+// What the settings page shows of the signed-in user beside the account's name.
+func (q *Queries) ProfileUser(ctx context.Context, db DBTX, id uuid.UUID) (ProfileUserRow, error) {
+	row := db.QueryRow(ctx, profileUser, id)
+	var i ProfileUserRow
+	err := row.Scan(&i.ID, &i.PasswordChangedAt)
+	return i, err
+}
+
 const purgeEmailChanges = `-- name: PurgeEmailChanges :exec
 DELETE FROM accounts.email_changes WHERE user_id IN (
     SELECT user_id FROM accounts.email_changes WHERE expires_at <= clock_timestamp() ORDER BY expires_at LIMIT 1000

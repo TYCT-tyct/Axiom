@@ -24,3 +24,7 @@ UPDATE accounts.users SET email = @email, email_verified_at = @verified_at WHERE
 DELETE FROM accounts.email_changes WHERE user_id IN (
     SELECT user_id FROM accounts.email_changes WHERE expires_at <= clock_timestamp() ORDER BY expires_at LIMIT 1000
 );
+
+-- name: ProfileUser :one
+-- What the settings page shows of the signed-in user beside the account's name.
+SELECT id, password_changed_at FROM accounts.users WHERE id = @id;

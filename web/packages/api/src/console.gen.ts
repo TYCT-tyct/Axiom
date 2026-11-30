@@ -350,7 +350,7 @@ export interface paths {
         get: operations["getWorkspace"];
         /**
          * Rename, disable or enable a workspace
-         * @description Replaces the workspace's name and whether it is disabled. Disabling refuses the next call of every key of the workspace on every node, and keys cannot be made in it; its keys stay listed and editable, and `disabled: false` makes them usable again. The default workspace cannot be disabled (409 `conflict`): it is where keys go when no workspace is named; disable the account instead. A name another live workspace of the account has, ignoring case, is 409 `name_taken`.
+         * @description Replaces the workspace's name and whether it is disabled; `description`, `icon` and `color`, which only the console's display reads, are replaced when sent and kept when omitted. Disabling refuses the next call of every key of the workspace on every node, and keys cannot be made in it; its keys stay listed and editable, and `disabled: false` makes them usable again. The default workspace cannot be disabled (409 `conflict`): it is where keys go when no workspace is named; disable the account instead. A name another live workspace of the account has, ignoring case, is 409 `name_taken`.
          */
         put: operations["updateWorkspace"];
         post?: never;
@@ -2197,6 +2197,10 @@ export interface components {
             factor_changed?: boolean;
             /** @description Controls account spend-anomaly email and webhooks. Absent from a node that predates the preference; a client must then neither show the switch nor send the field. */
             spend_anomaly?: boolean;
+            /** @description Controls the email and webhook for a sign-in from a network (an IPv4 /24 or IPv6 /48) the user has not signed in from before. Absent from a node that predates the preference. */
+            new_location?: boolean;
+            /** @description Stored for the key-leak notice, which nothing sends yet. Absent from a node that predates the preference. */
+            key_leak?: boolean;
             /** @description Billionths of site credits. */
             threshold?: string;
             webhook_url?: string;
@@ -2210,6 +2214,10 @@ export interface components {
             factor_changed: boolean;
             /** @description Controls account spend-anomaly email and webhooks. Omit to keep the stored value. */
             spend_anomaly?: boolean;
+            /** @description Controls the email and webhook for a sign-in from a new network. Omit to keep the stored value. */
+            new_location?: boolean;
+            /** @description Stored for the key-leak notice, which nothing sends yet. Omit to keep the stored value. */
+            key_leak?: boolean;
             /** @description Billionths of site credits. */
             threshold: string;
             webhook_url: string;
@@ -2557,6 +2565,9 @@ export interface components {
             is_default: boolean;
             /** @description A disabled workspace's keys are refused on every call. */
             disabled: boolean;
+            description?: components["schemas"]["WorkspaceDescription"];
+            icon?: components["schemas"]["WorkspaceIcon"];
+            color?: components["schemas"]["WorkspaceColor"];
         };
         WorkspaceList: {
             data: components["schemas"]["Workspace"][];
@@ -2569,7 +2580,19 @@ export interface components {
             /** @description Unique among the account's live workspaces, ignoring case. */
             name: string;
             disabled: boolean;
+            /** @description Omit to keep the stored value; an empty string clears it. */
+            description?: components["schemas"]["WorkspaceDescription"];
+            /** @description Omit to keep the stored value; an empty string clears it. */
+            icon?: components["schemas"]["WorkspaceIcon"];
+            /** @description Omit to keep the stored value; an empty string clears it. */
+            color?: components["schemas"]["WorkspaceColor"];
         };
+        /** @description Shown beside the workspace's name; display only. Absent when not set. */
+        WorkspaceDescription: string;
+        /** @description A name from the console's icon set; display only. Absent when not set. */
+        WorkspaceIcon: string;
+        /** @description A #rrggbb colour in lower case; display only. Absent when not set. */
+        WorkspaceColor: string;
         /** @description A workspace's budget, which all its keys share, and the current window's use of it. Every field is absent for a workspace without a budget. */
         WorkspaceBudget: {
             limit?: components["schemas"]["Money"];
@@ -3320,6 +3343,16 @@ export interface operations {
                     "application/json": {
                         /** @description Optional so older nodes can be handled as unavailable. */
                         name?: string;
+                        /**
+                         * Format: date-time
+                         * @description When the user signed up, read from the time in the user's ID. Absent when the ID carries none.
+                         */
+                        registered_at?: string;
+                        /**
+                         * Format: date-time
+                         * @description When the password was last set. Absent for a password set before the node recorded it; the next change records it.
+                         */
+                        password_changed_at?: string;
                     };
                 };
             };

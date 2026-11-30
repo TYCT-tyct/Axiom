@@ -36,7 +36,7 @@ func TestUserNoticeCrossingsPreferencesAndDedupe(t *testing.T) {
 	}
 	prefs.Threshold = 100
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, &prefs.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, accounts.OptionalSwitches{SpendAnomaly: &prefs.SpendAnomaly})
 	})
 	same := uuid.NewV7()
 	for _, n := range []struct {
@@ -55,7 +55,7 @@ func TestUserNoticeCrossingsPreferencesAndDedupe(t *testing.T) {
 	}
 	prefs.LowBalance, prefs.TopUp = false, false
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, &prefs.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, accounts.OptionalSwitches{SpendAnomaly: &prefs.SpendAnomaly})
 	})
 	noticeTx(t, db, func(tx pg.Tx) error {
 		return accounts.RecordBalanceNotices(t.Context(), tx, []accounts.BalanceNotice{{ID: uuid.NewV7(), Site: s1, Account: a1, Previous: 200, Balance: 0, TopUp: 5}})
@@ -164,7 +164,7 @@ func TestNotificationPreferencesStayInTheirTenant(t *testing.T) {
 	db, _ := open(t)
 	p := accounts.NotificationPreferences{LowBalance: false, TopUp: false, FactorChanged: false, Threshold: 123, Language: "zh"}
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, p, &p.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, p, accounts.OptionalSwitches{SpendAnomaly: &p.SpendAnomaly})
 	})
 	other := pg.NewScope(false, nil, []uuid.UUID{a2})
 	if err := db.ReadTx(t.Context(), other, func(tx pg.Tx) error {
@@ -177,7 +177,7 @@ func TestNotificationPreferencesStayInTheirTenant(t *testing.T) {
 		t.Fatal(err)
 	}
 	err := db.Tx(t.Context(), other, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, p, &p.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, p, accounts.OptionalSwitches{SpendAnomaly: &p.SpendAnomaly})
 	})
 	if state(err) != "42501" {
 		t.Fatalf("other tenant wrote preferences: %v", err)
@@ -219,7 +219,7 @@ func TestPasswordSecurityMailCannotBeDisabled(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
-		if _, err = x.s.UpdateNotificationPreferences(t.Context(), p, accounts.NotificationPreferences{Language: "en"}, nil); err != nil {
+		if _, err = x.s.UpdateNotificationPreferences(t.Context(), p, accounts.NotificationPreferences{Language: "en"}, accounts.OptionalSwitches{}); err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
 		if tc.name == "reset" {
@@ -286,7 +286,7 @@ func TestBalanceNoticeBatchResolvesEachTenantAndDefaults(t *testing.T) {
 	t.Parallel()
 	db, _ := open(t)
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, accounts.NotificationPreferences{Language: "zh"}, nil)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, accounts.NotificationPreferences{Language: "zh"}, accounts.OptionalSwitches{})
 	})
 	var notices []accounts.BalanceNotice
 	for range 1200 {
@@ -311,7 +311,7 @@ func TestNotificationPreferencesCannotStoreNullValues(t *testing.T) {
 	t.Parallel()
 	db, _ := open(t)
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, accounts.NotificationPreferences{Language: "en"}, nil)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, accounts.NotificationPreferences{Language: "en"}, accounts.OptionalSwitches{})
 	})
 	for _, column := range []string{"low_balance", "top_up", "factor_changed", "spend_anomaly", "threshold"} {
 		_, err := exec(t, db, platform, "UPDATE accounts.notification_preferences SET "+column+"=NULL")
@@ -337,12 +337,12 @@ func TestOmittedSpendPreferenceDoesNotUndoAConcurrentChange(t *testing.T) {
 	off := stale
 	off.SpendAnomaly = false
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, off, &off.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, off, accounts.OptionalSwitches{SpendAnomaly: &off.SpendAnomaly})
 	})
 
 	stale.Threshold = 1
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, stale, nil)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, stale, accounts.OptionalSwitches{})
 	})
 	var kept accounts.NotificationPreferences
 	noticeTx(t, db, func(tx pg.Tx) (err error) {
@@ -381,7 +381,7 @@ func TestSpendAnomalyNoticeHonoursPreferenceAndDeduplicates(t *testing.T) {
 	}
 	prefs.SpendAnomaly = false
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, &prefs.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, accounts.OptionalSwitches{SpendAnomaly: &prefs.SpendAnomaly})
 	})
 	record("incident-2")
 	if got := texts(t, db, platform, `SELECT count(*)::text FROM accounts.user_notices WHERE kind='spend_anomaly'`); got[0] != "1" {
@@ -389,7 +389,7 @@ func TestSpendAnomalyNoticeHonoursPreferenceAndDeduplicates(t *testing.T) {
 	}
 	prefs.SpendAnomaly = true
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, &prefs.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, accounts.OptionalSwitches{SpendAnomaly: &prefs.SpendAnomaly})
 	})
 	record("incident-3")
 	if got := texts(t, db, platform, `SELECT count(*)::text FROM accounts.user_notices WHERE kind='spend_anomaly'`); got[0] != "2" {
