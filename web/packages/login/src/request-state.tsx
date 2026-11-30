@@ -59,10 +59,15 @@ export const badEmail = (error: unknown) =>
 export const badLength = (error: unknown, pointer: "/password" | "/new_password") =>
   fieldRefused(error, pointer) || (error instanceof ApiError && error.code === "weak_password");
 
-// unanswered says a request that changes something may have gone through: no answer came, or any 5xx (the server's
-// own 500 can follow a commit whose reply was lost, and its 503 for a request out of time says to look before trying
-// again). The page says it may have, and offers to look, never a form error to send again.
-export const unanswered = (error: unknown) => !(error instanceof ApiError) || error.status === 0 || error.status >= 500;
+// A site that sends no mail refuses the steps that need one with 503 email_unavailable: nothing was sent, and trying
+// again changes nothing, so it is the form's to say.
+const mailDown = (error: unknown) => error instanceof ApiError && error.code === "email_unavailable";
+
+// unanswered says a request that changes something may have gone through: no answer came, or any 5xx but a mail-less
+// site's refusal (the server's own 500 can follow a commit whose reply was lost, and its 503 for a request out of time
+// says to look before trying again). The page says it may have, and offers to look, never a form error to send again.
+export const unanswered = (error: unknown) =>
+  !(error instanceof ApiError) || error.status === 0 || (error.status >= 500 && !mailDown(error));
 
 // useEmailStep is an email step's address (a reset's request, open registration): the field and what it holds, what is
 // wrong with it (none typed, refusedBy: the server's refusal of it, cleared when it is edited) or with the request (the
@@ -79,12 +84,13 @@ export function useEmailStep(stage: Stage, attempt: Attempt, kind: string, refus
   const refused = refusedBy(failed);
   const refusal = badEmail(failed) ? t("auth.signIn.badEmail") : refused ? errors.message(failed) : "";
   const said = missing ? t("auth.signIn.missingEmail") : refusal;
+  const shown = cooling.shown ?? (mailDown(failed) ? failed : null);
   return {
     input,
     email,
     blocked: attempt.kind !== null || cooling.waiting,
     problem: said,
-    formProblem: cooling.shown && !said ? errors.message(cooling.shown) : "",
+    formProblem: shown && !said ? errors.message(shown) : "",
     invalid: missing || refused,
     type: (value: string) => {
       setEmail(value);

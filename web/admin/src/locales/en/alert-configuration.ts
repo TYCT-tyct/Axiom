@@ -57,5 +57,5 @@ export default {
   editLines: "Edit balance lines",
   balanceLine: "Alerts under this amount, in the unit its balance is read in",
   balanceDefault:
-    "A supplier without a line alerts under 5 of its settlement currency: a relay's account balance, and each key that reads its own wallet. Enter lines as a JSON array of supplier_id and threshold.",
+    "A supplier without a line alerts under 5 of its settlement currency: each key that reads its own wallet, and a relay's account balance only once its unit value is confirmed. Enter lines as a JSON array of supplier_id and threshold.",
 };
