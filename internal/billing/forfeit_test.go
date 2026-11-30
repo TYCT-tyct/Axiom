@@ -37,10 +37,11 @@ func (b *bank) forfeit(seen Holdings) error {
 	})
 }
 
-// forfeited is what the ledger's forfeitures and the subscription's write-offs credited to the expiry book.
+// forfeited is what the account's transactions credited to the expiry book: its forfeiture, its plan's write-off and
+// whatever came back after the account closed.
 func (b *bank) forfeited() int64 {
 	return -b.count(`SELECT coalesce(sum(e.amount), 0) FROM billing.entries e JOIN billing.transactions t ON t.id = e.transaction_id
-		WHERE t.kind IN ('forfeit', 'plan_expire') AND e.book = 'credit_expired' AND t.account_id = '` + b.admitted.Account.String() + `'`)
+		WHERE e.book = 'credit_expired' AND t.account_id = '` + b.admitted.Account.String() + `'`)
 }
 
 // gift credits the account in tx as a gift, which a closed account refuses.

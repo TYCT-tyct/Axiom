@@ -28,15 +28,21 @@ var ErrFundsChanged = errors.New("billing: the account's funds changed since the
 
 // Holdings is what an account holds that its deactivation forfeits, in billionths of a credit of its site's currency.
 type Holdings struct {
-	Balance  int64 // the wallet balance; negative is a debt, which stays on the books
-	Plan     int64 // what is left of the subscription in force, 0 without one
-	InFlight bool  // a reservation is pending or a refund frozen, so nothing can be forfeited yet
+	Balance int64 // the wallet balance; negative is a debt, which stays on the books
+	// Plan is what the owner could still spend of the subscription in force: the room of its windows that have not
+	// ended, since an ended window lapsed (docs/domains/billing.md「订阅套餐」). It falls when a window passes, so a
+	// confirmation from before the rollover is refused.
+	Plan int64
+	// InFlight is any pending reservation, of any amount and any funding, or credit frozen for a refund: either can still
+	// move the account's money after a forfeiture, so nothing can be forfeited yet.
+	InFlight bool
 }
 
 // Forfeited is the part of the balance a forfeiture takes: a debt is not forfeited, it stays owed.
 func (f Holdings) Forfeited() int64 { return max(f.Balance, 0) }
 
-// AccountHoldings reads f for the account without a lock, for the page that shows it before the owner confirms.
+// AccountHoldings reads f for the account without a lock, for the page that shows it before the owner confirms. It is
+// the same reading Forfeit makes under the lock.
 func AccountHoldings(ctx context.Context, tx pg.Tx, account uuid.UUID) (Holdings, error) {
 	rows, err := queries.ReadBalance(ctx, tx, account)
 	if err != nil {
@@ -45,29 +51,19 @@ func AccountHoldings(ctx context.Context, tx pg.Tx, account uuid.UUID) (Holdings
 	if len(rows) == 0 {
 		return Holdings{}, errNoBalance
 	}
-	b := rows[0]
-	return holdingsOf(ctx, tx, account, b.Balance, b.Reserved+b.Frozen)
+	return holdingsOf(ctx, tx, account, rows[0].Balance)
 }
 
-// holdingsOf adds the subscription in force to the balance read.
-func holdingsOf(ctx context.Context, tx pg.Tx, account uuid.UUID, balance, heldInWallet int64) (Holdings, error) {
-	f := Holdings{Balance: balance, InFlight: heldInWallet > 0}
-	sub, err := readActiveSubscription(ctx, tx, account)
-	if errors.Is(err, pg.ErrNoRows) {
-		return f, nil
+// holdingsOf adds the plan the owner could still spend and whether anything is in flight to the balance read.
+func holdingsOf(ctx context.Context, tx pg.Tx, account uuid.UUID, balance int64) (Holdings, error) {
+	f := Holdings{Balance: balance}
+	var err error
+	if f.InFlight, err = queries.AccountInFlight(ctx, tx, account); err != nil {
+		return Holdings{}, fmt.Errorf("billing: read what is in flight: %w", err)
 	}
-	if err != nil {
-		return Holdings{}, err
+	if f.Plan, err = queries.ClaimablePlan(ctx, tx, account); err != nil {
+		return Holdings{}, fmt.Errorf("billing: read the plan left: %w", err)
 	}
-	held, err := queries.PendingPlanHolds(ctx, tx, &sub.ID)
-	if err != nil {
-		return Holdings{}, fmt.Errorf("billing: read the subscription's holds: %w", err)
-	}
-	credited, err := queries.Liability(ctx, tx, sub.ID)
-	if err != nil {
-		return Holdings{}, fmt.Errorf("billing: read the subscription's liability: %w", err)
-	}
-	f.Plan, f.InFlight = -credited, f.InFlight || held > 0
 	return f, nil
 }
 
@@ -84,7 +80,7 @@ func Forfeit(ctx context.Context, tx pg.Tx, site, account uuid.UUID, seen Holdin
 	if err != nil {
 		return Holdings{}, err
 	}
-	f, err := holdingsOf(ctx, tx, account, locked.Balance, locked.Reserved+locked.Frozen)
+	f, err := holdingsOf(ctx, tx, account, locked.Balance)
 	switch {
 	case err != nil:
 		return Holdings{}, err

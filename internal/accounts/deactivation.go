@@ -53,22 +53,26 @@ func (s *Service) DeactivationBlockers(ctx context.Context, p Principal, read Ac
 	if p.user == (UserID{}) || p.Pending() || p.surface != Console {
 		return nil, ErrNoSession
 	}
-	var blockers []Blocker
-	err := s.db.ReadTx(ctx, pg.AccountScope(uuid.UUID(p.account)), func(tx pg.Tx) (err error) {
-		if blockers, err = deactivationBlockers(ctx, tx, uuid.UUID(p.user), uuid.UUID(p.account)); err != nil {
-			return err
-		}
+	blockers, err := s.deactivationBlockers(ctx, uuid.UUID(p.user), uuid.UUID(p.account))
+	if err != nil {
+		return nil, err
+	}
+	return blockers, s.db.ReadTx(ctx, pg.AccountScope(uuid.UUID(p.account)), func(tx pg.Tx) error {
 		return read(ctx, tx, uuid.UUID(p.site), uuid.UUID(p.account))
 	})
-	return blockers, err
 }
 
-func deactivationBlockers(ctx context.Context, tx pg.Tx, user, account uuid.UUID) ([]Blocker, error) {
+// deactivationBlockers reads, in the platform scope, the sites the account operates and the organization accounts the
+// user belongs to: the personal account's scope cannot see either, a sub-site being the site's rows and a membership the
+// organization's.
+func (s *Service) deactivationBlockers(ctx context.Context, user, account uuid.UUID) ([]Blocker, error) {
 	var site, team bool
-	if err := tx.QueryRow(ctx, `SELECT
+	if err := s.db.ReadTx(ctx, s.platform, func(tx pg.Tx) error {
+		return tx.QueryRow(ctx, `SELECT
             EXISTS(SELECT FROM accounts.sites WHERE owner_account_id = $2 AND status <> 'disabled'),
             EXISTS(SELECT FROM accounts.members WHERE user_id = $1 AND account_kind = 'organization')`,
-		user, account).Scan(&site, &team); err != nil {
+			user, account).Scan(&site, &team)
+	}); err != nil {
 		return nil, fmt.Errorf("read what the account still holds: %w", err)
 	}
 	blockers := []Blocker{}
@@ -140,7 +144,7 @@ func (s *Service) deactivate(ctx context.Context, tx pg.Tx, p Principal, code st
 	if err := s.proveSecondFactor(ctx, tx, p, locked, code); err != nil {
 		return err
 	}
-	blockers, err := deactivationBlockers(ctx, tx, user, account)
+	blockers, err := s.deactivationBlockers(ctx, user, account)
 	if err != nil {
 		return err
 	}
@@ -176,6 +180,21 @@ func (s *Service) proveSecondFactor(ctx context.Context, tx pg.Tx, p Principal, 
 		return errors.Join(err, refused)
 	case locked.Passkeys && !p.Verified():
 		return ErrMFARequired
+	}
+	return nil
+}
+
+// HoldUser keeps p's user from being deactivated until tx ends, and refuses one already deactivated. A write that gives
+// the account something a deactivation must remove (a provider key) takes it first: a deactivation either waits for
+// that write and then removes what it made, or commits first and the write is refused.
+func (*Service) HoldUser(ctx context.Context, tx pg.Tx, p Principal) error {
+	var deactivated bool
+	if err := tx.QueryRow(ctx, `SELECT deactivated_at IS NOT NULL FROM accounts.users WHERE id = $1 FOR SHARE`,
+		uuid.UUID(p.user)).Scan(&deactivated); err != nil {
+		return fmt.Errorf("hold the user: %w", err)
+	}
+	if deactivated {
+		return ErrAccountDeactivated
 	}
 	return nil
 }

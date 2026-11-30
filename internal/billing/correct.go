@@ -116,6 +116,12 @@ func chargeCorrection(ctx context.Context, tx pg.Tx, row LockReservationRow, bal
 	if err != nil {
 		return correctionPost{}, err
 	}
+	if back := row.Charged - charged.charged; reversed && walletDelta == 0 && row.SubscriptionID == (uuid.UUID{}) && back != 0 {
+		// Only a closed account's wallet correction moves no wallet money (correctionLines): report what it forfeited.
+		if err := reportClosedCredit(ctx, tx, charged.event("reverse", revision), back); err != nil {
+			return correctionPost{}, err
+		}
+	}
 	settled, err := post(ctx, tx, charged.event("settle", revision), settle...)
 	if err != nil {
 		return correctionPost{}, err
@@ -157,8 +163,33 @@ func correctionLines(ctx context.Context, tx pg.Tx, row LockReservationRow, bala
 		}
 		return reverse, settle, delta, 0, nil
 	}
+	return walletCorrectionLines(ctx, tx, row, balance, charged, price)
+}
+
+// walletCorrectionLines prices a wallet correction. A closed account's wallet was forfeited: the correction never
+// charges more than was charged, and what it gives back is forfeited too, both halves booked to the forfeit income, so
+// the wallet and its batches do not move and the allocation has nothing to realign.
+func walletCorrectionLines(ctx context.Context, tx pg.Tx, row LockReservationRow, balance LockBalanceRow, charged *locked, price priced) ([]line, []line, int64, int64, error) {
+	closed, err := queries.AccountForfeited(ctx, tx, row.AccountID)
+	if err != nil {
+		return nil, nil, 0, 0, fmt.Errorf("billing: read whether the account is closed: %w", err)
+	}
+	if closed {
+		charged.charged = min(price.price, row.Charged)
+		return forfeitedLines(reversal(row.Price, row.Charged)), forfeitedLines(charge(price.price, charged.charged)), 0, 0, nil
+	}
 	charged.charged = min(price.price, add(row.Charged, room(balance, 0)))
 	return reversal(row.Price, row.Charged), charge(price.price, charged.charged), 0, charged.charged - row.Charged, nil
+}
+
+// forfeitedLines moves a closed account's user-balance entries to the forfeit income.
+func forfeitedLines(lines []line) []line {
+	for i := range lines {
+		if lines[i].book == bookUserBalance {
+			lines[i].book = bookCreditExpired
+		}
+	}
+	return lines
 }
 
 // lockCorrection reads the request's account, then locks its balance and reservation, the order every settlement uses.
