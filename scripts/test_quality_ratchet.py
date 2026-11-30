@@ -25,6 +25,7 @@ ZERO = {
     "test_functions_over_gocognit_15": 0,
     "test_gocognit_ceiling": [],
     "files_over_500_lines": 0,
+    "functions_with_8_plus_params": 0,
     "file_ceiling": [],
     "coverage": {"tolerance_basis_points": 50, "floor_basis_points": 6000, "packages": {}},
 }
@@ -382,6 +383,57 @@ class GrowsTest(unittest.TestCase):
                 "new file over the 800-line ceiling: huge.go (801)",
             ):
                 self.assertIn(message, run.stderr)
+
+
+class ParameterTest(unittest.TestCase):
+    EIGHT = "package fixture\n\nfunc eight(a, b int, c, d, e string, f bool, g any, h ...int) {}\n"
+    SEVEN = "package fixture\n\nfunc seven(a, b int, c, d, e string, f bool, g ...any) {}\n"
+    METHOD = "package fixture\n\ntype T struct{}\n\nfunc (T) method(a, b, c, d, e, f, g int) {}\n"
+
+    def test_a_new_eight_parameter_function_fails_and_is_named(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Fixture(directory)
+            fixture.baseline()
+            fixture.write("long.go", self.EIGHT)
+            fixture.write("seven.go", self.SEVEN)
+            fixture.write("method.go", self.METHOD)
+            fixture.write("long_test.go", self.EIGHT.replace("eight", "TestEight"))
+            fixture.write("long.gen.go", self.EIGHT.replace("eight", "generated"))
+
+            run = fixture.run()
+
+            self.assertEqual(run.returncode, 1, run.stderr)
+            self.assertIn("functions with 8 or more parameters grew from 0 to 1", run.stderr)
+            self.assertIn("long.go:3 eight (8 parameters)", run.stderr)
+            for ignored in ("seven", "method", "TestEight", "generated"):
+                self.assertNotIn(ignored, run.stderr)
+
+    def test_a_removed_one_must_lower_the_baseline_and_write_records_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Fixture(directory)
+            fixture.baseline(functions_with_8_plus_params=1)
+            fixture.write("short.go", self.SEVEN)
+
+            run = fixture.run()
+            self.assertEqual(run.returncode, 1, run.stderr)
+            self.assertIn("functions with 8 or more parameters fell from 1 to 0", run.stderr)
+
+            self.assertEqual(fixture.run("--write-baseline").returncode, 0)
+            self.assertEqual(fixture.baseline_data()["functions_with_8_plus_params"], 0)
+            self.assertEqual(fixture.run().returncode, 0)
+
+    def test_a_base_without_the_count_is_its_first_introduction(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Fixture(directory)
+            data = {key: value for key, value in ZERO.items() if key != "functions_with_8_plus_params"}
+            fixture.write(".github/quality-baseline.json", json.dumps(data))
+            base = fixture.commit()
+            fixture.baseline(functions_with_8_plus_params=1)
+            fixture.write("long.go", self.EIGHT)
+
+            run = fixture.run("--base", base)
+
+            self.assertEqual(run.returncode, 0, run.stderr)
 
 
 class FallsTest(unittest.TestCase):

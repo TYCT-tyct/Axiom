@@ -74,6 +74,7 @@ type measurement struct {
 	FunctionsOver15     []functionMetric           `json:"functions_over_15"`
 	TestFunctionsOver15 []functionMetric           `json:"test_functions_over_15"`
 	FilesOver500        []fileMetric               `json:"files_over_500"`
+	LongParamFunctions  []paramMetric              `json:"functions_with_many_params"`
 	Coverage            map[string]packageCoverage `json:"coverage"`
 }
 
@@ -134,6 +135,7 @@ func measure(root, coverage string) (measurement, error) {
 		FunctionsOver15:     []functionMetric{},
 		TestFunctionsOver15: []functionMetric{},
 		FilesOver500:        []fileMetric{},
+		LongParamFunctions:  []paramMetric{},
 	}
 	sources := newSourceTree()
 	fset := token.NewFileSet()
@@ -153,6 +155,9 @@ func measure(root, coverage string) (measurement, error) {
 	})
 	sort.Slice(result.FilesOver500, func(i, j int) bool {
 		return result.FilesOver500[i].Path < result.FilesOver500[j].Path
+	})
+	sort.Slice(result.LongParamFunctions, func(i, j int) bool {
+		return result.LongParamFunctions[i].Name < result.LongParamFunctions[j].Name
 	})
 	if coverage != "" {
 		result.Coverage, err = measureCoverage(root, coverage, sources)
@@ -217,13 +222,13 @@ func measureFile(
 		countTestComplexity(file, filePath, result)
 		return nil
 	}
-	measureProduction(file, filePath, source, sources.own(path.Dir(filePath)), result, sources)
+	measureProduction(fset, file, filePath, source, sources.own(path.Dir(filePath)), result, sources)
 	return nil
 }
 
 // measureProduction records a non-test file's nolint directives, length and functions over the limit, and whether the
 // file holds code that coverage can measure.
-func measureProduction(file *ast.File, filePath string, source []byte, measured bool, result *measurement, sources *sourceTree) {
+func measureProduction(fset *token.FileSet, file *ast.File, filePath string, source []byte, measured bool, result *measurement, sources *sourceTree) {
 	dir := path.Dir(filePath)
 	if measured {
 		sources.packages[dir] = true
@@ -240,6 +245,7 @@ func measureProduction(file *ast.File, filePath string, source []byte, measured 
 		if function.Body != nil && len(function.Body.List) > 0 && measured {
 			sources.code[dir] = true
 		}
+		countLongParams(fset, function, filePath, result)
 		if complexity := gocognit.Complexity(function); complexity > cognitiveLimit {
 			result.FunctionsOver15 = append(result.FunctionsOver15, functionMetric{
 				Name:       filePath + ":" + functionName(function),
