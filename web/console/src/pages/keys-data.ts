@@ -205,7 +205,7 @@ function spendLimit(key: Key, format: Format, t: TFunction) {
   return key.spend_limit ? ` / ${format.money(key.spend_limit)}${period(key, t)}` : t("keys.noLimit");
 }
 
-function issueCeiling(key: Key, format: Format, t: TFunction) {
+export function issueCeiling(key: Key, format: Format, t: TFunction) {
   return key.spend_limit
     ? t("keys.board.issueCeiling", { limit: `${format.money(key.spend_limit)}${period(key, t)}` })
     : t("keys.board.noIssueCeiling");

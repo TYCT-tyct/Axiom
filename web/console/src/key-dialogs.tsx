@@ -153,14 +153,17 @@ function Moved({ apiKey, asked }: { apiKey: Key; asked: string | undefined }) {
 export function SecretDialog({
   created,
   asked,
+  guide = true,
   onClose,
 }: {
   created: Schemas["CreatedKey"];
   asked?: string;
+  // The guide is for calling models, which a management key cannot do.
+  guide?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const site = useQuery(siteQuery);
+  const site = useQuery({ ...siteQuery, enabled: guide });
   return (
     <Dialog title={t("keys.secret.title")} onClose={onClose} dismissible={false}>
       <Stack>
@@ -173,7 +176,7 @@ export function SecretDialog({
             {t("keys.secret.done")}
           </Button>
         </Cluster>
-        {site.isError ? (
+        {!guide ? null : site.isError ? (
           <Stack gap={8}>
             <FormError>{t("keys.guide.loadFailed")}</FormError>
             <Button disabled={site.isFetching} onClick={() => site.refetch()}>

@@ -146,11 +146,11 @@
 - 会话：`Authenticate`、`AuthenticateAny`（接受待验证会话）、`CheckOrigin`、`Cookie`、`ExpiredCookie`、`SessionInfo`、`Sessions`、`RevokeSession`、`RevokeOtherSessions`、`SignIn`、`SignOut`、`VerifyMFA`、`Register`、`VerifyEmail`。
 - 因素：`BeginTOTP`、`ConfirmTOTP`、`ReplaceTOTP`、`RegenerateRecoveryCodes`、`StartOAuth`、`CompleteOAuth`、`UnlinkIdentity`、`Begin`/`FinishPasskeyRegistration`、`…PasskeySignIn`、`…PasskeyMFA`、`DeletePasskey`、`RequestPasswordReset`、`ResetPassword`、`ChangePassword`、`RequestEmailChange`、`ConfirmEmailChange`、`ChangeDisplayName`、`DisplayName`。
 - 同意：`CurrentLegalDocuments`、`PendingLegalDocuments`、`AcceptLegalDocuments`、`PublishLegalDocument`。
-- key 与工作区：`CreateKey`、`GetKey`、`ListKeys`、`UpdateKey`、`DeleteKey`、`GetKeyInfo`、`ReadKeyMetadata`、`PresetKeys`、`AccountWorkspaces`、`Workspace`、`ListWorkspaces`、`GetWorkspace`、`CreateWorkspace`、`UpdateWorkspace`、`SetWorkspaceBudget`、`WithKeyManager`。
+- key 与工作区：`CreateKey`、`GetKey`、`ListKeys`、`UpdateKey`、`SetKeyExpiry`、`DeleteKey`、`GetKeyInfo`、`ReadKeyMetadata`、`PresetKeys`、`AccountWorkspaces`、`Workspace`、`ListWorkspaces`、`GetWorkspace`、`CreateWorkspace`、`UpdateWorkspace`、`SetWorkspaceBudget`、`WithKeyManager`。
 - 账户：`Authorize`、`AccountTier`、`BillingPreference`、`UpdateBillingPreference`、`Invitations`。
 - 提醒：`RecordSpendAnomalyNotices`、`RecordSitePaymentNotice`、`RecordBalanceNotices`、`MaintainUserNotices`、`DispatchUserNotices`。
 - 错误：`ErrUnknownKey`（401）、`ErrAccountSuspended`（403）、`ErrForbidden`、`ErrNotFound`、`ErrConsentRequired`（403 `consent_required`）、`ErrBadEmail`（422）、`ErrInvalidVerification`（422）、`ErrEmailTaken`（409）、`ErrAccountNotLinked`、`ErrPasskeyFailed`、`ErrMFAExhausted`、`ErrTOTPOn`、`ErrTOTPOff`、`*TooManyKeys`（`ErrTooManyKeys`，409 或带 `RetryAfter` 的 429）、`*TooManyAttempts`（`ErrTooManyAttempts`，429）、`ErrBusy`（503）、`ErrUnknownHost`、`ErrStale`（503）、`*SettingError`。
-- 审计动作：`api_key.*`、`workspace.*`、`user.password_set`、`user.totp_enable`、`user.totp_replace`、`user.recovery_codes_regenerate`、`user.passkey_add`、`user.passkey_remove`、`user.identity_link`、`user.identity_unlink`、`user.email_changed`、`user.name_changed`、`user.billing_preference`、`session.revoke`、`session.revoke_others`、`account.status_change`、`account.tier_change`、`site_*.update`、`site_legal_document.publish`、`operations_credential.revoke`、`operations_agent.stop`，以及 `security.*`。
+- 审计动作：`api_key.*`、`workspace.*`、`user.password_set`、`user.totp_enable`、`user.totp_replace`、`user.recovery_codes_regenerate`、`user.passkey_*`、`user.identity_*`、`user.email_changed`、`user.name_changed`、`user.billing_preference`、`session.revoke`、`session.revoke_others`、`account.status_change`、`account.tier_change`、`site_*.update`、`site_legal_document.publish`、`operations_credential.revoke`、`operations_agent.stop`，以及 `security.*`。
 
 ## 决策与理由
 
