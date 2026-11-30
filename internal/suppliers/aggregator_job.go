@@ -138,7 +138,7 @@ func (l *lines) bookOrEnd(ctx context.Context, tx pg.Tx, q *store.Queries, d loo
 	err := unreadable
 	if err == nil {
 		err = bookLookup(ctx, tx, q, d.CeilingLookupsRow, g)
-		if _, bad := errors.AsType[*badRecord](err); !bad {
+		if bad, ok := errors.AsType[*badRecord](err); !ok || bad == nil {
 			return err
 		}
 	}
