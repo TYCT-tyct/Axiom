@@ -208,7 +208,7 @@ export type UsageFilters = {
 
 // The summary of the same filters, grouped for the page. It covers at most 31 days and defaults to the last 30, so its
 // window is shown beside the table.
-export const callAggregateQuery = (filters: CallFilters, groupBy: CallGroupBy) => {
+export const callAggregateQuery = (filters: CallFilters, groupBy: CallGroupBy | "preset") => {
   const { fell_back: _, ...query } = filters;
   return queryOptions({
     queryKey: [accountKey, "calls", "aggregate", query, groupBy],

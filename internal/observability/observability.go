@@ -94,6 +94,7 @@ type CallRecord struct {
 	Language                         string
 	UsedTools, HasImage, HasFile     bool
 	Model                            string // the public name the client asked for
+	PresetSlug                       string // the named request preset applied before routing
 	Attempts                         []AttemptRecord
 	Route                            []byte // a JSON object, routing's record of how the endpoint was chosen
 	Amounts
@@ -172,6 +173,7 @@ type row struct {
 	HasImage        bool             `json:"has_image"`
 	HasFile         bool             `json:"has_file"`
 	Model           string           `json:"model"`
+	PresetSlug      string           `json:"preset_slug,omitempty"`
 	EndpointID      string           `json:"endpoint_id"`
 	SourceClass     string           `json:"source_class"`
 	Egress          string           `json:"egress"`
@@ -273,7 +275,7 @@ func newCallRow(r CallRecord) (row, error) {
 	if err := checkText(map[string]string{
 		"client app": r.ClientApp, "session": r.SessionID, "subagent": r.SubagentID,
 		"app referer": r.AppReferer, "app title": r.AppTitle, "app categories": r.AppCategories,
-		"class": r.Class, "language": r.Language, "model": r.Model,
+		"class": r.Class, "language": r.Language, "model": r.Model, "preset slug": r.PresetSlug,
 		"finish reason": r.FinishReason, "error kind": r.ErrorKind, "consent version": r.ConsentVersion,
 	}); err != nil {
 		return row{}, err
@@ -296,6 +298,7 @@ func newCallRow(r CallRecord) (row, error) {
 		ClientApp: r.ClientApp, SessionID: r.SessionID, SubagentID: r.SubagentID, RequestClass: r.Class,
 		AppReferer: r.AppReferer, AppTitle: r.AppTitle, AppCategories: r.AppCategories,
 		Language: r.Language, UsedTools: r.UsedTools, HasImage: r.HasImage, HasFile: r.HasFile, Model: r.Model,
+		PresetSlug: r.PresetSlug,
 		EndpointID: endpoint, SourceClass: sourceClass, Egress: egress, AttemptCount: len(r.Attempts), Route: route,
 		CostNano: r.CostNano, Currency: r.Currency.String(), LatencyMs: r.Latency.Milliseconds(),
 		FirstTokenMs: r.FirstToken.Milliseconds(), FinishReason: r.FinishReason, ErrorKind: r.ErrorKind,

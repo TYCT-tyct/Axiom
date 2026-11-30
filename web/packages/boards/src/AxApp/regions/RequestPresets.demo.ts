@@ -4,6 +4,6 @@ import type { Props } from "./RequestPresets.tsx";
 import type en from "./RequestPresets.en.ts";
 export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {}, text: {title: t("mf1de1e2621"),
 create: t("ma61bc16ca0"),
-example: "\"@preset/polish-zh\""}, rows: {presets0: [{ key: "0", kind: "0", f0: "qpre",f1: "",f2: "qpreh",f3: "mono",f4: "@preset/polish-zh",f5: "qmn",f6: "qmd",f7: "background: var(--c0);",f8: "claude-sonnet-5.5",f9: t("m99eb8c2896"),f10: "mut",f11: t("md666f38b72") },
-{ key: "1", kind: "0", f0: "qpre",f1: "",f2: "qpreh",f3: "mono",f4: "@preset/outline",f5: "qmn",f6: "qmd",f7: "background: var(--c1);",f8: "gpt-6.1-sol",f9: t("mab5d9c5402"),f10: "mut",f11: t("m1f87913ac5") }]} });
+example: "\"@preset/polish-zh\""}, rows: {presets0: [{ key: "0", kind: "0", f0: "qpre",f1: "",f2: "qpreh",f3: "mono",f4: "@preset/polish-zh",f5: "ppcnt num",f6: t("m518be6adb0"),f7: "qmn",f8: "qmd",f9: "background: var(--c0);",f10: "claude-sonnet-5.5",f11: t("m99eb8c2896"),f12: "mut",f13: t("md666f38b72") },
+{ key: "1", kind: "0", f0: "qpre",f1: "",f2: "qpreh",f3: "mono",f4: "@preset/outline",f5: "ppcnt num",f6: t("m5cc482617f"),f7: "qmn",f8: "qmd",f9: "background: var(--c1);",f10: "gpt-6.1-sol",f11: t("mab5d9c5402"),f12: "mut",f13: t("m1f87913ac5") }]} });
 /* jscpd:ignore-end */
