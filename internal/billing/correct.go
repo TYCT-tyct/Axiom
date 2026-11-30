@@ -108,7 +108,11 @@ type correctionPost struct {
 // actually used. A true plan charge is capped by its frozen window and moves no wallet money; a reservation whose late
 // settlement paid from the wallet (funding was rewritten then) is corrected against the wallet and its allocation.
 func chargeCorrection(ctx context.Context, tx pg.Tx, row LockReservationRow, balance LockBalanceRow, charged *locked, price priced, revision int64) (correctionPost, error) {
-	reverse, settle, windowDelta, walletDelta, err := correctionLines(ctx, tx, row, balance, charged, price)
+	closed, err := queries.AccountForfeited(ctx, tx, row.AccountID)
+	if err != nil {
+		return correctionPost{}, fmt.Errorf("billing: read whether the account is closed: %w", err)
+	}
+	reverse, settle, windowDelta, walletDelta, err := correctionLines(ctx, tx, row, balance, charged, price, closed)
 	if err != nil {
 		return correctionPost{}, err
 	}
@@ -116,8 +120,8 @@ func chargeCorrection(ctx context.Context, tx pg.Tx, row LockReservationRow, bal
 	if err != nil {
 		return correctionPost{}, err
 	}
-	if back := row.Charged - charged.charged; reversed && walletDelta == 0 && row.SubscriptionID == (uuid.UUID{}) && back != 0 {
-		// Only a closed account's wallet correction moves no wallet money (correctionLines): report what it forfeited.
+	if back := row.Charged - charged.charged; reversed && closed && back > 0 {
+		// What the correction gives back of a closed account's charge, wallet or plan, is forfeited: report it.
 		if err := reportClosedCredit(ctx, tx, charged.event("reverse", revision), back); err != nil {
 			return correctionPost{}, err
 		}
@@ -134,7 +138,7 @@ func chargeCorrection(ctx context.Context, tx pg.Tx, row LockReservationRow, bal
 
 // correctionLines prices the corrected charge against the source the reservation records and returns the two ledger
 // entries and the counters they move.
-func correctionLines(ctx context.Context, tx pg.Tx, row LockReservationRow, balance LockBalanceRow, charged *locked, price priced) ([]line, []line, int64, int64, error) {
+func correctionLines(ctx context.Context, tx pg.Tx, row LockReservationRow, balance LockBalanceRow, charged *locked, price priced, closed bool) ([]line, []line, int64, int64, error) {
 	if row.SubscriptionID != (uuid.UUID{}) {
 		// A plan charge is capped by the frozen window, whose room is read afresh: a later request may have taken what
 		// this one released, and the window's quota bounds every charge into it (docs/domains/billing.md「订阅套餐」).
@@ -163,23 +167,20 @@ func correctionLines(ctx context.Context, tx pg.Tx, row LockReservationRow, bala
 		}
 		return reverse, settle, delta, 0, nil
 	}
-	return walletCorrectionLines(ctx, tx, row, balance, charged, price)
+	reverse, settle, walletDelta := walletCorrectionLines(row, balance, charged, price, closed)
+	return reverse, settle, 0, walletDelta, nil
 }
 
 // walletCorrectionLines prices a wallet correction. A closed account's wallet was forfeited: the correction never
 // charges more than was charged, and what it gives back is forfeited too, both halves booked to the forfeit income, so
 // the wallet and its batches do not move and the allocation has nothing to realign.
-func walletCorrectionLines(ctx context.Context, tx pg.Tx, row LockReservationRow, balance LockBalanceRow, charged *locked, price priced) ([]line, []line, int64, int64, error) {
-	closed, err := queries.AccountForfeited(ctx, tx, row.AccountID)
-	if err != nil {
-		return nil, nil, 0, 0, fmt.Errorf("billing: read whether the account is closed: %w", err)
-	}
+func walletCorrectionLines(row LockReservationRow, balance LockBalanceRow, charged *locked, price priced, closed bool) (reverse, settle []line, walletDelta int64) {
 	if closed {
 		charged.charged = min(price.price, row.Charged)
-		return forfeitedLines(reversal(row.Price, row.Charged)), forfeitedLines(charge(price.price, charged.charged)), 0, 0, nil
+		return forfeitedLines(reversal(row.Price, row.Charged)), forfeitedLines(charge(price.price, charged.charged)), 0
 	}
 	charged.charged = min(price.price, add(row.Charged, room(balance, 0)))
-	return reversal(row.Price, row.Charged), charge(price.price, charged.charged), 0, charged.charged - row.Charged, nil
+	return reversal(row.Price, row.Charged), charge(price.price, charged.charged), charged.charged - row.Charged
 }
 
 // forfeitedLines moves a closed account's user-balance entries to the forfeit income.

@@ -53,26 +53,24 @@ func (s *Service) DeactivationBlockers(ctx context.Context, p Principal, read Ac
 	if p.user == (UserID{}) || p.Pending() || p.surface != Console {
 		return nil, ErrNoSession
 	}
-	blockers, err := s.deactivationBlockers(ctx, uuid.UUID(p.user), uuid.UUID(p.account))
-	if err != nil {
-		return nil, err
-	}
-	return blockers, s.db.ReadTx(ctx, pg.AccountScope(uuid.UUID(p.account)), func(tx pg.Tx) error {
+	var blockers []Blocker
+	err := s.db.ReadTx(ctx, pg.AccountScope(uuid.UUID(p.account)), func(tx pg.Tx) (err error) {
+		if blockers, err = deactivationBlockers(ctx, tx, uuid.UUID(p.user), uuid.UUID(p.account)); err != nil {
+			return err
+		}
 		return read(ctx, tx, uuid.UUID(p.site), uuid.UUID(p.account))
 	})
+	return blockers, err
 }
 
-// deactivationBlockers reads, in the platform scope, the sites the account operates and the organization accounts the
-// user belongs to: the personal account's scope cannot see either, a sub-site being the site's rows and a membership the
-// organization's.
-func (s *Service) deactivationBlockers(ctx context.Context, user, account uuid.UUID) ([]Blocker, error) {
+// deactivationBlockers reads the sites the account operates and the organization accounts the user belongs to. The
+// personal account's scope sees neither, a sub-site being the site's rows and a membership the organization's, so it asks
+// accounts.deactivation_blockers, which answers in tx: a deactivation holding the user's lock never waits for a second
+// connection.
+func deactivationBlockers(ctx context.Context, tx pg.Tx, user, account uuid.UUID) ([]Blocker, error) {
 	var site, team bool
-	if err := s.db.ReadTx(ctx, s.platform, func(tx pg.Tx) error {
-		return tx.QueryRow(ctx, `SELECT
-            EXISTS(SELECT FROM accounts.sites WHERE owner_account_id = $2 AND status <> 'disabled'),
-            EXISTS(SELECT FROM accounts.members WHERE user_id = $1 AND account_kind = 'organization')`,
-			user, account).Scan(&site, &team)
-	}); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT owns_site, team FROM accounts.deactivation_blockers($1, $2)`, user, account).
+		Scan(&site, &team); err != nil {
 		return nil, fmt.Errorf("read what the account still holds: %w", err)
 	}
 	blockers := []Blocker{}
@@ -144,7 +142,7 @@ func (s *Service) deactivate(ctx context.Context, tx pg.Tx, p Principal, code st
 	if err := s.proveSecondFactor(ctx, tx, p, locked, code); err != nil {
 		return err
 	}
-	blockers, err := s.deactivationBlockers(ctx, user, account)
+	blockers, err := deactivationBlockers(ctx, tx, user, account)
 	if err != nil {
 		return err
 	}

@@ -30,6 +30,18 @@ func TestNothingRestoresAClosedWallet(t *testing.T) {
 				return err
 			}
 		}, 900 + 50},
+		{"a lower actual cost on the plan", func(b *bank) func() error {
+			b.subscribe(b.makePlan(300, 3600), uuid.NewV7())
+			h := b.holdOn(b.exact, 100)
+			b.settleWith(h, outcome(Committed, FinishStop, used(t, 100, 0, 0, in, catalog.ItemOutput, webSearch)))
+			return func() error {
+				_, err := (&corrector{db: b.app, scope: b.platform}).correct(t.Context(), suppliers.ChargeEvent{
+					ID: uuid.NewV7(), Request: h.id, AttemptSeq: 1, CostFlag: suppliers.CostComplete.String(), Revision: 1,
+					Usage: usageOf(t, map[catalog.Item]int64{in: 50}), Reported: 1<<in | 1<<catalog.ItemOutput | 1<<webSearch,
+				})
+				return err
+			}
+		}, 1000 + 200 + 50},
 		{"a won chargeback", func(b *bank) func() error {
 			p := b.paidBatch(500, 500)
 			amounts, err := b.chargeback(p.ID, 500)
