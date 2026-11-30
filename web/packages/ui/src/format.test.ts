@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it, vi } from "vitest";
-import { formatters, moneyInput, parseMoney, scaleAmount, useFormat } from "./format";
+import { formatters, moneyInput, parseMoney, scaleAmount, setViewerTimeZone, useFormat } from "./format";
 
 describe("money", () => {
   // Amounts are billionths of a unit; none may pass through a floating point number.
@@ -103,6 +103,22 @@ describe("dateTimeMinute", () => {
     const at = new Date("2026-11-06T03:14:59Z");
     expect(formatters("en", "UTC").dateTimeMinute(at)).toBe("Nov 6, 2026, 03:14 UTC");
     expect(formatters("zh", "Asia/Shanghai").dateTimeMinute(at)).toBe("2026年11月6日 11:14 GMT+8");
+  });
+});
+
+describe("the viewer's chosen zone", () => {
+  // A time shows in the zone the viewer chose, an explicit zone (a UTC day bucket) is not moved by it, and clearing the
+  // choice goes back to the system's.
+  it("moves times that name no zone, not those that do", () => {
+    const at = new Date("2026-11-06T03:14:59Z");
+    try {
+      setViewerTimeZone("Asia/Tokyo");
+      expect(formatters("en").dateTimeMinute(at)).toBe("Nov 6, 2026, 12:14 GMT+9");
+      expect(formatters("en", "UTC").dateTimeMinute(at)).toBe("Nov 6, 2026, 03:14 UTC");
+    } finally {
+      setViewerTimeZone(undefined);
+    }
+    expect(formatters("en").zone()).toBe(formatters("en", Intl.DateTimeFormat().resolvedOptions().timeZone).zone());
   });
 });
 
