@@ -1,5 +1,5 @@
 import type { Schemas } from "@axiom/api";
-import { readForm, systemPreset, useErrors } from "@axiom/app";
+import { readForm, systemPreset, toInstant, toLocalInput, useErrors } from "@axiom/app";
 import {
   Button,
   CheckField,
@@ -21,8 +21,8 @@ import { useTranslation } from "react-i18next";
 import { balanceQuery, workspacePresetQueries } from "./queries";
 import { useWorkspaceChoice, useWorkspaces, WorkspaceField } from "./workspaces";
 
-// What the form collects. A key is made with an expiry in a workspace and changed with an on/off switch; the contract's
-// two requests share the rest.
+// What the form collects. A key is made in a workspace and changed with an on/off switch; the contract's two requests
+// share the rest, the expiry included.
 export type KeyValues = {
   name: string;
   disabled: boolean;
@@ -46,7 +46,17 @@ function lines(text: string | undefined) {
   return entries.length > 0 ? entries : undefined;
 }
 
-type Invalid = "name" | "limit" | null;
+type Invalid = "name" | "limit" | "expires" | null;
+
+// The expiry the field says. A field the user did not touch says the key's own, to the second and as the API gave it:
+// the field holds only minutes, and what it would round to may be a time already past, which the API refuses for a
+// new value but accepts as the one the key has (so an expired key can be renamed).
+function readExpiry(typed: string | undefined, apiKey: Schemas["Key"] | undefined) {
+  if (!typed) {
+    return undefined;
+  }
+  return typed === toLocalInput(apiKey?.expires_at) ? apiKey?.expires_at : toInstant(typed);
+}
 
 // The spend limit field: nothing typed is no limit, and an amount needs the currency it is in.
 function readLimit(values: Record<string, string>, currency: string | undefined) {
@@ -58,17 +68,24 @@ function readLimit(values: Record<string, string>, currency: string | undefined)
   return amount === null || !currency ? null : { amount, currency };
 }
 
-function readValues(form: HTMLFormElement, currency: string | undefined): KeyValues | "name" | "limit" {
+// A management key must have an expiry, whether it is being made or changed.
+function readValues(
+  form: HTMLFormElement,
+  currency: string | undefined,
+  apiKey: Schemas["Key"] | undefined,
+  management: boolean,
+): KeyValues | "name" | "limit" | "expires" {
   const values = readForm(form);
   const name = (values.name ?? "").trim();
   const limit = readLimit(values, currency);
-  if (!name || limit === null) {
-    return name ? "limit" : "name";
+  const expires = readExpiry(values.expires_at, apiKey);
+  if (!name || limit === null || (management && !expires)) {
+    return !name ? "name" : limit === null ? "limit" : "expires";
   }
   return {
     name,
     disabled: values.disabled === "on",
-    expires_at: values.expires_at ? new Date(values.expires_at).toISOString() : undefined,
+    expires_at: expires,
     spend_limit: limit,
     limit_reset: limit && values.limit_reset ? (values.limit_reset as Schemas["LimitReset"]) : undefined,
     models: lines(values.models),
@@ -110,15 +127,20 @@ function Limit({
   invalid,
   unit,
   unavailable,
-}: Section & { invalid: Invalid; unit: string | undefined; unavailable: boolean }) {
+  management,
+}: Section & { invalid: Invalid; unit: string | undefined; unavailable: boolean; management: boolean }) {
   const { t } = useTranslation();
   const errors = useErrors();
   const waiting = unavailable ? t("keys.form.limitCurrencyFailed") : t("keys.form.limitCurrencyLoading");
-  const usual = apiKey ? t("keys.form.limitHintEdit") : t("keys.form.limitHintCreate");
+  const usual = management
+    ? t("keys.form.ceilingHint")
+    : apiKey
+      ? t("keys.form.limitHintEdit")
+      : t("keys.form.limitHintCreate");
   return (
     <Grid columns={2}>
       <TextField
-        label={t("keys.form.limit", { currency: unit ?? "" })}
+        label={t(management ? "keys.form.ceiling" : "keys.form.limit", { currency: unit ?? "" })}
         hint={unit ? usual : waiting}
         name="spend_limit"
         inputMode="decimal"
@@ -271,18 +293,40 @@ export function usePresetName() {
   };
 }
 
+// The expiry is asked when a key is made and when it is changed; emptied, a call key never expires, and a management key
+// must have one.
+function ExpiresField({ apiKey, error, invalid, management }: Section & { invalid: Invalid; management: boolean }) {
+  const { t } = useTranslation();
+  const errors = useErrors();
+  const hint = management ? "expiresHintManagement" : apiKey ? "expiresHintEdit" : "expiresHint";
+  return (
+    <TextField
+      label={t("keys.form.expires")}
+      hint={t(`keys.form.${hint}`)}
+      name="expires_at"
+      type="datetime-local"
+      defaultValue={toLocalInput(apiKey?.expires_at)}
+      error={invalid === "expires" ? t("keys.form.expiresRequired") : errors.field(error, "expires_at")}
+    />
+  );
+}
+
 // KeyForm is the settings of a key, for making one (no key) and for changing one (filled with its current settings,
-// because the contract replaces them all). The expiry and the workspace are asked once, when the key is made; workspace
-// is the one the form starts on. The presets offered are those of the key's workspace, and a change of workspace starts
-// the preset choice again, since a preset of one workspace cannot be chosen in another.
+// because the contract replaces them all, the expiry among them: emptied, it is removed). The workspace is asked once,
+// when the key is made; workspace is the one the form starts on. The presets offered are those of the key's workspace,
+// and a change of workspace starts the preset choice again, since a preset of one workspace cannot be chosen in another.
+// A management key (made so by kind, or changed as one) has no workspace choice or preset, its limit is what it caps
+// each key it makes at, and it must have an expiry.
 export function KeyForm({
   apiKey,
+  kind = "call",
   workspace,
   pending,
   error,
   onSubmit,
   onCancel,
 }: Section & {
+  kind?: Schemas["Key"]["kind"];
   workspace?: string;
   pending: boolean;
   onSubmit: (values: KeyValues) => void;
@@ -295,14 +339,15 @@ export function KeyForm({
   const choice = useWorkspaceChoice(workspace);
   const scope = useWorkspaces().scopeOf(apiKey?.workspace_id);
   const presetScope = apiKey ? scope : choice.scope;
+  const management = (apiKey?.kind ?? kind) === "management";
   return (
     <form
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        const values = readValues(event.currentTarget, currency.unit);
+        const values = readValues(event.currentTarget, currency.unit, apiKey, management);
         setInvalid(typeof values === "object" ? null : values);
-        if (typeof values === "object" && !pending && (apiKey || !choice.lost)) {
+        if (typeof values === "object" && !pending && (apiKey || management || !choice.lost)) {
           onSubmit(values);
         }
       }}
@@ -317,10 +362,11 @@ export function KeyForm({
           autoComplete="off"
           error={invalid === "name" ? t("keys.form.nameMissing") : errors.field(error, "name")}
         />
-        {apiKey ? null : <WorkspaceField choice={choice} />}
-        <Limit apiKey={apiKey} error={error} invalid={invalid} {...currency} />
-        <PresetField key={presetScope} apiKey={apiKey} error={error} scope={presetScope} />
+        {apiKey || management ? null : <WorkspaceField choice={choice} />}
+        <Limit apiKey={apiKey} error={error} invalid={invalid} management={management} {...currency} />
+        {management ? null : <PresetField key={presetScope} apiKey={apiKey} error={error} scope={presetScope} />}
         <Restrictions apiKey={apiKey} error={error} />
+        <ExpiresField apiKey={apiKey} error={error} invalid={invalid} management={management} />
         {apiKey ? (
           <CheckField
             label={t("keys.form.disable")}
@@ -328,15 +374,7 @@ export function KeyForm({
             name="disabled"
             defaultChecked={apiKey.disabled}
           />
-        ) : (
-          <TextField
-            label={t("keys.form.expires")}
-            hint={t("keys.form.expiresHint")}
-            name="expires_at"
-            type="datetime-local"
-            error={errors.field(error, "expires_at")}
-          />
-        )}
+        ) : null}
         <Cluster justify="end">
           <Button size="md" onClick={onCancel}>
             {t("cancel", { ns: "common" })}

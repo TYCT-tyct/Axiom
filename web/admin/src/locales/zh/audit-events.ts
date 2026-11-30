@@ -15,6 +15,7 @@ export default {
   "announcement.withdraw": "撤下公告",
   "api_key.create": "创建 API Key",
   "api_key.delete": "删除 API Key",
+  "api_key.expiry": "修改 API Key 过期时间",
   "api_key.update": "修改 API Key",
   "approval.approve": "批准审批",
   "approval.expire": "审批过期",

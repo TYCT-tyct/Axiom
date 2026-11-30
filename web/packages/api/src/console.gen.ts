@@ -1199,7 +1199,7 @@ export interface paths {
         };
         /**
          * The account's API keys
-         * @description Every key of the session's account that is not deleted, disabled and expired ones included, newest first by making. `name` and `prefix` search part of a key's name or prefix, ignoring case; `status` keeps active, disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys. A page reads the keys in the index's order and applies the filters as it goes, so a later page starts after the last key read, whatever the filters match. The text of a key is never returned again after `createKey`.
+         * @description Every key of the session's account that is not deleted, disabled and expired ones included, newest first by making. `name` and `prefix` search part of a key's name or prefix, ignoring case; `status` keeps active, disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys; `kind` keeps call or management keys. A page reads the keys in the index's order and applies the filters as it goes, so a later page starts after the last key read, whatever the filters match. The text of a key is never returned again after `createKey`.
          */
         get: operations["listKeys"];
         put?: never;
@@ -1227,7 +1227,7 @@ export interface paths {
         get: operations["getKey"];
         /**
          * Change an API key's settings
-         * @description Replaces every setting the user may change: what the request leaves out is unrestricted (no spend limit, any model, any IP), so a page sends back all of the key's current settings with its edit. The routing preset is the exception: left out, the key keeps its preset. The expiry cannot be changed after the key is made. Disabling takes effect on the next call on every node; `disabled: false` enables the key again.
+         * @description Replaces every setting the user may change: what the request leaves out is unrestricted (no spend limit, any model, any IP, no expiry), so a page sends back all of the key's current settings with its edit. The routing preset is the exception: left out, the key keeps its preset. The expiry may be set, moved or left out to remove it; a new one must be in the future, the one the key already has is always accepted, and a management key must keep one (400). A key past its expiry is usable again once the expiry moves on. Disabling takes effect on the next call on every node; `disabled: false` enables the key again.
          */
         put: operations["updateKey"];
         post?: never;
@@ -2814,6 +2814,11 @@ export interface components {
             created_before?: string;
             /** @description The applied workspace filter. Absent from a node that predates it, which returned every workspace's keys. */
             workspace_id?: components["schemas"]["WorkspaceId"];
+            /**
+             * @description The applied kind filter. Absent from a node that predates it, which returned both kinds.
+             * @enum {string}
+             */
+            kind?: "call" | "management";
         };
         /**
          * @description When the spend limit's count starts again, at midnight UTC, Monday midnight UTC, or the first of the month. Absent means never; it needs a `spend_limit`.
@@ -2831,7 +2836,7 @@ export interface components {
             workspace_id?: components["schemas"]["WorkspaceId"];
             /**
              * Format: date-time
-             * @description UTC, in the future. It cannot be set later.
+             * @description UTC, in the future. Changed later by updateKey.
              */
             expires_at?: string;
             spend_limit?: components["schemas"]["Money"];
@@ -2856,6 +2861,11 @@ export interface components {
              * @description The routing preset a call key is routed by: a live preset of the platform, the site or the account. Absent, a new key takes its layers' default and a changed key keeps its preset. The system preset, a disabled one, another tenant's and any for a management key are 400 `preset_not_selectable`.
              */
             preset_id?: string;
+            /**
+             * Format: date-time
+             * @description When the key stops working, UTC. Left out, it never expires (400 for a management key). A value other than the key's current one must be in the future.
+             */
+            expires_at?: string;
         };
         CreatedKey: {
             key: components["schemas"]["Key"];
@@ -3263,6 +3273,8 @@ export interface components {
         KeyCreatedBefore: string;
         /** @description Keys of this workspace only; another account's workspace has none. */
         KeyWorkspace: components["schemas"]["WorkspaceId"];
+        /** @description Keys of this kind only. Omit for both. */
+        KeyKindFilter: "call" | "management";
         /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
         Cursor: string;
         /** @description How many items a page holds at most. */
@@ -5360,6 +5372,8 @@ export interface operations {
                 created_before?: components["parameters"]["KeyCreatedBefore"];
                 /** @description Keys of this workspace only; another account's workspace has none. */
                 workspace_id?: components["parameters"]["KeyWorkspace"];
+                /** @description Keys of this kind only. Omit for both. */
+                kind?: components["parameters"]["KeyKindFilter"];
                 /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
                 cursor?: components["parameters"]["Cursor"];
                 /** @description How many items a page holds at most. */

@@ -15,6 +15,7 @@ export default {
   "announcement.withdraw": "Withdrew an announcement",
   "api_key.create": "Created an API key",
   "api_key.delete": "Deleted an API key",
+  "api_key.expiry": "Changed an API key's expiry",
   "api_key.update": "Changed an API key",
   "approval.approve": "Approved a request",
   "approval.expire": "A request expired",

@@ -59,6 +59,8 @@ var accountsRefusals = []refusal{
 	{accounts.ErrTooManyWorkspaces, http.StatusConflict, codeConflict, "the account holds the most workspaces it may"},
 	{accounts.ErrDefaultWorkspace, http.StatusConflict, codeConflict, "the default workspace cannot be disabled; disable the account instead"},
 	{accounts.ErrKeyPreset, http.StatusBadRequest, codePresetNotSelectable, "a management key has no routing preset"},
+	{accounts.ErrKeyExpiryPast, http.StatusBadRequest, codeInvalidRequest, "expires_at must be in the future"},
+	{accounts.ErrKeyExpiryRequired, http.StatusBadRequest, codeInvalidRequest, "a management key must have an expiry"},
 	{accounts.ErrTooManyAttempts, http.StatusTooManyRequests, codeRateLimited, "too many attempts"},
 	{accounts.ErrMailDisabled, http.StatusServiceUnavailable, codeEmailUnavailable, "this site sends no email, so this cannot be done here"},
 	{accounts.ErrBusy, http.StatusServiceUnavailable, codeUnavailable, "busy, try again shortly"},

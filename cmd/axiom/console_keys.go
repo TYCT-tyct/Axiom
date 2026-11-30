@@ -174,7 +174,26 @@ func keyFilterEcho(q accounts.KeyQuery) *consoleapi.KeyFilterEcho {
 		ws := q.Workspace.TypeID()
 		echo.WorkspaceId = &ws
 	}
+	if q.Kind != "" {
+		kind := consoleapi.KeyFilterEchoKind(q.Kind)
+		echo.Kind = &kind
+	}
 	return echo
+}
+
+// optionalEnum is the text of an optional enum parameter, empty when the request left it out, or the 400 for a value the
+// contract does not list.
+func optionalEnum[E interface {
+	~string
+	Valid() bool
+}](value *E, field, allowed string) (string, error) {
+	if value == nil {
+		return "", nil
+	}
+	if !(*value).Valid() {
+		return "", invalidField(field, "must be "+allowed)
+	}
+	return string(*value), nil
 }
 
 // keyQueryOf is one page's query from a request's parameters, or the 400 for a value the contract rejects.
@@ -187,11 +206,12 @@ func keyQueryOf(p consoleapi.ListKeysParams) (accounts.KeyQuery, error) {
 	if q.Limit < 1 || q.Limit > 200 {
 		return accounts.KeyQuery{}, invalidField("limit", "must be between 1 and 200")
 	}
-	if p.Status != nil {
-		if !p.Status.Valid() {
-			return accounts.KeyQuery{}, invalidField("status", "must be active, disabled or expired")
-		}
-		q.Status = string(*p.Status)
+	var err error
+	if q.Status, err = optionalEnum(p.Status, "status", "active, disabled or expired"); err != nil {
+		return accounts.KeyQuery{}, err
+	}
+	if q.Kind, err = optionalEnum(p.Kind, "kind", "call or management"); err != nil {
+		return accounts.KeyQuery{}, err
 	}
 	if p.Cursor != nil {
 		after, err := accounts.ParseKeyID(*p.Cursor)
@@ -313,19 +333,23 @@ func (c consoleAPI) GetKey(ctx context.Context, request consoleapi.GetKeyRequest
 	return consoleapi.GetKey200JSONResponse(keyBody(key, cl.site.Currency, used, presets, c.snapshot())), nil
 }
 
-// UpdateKey replaces the settings of a key.
+// UpdateKey replaces the settings of a key, its expiry among them, in one transaction.
 func (c consoleAPI) UpdateKey(ctx context.Context, request consoleapi.UpdateKeyRequestObject) (consoleapi.UpdateKeyResponseObject, error) {
 	cl := callOf(ctx)
 	id, err := keyID(request.KeyId)
 	if err != nil {
 		return nil, err
 	}
-	settings, _, err := updateInput(request.Body).settings(cl.site.Currency, time.Now())
+	settings, expires, err := updateInput(request.Body).settings(cl.site.Currency, time.Now())
 	if err != nil {
 		return nil, err
 	}
+	actor := audit.User(uuid.UUID(cl.principal.UserID()))
 	key, used, presets, err := c.readKey(ctx, cl, func(tx pg.Tx) (accounts.Key, error) {
-		return c.accounts.UpdateKey(ctx, tx, audit.User(uuid.UUID(cl.principal.UserID())), id, settings)
+		if _, err := c.accounts.UpdateKey(ctx, tx, actor, id, settings); err != nil {
+			return accounts.Key{}, err
+		}
+		return c.accounts.SetKeyExpiry(ctx, tx, actor, id, expires)
 	}, false)
 	if err != nil {
 		return nil, err

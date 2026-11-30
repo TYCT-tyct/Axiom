@@ -50,6 +50,7 @@ export type KeyFilters = {
   created_after?: string;
   created_before?: string;
   workspace_id?: string;
+  kind?: "call" | "management";
 };
 
 // The key filters of the keys page's address: the address keeps parameters the page does not know, and the router
@@ -76,6 +77,9 @@ export const keysQuery = (filters: KeyFilters = {}) =>
     initialPageParam: undefined as string | undefined,
     getNextPageParam: nextCursor,
   });
+
+// The management keys page's list: the account's management keys only.
+export const managementKeysQuery = keysQuery({ kind: "management" });
 
 // The routing presets a key of the account may be bound to, the account's default for new keys, and the source classes
 // a rule can name. A change to a preset or the default makes the presets page and the key form ask again; the classes

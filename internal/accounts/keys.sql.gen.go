@@ -508,8 +508,9 @@ WHERE account_id = $1 AND deleted_at IS NULL AND id < $2
   AND ($6::timestamptz IS NULL OR created_at >= $6::timestamptz)
   AND ($7::timestamptz IS NULL OR created_at < $7::timestamptz)
   AND ($8::uuid IS NULL OR workspace_id = $8::uuid)
+  AND ($9::text IS NULL OR kind = $9::text)
 ORDER BY id DESC
-LIMIT $9
+LIMIT $10
 `
 
 type ListKeysParams struct {
@@ -521,6 +522,7 @@ type ListKeysParams struct {
 	CreatedAfter  *time.Time
 	CreatedBefore *time.Time
 	Workspace     *uuid.UUID
+	Kind          *string
 	PageSize      int32
 }
 
@@ -557,6 +559,7 @@ func (q *Queries) ListKeys(ctx context.Context, db DBTX, arg ListKeysParams) ([]
 		arg.CreatedAfter,
 		arg.CreatedBefore,
 		arg.Workspace,
+		arg.Kind,
 		arg.PageSize,
 	)
 	if err != nil {
@@ -615,7 +618,7 @@ func (q *Queries) LockAccount(ctx context.Context, db DBTX, id uuid.UUID) (LockA
 }
 
 const lockKey = `-- name: LockKey :one
-SELECT site_id, account_id, workspace_id, kind, name, status, spend_limit, limit_reset, models, ip_allow, preset_id
+SELECT site_id, account_id, workspace_id, kind, name, status, spend_limit, limit_reset, models, ip_allow, preset_id, expires_at
 FROM accounts.api_keys WHERE id = $1 AND deleted_at IS NULL
 FOR UPDATE
 `
@@ -632,6 +635,7 @@ type LockKeyRow struct {
 	Models      []string
 	IpAllow     []netip.Prefix
 	PresetID    *uuid.UUID
+	ExpiresAt   *time.Time
 }
 
 // The settings a change leaves behind, read in the key's row's turn in the transaction that writes: the audit entry
@@ -651,6 +655,7 @@ func (q *Queries) LockKey(ctx context.Context, db DBTX, id uuid.UUID) (LockKeyRo
 		&i.Models,
 		&i.IpAllow,
 		&i.PresetID,
+		&i.ExpiresAt,
 	)
 	return i, err
 }
@@ -722,6 +727,21 @@ func (q *Queries) RecentKeys(ctx context.Context, db DBTX, arg RecentKeysParams)
 	return i, err
 }
 
+const setKeyExpiry = `-- name: SetKeyExpiry :exec
+UPDATE accounts.api_keys SET updated_at = statement_timestamp(), expires_at = $1 WHERE id = $2
+`
+
+type SetKeyExpiryParams struct {
+	ExpiresAt *time.Time
+	ID        uuid.UUID
+}
+
+// The expiry replaced, null for none. The caller holds the key's turn (LockKey) and has checked the new value.
+func (q *Queries) SetKeyExpiry(ctx context.Context, db DBTX, arg SetKeyExpiryParams) error {
+	_, err := db.Exec(ctx, setKeyExpiry, arg.ExpiresAt, arg.ID)
+	return err
+}
+
 const touchKeys = `-- name: TouchKeys :exec
 WITH locked AS MATERIALIZED (
   SELECT id FROM accounts.api_keys
@@ -764,7 +784,7 @@ type UpdateKeyParams struct {
 	ID         uuid.UUID
 }
 
-// Every setting a user may change, replaced whole; the expiry is not among them. The caller holds the key's turn
+// Every setting a user may change, replaced whole; the expiry is SetKeyExpiry's. The caller holds the key's turn
 // (LockKey) and has read the settings this replaces, the routing preset it keeps when none is chosen among them.
 func (q *Queries) UpdateKey(ctx context.Context, db DBTX, arg UpdateKeyParams) error {
 	_, err := db.Exec(ctx, updateKey,

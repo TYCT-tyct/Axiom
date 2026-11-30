@@ -4,6 +4,7 @@ import { accountRoutes } from "./routes/account";
 import { authRoutes } from "./routes/auth";
 import { billingRoutes } from "./routes/billing";
 import { keysRoutes } from "./routes/keys";
+import { managementKeysRoutes } from "./routes/management-keys";
 import { modelsRoutes } from "./routes/models";
 import { observeRoutes } from "./routes/observe";
 import { pluginsRoutes } from "./routes/plugins";
@@ -18,6 +19,7 @@ const routeTree = root.addChildren([
   app.addChildren([
     ...usageRoutes,
     ...keysRoutes,
+    ...managementKeysRoutes,
     ...modelsRoutes,
     ...billingRoutes,
     ...accountRoutes,

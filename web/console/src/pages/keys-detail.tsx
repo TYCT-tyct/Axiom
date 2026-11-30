@@ -1,19 +1,21 @@
 import { consoleApi, type Schemas, unwrap } from "@axiom/api";
 import { accountKey } from "@axiom/app";
-import { Button, Cluster, Dialog, SettingRow, Stack, useFormat } from "@axiom/ui";
+import { Badge, Button, Cluster, Dialog, SettingRow, Stack, Text, useFormat } from "@axiom/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyForm, useNewKeys, usePresetName } from "../key-form";
 import { maskedKey } from "../parts";
 import { useWorkspaces } from "../workspaces";
+import { KeyUsage } from "./keys-usage";
 
 type Key = Schemas["Key"];
 
 // A key's settings, and the two things that end its use: switching it off, which can be undone, and deleting it, which
 // cannot. The board draws a key's detail as a drawer whose editors it opens in JavaScript, which the region converter
 // does not read (#747 C1), so the page keeps the console's dialog; what the drawer would say that the page can answer
-// from the API — who made the key, when, when it expires, when it was last used — is read-only here.
+// from the API — who made the key, when, when it was last used, how it spent the month — is read-only here, and the
+// expiry is a setting of the form.
 export function KeyDetailDialog({
   apiKey,
   onClose,
@@ -42,19 +44,23 @@ export function KeyDetailDialog({
     <Dialog title={t("keys.edit")} onClose={onClose}>
       <Stack gap={16}>
         <Facts apiKey={apiKey} />
+        {apiKey.kind === "management" ? null : <KeyUsage apiKey={apiKey} />}
         <KeyForm
           apiKey={apiKey}
           pending={update.isPending}
           error={update.error}
           onCancel={onClose}
-          // The contract replaces every setting it is given; the preset stays as it is unless another is chosen.
-          onSubmit={({ expires_at: _expires, workspace_id: _workspace, preset_id, ...body }) =>
+          // The contract replaces every setting it is given, the expiry among them (left out, it is removed); the preset
+          // stays as it is unless another is chosen.
+          onSubmit={({ workspace_id: _workspace, preset_id, ...body }) =>
             update.mutate(preset_id && preset_id !== apiKey.preset_id ? { ...body, preset_id } : body)
           }
         />
         <Cluster justify="end">
           <Button size="md" variant="danger" onClick={() => onDelete(apiKey)}>
-            {t("keys.deleteNamed", { name: apiKey.name })}
+            {t(apiKey.kind === "management" ? "keys.management.revokeNamed" : "keys.deleteNamed", {
+              name: apiKey.name,
+            })}
           </Button>
         </Cluster>
       </Stack>
@@ -94,13 +100,26 @@ function Facts({ apiKey }: { apiKey: Key }) {
     { name: t("keys.board.creator"), value: apiKey.created_by?.display_name ?? "—" },
     { name: t("keys.board.created"), value: format.dateTime(new Date(apiKey.created_at)) },
     {
-      name: t("keys.board.expires"),
-      value: apiKey.expires_at ? format.dateTime(new Date(apiKey.expires_at)) : t("keys.neverExpires"),
-    },
-    {
       name: t("keys.board.lastUsed"),
       value: apiKey.last_used_at ? format.dateTime(new Date(apiKey.last_used_at)) : t("keys.board.neverUsed"),
     },
+    ...(apiKey.kind === "management"
+      ? []
+      : [
+          {
+            // The per-key rate limit is set by the operator; the limiter is not in the account's hands yet
+            // (docs/domains/accounts.md「业务速率限制」), so the row says it is coming and shows no figure.
+            name: t("keys.detail.rate.name"),
+            value: (
+              <Cluster gap={8}>
+                <Badge>{t("keys.detail.rate.pending")}</Badge>
+                <Text size="sm" tone="faint">
+                  {t("keys.detail.rate.body")}
+                </Text>
+              </Cluster>
+            ),
+          },
+        ]),
   ];
   return (
     <div>

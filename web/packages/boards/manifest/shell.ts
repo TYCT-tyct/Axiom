@@ -4,8 +4,8 @@ import type { Region } from "../regions.ts";
 // holes the page fills: a region rendered with the drawing's own values is the drawing (boards.spec), and the console
 // supplies the document scroll, its fonts, and leaves out what is not built (#816), as values.
 const account = ["profile", "security", "notify"];
-const pages = ["ov", "usage", "logs", "keys", "route", "presets", "plugins", "byok", "observe", "bill", ...account];
-const unbuiltPages = ["budget", "mkeys", "prefs"];
+const pages = ["ov", "usage", "logs", "keys", "route", "presets", "plugins", "byok", "observe", "bill", "mkeys", ...account];
+const unbuiltPages = ["budget", "prefs"];
 const link = (selector: string, pg: string) => ({
   [selector]: { tag: "link", set: { href: `{{to_${pg}}}`, hidden: `{{hide_${pg}}}` } },
 });
