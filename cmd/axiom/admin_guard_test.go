@@ -161,6 +161,8 @@ var adminOperations = []adminOperation{
 	{"setDefaultTier", http.MethodPut, "/tiers/tier_00000000000000000000000000/default", `{"reason":"r"}`, "sites.manage", true},
 	{"listUsers", http.MethodGet, "/users", "", "users.view", false},
 	{"getAccount", http.MethodGet, someAccount, "", "users.view", false},
+	{"listAccountKeys", http.MethodGet, someAccount + "/keys", "", "users.view", false},
+	{"getAccountFailover", http.MethodGet, someAccount + "/failover", "", "users.view", false},
 	{"updateAccountKeyLimits", http.MethodPut, someAccount + "/key-limits", `{"limits":{},"reason":"r"}`, "sites.manage", true},
 	{"updateAccountWorkspaceLimit", http.MethodPut, someAccount + "/workspace-limit", `{"reason":"r"}`, "sites.manage", true},
 	{"grantCredit", http.MethodPost, someAccount + "/credit-grants", `{"amount":{"amount":"1","currency":"USD"},"reason":"r"}`, "credits.grant", true},

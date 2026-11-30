@@ -11,7 +11,7 @@ import type { User } from "./user-list";
 import { UserTable } from "./user-table";
 
 function roleColumns(t: TFunction, format: Format): Columns<User> {
-  return [personColumn(t, t("users.col.user")), standingColumn(t), createdColumn(t, format)];
+  return [personColumn(t("users.col.user")), standingColumn(t), createdColumn(t, format)];
 }
 
 // The platform roles tab: who may enter the admin and what they may do. No operation lists who holds a role, so a person

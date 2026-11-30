@@ -34,7 +34,7 @@ export const tiersQuery = (site?: AdminSchemas["SiteId"]) =>
       unwrap(adminApi.GET(`${base}/tiers`, { params: site ? { query: { site_id: site } } : {}, signal })),
   });
 
-export type UserFilters = { email_prefix?: string };
+export type UserFilters = { email_prefix?: string; status?: "active" | "disabled" | "deactivated" };
 
 export const usersQuery = (filters: UserFilters) =>
   infiniteQueryOptions({
@@ -55,6 +55,27 @@ export const accountQuery = (id: AdminSchemas["AccountId"]) =>
     queryKey: [accountKey, "account", id],
     queryFn: ({ signal }) =>
       unwrap(adminApi.GET(`${base}/accounts/{account_id}`, { params: { path: { account_id: id } }, signal })),
+  });
+
+export const accountKeysQuery = (id: AdminSchemas["AccountId"]) =>
+  infiniteQueryOptions({
+    queryKey: [accountKey, "account-keys", id],
+    queryFn: ({ pageParam, signal }) =>
+      unwrap(
+        adminApi.GET(`${base}/accounts/{account_id}/keys`, {
+          params: { path: { account_id: id }, query: { cursor: pageParam, limit: pageSize } },
+          signal,
+        }),
+      ),
+    initialPageParam: firstPage,
+    getNextPageParam: nextCursor,
+  });
+
+export const accountFailoverQuery = (id: AdminSchemas["AccountId"]) =>
+  queryOptions({
+    queryKey: [accountKey, "account-failover", id],
+    queryFn: ({ signal }) =>
+      unwrap(adminApi.GET(`${base}/accounts/{account_id}/failover`, { params: { path: { account_id: id } }, signal })),
   });
 
 // A window is the server's: the page a cursor leads to keeps the since/until of the answer it came from, so the end

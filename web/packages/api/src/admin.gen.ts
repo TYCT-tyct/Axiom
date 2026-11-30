@@ -1839,6 +1839,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/accounts/{account_id}/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An account's keys, read-only
+         * @description The account's keys that are not deleted, newest first, with what a support page needs and no secret: the key's text is never kept, only its first characters and last four. A key past its expiry is listed as it is.
+         */
+        get: operations["listAccountKeys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/accounts/{account_id}/failover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An account's failover setting, read-only
+         * @description What the account chose for a failed attempt (docs/domains/routing.md「账户的失败换线路」). An account that never chose has the default: failover on and the gateway's own wait.
+         */
+        get: operations["getAccountFailover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/accounts/{account_id}/key-limits": {
         parameters: {
             query?: never;
@@ -5888,6 +5928,41 @@ export interface components {
             workspace_limit?: components["schemas"]["WorkspaceLimitView"];
             /** Format: date-time */
             created_at: string;
+        };
+        AccountKey: {
+            /** @description The key's ID (TypeID). */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "call" | "management";
+            /** @description The key text's fixed start, such as `sk-ax-v1-`. */
+            prefix: string;
+            /** @description The last four characters of the key text. */
+            last4: string;
+            disabled: boolean;
+            /**
+             * Format: date-time
+             * @description Absent for a key that does not expire.
+             */
+            expires_at?: string;
+            /**
+             * Format: date-time
+             * @description Absent for a key never used; it trails real use by a short while.
+             */
+            last_used_at?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AccountKeyList: {
+            data: components["schemas"]["AccountKey"][];
+            /** @description Null on the last page. */
+            next_cursor: string | null;
+        };
+        AccountFailover: {
+            /** @description Whether another line is tried after a failed attempt. */
+            fallbacks: boolean;
+            /** @description How long an attempt waits for its upstream to begin answering; absent is the gateway's own limit. */
+            timeout_seconds?: number;
         };
         /** @description A gift needs `amount`, in the site's currency; an offline payment needs `payment` instead. */
         CreditGrantRequest: {
@@ -11513,6 +11588,8 @@ export interface operations {
             query?: {
                 site_id?: components["schemas"]["SiteId"];
                 email_prefix?: string;
+                /** @description Only users in this state: `active`; `disabled`, whose sign-in an administrator switched off; `deactivated`, who closed their own account. Absent: every user. */
+                status?: "active" | "disabled" | "deactivated";
                 /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
                 cursor?: components["parameters"]["Cursor"];
                 /** @description How many items a page holds at most. */
@@ -11557,6 +11634,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listAccountKeys: {
+        parameters: {
+            query?: {
+                /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description How many items a page holds at most. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                account_id: components["schemas"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the account's keys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountKeyList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getAccountFailover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: components["schemas"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The setting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountFailover"];
                 };
             };
             401: components["responses"]["Unauthenticated"];

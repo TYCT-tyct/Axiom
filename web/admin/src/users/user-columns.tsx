@@ -7,16 +7,14 @@ import { signInOff, type User } from "./user-list";
 // The columns the users, accounts and roles tabs have in common, each with the words its tab gives the header.
 type Column = Columns<User>[number];
 
-// The person: a name to see them by, and a tag when they cannot sign in.
-export const personColumn = (t: TFunction, header: string, tag = false): Column => ({
+// The person: a name to see them by.
+export const personColumn = (header: string): Column => ({
   key: "user",
   header,
   cell: (user) => (
     <Cluster>
       <Avatar name={user.email} size="sm" />
       {user.email}
-      {tag && user.deactivated_at ? <State tone="warn">{t("users.deactivatedTag")}</State> : null}
-      {tag && signInOff(user) && !user.deactivated_at ? <State tone="warn">{t("users.signInOff")}</State> : null}
     </Cluster>
   ),
 });
@@ -52,4 +50,19 @@ export const standingColumn = (t: TFunction): Column => ({
     const good = user.status === "active" && !signInOff(user);
     return <State tone={good ? "good" : "warn"}>{t(good ? "users.active" : "users.signInOff")}</State>;
   },
+});
+
+// Where the user stands, for the users list: active, disabled by an administrator, or deactivated by the user, with when.
+export const userStatusColumn = (t: TFunction, format: Format): Column => ({
+  key: "state",
+  header: t("users.col.status"),
+  from: "sm",
+  cell: (user) =>
+    user.deactivated_at ? (
+      <State tone="warn">{t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}</State>
+    ) : (
+      <State tone={user.status === "active" ? "good" : "warn"}>
+        {t(user.status === "active" ? "users.active" : "users.disabled")}
+      </State>
+    ),
 });

@@ -13,13 +13,14 @@ import { State } from "../parts";
 import { PlatformGrants } from "../platform-grants";
 import { accountQuery } from "../queries";
 import { RowDrawer } from "../row-drawer";
-import { accountColumn, createdColumn, personColumn, tierColumn } from "./user-columns";
+import { accountColumn, createdColumn, personColumn, tierColumn, userStatusColumn } from "./user-columns";
 import type { User } from "./user-list";
 import { UserTable } from "./user-table";
 
 function userColumns(t: TFunction, format: Format): Columns<User> {
   return [
-    personColumn(t, t("users.col.user"), true),
+    personColumn(t("users.col.user")),
+    userStatusColumn(t, format),
     accountColumn(t),
     tierColumn(t),
     {

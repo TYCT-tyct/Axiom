@@ -49,6 +49,24 @@ func (e AccountDetailStatus) Valid() bool {
 	}
 }
 
+// Defines values for AccountKeyKind.
+const (
+	Call       AccountKeyKind = "call"
+	Management AccountKeyKind = "management"
+)
+
+// Valid indicates whether the value is a known member of the AccountKeyKind enum.
+func (e AccountKeyKind) Valid() bool {
+	switch e {
+	case Call:
+		return true
+	case Management:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AdminCallStatus.
 const (
 	AdminCallStatusError AdminCallStatus = "error"
@@ -3415,6 +3433,27 @@ func (e ListPlatformSubscriptionsParamsSort) Valid() bool {
 	}
 }
 
+// Defines values for ListUsersParamsStatus.
+const (
+	ListUsersParamsStatusActive      ListUsersParamsStatus = "active"
+	ListUsersParamsStatusDeactivated ListUsersParamsStatus = "deactivated"
+	ListUsersParamsStatusDisabled    ListUsersParamsStatus = "disabled"
+)
+
+// Valid indicates whether the value is a known member of the ListUsersParamsStatus enum.
+func (e ListUsersParamsStatus) Valid() bool {
+	switch e {
+	case ListUsersParamsStatusActive:
+		return true
+	case ListUsersParamsStatusDeactivated:
+		return true
+	case ListUsersParamsStatusDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
 // AccountDetail defines model for AccountDetail.
 type AccountDetail struct {
 	// Balance An account's money in its site's accounting currency. `available` is `balance - reserved`; a call is admitted while `available - floor` covers its reservation, and `floor` is at most 0. `spent_this_month` is what calls settled for the current UTC calendar month.
@@ -3455,8 +3494,51 @@ type AccountDetailKind string
 // AccountDetailStatus defines model for AccountDetail.Status.
 type AccountDetailStatus string
 
+// AccountFailover defines model for AccountFailover.
+type AccountFailover struct {
+	// Fallbacks Whether another line is tried after a failed attempt.
+	Fallbacks bool `json:"fallbacks"`
+
+	// TimeoutSeconds How long an attempt waits for its upstream to begin answering; absent is the gateway's own limit.
+	TimeoutSeconds *int `json:"timeout_seconds,omitempty"`
+}
+
 // AccountId An account's ID (TypeID).
 type AccountId = string
+
+// AccountKey defines model for AccountKey.
+type AccountKey struct {
+	CreatedAt time.Time `json:"created_at"`
+	Disabled  bool      `json:"disabled"`
+
+	// ExpiresAt Absent for a key that does not expire.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+
+	// Id The key's ID (TypeID).
+	Id   string         `json:"id"`
+	Kind AccountKeyKind `json:"kind"`
+
+	// Last4 The last four characters of the key text.
+	Last4 string `json:"last4"`
+
+	// LastUsedAt Absent for a key never used; it trails real use by a short while.
+	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
+	Name       string     `json:"name"`
+
+	// Prefix The key text's fixed start, such as `sk-ax-v1-`.
+	Prefix string `json:"prefix"`
+}
+
+// AccountKeyKind defines model for AccountKey.Kind.
+type AccountKeyKind string
+
+// AccountKeyList defines model for AccountKeyList.
+type AccountKeyList struct {
+	Data []AccountKey `json:"data"`
+
+	// NextCursor Null on the last page.
+	NextCursor *string `json:"next_cursor"`
+}
 
 // AccountSuspension defines model for AccountSuspension.
 type AccountSuspension struct {
@@ -9094,6 +9176,15 @@ type UpdateAccountKeyLimitsParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// ListAccountKeysParams defines parameters for ListAccountKeys.
+type ListAccountKeysParams struct {
+	// Cursor Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit How many items a page holds at most.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GrantSubscriptionParams defines parameters for GrantSubscription.
 type GrantSubscriptionParams struct {
 	// IdempotencyKey A UUID the caller chooses for one intended change. Sending the request again with the same key, after a lost response, returns the first result instead of doing it twice.
@@ -10162,12 +10253,18 @@ type ListUsersParams struct {
 	SiteId      *SiteId `form:"site_id,omitempty" json:"site_id,omitempty"`
 	EmailPrefix *string `form:"email_prefix,omitempty" json:"email_prefix,omitempty"`
 
+	// Status Only users in this state: `active`; `disabled`, whose sign-in an administrator switched off; `deactivated`, who closed their own account. Absent: every user.
+	Status *ListUsersParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+
 	// Cursor Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit How many items a page holds at most.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// ListUsersParamsStatus defines parameters for ListUsers.
+type ListUsersParamsStatus string
 
 // SetPlatformGrantParams defines parameters for SetPlatformGrant.
 type SetPlatformGrantParams struct {

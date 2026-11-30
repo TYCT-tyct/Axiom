@@ -97,14 +97,19 @@ JOIN accounts.accounts a ON a.site_id = u.site_id AND a.id = u.account_id
 JOIN accounts.tiers t ON t.site_id = a.site_id AND t.id = a.tier_id
 WHERE ($1::uuid IS NULL OR u.site_id = $1)
     AND ($2::text IS NULL OR u.email LIKE $2 || '%')
-    AND ($3::uuid IS NULL OR u.id < $3)
+    AND ($3::text IS NULL
+        OR ($3::text = 'active' AND u.status = 'active')
+        OR ($3::text = 'disabled' AND u.status = 'disabled' AND u.deactivated_at IS NULL)
+        OR ($3::text = 'deactivated' AND u.deactivated_at IS NOT NULL))
+    AND ($4::uuid IS NULL OR u.id < $4)
 ORDER BY u.id DESC
-LIMIT $4::int
+LIMIT $5::int
 `
 
 type ListUsersParams struct {
 	SiteID      *uuid.UUID
 	EmailPrefix *string
+	Status      *string
 	After       *uuid.UUID
 	PageSize    int32
 }
@@ -123,11 +128,14 @@ type ListUsersRow struct {
 }
 
 // Newest first: an ID is a UUIDv7, so its order is the order of making, and a page starts after the last ID of the one
-// before. The prefix is matched literally (its % and _ are escaped by the caller) against the lower-cased email.
+// before. The prefix is matched literally (its % and _ are escaped by the caller) against the lower-cased email. A user
+// who deactivated is also disabled, so the three states are told apart by deactivated_at: active, disabled (by an
+// administrator, not deactivated) and deactivated.
 func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]ListUsersRow, error) {
 	rows, err := db.Query(ctx, listUsers,
 		arg.SiteID,
 		arg.EmailPrefix,
+		arg.Status,
 		arg.After,
 		arg.PageSize,
 	)

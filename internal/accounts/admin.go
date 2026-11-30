@@ -271,10 +271,11 @@ func (s *Service) Tiers(ctx context.Context, tx pg.Tx, site SiteID) ([]Tier, err
 
 // UserQuery chooses the users to list, newest first. A nil Site is every site; EmailPrefix is matched literally
 // against the start of the lower-cased email; After is the last user of the page before, and the zero UserID the first
-// page.
+// page. Status is empty for every user, or active, disabled (by an administrator) or deactivated (by the user).
 type UserQuery struct {
 	Site        *SiteID
 	EmailPrefix string
+	Status      string
 	After       UserID
 	PageSize    int
 }
@@ -306,6 +307,9 @@ func (s *Service) Users(ctx context.Context, tx pg.Tx, q UserQuery) (users []Use
 	if q.EmailPrefix != "" {
 		prefix := likeEscaper.Replace(strings.ToLower(q.EmailPrefix))
 		params.EmailPrefix = &prefix
+	}
+	if q.Status != "" {
+		params.Status = &q.Status
 	}
 	if q.After != (UserID{}) {
 		after := uuid.UUID(q.After)
