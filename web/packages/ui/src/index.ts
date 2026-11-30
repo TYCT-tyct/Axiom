@@ -98,6 +98,7 @@ export {
   LoadingState,
   NotFoundState,
   PageFailedState,
+  StateActionsProvider,
 } from "./components/states";
 export { StatusDot } from "./components/status-dot";
 export { StepList } from "./components/step-list";
