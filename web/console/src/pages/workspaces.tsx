@@ -123,20 +123,17 @@ function WorkspaceTable({
   );
 }
 
-// The name with the icon and colour the workspace was given, for the ones the console knows.
+// The name with the icon and colour the workspace was given, for the ones the console knows; the colour is named, since
+// app code sets no colours of its own.
 function WorkspaceName({ workspace }: { workspace: Workspace }) {
+  const { t } = useTranslation();
   const icon = knownIcon(workspace.icon);
   const color = knownColor(workspace.color);
   return (
     <Cluster gap={8}>
-      {icon ? (
-        <span style={color ? { color } : undefined}>
-          <Icon name={icon} />
-        </span>
-      ) : color ? (
-        <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: "50%", background: color }} />
-      ) : null}
+      {icon ? <Icon name={icon} /> : null}
       <Text>{workspace.name}</Text>
+      {color ? <Badge>{t(`workspaces.look.colors.${color.name}`)}</Badge> : null}
     </Cluster>
   );
 }
