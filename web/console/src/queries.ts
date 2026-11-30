@@ -209,6 +209,7 @@ export type UsageFilters = {
   granularity?: UsageGranularity;
   group_by?: UsageGroupBy;
   compare?: "previous";
+  first_token?: boolean;
 };
 
 // The summary of the same filters, grouped for the page. It covers at most 31 days and defaults to the last 30, so its
@@ -227,7 +228,7 @@ export const callAggregateQuery = (filters: CallFilters, groupBy: CallGroupBy | 
   });
 };
 
-// Hourly rollups for /usage: up to 90 days for day/week granularity, or 7 days for hour granularity, with UTC whole-hour bounds.
+// Hourly rollups for /usage: up to 366 days for day/week granularity, or 7 days for hour granularity, with UTC whole-hour bounds.
 export const usageStatisticsQuery = (filters: UsageFilters, enabled = true) =>
   queryOptions({
     queryKey: [accountKey, "usage", "statistics", filters],
@@ -292,6 +293,25 @@ export const recentErrorsQuery = queryOptions({
   queryKey: [accountKey, "recent-errors"],
   queryFn: ({ signal }) =>
     unwrap(consoleApi.GET("/api/console/v1/calls", { params: { query: { status: "error", limit: 5 } }, signal })),
+});
+
+// The newest calls of any status, for the overview's recent list.
+export const recentCallsQuery = queryOptions({
+  queryKey: [accountKey, "recent-calls"],
+  queryFn: ({ signal }) => unwrap(consoleApi.GET("/api/console/v1/calls", { params: { query: { limit: 5 } }, signal })),
+});
+
+// The live bar's rolling hour: the window is taken when the query runs, so the key does not move with the clock.
+export const lastHourCallsQuery = queryOptions({
+  queryKey: [accountKey, "calls", "last-hour"],
+  refetchInterval: 60_000,
+  queryFn: ({ signal }) =>
+    unwrap(
+      consoleApi.GET("/api/console/v1/calls", {
+        params: { query: { since: new Date(Date.now() - 3_600_000).toISOString(), limit: 200 } },
+        signal,
+      }),
+    ),
 });
 
 export const callQuery = (id: string) =>

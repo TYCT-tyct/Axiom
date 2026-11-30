@@ -1370,7 +1370,7 @@ export interface paths {
         };
         /**
          * Usage trends and totals from hourly rollups
-         * @description Account-scoped, eventually consistent statistics; never scans call detail. Defaults to the last 30 days ending at the latest closed UTC hour, or 7 days for hour granularity. Both bounds must be whole UTC hours; partial hours, empty windows, ranges over 90 days (7 days for hour), and over 10000 result rows return 400 invalid_request. Day buckets start at UTC midnight; weeks start Monday UTC. Partial day/week edge buckets contain only hours inside [since,until). Missing buckets and groups are omitted, meaning zero requests and spend; empty totals arrays also mean zero. Currencies stay separate. Tokens sum only reported fields; an absent token kind means no reports, and a present sum may cover only some requests. input includes non-cache text, audio and image tokens; output includes reasoning, audio and image tokens. cache_write combines five-minute and one-hour writes. Cache hit rate is cache_read divided by physical input, using only calls reporting both; cache_rate_requests states their count. Missing or zero denominators omit the rate. Success means empty error_kind. Pending billing records are excluded, as in listCalls. compare=previous returns totals for [since-(until-since),since) from the same snapshot with the same filters. Historical backfill covers existing hot call records, not already archived records; backfill_complete=false means history is still incomplete; recent data may also lag while backfill and live ingestion compete for capacity. Each batch can consume its backfilled events plus another batch of live events. Rollups survive call-log archival. No content, supplier identity, cost or routing data. New response members are optional for rolling release; old nodes return 404 for this operation. Ten-second request deadline.
+         * @description Account-scoped, eventually consistent statistics; never scans call detail. Defaults to the last 30 days ending at the latest closed UTC hour, or 7 days for hour granularity. Both bounds must be whole UTC hours; partial hours, empty windows, ranges over 366 days (7 days for hour), and over 10000 result rows return 400 invalid_request. Day buckets start at UTC midnight; weeks start Monday UTC. Partial day/week edge buckets contain only hours inside [since,until). Missing buckets and groups are omitted, meaning zero requests and spend; empty totals arrays also mean zero. Currencies stay separate. Tokens sum only reported fields; an absent token kind means no reports, and a present sum may cover only some requests. input includes non-cache text, audio and image tokens; output includes reasoning, audio and image tokens. cache_write combines five-minute and one-hour writes. Cache hit rate is cache_read divided by physical input, using only calls reporting both; cache_rate_requests states their count. Missing or zero denominators omit the rate. Success means empty error_kind. Pending billing records are excluded, as in listCalls. compare=previous returns totals for [since-(until-since),since) from the same snapshot with the same filters. Historical backfill covers existing hot call records, not already archived records; backfill_complete=false means history is still incomplete; recent data may also lag while backfill and live ingestion compete for capacity. Each batch can consume its backfilled events plus another batch of live events. Rollups survive call-log archival. No content, supplier identity, cost or routing data. New response members are optional for rolling release; old nodes return 404 for this operation. Ten-second request deadline.
          */
         get: operations["getUsageStatistics"];
         put?: never;
@@ -1977,6 +1977,11 @@ export interface components {
             /** @enum {string} */
             group_by?: "model" | "key" | "workspace";
             backfill_complete?: boolean;
+            /**
+             * Format: int64
+             * @description Median time to first token of the window's calls that produced one, over the same filters, read from latency bins (as exact as a bin is wide, at most a third of the value). Present only with first_token=true and when such a call exists; calls before the rollup existed are not in it.
+             */
+            first_token_median_ms?: number;
             buckets?: components["schemas"]["UsageBucket"][];
             totals?: components["schemas"]["UsageMetrics"][];
             /** @description Present only for compare=previous; currencies remain separate. */
@@ -5697,6 +5702,8 @@ export interface operations {
                 granularity?: "hour" | "day" | "week";
                 group_by?: "model" | "key" | "workspace";
                 compare?: "previous";
+                /** @description true adds first_token_median_ms, which reads one more rollup; leave it out for a long window that needs only spend and requests. */
+                first_token?: boolean;
             };
             header?: never;
             path?: never;

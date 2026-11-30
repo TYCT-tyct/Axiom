@@ -68,7 +68,7 @@ schema `observability`，全部强制行级安全。
 
 - `call_log`：一次调用一行，按请求开始时间 `at` 月分区，主键 `(id, at)`，`id` 是请求 ID。没有 NULL：可选文字 `''`，没有首字时 `first_token_ms` 为 0，没有尝试时 `endpoint_id` 为全零 UUID，`physical_input` 未知为 −1（读取时转成可空）。`route` 是 routing 的 `Record.JSON()`，不超过 8192 字节。
 - `call_attempt`：一次尝试一行，按调用的 `at` 分区，主键 `(request_id, at, attempt_seq)`；`outcome` 是 `committed`、`failed` 或 `unknown`；成本在 suppliers 的 `attempt_costs`。
-- `usage_hourly`、`usage_journal`、`usage_backfill`：用量小时汇总、待汇总事件（含待定的）和单例回填位置；金额和计数是 numeric。`monitor_*`、`first_token_hourly`、`plugin_hourly`：平台范围的[监控汇总](../../docs/domains/observability.md#监控汇总)。
+- `usage_hourly`、`usage_first_token_hourly`（首字时间按延迟档）、`usage_journal`、`usage_backfill`：用量小时汇总、待汇总事件（含待定的）和单例回填位置；金额和计数是 numeric。`monitor_*`、`first_token_hourly`、`plugin_hourly`：平台范围的[监控汇总](../../docs/domains/observability.md#监控汇总)。
 - `retention`、`spend_detection`：单行 jsonb 的管理员数据，第一次保存前读代码默认值。`spend_anomalies`：正在发生的花费异常，主键 `(account_id, kind)`。
 - `alert_configuration`、`alert_events`、回执、持续窗口、`webhook_keys`、`channel_addresses`、渠道探测：告警。
 - `content_keys`（每账户一行，封套列 `wrapped_key`，AAD `observability.content_keys/<account_id>/content_key`）、`content_blobs`（`UNIQUE (account_id, digest)`）、`content_refs`（主键 `(request_id, kind, part)`，外键 `(blob_id, site_id, account_id)`）、`content_exports`（`approval_digest` 唯一）。
@@ -134,5 +134,5 @@ schema `observability`，全部强制行级安全。
 
 - 列表共用一个查询，可选条件由 `force_custom_plan` 折叠；列表和 CSV 的事务设 `enable_sort=off`，聚合不设。状态条件必须写成 `IS DISTINCT FROM`：`<>` 的假值会被折叠成 `error_kind = ''`，失去表达式索引。
 - 游标行比较 `(at, id) < (after_at, after_id)` 必须写在标量时间窗条件之前，上界取 `page.UpperBound` 的较紧者，否则深页从窗口末端逐项扫描（推导见[存档](../../docs/archive/observability.md#深页的游标条件)）。保留显式时间窗供分区裁剪。
-- 计划与块预算由 `TestListPlansFollowTheIndexes`、`TestSparseSuccessReadsFollowTheStatusIndex`、`TestOwnSessionsPlanBoundsCallRecords`、`TestAdminCallsPlansUseIndexOrder`、`TestAdminOverviewPlansReadTheWindow`、`TestUsage90DayPlanReadsOnlyRollups`、`TestMonitorAndDashboardPlansReadTheirWindow` 守住。
+- 计划与块预算由 `TestListPlansFollowTheIndexes`、`TestSparseSuccessReadsFollowTheStatusIndex`、`TestOwnSessionsPlanBoundsCallRecords`、`TestAdminCallsPlansUseIndexOrder`、`TestAdminOverviewPlansReadTheWindow`、`TestUsage90DayPlanReadsOnlyRollups`、`TestUsage366DayPlanReadsOnlyRollups`、`TestMonitorAndDashboardPlansReadTheirWindow` 守住。
 - 分区表父表不支持 `CONCURRENTLY`，现有索引的迁移只适合表还小的时候。已有大量数据时再加索引：`-- +goose NO TRANSACTION`；`CREATE INDEX … ON ONLY` 父表；每个分区 `CREATE INDEX CONCURRENTLY`（`migrate` 的 5 秒 `lock_timeout` 也作用于它，超时留下的无效索引要先删再重跑）；再逐个 `ALTER INDEX … ATTACH PARTITION`。

@@ -174,7 +174,9 @@ export default function Usage() {
   usePageTitle(t(`usageBoard.${titleKey}`));
 
   const Region = phone ? PhoneUsage : DesktopUsage;
+  // The board's sentence about the month-end forecast names its demo account's sum and budget; the page says its own.
   const regionT = (key: keyof typeof desktopZh) =>
+    (key === "m929b43dca6" ? page.forecastLabel : undefined) ??
     (phone ? (page.english ? phoneEn : phoneZh) : page.english ? desktopEn : desktopZh)[key];
 
   return (

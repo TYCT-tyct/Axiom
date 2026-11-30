@@ -277,7 +277,9 @@ describe("region generation", () => {
       console.log(`Shared AxApp CSS rules: ${sheetCount}/${fullCount}`);
       expect(sheetCount).toBeLessThan(fullCount);
       if (board === "AxAppPhone") {
-        expect(readFileSync(join(packageRoot, "src/AxAppPhone/regions/Overview.tsx"), "utf8")).toContain(
+        // The overview keeps the wide board's year card, which the phone board draws another way and the console leaves
+        // out there (manifest/overview.ts), so the phone's slice is its own file, not a re-export of the wide one.
+        expect(readFileSync(join(packageRoot, "src/AxAppPhone/regions/Overview.tsx"), "utf8")).not.toContain(
           'export { default, type Props } from "../../AxApp/regions/Overview.tsx";',
         );
       }

@@ -13,20 +13,21 @@ import (
 )
 
 // ErrUsageWindow identifies an invalid statistics range at the HTTP boundary.
-var ErrUsageWindow = errors.New("usage statistics require whole UTC hours, at most 90 days (7 days for hour granularity)")
+var ErrUsageWindow = errors.New("usage statistics require whole UTC hours, at most 366 days (7 days for hour granularity)")
 
-// UsageQuery reads only hourly rollups. Since is inclusive and Until exclusive; both are whole hours.
+// UsageQuery reads only hourly rollups. Since is inclusive and Until exclusive; both are whole hours. FirstToken asks
+// for the window's median time to first token, which is another rollup to read.
 type UsageQuery struct {
 	Account                     uuid.UUID
 	Since, Until                time.Time
 	Granularity, GroupBy, Model string
 	Key, Workspace              *uuid.UUID
-	Previous                    bool
+	Previous, FirstToken        bool
 }
 
 // ValidateUsageWindow enforces the rollup's resolution without silently expanding a money query's range.
 func ValidateUsageWindow(since, until time.Time, granularity string) error {
-	limit := 90 * 24 * time.Hour
+	limit := 366 * 24 * time.Hour
 	if granularity == "hour" {
 		limit = 7 * 24 * time.Hour
 	}
@@ -54,9 +55,12 @@ type UsageBucket struct {
 }
 
 // UsageStatistics separates currencies and returns previous totals in the same snapshot as the current period.
+// FirstTokenMedian is the median, in milliseconds, of the window's calls that produced a first token, read from the
+// summed latency bins; nil when it was not asked for or no call in the window had one.
 type UsageStatistics struct {
 	Buckets          []UsageBucket
 	Totals, Previous []UsageMetrics
+	FirstTokenMedian *int64
 	BackfillComplete bool
 }
 
@@ -102,7 +106,32 @@ func ReadUsageStatistics(ctx context.Context, tx pg.Tx, q UsageQuery) (UsageStat
 			out.Buckets = append(out.Buckets, UsageBucket{At: r.Bucket, Group: r.GroupName, UsageMetrics: m})
 		}
 	}
+	if q.FirstToken {
+		median, ok, err := readFirstTokenMedian(ctx, tx, q)
+		if ok {
+			out.FirstTokenMedian = &median
+		}
+		return out, err
+	}
 	return out, nil
+}
+
+// readFirstTokenMedian is the median over every call of the window and filters: the bins are summed first, so it is not
+// a mean of the hours' medians. It is as exact as a latency bin is wide (Histogram.Percentile).
+func readFirstTokenMedian(ctx context.Context, tx pg.Tx, q UsageQuery) (median int64, ok bool, err error) {
+	rows, err := store.New().ReadUsageFirstTokens(ctx, tx, store.ReadUsageFirstTokensParams{
+		AccountID: q.Account.String(), Since: q.Since, Until: q.Until, Model: q.Model,
+		KeyID: uuidFilter(q.Key), WorkspaceID: uuidFilter(q.Workspace),
+	})
+	if err != nil {
+		return 0, false, fmt.Errorf("read usage first tokens: %w", err)
+	}
+	var h Histogram
+	for _, r := range rows {
+		h[r.Bin] += r.Calls
+	}
+	median, ok = h.Percentile(50)
+	return median, ok, nil
 }
 
 func usageRatio(numerator, denominator string) *float64 {
