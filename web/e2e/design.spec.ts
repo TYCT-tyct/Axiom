@@ -22,7 +22,7 @@ test.skip(!directory, "set AXIOM_DESIGN_DIR to the design project to compare the
 
 // A comparison renders two documents and loads the unsubset source fonts (about 30 MB of Chinese), about 15 s on a
 // shared 8-core machine; the default 30 s leaves no room for its load.
-test.describe.configure({ timeout: 90_000 });
+test.describe.configure({ timeout: 180_000 });
 
 const timezoneId = "Asia/Shanghai";
 test.use({ timezoneId });
@@ -66,6 +66,9 @@ async function readyPage(page: Page, design: DesignScene, staged: Stage, languag
   const state = await design.suite.prepare(page, scene);
   design.account?.(state);
   await scene.open(page);
+  // The shell reserves a stable scrollbar gutter (ui/css/base.css) that the boards, which scroll inside their frame,
+  // never have: 15px of the page would be compared with the board's content. Set through the CSSOM, which the policy allows.
+  await page.evaluate(() => document.documentElement.style.setProperty("scrollbar-gutter", "auto"));
   await page.waitForLoadState("networkidle");
   await fontsLoaded(page, [design.fonts].flat().flatMap(pageFonts));
   await settle(page, staged.time);

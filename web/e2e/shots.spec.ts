@@ -6,8 +6,9 @@ import { applyBrand, brands } from "./brand.ts";
 import { freeze } from "./design/stage.ts";
 import { suites } from "./suites.ts";
 
-// The screenshots of the acceptance gate (docs/frontend.md「验收门槛」) for a person to look at: every screen of each app at 360, 768,
-// 1280 and 2560px, in both colour schemes and both languages, then with extreme brand colours. They are not a test
+// The screenshots of the acceptance gate (docs/frontend.md「验收门槛」) for a person to look at: every screen of each app at
+// 360, 390, 768, 820, 1280, 1440 and 2560px (390, 820 and 1440 are the widths of the designs), in both colour schemes and
+// both languages, then with extreme brand colours. They are not a test
 // of anything and not kept in the repository; they are written only where AXIOM_SHOTS_DIR names a directory.
 //   AXIOM_SHOTS_DIR=/tmp/shots just web   (or: pnpm --dir web e2e shots, optionally narrowed with -g "admin users")
 
@@ -32,7 +33,7 @@ if (directory && !process.env.AXIOM_VERSION) {
   process.env.AXIOM_VERSION = stamp;
 }
 
-const widths = [360, 768, 1280, 2560] as const;
+const widths = [360, 390, 768, 820, 1280, 1440, 2560] as const;
 
 async function shoot(page: Page, name: string, fullPage = true) {
   mkdirSync(directory as string, { recursive: true });
