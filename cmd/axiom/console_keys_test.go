@@ -383,6 +383,37 @@ func TestListKeysByKind(t *testing.T) {
 	expect(t, "an unknown kind", f.do(http.MethodGet, "/keys?kind=root", "", as(s)), http.StatusBadRequest, consoleapi.ErrorCodeInvalidRequest)
 }
 
+// TestManagementKeyExpiryNeedsViewKeys: moving or clearing a management key's expiry takes the permissions issuing one
+// takes, api_keys.view as well as api_keys.manage, since it can give an expired key its access back; a change that
+// leaves the expiry as it is takes only manage.
+func TestManagementKeyExpiryNeedsViewKeys(t *testing.T) {
+	t.Parallel()
+	f := newConsoleFixture(t)
+	s := f.owner()
+	soon := time.Now().Add(time.Hour).UTC().Truncate(time.Second).Format(time.RFC3339)
+	later := time.Now().Add(48 * time.Hour).UTC().Truncate(time.Second).Format(time.RFC3339)
+	manager := f.createKey(s, `{"name":"manager","kind":"management","expires_at":"`+soon+`"}`).Key
+	f.run(`ALTER TABLE accounts.roles NO FORCE ROW LEVEL SECURITY`,
+		`UPDATE accounts.roles SET additional_permissions='{}', permissions = '{api_keys.manage}' WHERE name = 'owner'`,
+		`ALTER TABLE accounts.roles FORCE ROW LEVEL SECURITY`)
+	f = f.restarted()
+	expiry := func() string {
+		return f.text(`SELECT to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') FROM accounts.api_keys WHERE kind = 'management'`)
+	}
+	for name, body := range map[string]string{
+		"moving it":   `{"name":"manager","disabled":false,"expires_at":"` + later + `"}`,
+		"clearing it": `{"name":"manager","disabled":false}`,
+		"a past date": `{"name":"manager","disabled":false,"expires_at":"2020-01-01T00:00:00Z"}`,
+	} {
+		expect(t, name, f.do(http.MethodPut, "/keys/"+manager.Id, body, as(s)), http.StatusForbidden, consoleapi.ErrorCodeForbidden)
+		if got := expiry(); got != soon {
+			t.Errorf("%s: refused, but the expiry became %s, want %s", name, got, soon)
+		}
+	}
+	expect(t, "renaming it with the expiry it has", f.do(http.MethodPut, "/keys/"+manager.Id,
+		`{"name":"renamed","disabled":false,"expires_at":"`+soon+`"}`, as(s)), http.StatusOK, "")
+}
+
 // TestDeleteKey: a deleted key is gone from the list and the read, and cannot be deleted or changed again.
 func TestDeleteKey(t *testing.T) {
 	t.Parallel()

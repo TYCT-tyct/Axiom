@@ -269,6 +269,13 @@ func (c consoleAPI) ListKeys(ctx context.Context, request consoleapi.ListKeysReq
 	return consoleapi.ListKeys200JSONResponse(list), nil
 }
 
+// authorizeManagement checks what issuing a management key takes besides api_keys.manage: the right to view keys. A
+// change of a management key's expiry takes the same, since it can give an expired key its access back.
+func (c consoleAPI) authorizeManagement(ctx context.Context, cl call) error {
+	_, err := c.accounts.Authorize(ctx, cl.principal, accounts.ViewKeys, accounts.AccountTarget(cl.principal.AccountID()))
+	return err
+}
+
 // CreateKey makes a key in the workspace the request names, or the account's default one; its text is in this response
 // only.
 func (c consoleAPI) CreateKey(ctx context.Context, request consoleapi.CreateKeyRequestObject) (consoleapi.CreateKeyResponseObject, error) {
@@ -293,7 +300,7 @@ func (c consoleAPI) CreateKey(ctx context.Context, request consoleapi.CreateKeyR
 		if expires == nil {
 			return nil, invalidField("/expires_at", "management keys require an expiry")
 		}
-		if _, err := c.accounts.Authorize(ctx, cl.principal, accounts.ViewKeys, accounts.AccountTarget(cl.principal.AccountID())); err != nil {
+		if err := c.authorizeManagement(ctx, cl); err != nil {
 			return nil, err
 		}
 	}
@@ -346,8 +353,14 @@ func (c consoleAPI) UpdateKey(ctx context.Context, request consoleapi.UpdateKeyR
 	}
 	actor := audit.User(uuid.UUID(cl.principal.UserID()))
 	key, used, presets, err := c.readKey(ctx, cl, func(tx pg.Tx) (accounts.Key, error) {
-		if _, err := c.accounts.UpdateKey(ctx, tx, actor, id, settings); err != nil {
+		key, err := c.accounts.UpdateKey(ctx, tx, actor, id, settings)
+		if err != nil {
 			return accounts.Key{}, err
+		}
+		if key.Kind == accounts.ManagementKey && !sameExpiry(key.ExpiresAt, expires) {
+			if err := c.authorizeManagement(ctx, cl); err != nil {
+				return accounts.Key{}, err
+			}
 		}
 		return c.accounts.SetKeyExpiry(ctx, tx, actor, id, expires)
 	}, false)
@@ -355,6 +368,14 @@ func (c consoleAPI) UpdateKey(ctx context.Context, request consoleapi.UpdateKeyR
 		return nil, err
 	}
 	return consoleapi.UpdateKey200JSONResponse(keyBody(key, cl.site.Currency, used, presets, c.snapshot())), nil
+}
+
+// sameExpiry is whether two optional expiries are the same moment, at the table's microseconds.
+func sameExpiry(a, b *time.Time) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.Truncate(time.Microsecond).Equal(b.Truncate(time.Microsecond))
 }
 
 // readKey is the key get gives, in a read-only transaction or one that writes, with what its body shows besides: the
