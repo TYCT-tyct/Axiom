@@ -85,6 +85,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/console/v1/account/deactivation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What deactivating the account would forfeit
+         * @description What the signed-in user's personal account holds that deactivation forfeits, read without a lock: the wallet balance (a negative balance is a debt that stays owed) and what is left of the subscription in force. None of it is refunded. `blockers` lists what must end first; while it is not empty the deactivation is refused.
+         */
+        get: operations["getDeactivation"];
+        put?: never;
+        /**
+         * Deactivate the account for good
+         * @description Irreversible. Requires the account's email typed as confirmation, the current password, a current TOTP or recovery code when TOTP is on (a session that passed a passkey when that is the only second factor), and the `balance` and `plan_remaining` amounts the page showed. In one transaction: the remaining balance and plan are forfeited by a ledger entry, provider keys are erased, every API and management key is disabled, the user and the account are disabled, every session ends, and the audit log records it. Returns 409 `conflict` when the amounts changed since they were shown or a blocker exists (read GET again), 422 `unprocessable` when the confirmation is not the email, and 401 `invalid_credentials` or `invalid_code` for a wrong password or code. Sign-in afterwards answers 403 `account_deactivated`.
+         */
+        post: operations["deactivateAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/console/v1/provider-keys": {
         parameters: {
             query?: never;
@@ -2239,7 +2263,7 @@ export interface components {
          * @description The closed list of failure codes. A code is added in a contract change, so a client that translates every code fails to compile until it knows the new one.
          * @enum {string}
          */
-        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable";
+        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable" | "account_deactivated";
         /**
          * @description An exact amount of credit in billionths of one unit of the site's currency, as text so a JSON number cannot round it.
          * @example 5000000000
@@ -2287,6 +2311,26 @@ export interface components {
             amount: string;
             /** @example USD */
             currency: string;
+        };
+        /**
+         * @description `owns_site`: the account operates a site that is still enabled; `team`: the user belongs to a team account; `pending_orders`: a top-up waits for payment (cancel it or let it expire); `in_flight`: a call is still being charged or a refund is being processed.
+         * @enum {string}
+         */
+        DeactivationBlocker: "owns_site" | "team" | "pending_orders" | "in_flight";
+        DeactivationPreview: {
+            balance: components["schemas"]["Money"];
+            plan_remaining: components["schemas"]["Money"];
+            blockers: components["schemas"]["DeactivationBlocker"][];
+        };
+        DeactivationRequest: {
+            confirm_email: string;
+            current_password: string;
+            /** @description A TOTP or recovery code; required when TOTP is on. */
+            code?: string;
+            /** @description The `balance.amount` the page showed, in billionths of a credit. */
+            balance: string;
+            /** @description The `plan_remaining.amount` the page showed. */
+            plan_remaining: string;
         };
         RedeemCodeRequest: {
             /** @description The code as issued, with or without its dashes or spaces, in any case. */
@@ -2505,7 +2549,7 @@ export interface components {
          * @description What a statement row did to the account's credits: credit bought with a payment or an offline channel, credit given, credit a redeem code gave, a call's charge or reversal, expiry, cash refund (negative balance change), freeze or unfreeze, a chargeback's debit or the reversal of that debit after a won dispute.
          * @enum {string}
          */
-        StatementKind: "top_up" | "gift" | "redeem" | "spend" | "expiry" | "refund" | "reversal" | "freeze" | "unfreeze" | "chargeback" | "chargeback_reversal";
+        StatementKind: "top_up" | "gift" | "redeem" | "spend" | "expiry" | "forfeiture" | "refund" | "reversal" | "freeze" | "unfreeze" | "chargeback" | "chargeback_reversal";
         /** @description One movement of the account's credits. `amount` is positive when the balance rose, so a charge is negative, and `balance_after` is the account's balance once this movement was recorded, or null for a movement recorded before the ledger numbered them: those are listed by their timestamps, which do not prove the order they were posted in, so the balance between two of them is not known. */
         StatementRow: {
             /** @description The row's own identity, to tell two rows apart; it names no ledger entry. */
@@ -3422,6 +3466,59 @@ export interface operations {
                         recovery_codes?: string[];
                     };
                 };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getDeactivation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The figures the confirmation must repeat, and what blocks it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeactivationPreview"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    deactivateAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeactivationRequest"];
+            };
+        };
+        responses: {
+            /** @description Deactivated; the session cookie is cleared. */
+            204: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SetCookie"];
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];

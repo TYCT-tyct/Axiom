@@ -174,6 +174,63 @@ paths:
         "422": {$ref: "#/components/responses/Unprocessable"}
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/account/deactivation:
+    get:
+      operationId: getDeactivation
+      tags: [Session]
+      summary: What deactivating the account would forfeit
+      description: >-
+        What the signed-in user's personal account holds that deactivation forfeits, read without a lock: the wallet
+        balance (a negative balance is a debt that stays owed) and what is left of the subscription in force. None of
+        it is refunded. `blockers` lists what must end first; while it is not empty the deactivation is refused.
+      security:
+        - session: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      responses:
+        "200":
+          description: The figures the confirmation must repeat, and what blocks it.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DeactivationPreview"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+    post:
+      operationId: deactivateAccount
+      tags: [Session]
+      summary: Deactivate the account for good
+      description: >-
+        Irreversible. Requires the account's email typed as confirmation, the current password, a current TOTP or
+        recovery code when TOTP is on (a session that passed a passkey when that is the only second factor), and the
+        `balance` and `plan_remaining` amounts the page showed. In one transaction: the remaining balance and plan are
+        forfeited by a ledger entry, provider keys are erased, every API and management key is disabled, the user and
+        the account are disabled, every session ends, and the audit log records it. Returns 409 `conflict` when the
+        amounts changed since they were shown or a blocker exists (read GET again), 422 `unprocessable` when the
+        confirmation is not the email, and 401 `invalid_credentials` or `invalid_code` for a wrong password or code.
+        Sign-in afterwards answers 403 `account_deactivated`.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DeactivationRequest"}
+      responses:
+        "204":
+          description: Deactivated; the session cookie is cleared.
+          headers:
+            Set-Cookie: {$ref: "#/components/headers/SetCookie"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/Unprocessable"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Failure"}
   /api/console/v1/provider-keys:
     get:
       operationId: listProviderKeys
@@ -4040,6 +4097,7 @@ components:
         - presets_suspended
         - code_reused
         - email_unavailable
+        - account_deactivated
     SubscriptionCredit:
       type: string
       pattern: '^(0|[1-9][0-9]*)$'
@@ -4091,6 +4149,40 @@ components:
       properties:
         amount: {type: string, pattern: '^-?(0|[1-9][0-9]*)$', maxLength: 39, example: "1500000000"}
         currency: {type: string, pattern: '^[A-Z]{3}$', example: USD}
+    DeactivationBlocker:
+      type: string
+      enum: [owns_site, team, pending_orders, in_flight]
+      description: >-
+        `owns_site`: the account operates a site that is still enabled; `team`: the user belongs to a team account;
+        `pending_orders`: a top-up waits for payment (cancel it or let it expire); `in_flight`: a call is still being
+        charged or a refund is being processed.
+    DeactivationPreview:
+      type: object
+      required: [balance, plan_remaining, blockers]
+      properties:
+        balance: {$ref: "#/components/schemas/Money"}
+        plan_remaining: {$ref: "#/components/schemas/Money"}
+        blockers:
+          type: array
+          items: {$ref: "#/components/schemas/DeactivationBlocker"}
+    DeactivationRequest:
+      type: object
+      additionalProperties: false
+      required: [confirm_email, current_password, balance, plan_remaining]
+      properties:
+        confirm_email: {type: string, minLength: 1, maxLength: 254}
+        current_password: {type: string, minLength: 1, maxLength: 256}
+        code: {type: string, minLength: 1, maxLength: 64, description: "A TOTP or recovery code; required when TOTP is on."}
+        balance:
+          type: string
+          pattern: '^-?(0|[1-9][0-9]*)$'
+          maxLength: 20
+          description: The `balance.amount` the page showed, in billionths of a credit.
+        plan_remaining:
+          type: string
+          pattern: '^(0|[1-9][0-9]*)$'
+          maxLength: 20
+          description: The `plan_remaining.amount` the page showed.
     RedeemCodeRequest:
       type: object
       additionalProperties: false
@@ -4405,7 +4497,7 @@ components:
           description: "When what is left of the batch stops counting. Absent when it never expires."
     StatementKind:
       type: string
-      enum: [top_up, gift, redeem, spend, expiry, refund, reversal, freeze, unfreeze, chargeback, chargeback_reversal]
+      enum: [top_up, gift, redeem, spend, expiry, forfeiture, refund, reversal, freeze, unfreeze, chargeback, chargeback_reversal]
       description: >-
         What a statement row did to the account's credits: credit bought with a payment or an offline channel, credit
         given, credit a redeem code gave, a call's charge or reversal, expiry, cash refund (negative balance change),

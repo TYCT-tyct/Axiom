@@ -63,7 +63,7 @@ FROM accounts.tiers t JOIN accounts.sites s ON s.id = t.site_id WHERE t.site_id 
 -- Newest first: an ID is a UUIDv7, so its order is the order of making, and a page starts after the last ID of the one
 -- before. The prefix is matched literally (its % and _ are escaped by the caller) against the lower-cased email.
 SELECT u.id, u.account_id, u.site_id, u.email, u.status, (u.mfa_enabled_at IS NOT NULL)::boolean AS mfa,
-    a.tier_id, t.name AS tier_name, uuid_extract_timestamp(u.id)::timestamptz AS created_at
+    a.tier_id, t.name AS tier_name, uuid_extract_timestamp(u.id)::timestamptz AS created_at, u.deactivated_at
 FROM accounts.users u
 JOIN accounts.accounts a ON a.site_id = u.site_id AND a.id = u.account_id
 JOIN accounts.tiers t ON t.site_id = a.site_id AND t.id = a.tier_id
@@ -78,7 +78,7 @@ LIMIT @page_size::int;
 -- owner's status is the sign-in switch the admin's account page shows beside the account's call switch.
 SELECT a.id, a.site_id, a.name, a.kind, a.status, a.tier_id, t.name AS tier_name,
     uuid_extract_timestamp(a.id)::timestamptz AS created_at, o.id AS owner_id, o.email AS owner_email,
-    o.status AS owner_status
+    o.status AS owner_status, a.deactivated_at
 FROM accounts.accounts a
 JOIN accounts.tiers t ON t.site_id = a.site_id AND t.id = a.tier_id
 JOIN LATERAL (

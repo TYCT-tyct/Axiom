@@ -72,6 +72,7 @@ export default {
     code_reused: "That code was already used. Wait for your authenticator to show the next one.",
     email_unavailable:
       "This site sends no email, and this step must email you, so it can’t be done now. Contact the site’s administrator.",
+    account_deactivated: "This account was deactivated. It can no longer be signed in to or restored.",
     network: "Can’t reach Axiom. Check your connection and try again.",
     unknown: "Something went wrong. Try again in a moment.",
     field: "This doesn’t meet the requirements.",

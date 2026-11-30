@@ -1074,6 +1074,7 @@ func (e EndpointTestProblemScope) Valid() bool {
 
 // Defines values for ErrorCode.
 const (
+	ErrorCodeAccountDeactivated    ErrorCode = "account_deactivated"
 	ErrorCodeAccountNotLinked      ErrorCode = "account_not_linked"
 	ErrorCodeCapExceeded           ErrorCode = "cap_exceeded"
 	ErrorCodeCodeReused            ErrorCode = "code_reused"
@@ -1123,6 +1124,8 @@ const (
 // Valid indicates whether the value is a known member of the ErrorCode enum.
 func (e ErrorCode) Valid() bool {
 	switch e {
+	case ErrorCodeAccountDeactivated:
+		return true
 	case ErrorCodeAccountNotLinked:
 		return true
 	case ErrorCodeCapExceeded:
@@ -3418,6 +3421,9 @@ type AccountDetail struct {
 	Balance        Balance   `json:"balance"`
 	CallsSuspended *bool     `json:"calls_suspended,omitempty"`
 	CreatedAt      time.Time `json:"created_at"`
+
+	// DeactivatedAt When the owner deactivated the account; absent while they have not. Irreversible.
+	DeactivatedAt *time.Time `json:"deactivated_at,omitempty"`
 
 	// Id An account's ID (TypeID).
 	Id        AccountId         `json:"id"`
@@ -8962,7 +8968,10 @@ type UserSummary struct {
 	// AccountId An account's ID (TypeID).
 	AccountId AccountId `json:"account_id"`
 	CreatedAt time.Time `json:"created_at"`
-	Email     string    `json:"email"`
+
+	// DeactivatedAt When the user deactivated their account; absent while they have not. Irreversible.
+	DeactivatedAt *time.Time `json:"deactivated_at,omitempty"`
+	Email         string     `json:"email"`
 
 	// Id A user's ID (TypeID).
 	Id             UserId `json:"id"`

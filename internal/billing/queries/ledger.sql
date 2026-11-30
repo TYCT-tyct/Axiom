@@ -12,3 +12,9 @@ LEFT JOIN billing.entries e ON e.transaction_id = t.id
 WHERE t.request_id = @request_id
 GROUP BY t.id, t.kind, t.attempt_seq, t.revision, t.created_at
 ORDER BY t.created_at, t.id;
+
+-- name: AccountForfeited :one
+-- Whether the account's balance was forfeited on its deactivation: the forfeit transaction is keyed by the account, so
+-- this is one probe of the unique key.
+SELECT EXISTS(SELECT 1 FROM billing.transactions
+    WHERE request_id = @account_id AND attempt_seq = 0 AND kind = 'forfeit' AND revision = 0)::boolean;

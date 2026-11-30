@@ -2,6 +2,7 @@
 import { zh as login } from "@axiom/login/messages";
 import { zh as announcements } from "./announcements";
 import { zh as callsBoard } from "./calls";
+import { zh as deactivation } from "./deactivation";
 import { zh as keysMessages } from "./keys";
 import { zh as notifications } from "./notifications";
 import { zh as overviewBoard } from "./overview";
@@ -193,6 +194,7 @@ export const initial = {
     close: "取消",
   },
   settings,
+  deactivation,
   receipt,
   notifications,
   statement,

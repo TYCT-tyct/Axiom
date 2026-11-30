@@ -32,12 +32,12 @@ type SubscriptionGrant struct {
 
 // CreditSubscription grants or renews g in tx, which must be in the platform scope: the subscription's windows, the
 // grant, the ledger's liability and the audit entry, all or none. The same ID with the same terms changes nothing;
-// with others it is ErrCreditConflict.
+// with others it is ErrCreditConflict. A closed account is ErrAccountClosed.
 func CreditSubscription(ctx context.Context, tx pg.Tx, g SubscriptionGrant) error {
 	if err := g.check(); err != nil {
 		return err
 	}
-	if _, err := lockAccount(ctx, tx, g.Account); err != nil {
+	if _, err := lockOpenAccount(ctx, tx, g.Account); err != nil {
 		return err
 	}
 	switch found, err := g.same(ctx, tx); {

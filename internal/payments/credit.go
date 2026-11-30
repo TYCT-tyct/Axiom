@@ -182,14 +182,17 @@ func (p *Payments) applyPaymentCredit(ctx context.Context, tx pg.Tx, o LockOrder
 		// not evidence of a bad receipt: roll back rather than permanently hold a recoverable payment.
 		return err
 	}
-	conflict, err := creditBatch(ctx, tx, credit)
+	refused, err := creditBatch(ctx, tx, credit)
 	if err != nil {
 		return err
 	}
-	if conflict && c.source == "admin" {
-		return billing.ErrCreditConflict
+	if refused != nil && c.source == "admin" {
+		return refused
 	}
-	if conflict {
+	if errors.Is(refused, billing.ErrAccountClosed) {
+		return p.reviewPayment(ctx, tx, o, c, "account_closed")
+	}
+	if refused != nil {
 		return p.reviewPayment(ctx, tx, o, c, "credit_conflict")
 	}
 	if err = restoreReservation(ctx, tx, o); err != nil {
@@ -206,23 +209,30 @@ func (p *Payments) applyPaymentCredit(ctx context.Context, tx pg.Tx, o LockOrder
 }
 
 // A savepoint keeps a rejected batch's writes out of the committed discrepancy. Operational failures still roll
-// back the whole receipt for a retry; validation and historical conflicts are confirmed facts for a human to resolve.
-func creditBatch(ctx context.Context, tx pg.Tx, credit billing.PaidCredit) (bool, error) {
+// back the whole receipt for a retry; validation and historical conflicts, and a payment for an account its owner has
+// deactivated, are confirmed facts for a human to resolve. refused is billing's refusal, ErrCreditConflict for any
+// validation or conflict, or nil when the credit was written.
+func creditBatch(ctx context.Context, tx pg.Tx, credit billing.PaidCredit) (refused, err error) {
 	if _, err := tx.Exec(ctx, "SAVEPOINT paid_credit"); err != nil {
-		return false, err
+		return nil, err
 	}
-	err := billing.CreditPaid(ctx, tx, credit)
+	err = billing.CreditPaid(ctx, tx, credit)
 	if err == nil {
-		return false, nil
+		return nil, nil
 	}
 	var invalid *billing.PaidError
-	if !errors.Is(err, billing.ErrCreditConflict) && !errors.As(err, &invalid) {
-		return false, err
+	switch {
+	case errors.Is(err, billing.ErrAccountClosed):
+		refused = billing.ErrAccountClosed
+	case errors.Is(err, billing.ErrCreditConflict), errors.As(err, &invalid):
+		refused = billing.ErrCreditConflict
+	default:
+		return nil, err
 	}
 	if _, err = tx.Exec(ctx, "ROLLBACK TO SAVEPOINT paid_credit"); err != nil {
-		return false, err
+		return nil, err
 	}
-	return true, nil
+	return refused, nil
 }
 
 func arrivalCredit(ctx context.Context, tx pg.Tx, o LockOrderRow, t PaymentTermsRow, payment Payment) (billing.PaidCredit, CreditOrderParams, error) {

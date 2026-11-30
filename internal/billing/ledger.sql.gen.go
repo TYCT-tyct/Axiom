@@ -12,6 +12,20 @@ import (
 	"uuid"
 )
 
+const accountForfeited = `-- name: AccountForfeited :one
+SELECT EXISTS(SELECT 1 FROM billing.transactions
+    WHERE request_id = $1 AND attempt_seq = 0 AND kind = 'forfeit' AND revision = 0)::boolean
+`
+
+// Whether the account's balance was forfeited on its deactivation: the forfeit transaction is keyed by the account, so
+// this is one probe of the unique key.
+func (q *Queries) AccountForfeited(ctx context.Context, db DBTX, accountID uuid.UUID) (bool, error) {
+	row := db.QueryRow(ctx, accountForfeited, accountID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const requestLedger = `-- name: RequestLedger :many
 SELECT t.id::text AS id, t.kind, t.attempt_seq, t.revision, t.created_at,
     coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('book', e.book, 'amount', e.amount, 'currency', e.currency))

@@ -140,7 +140,7 @@ func statementDaysFromRows(t *testing.T, rows []StatementRow, zone string) []Sta
 			d.ToppedUp = addStatementAmount(d.ToppedUp, row.Amount, false)
 		case StatementGift, StatementRedeem:
 			d.Gifted = addStatementAmount(d.Gifted, row.Amount, false)
-		case StatementExpiry:
+		case StatementExpiry, StatementForfeit:
 			d.Expired = addStatementAmount(d.Expired, row.Amount, true)
 		case StatementFreeze, StatementUnfreeze:
 		default:

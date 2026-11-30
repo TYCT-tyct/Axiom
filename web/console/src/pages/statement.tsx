@@ -37,6 +37,7 @@ function StatementKindText({ kind }: { kind: StatementRow["kind"] }) {
     redeem: t("statement.kind.redeem"),
     spend: t("statement.kind.spend"),
     expiry: t("statement.kind.expiry"),
+    forfeiture: t("statement.kind.forfeiture"),
     refund: t("statement.kind.refund"),
     reversal: t("statement.kind.reversal"),
     freeze: t("statement.kind.freeze"),

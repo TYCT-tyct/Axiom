@@ -169,13 +169,14 @@ func AddCredit(ctx context.Context, tx pg.Tx, c Credit) error {
 	return err
 }
 
-// addBatch is what every credit does under the account's balance row lock: the credit transaction, which the
+// addBatch is what every credit does under the account's balance row lock, refusing a closed account
+// (ErrAccountClosed): the credit transaction, which the
 // allocation opens the batch by, then the batch and the audit entry with detail. A batch ID posted before writes
 // nothing and reports false.
 func addBatch(ctx context.Context, tx pg.Tx, b InsertCreditBatchParams, lines []line, actor audit.Actor, reason string,
 	detail map[string]any,
 ) (bool, error) {
-	if _, err := lockAccount(ctx, tx, b.AccountID); err != nil {
+	if _, err := lockOpenAccount(ctx, tx, b.AccountID); err != nil {
 		return false, err
 	}
 	posted, err := post(ctx, tx, event{site: b.SiteID, account: b.AccountID, kind: "credit", request: b.ID}, lines...)

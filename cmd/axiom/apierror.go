@@ -53,6 +53,7 @@ const (
 	codePresetsSuspended      errorCode = "presets_suspended"
 	codeCodeReused            errorCode = "code_reused"
 	codeEmailUnavailable      errorCode = "email_unavailable"
+	codeAccountDeactivated    errorCode = "account_deactivated"
 )
 
 // errorField is one part of a request that broke a constraint: a JSON pointer into the body, or the name of a query

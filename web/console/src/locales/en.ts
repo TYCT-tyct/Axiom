@@ -2,6 +2,7 @@ import { en as login } from "@axiom/login/messages";
 import type { Messages } from "@axiom/ui";
 import { en as announcements } from "./announcements";
 import { en as callsBoard } from "./calls";
+import { en as deactivation } from "./deactivation";
 import { en as keysMessages } from "./keys";
 import { en as notifications } from "./notifications";
 import { en as overviewBoard } from "./overview";
@@ -203,6 +204,7 @@ export const initial = {
     close: "Cancel",
   },
   settings,
+  deactivation,
   receipt,
   notifications,
   statement,

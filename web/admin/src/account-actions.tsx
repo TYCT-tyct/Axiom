@@ -17,7 +17,11 @@ export function AccountActions({ account }: { account: Account }) {
   if (!allowed) {
     return null;
   }
-  return <ManageActions account={account} />;
+  // A deactivated account cannot be resumed or let sign in again: the server refuses both switches, so neither is offered.
+  const switchable = account.deactivated_at
+    ? { ...account, calls_suspended: undefined, sign_in_disabled: undefined }
+    : account;
+  return <ManageActions account={switchable} />;
 }
 
 function ManageActions({ account }: { account: Account }) {

@@ -289,6 +289,8 @@ type UserSummary struct {
 	Tier      Tier
 	MFA       bool
 	CreatedAt time.Time
+	// DeactivatedAt is when the user deactivated their account, nil while they have not.
+	DeactivatedAt *time.Time
 }
 
 // likeEscaper makes a prefix a literal LIKE pattern (backslash is LIKE's default escape).
@@ -321,6 +323,7 @@ func (s *Service) Users(ctx context.Context, tx pg.Tx, q UserQuery) (users []Use
 		users[i] = UserSummary{
 			ID: UserID(r.ID), Account: AccountID(r.AccountID), Site: SiteID(r.SiteID), Email: r.Email, Status: r.Status,
 			Tier: Tier{ID: TierID(r.TierID), Name: r.TierName}, MFA: r.Mfa, CreatedAt: r.CreatedAt.Time,
+			DeactivatedAt: r.DeactivatedAt,
 		}
 	}
 	return users, more, nil
@@ -339,6 +342,8 @@ type AccountDetail struct {
 		SignInDisabled bool
 	}
 	CreatedAt time.Time
+	// DeactivatedAt is when the owner deactivated the account, nil while they have not.
+	DeactivatedAt *time.Time
 }
 
 // Account reads one account; ErrNotFound when there is none.
@@ -353,7 +358,7 @@ func (s *Service) Account(ctx context.Context, tx pg.Tx, id AccountID) (AccountD
 	r := rows[0]
 	a := AccountDetail{
 		ID: AccountID(r.ID), Site: SiteID(r.SiteID), Name: r.Name, Kind: r.Kind, Status: r.Status,
-		Tier: Tier{ID: TierID(r.TierID), Name: r.TierName}, CreatedAt: r.CreatedAt.Time,
+		Tier: Tier{ID: TierID(r.TierID), Name: r.TierName}, CreatedAt: r.CreatedAt.Time, DeactivatedAt: r.DeactivatedAt,
 	}
 	a.Owner.ID, a.Owner.Email, a.Owner.SignInDisabled = UserID(r.OwnerID), r.OwnerEmail, r.OwnerStatus == "disabled"
 	return a, nil
