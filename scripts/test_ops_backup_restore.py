@@ -31,7 +31,10 @@ DOCKER = r'''#!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "$*" >> "$CALLS"
 case "$*" in
-  *" config --images") echo stub-image ;;
+  *" config --images")
+    # Compose's order is not stable: reversed once the set's file is in play, whose app image SET_IMAGE may change.
+    app="${DEPLOY_IMAGE:-axiom:local}"; ops="${DEPLOY_OPS_IMAGE:-axiom-ops:local}"; pg="${DEPLOY_POSTGRES_IMAGE:-axiom-postgres:local}"
+    if [ -e "$CALLS.step1" ]; then printf '%s\n' "$pg" "$ops" "${SET_IMAGE:-$app}"; else printf '%s\n' "$app" "$ops" "$pg"; fi ;;
   "image inspect --format {{.Id}} "*)
     echo "sha256:$(printf %s "${*: -1}" | sha256sum | cut -c1-64)" ;;
   "image inspect "*) ;;
@@ -45,7 +48,7 @@ case "$*" in
       AXIOM_OBJECTSTORE_ACCESS_KEY_ID=a AXIOM_OBJECTSTORE_SECRET_ACCESS_KEY=s AXIOM_OBJECTSTORE_REGION=us-east-1 \
       AXIOM_OBJECTSTORE_PATH_STYLE=true ;;
   *" --env AXIOM_RESTORE_STEP=config "*)
-    printf 'restore runs %s\n' "${DEPLOY_OPS_IMAGE-}" >> "$CALLS"
+    printf 'restore runs %s\n' "${DEPLOY_OPS_IMAGE-}" >> "$CALLS"; : > "$CALLS.step1"
     for arg in "$@"; do case $arg in *:/out) cp "$SET_ENV" "${arg%:/out}/deploy.env" ;; esac; done ;;
   *" --env AXIOM_RESTORE_STEP=data "*) printf 'restore runs %s\n' "${DEPLOY_OPS_IMAGE-}" >> "$CALLS" ;;
   *" up --detach --wait --wait-timeout 120 postgres")
@@ -117,6 +120,28 @@ class Restore(unittest.TestCase):
                 # The next start reads the file through Compose: the set armed a whole replica, the installed file none.
                 for path, want in ((root / "set.env", "audit"), (env_file, "")):
                     self.assertEqual(self.replica_bucket(path), want, path.name)
+
+    def test_a_set_that_names_another_image_stops_before_the_cluster_is_created(self):
+        for set_image, stops in (("axiom:local", False), ("registry.example/axiom@sha256:" + "c" * 64, True)):
+            with self.subTest(set_image=set_image), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                stub(root)
+                (root / "set.env").write_text(SET_ENV)
+                env_file = root / "deployment.env"
+                env_file.write_text("AXIOM_BACKUP_BUCKET=sets\n")
+                for name in ("db.key", "keys.key"):
+                    (root / name).write_text("identity\n")
+                result = subprocess.run(
+                    [BASH, "scripts/ops/restore.sh", "--env-file", str(env_file), "20261109000000-abcdef"], cwd=ROOT,
+                    env=clean_environment(root, SET_ENV=str(root / "set.env"), SET_IMAGE=set_image,
+                                          AXIOM_RESTORE_DB_IDENTITY=str(root / "db.key"),
+                                          AXIOM_RESTORE_SECRETS_IDENTITY=str(root / "keys.key")),
+                    text=True, capture_output=True)
+                calls = (root / "calls").read_text()
+                self.assertEqual("up --detach --wait --wait-timeout 120 postgres" not in calls, stops, result.stderr)
+                if stops:
+                    self.assertIn("names other images", result.stderr)
+                    self.assertEqual(env_file.read_text(), "AXIOM_BACKUP_BUCKET=sets\nAXIOM_POSTGRES_PASSWORD=unset-before-the-restore\nAXIOM_APP_PASSWORD=unset-before-the-restore\nAXIOM_MIGRATOR_PASSWORD=unset-before-the-restore\n")
 
     def time_migrations(self, record_digest: str, record_arg=None, files=(), **extra: str) -> tuple[subprocess.CompletedProcess, list, Path]:
         image = "registry.example/axiom@sha256:" + "a" * 64
