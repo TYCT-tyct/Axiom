@@ -295,11 +295,12 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qrq + .qrq{box-shadow:inset 0 var(--bw) 0 var(--line)}
 .ov .qrq .mono{font-size:12px}
 .ov .qrq .r{text-align:right}
-.ov .qpre{display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:16px;background:var(--cardBg);box-shadow:var(--cardSh)}
-.ov .qpreh{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ov .qpre b{font-weight:500;font-size:14px}
+.ov .qpre,.ov .qdst{display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:16px;background:var(--cardBg);box-shadow:var(--cardSh)}
+.ov .qpreh,.ov .qdsth{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ov .qpre b,.ov .qdst b{font-weight:500;font-size:14px}
 .ov .qpre p{font-size:14px;line-height:22px;color:var(--t1)}
-.ov .qpre > .mut{font-size:12px;color:var(--t2)}
+.ov .qpre > .mut,.ov .qdst > span{font-size:12px;color:var(--t2)}
+.ov .qdst .btn{align-self:flex-start;margin-top:4px}
 .ov .qnt{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 120px 44px;align-items:center;gap:16px;min-height:60px;font-size:14px}
 .ov .qnt + .qnt{box-shadow:inset 0 var(--bw) 0 var(--line)}
 .ov .qnt > div{display:flex;flex-direction:column;gap:2px}
@@ -345,6 +346,8 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-bell .a1{transform:rotate(10deg)}
 .ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-user .a1{transform:translateY(-1px)}
 .ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-prefs .a2{transform:translateX(-5.5px)}
+.ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-link .a1{transform:translate(1px,-1px)}
+.ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-link .a2{transform:translate(-1px,1px)}
 .ov .gav.on{box-shadow:0 0 0 2px var(--page),0 0 0 3.5px var(--t1)}
 .ov .qme{width:280px}
 .ov .qme .pmi .ic{width:16px;height:16px;color:var(--t2)}
@@ -361,6 +364,8 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-bell .a1{transform:rotate(10deg)}
 .ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-user .a1{transform:translateY(-1px)}
 .ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-prefs .a2{transform:translateX(-5.5px)}
+.ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-link .a1{transform:translate(1px,-1px)}
+.ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-link .a2{transform:translate(-1px,1px)}
 .ov .lvS :is(.onW,.onM),.ov .lvW :is(.onSM,.onM),.ov .lvM .onW{display:none!important}
 .ov .spP .sxT,.ov .spT .sxP{display:none!important}
 .ov .tm0 .tmon{display:none!important}
@@ -504,6 +509,9 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qcode2::-webkit-scrollbar{display:none}
 .ov .qcode2.one{display:block;white-space:pre}
 .ov .qhow .qcode2{margin-top:2px}
+.ov .qpid{display:inline-flex;align-items:center;height:20px;margin-left:8px;padding:0 6px;border-radius:6px;vertical-align:1px;background:var(--hover);font-size:12px;font-weight:400;color:var(--t2)}
+.ov .qdsth{display:flex;align-items:center;justify-content:flex-start;gap:10px}
+.ov .qdsm{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:8px;background:var(--hover);box-shadow:inset 0 0 0 var(--bw) var(--line);font-size:12px;font-weight:500;color:var(--t1)}
 .ov .qkeyt td .qra{width:14px;height:14px;color:var(--t3)}
 @container ov (max-width: 600px){.ov .qtbl .phx{display:none}
 .ov .qtbl th,.ov .qtbl td{padding:0 8px}
@@ -522,7 +530,9 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .pg-keys .qpg.p-keys{display:block}
 .ov .pg-route .qpg.p-route{display:block}
 .ov .pg-presets .qpg.p-presets{display:block}
+.ov .pg-plugins .qpg.p-plugins{display:block}
 .ov .pg-byok .qpg.p-byok{display:block}
+.ov .pg-observe .qpg.p-observe{display:block}
 .ov .pg-bill .qpg.p-bill{display:block}
 .ov .pg-profile .qpg.p-profile{display:block}
 .ov .pg-security .qpg.p-security{display:block}
@@ -553,7 +563,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .v8 .sfl{grid-template-columns:30px;justify-content:start}
 @container ov (max-width: 1100px){.ov .g11 .gbal > span:first-child{display:none}
 .ov .gbar.g11{grid-template-columns:minmax(0,1fr) minmax(160px,280px) max-content}}
-.ov .qcard,.ov .qpre{border-radius:12px}
+.ov .qcard,.ov .qpre,.ov .qdst{border-radius:12px}
 .ov .qseg,.ov .tseg{padding:2px;border-radius:8px}
 .ov .qseg > i{top:2px;bottom:2px;left:2px;width:calc((100% - 4px) / var(--n));border-radius:6px}
 .ov .tseg > i{top:2px;bottom:2px;left:2px;width:calc((100% - 4px) / 3);border-radius:6px}
@@ -899,10 +909,12 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qcard.rows > .qch + .qrow,.ov .qcard.rows > .qch + .qses{box-shadow:none}
 .ov .qcard.rows > .qch .btn{margin-top:-4px}
 .ov .ppmut{font-size:12px;color:var(--t3);white-space:nowrap}
+.ov .qpid{height:auto;margin-left:8px;padding:0;background:none;font-family:'Axiom Mono','Axiom CJK',monospace;color:var(--t3)}
 .ov tr td{transition:opacity 250ms ease-out}
 .ov .qpre{cursor:pointer;transition:box-shadow 250ms ease-out,transform 250ms ease-out}
 .ov .qpre:hover{box-shadow:var(--cardSh),0 0 0 var(--bw) var(--line2)}
 .ov .qpre .qmn{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--t2)}
+.ov .qdsm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}
 .ov .qhr{align-items:stretch;min-width:300px}
 .ov .qhr .btn{justify-content:center}
 .ov .qhero .rwb i{z-index:1}
@@ -937,10 +949,17 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .nkdlg.side .nkfoot .ppdel{margin-right:auto}
 .ov .ppsaved{font-size:12px;color:var(--t3);transition:color 250ms ease-out}
 .ov .ppsaved.on{color:var(--okT, var(--ok))}
-@container ov (max-width: 900px){.ov .p-presets .qg3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container ov (max-width: 900px){.ov .p-presets .qg3,.ov .p-observe .qg3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container ov (max-width: 600px){.ov .qrow:has(> .qrc > .ppmut:only-child),.ov .qrow:has(> .qrc > .sw2:only-child),.ov .qrow:has(> .qrc > .btn:only-child){flex-direction:row;align-items:center;gap:16px}
 .ov :is(.p-plugins,.p-presets) .qcode2.one{white-space:pre-wrap;overflow-wrap:anywhere}
-.ov .p-presets .qg3{grid-template-columns:minmax(0,1fr)}
+.ov .qdst{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;padding:14px 16px}
+.ov .qdst .qdsth{display:contents}
+.ov .qdst .qdsth b{grid-column:2}
+.ov .qdst > span{grid-column:2;grid-row:2}
+.ov .qdst .qdsm{grid-row:span 2}
+.ov .qdst > .btn{grid-column:3;grid-row:1 / span 2;margin:0}
+.ov .p-observe .qg3{gap:8px}
+.ov .p-presets .qg3,.ov .p-observe .qg3{grid-template-columns:minmax(0,1fr)}
 .ov .qhr{min-width:0}
 .ov input.qin{width:100%}
 .ov .nkdlg.side{left:0;right:0;top:auto;bottom:0;width:auto;max-height:92%;border-radius:16px 16px 0 0;animation:nkUp 250ms ease-out both}
@@ -1042,6 +1061,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
              linear-gradient(to bottom,var(--sk) 0 8px,transparent 8px) 0 64px / 48% 96px repeat-y;
   -webkit-mask:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);mask:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);
   animation:stPulse 1.4s ease-in-out .2s infinite alternate}
+.ov .pstL .qpg :is(.tmk > button,.qdst)::after{top:44px;background:linear-gradient(var(--sk),var(--sk)) 0 0 / 48% 20px no-repeat,linear-gradient(var(--sk),var(--sk)) 0 32px / 30% 8px no-repeat}
 @keyframes stPulse{from{opacity:.55}to{opacity:1}}
 .ov .pstIn .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst) > *{animation:stFade 400ms ease-out both}
 @keyframes stFade{from{opacity:0}}

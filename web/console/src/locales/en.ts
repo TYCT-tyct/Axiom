@@ -4,7 +4,9 @@ import { en as announcements } from "./announcements";
 import { en as callsBoard } from "./calls";
 import { en as keysMessages } from "./keys";
 import { en as notifications } from "./notifications";
+import { en as observe } from "./observe";
 import { en as overviewBoard } from "./overview";
+import { en as plugins } from "./plugins";
 import { en as providerKeys } from "./provider-keys";
 import { en as receipt } from "./receipt";
 import { en as requestPresets } from "./request-presets";
@@ -31,6 +33,8 @@ export const initial = {
     usage: "Usage",
     keys: "API keys",
     providerKeys: "Provider keys",
+    plugins: "Plugins",
+    observe: "Observability",
     routingPresets: "Routing presets",
     calls: "Calls",
     balance: "Balance",
@@ -208,6 +212,8 @@ export const initial = {
   statement,
   keys: keysMessages,
   providerKeys,
+  plugins,
+  observe,
   workspaces,
   routingPresets,
   requestPresets: { copy: requestPresets },
