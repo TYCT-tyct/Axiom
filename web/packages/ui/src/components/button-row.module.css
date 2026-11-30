@@ -1,0 +1,7 @@
+/* Buttons side by side that wrap on a narrow page (the design's .lgact). */
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

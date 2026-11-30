@@ -1,4 +1,5 @@
 import type { Schemas } from "@axiom/api";
+import { ButtonRow, Switch } from "@axiom/ui";
 import { type InfiniteData, type UseInfiniteQueryResult, useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useEffect, useMemo, useState } from "react";
@@ -45,20 +46,12 @@ export function useLiveCalls(
   return { on: live, setOn, rows: merged.rows };
 }
 
-// The switch above the list. The board's own button is the design's: a dot that takes the accent while live is on.
+// The switch above the list.
 export function LiveToggle({ t, on, onToggle }: { t: TFunction; on: boolean; onToggle: () => void }) {
   return (
-    <div className="lgsum">
-      <button
-        type="button"
-        className={on ? "lglive on" : "lglive"}
-        aria-pressed={on}
-        title={t("callsBoard.live.hint")}
-        onClick={onToggle}
-      >
-        <i />
-        {t("callsBoard.live.label")}
-      </button>
-    </div>
+    <ButtonRow>
+      <Switch label={t("callsBoard.live.label")} checked={on} onChange={onToggle} />
+      <span title={t("callsBoard.live.hint")}>{t("callsBoard.live.label")}</span>
+    </ButtonRow>
   );
 }
