@@ -11,12 +11,15 @@ import (
 	"net/http"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"axiom/internal/catalog"
 	"axiom/internal/observability"
+	"axiom/internal/platform/egress"
 	"axiom/internal/platform/pg"
 	"axiom/internal/platform/pgtest"
 	"axiom/internal/platform/telemetry"
@@ -434,35 +437,94 @@ func TestStartupTimeoutCoversTheFallbackCheck(t *testing.T) {
 	}
 }
 
-// TestFailedStartLeavesNoRecorderWriter: a node that fails after the call-record writer started closes it on the way
-// out, so the writer has exited when serve returns. The recorder constructor starts the real writer and then reports a
-// failure, so the test does not need a listener that would now be refused before the writer exists. The test holds the
-// Recorder that this call created, so no other node's writer, parallel or earlier, can change the outcome.
-func TestFailedStartLeavesNoRecorderWriter(t *testing.T) {
+// TestFailedStartClosesWhatStarted pins the node's start order and what a failed start undoes. The test's hooks mark
+// the steps as the node reaches them: the listeners are claimed, then the database and the outbound client open, then
+// the call-record writer starts, then the jobs are registered on the queue. A step that fails ends the start there:
+// every part before it is closed by the time serve returns (the listeners, the database, a writer that had started),
+// and no step after it runs. The writer case starts the real writer before it reports the failure, so the test sees
+// the writer that this call created exit.
+func TestFailedStartClosesWhatStarted(t *testing.T) {
 	t.Parallel()
-	environ := []string{
-		"AXIOM_PUBLIC_ADDR=127.0.0.1:0", "AXIOM_ADMIN_ADDR=127.0.0.1:0", "AXIOM_PROBES_ADDR=127.0.0.1:0", "AXIOM_MASTER_KEY_FILE=" + keyFile(t, 'm'),
-		"AXIOM_KEY_HASH_FILE=" + keyFile(t, 'h'), "AXIOM_IDENTITY_KEY_FILE=" + keyFile(t, 'i'), "AXIOM_DATABASE_URL=" + pgtest.New(t, modules()...).App, "AXIOM_CALL_LOG_DIR=" + t.TempDir(),
+	for _, tc := range []struct {
+		failAt string
+		want   []string
+	}{
+		{failAt: "outbound", want: []string{"listeners", "outbound"}},
+		{failAt: "record", want: []string{"listeners", "outbound", "record"}},
+	} {
+		t.Run(tc.failAt, func(t *testing.T) {
+			t.Parallel()
+			environ := []string{
+				"AXIOM_PUBLIC_ADDR=127.0.0.1:0", "AXIOM_ADMIN_ADDR=127.0.0.1:0", "AXIOM_PROBES_ADDR=127.0.0.1:0", "AXIOM_MASTER_KEY_FILE=" + keyFile(t, 'm'),
+				"AXIOM_KEY_HASH_FILE=" + keyFile(t, 'h'), "AXIOM_IDENTITY_KEY_FILE=" + keyFile(t, 'i'), "AXIOM_DATABASE_URL=" + pgtest.New(t, modules()...).App, "AXIOM_CALL_LOG_DIR=" + t.TempDir(),
+			}
+			probe := &startProbe{failAt: tc.failAt}
+			if err := serveWith(t.Context(), environ, slog.New(slog.DiscardHandler), probe.deps()); !errors.Is(err, errInjected) {
+				t.Fatalf("serveWith: %v, want the injected failure", err)
+			}
+			if !slices.Equal(probe.steps, tc.want) {
+				t.Errorf("steps reached = %v, want %v", probe.steps, tc.want)
+			}
+			probe.assertClosed(t)
+		})
 	}
-	var recorder *observability.Recorder
-	record := func(ctx context.Context, db *pg.DB, tel *telemetry.Telemetry, dir string, logger *slog.Logger) (*observability.Recorder, error) {
-		var err error
-		recorder, err = startRecorder(ctx, db, tel, dir, logger)
-		if err != nil {
-			return nil, err
+}
+
+var errInjected = errors.New("injected failure")
+
+// startProbe is a node's test hooks: each marks its step, keeps the part it saw, and fails at failAt.
+type startProbe struct {
+	failAt   string
+	steps    []string
+	servers  []*listening
+	db       *pg.DB
+	recorder *observability.Recorder
+}
+
+func (p *startProbe) deps() nodeDeps {
+	return nodeDeps{outbound: p.outbound, record: p.record, prices: p.prices, limits: testGatewayConfig(), bound: p.bound}
+}
+
+func (p *startProbe) bound(servers []*listening) {
+	p.steps, p.servers = append(p.steps, "listeners"), servers
+}
+
+func (p *startProbe) outbound(tel *telemetry.Telemetry) (*egress.Client, error) {
+	p.steps = append(p.steps, "outbound")
+	if p.failAt == "outbound" {
+		return nil, errInjected
+	}
+	return directEgress(tel)
+}
+
+// record starts the real writer, then fails.
+func (p *startProbe) record(ctx context.Context, db *pg.DB, tel *telemetry.Telemetry, dir string, logger *slog.Logger) (*observability.Recorder, error) {
+	p.steps, p.db = append(p.steps, "record"), db
+	var err error
+	if p.recorder, err = startRecorder(ctx, db, tel, dir, logger); err != nil {
+		return nil, err
+	}
+	return p.recorder, errInjected
+}
+
+func (p *startProbe) prices(exit *egress.Client) *catalog.Fetcher {
+	p.steps = append(p.steps, "jobs")
+	return catalog.NewFetcher(exit)
+}
+
+// assertClosed checks that every part the hooks saw is closed: the listeners, the writer and the database.
+func (p *startProbe) assertClosed(t *testing.T) {
+	t.Helper()
+	assertListenersClosed(t, p.servers)
+	if p.recorder != nil {
+		select {
+		case <-p.recorder.Done():
+		default:
+			t.Error("the call-record writer is still running after serve returned")
 		}
-		return recorder, errors.New("injected failure after the call-record writer started")
 	}
-	if err := serveWith(t.Context(), environ, slog.New(slog.DiscardHandler), directEgress, record, nil, testGatewayConfig(), func([]*listening) {}); err == nil || !strings.Contains(err.Error(), "injected failure") {
-		t.Fatalf("serveWith: %v, want the injected failure", err)
-	}
-	if recorder == nil {
-		t.Fatal("the node failed before it started the recorder")
-	}
-	select {
-	case <-recorder.Done():
-	default:
-		t.Fatal("the call-record writer is still running after serve returned")
+	if p.db != nil && p.db.ReadTx(t.Context(), pg.PlatformScope(), func(pg.Tx) error { return nil }) == nil {
+		t.Error("the database is still open after serve returned")
 	}
 }
 

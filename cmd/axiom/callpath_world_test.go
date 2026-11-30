@@ -434,7 +434,9 @@ func (w *callWorld) start(extra ...string) runningNode {
 		limits = testGatewayConfig()
 	}
 	go func() {
-		done <- serveWith(ctx, environ, slog.New(slog.NewJSONHandler(nodeLog{w.t, logs}, nil)), loopback, startRecorder, nil, limits, bound)
+		done <- serveWith(ctx, environ, slog.New(slog.NewJSONHandler(nodeLog{w.t, logs}, nil)), nodeDeps{
+			outbound: loopback, record: startRecorder, limits: limits, bound: bound,
+		})
 	}()
 	budget := awaitRecord(w.t, logs, done, "database connection budget")
 	if budget.Nodes != 2 {
