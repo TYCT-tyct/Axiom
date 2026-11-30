@@ -14,8 +14,9 @@ ALTER TABLE accounts.notification_preferences
 GRANT UPDATE(new_location), UPDATE(key_leak) ON TABLE accounts.notification_preferences TO axiom_app;
 
 -- A sign-in from a network the user has not signed in from before is a notice of its own kind.
+-- Added NOT VALID and validated in 00058, so the table is not scanned under the strong lock the ADD would take.
 ALTER TABLE accounts.user_notices DROP CONSTRAINT user_notices_kind_check;
-ALTER TABLE accounts.user_notices ADD CONSTRAINT user_notices_kind_check CHECK (kind = ANY (ARRAY['low_balance', 'top_up', 'factor_changed', 'spend_anomaly', 'site_payment_changed', 'new_location']));
+ALTER TABLE accounts.user_notices ADD CONSTRAINT user_notices_kind_check CHECK (kind = ANY (ARRAY['low_balance', 'top_up', 'factor_changed', 'spend_anomaly', 'site_payment_changed', 'new_location'])) NOT VALID;
 
 -- Display only: neither admission nor billing reads them. An empty string is "not set"; the icon is a name from the
 -- console's own icon set and the colour a #rrggbb value, so the console never renders an arbitrary string as markup.
