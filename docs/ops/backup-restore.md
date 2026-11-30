@@ -103,7 +103,7 @@ retire 先提交墓碑后删文件，中断可重复；启动、check、在线�
 
 支持空白环境：无库、密钥环、调用日志；不在运行库上直接覆盖。先准备 set 同版程序 digest（升级在恢复之后）、本仓库 Compose 文件与数据库/ops 镜像、可访问当前备份位置的配置、两份离线 age 身份。数据库镜像也必须存在，脚本在第一步前 inspect 检查；ops 构建依赖先拉好的程序镜像，三个库口令占位让 Compose 可解析。
 
-入口是 `scripts/ops/restore.sh`，参数为 set 与正常部署同组 `-f`/`--env-file`；给 -f 替换默认 compose.yaml。身份由 `AXIOM_RESTORE_DB_IDENTITY`、`AXIOM_RESTORE_SECRETS_IDENTITY` 文件只读挂载，不入环境配置。脚本固定启动时解析出的备份位置与凭证，经环境传递避免命令行泄漏；只固定 BACKUP 变量，不覆盖程序 OBJECTSTORE，set 里的旧凭证不能改后续下载位置。
+入口是 `scripts/ops/restore.sh`，参数为 set 与正常部署同组 `-f`/`--env-file`；给 -f 替换默认 compose.yaml。身份由 `AXIOM_RESTORE_DB_IDENTITY`、`AXIOM_RESTORE_SECRETS_IDENTITY` 文件只读挂载，不入环境配置。脚本固定启动时解析出的备份位置与凭证，经环境传递避免命令行泄漏；只固定 BACKUP 变量，不覆盖程序 OBJECTSTORE，set 里的旧凭证不能改后续下载位置。第 1 步装回 set 自己的环境文件后，Compose 解析出的镜像必须与动手前核对过的那组完全相同，否则在建库前停止，因为 set 的 `DEPLOY_IMAGE` 是写入当天的 digest，其后的拉取和迁移没人验过；先在 shell 里导出已验证的 `DEPLOY_IMAGE`（环境变量优先于文件），或选同一版本的 set。
 
 失败即停的六步：
 
@@ -163,7 +163,7 @@ retire 先提交墓碑后删文件，中断可重复；启动、check、在线�
 
 `deploy/compose.edge.yaml` 加 Caddy，配置在 `deploy/ingress/Caddyfile`；带固定子网，不能强加给同机多栈开发部署。按[发布](release.md#选择和核对)准备 `release.json` 与 `DEPLOY_IMAGE=<仓库>@sha256:<摘要>`，只用 `scripts/ops/deploy.sh`，不在生产运行 just up、不用 tag、不重建程序。
 
-- deploy 从本次 -f/env-file 解析的实际 Compose 读 axiom/migrate 镜像（含 shell 覆盖），要求同 digest，核验签名、workflow 身份、digest 与 SBOM 后将它固定用于 pull、发布前端资源、调用 up.sh；任何步失败即停，验签失败不拉不启动。三份库口令必须已配置。
+- deploy 从本次 -f/env-file 解析的实际 Compose 读 axiom/migrate 镜像（含 shell 覆盖），要求同 digest，核验签名、workflow 身份、digest 与 SBOM 后将它固定用于 pull、发布前端资源、调用 up.sh；任何步失败即停，验签失败不拉不启动。三份库口令必须已配置，首次部署按[发布的「首次部署的准备」](release.md#首次部署的准备)用 `scripts/ops/init-env.sh` 生成。
 - **应用发布不动库**：节点/库运行时比对镜像、Compose postgres 配置哈希、镜像的 `axiom.postgres.source` 与本树构建输入；变化即不做修改、要求 `--database`。输入含 deploy/postgres 除挂载且每次重放的 roles.sh；摘要缺失也拒绝。普通发布重放角色授权、迁移完才以 no-deps/no-build 换节点。
 - **数据库升级**：先暂停备份调度，`--database` 排空停节点再构建换库、起整栈，期间入口 502；首次/已停栈同路径。完成恢复调度，跑 pgbackrest check 和恢复测试。数据库镜像由仓库构建，不属发布 artifact；即使缓存命中重建也可能变 ID，因此不能每次发布顺带重建。
 - **配置不静默丢弃**：Compose 逐个传核心参数，不传其固定的监听、卷路径、库/缓存地址与 `AXIOM_SHUTDOWN_TIMEOUT`；up 前按合并后未插值、全部 profile 配置核对 env 文件每个非空 AXIOM 变量确被引用，覆盖掉的引用不算。后赋值生效、引号按 Compose、未引号空格 # 后为注释、去行尾 CR；空值视作未设。拼错或试图覆盖固定代理变量会失败；不核对宿主无关导出变量。

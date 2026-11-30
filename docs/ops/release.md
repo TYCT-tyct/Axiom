@@ -83,7 +83,7 @@ PATH="$tools:$PATH" bash scripts/ci/verify-release.sh "$RELEASE_REPOSITORY@$dige
    不允许通过重新构建或转换 manifest 来消除 digest 不一致。保留 release JSON、归档、签名、SBOM 及成功运行的引用到发布记录；90 天的
    Actions 保留期不能替代负责人维护的长期归档。provenance 和 digest 核对都不是签名证明；上面的 verify 才是。
    库里已有数据（首次部署之后的每次发布）时，先在接近生产规模的副本上给迁移计时。在另一台机器上、用本次检出：`DEPLOY_IMAGE=<上一步的 digest 引用> scripts/ops/restore.sh --time-migrations tmp/release/release.json --env-file <只含备份桶设置的文件> <最近的 set>`（身份变量见[恢复](backup-restore.md#恢复)）。它先像部署入口一样验签这个 digest，验不过什么都不做；之后迁移只用这个 digest，不用 set 里的镜像；第 5 步之后报出迁移耗时就停，从不启动程序，并删掉装回的环境文件。副本因此不会带着生产的对象存储等出站凭证跑任何任务（例如调用记录归档会覆盖生产桶里已归档的月份）；用完删掉这台机器上该项目的卷。迁移持有强锁的时间超过节点的排空期限（30 秒）就不发布，把那条迁移按[在线迁移](../../internal/platform/pg/README.md#在线迁移)拆开。首次部署是空库，不需要这一步。
-4. 在生产 `deploy/.env` 设置 `DEPLOY_IMAGE=<负责人选择的仓库>@sha256:<上一步的 digest>`；迁移和服务共用此值。部署走[生产入口](backup-restore.md#生产入口)的脚本，它在验签通过前不 pull、不启动：
+4. 首次部署先做[首次部署的准备](#首次部署的准备)（生成 `deploy/.env`）。在生产 `deploy/.env` 设置 `DEPLOY_IMAGE=<负责人选择的仓库>@sha256:<上一步的 digest>`；迁移和服务共用此值。部署走[生产入口](backup-restore.md#生产入口)的脚本，它在验签通过前不 pull、不启动：
 
    ```bash
    tools="$(bash scripts/ci/install-release-tools.sh)"
@@ -105,6 +105,25 @@ PATH="$tools:$PATH" bash scripts/ci/verify-release.sh "$RELEASE_REPOSITORY@$dige
    ```
 
    名字最新的 `production/*` 标签就是生产正在运行的版本；CI 的兼容检查和[发布演练](#发布演练)以它为被替换的版本（见[滚动发布](#滚动发布)）。忘了打标签，CI 会拿更早的版本当基线，检查就不再证明能从生产升级。
+
+### 首次部署的准备
+
+生产不运行 `just up`，它写的口令要自己生成。步骤 4 之前、在生产的检出里：
+
+1. `bash scripts/ops/init-env.sh`（默认 `deploy/.env`）写入四个数据库口令（`AXIOM_POSTGRES_PASSWORD`、`AXIOM_APP_PASSWORD`、`AXIOM_MIGRATOR_PASSWORD`、`AXIOM_RETENTION_PASSWORD`，各 48 位十六进制：口令不经编码进连接串，只能用字母数字）、与保留口令配成对的 `AXIOM_RETENTION_DATABASE_URL`，以及三个空的 `AXIOM_EDGE_*_HOST`；文件权限 0600，已存在就拒绝，因为新口令打不开旧口令建的库。把文件另存一份在本机之外：口令丢了库就进不去。
+2. 在文件里填三个互不相同的域名（`AXIOM_EDGE_CONSOLE_HOST`、`AXIOM_EDGE_API_HOST`、`AXIOM_EDGE_ADMIN_HOST`，DNS 都指向这台机器）和步骤 4 的 `DEPLOY_IMAGE`；备份和对象存储按 `deploy/.env.example` 与[备份与恢复](backup-restore.md)再加。
+3. 步骤 4 的部署成功后，把 `AXIOM_KEYRING_GENERATE` 设为 `false`（见步骤 4），再建站点和第一个管理员。命令在 `axiom` 服务里运行，带步骤 4 同一组 `-f` 和 `--env-file`，域名与 `.env` 里三个一致；口令只从标准输入读一行：
+
+   ```bash
+   compose='docker compose -f deploy/compose.yaml -f deploy/compose.edge.yaml --env-file deploy/.env'
+   $compose exec axiom /axiom site init --name <站点名> --currency USD \
+     --console <控制台域名> --api <API 域名> --admin <后台域名>
+   read -rs password && printf '%s\n' "$password" | $compose exec -T axiom /axiom user create --email <管理员邮箱>
+   $compose exec axiom /axiom user grant-platform --email <管理员邮箱> --role admin
+   ```
+
+   没有 `site init`，三个域名都不会被站点认出；没有管理员，后台没人能进。命令见[账户模块的「命令行」](../../internal/accounts/README.md#命令行)。
+4. 后台默认只对这台机器的回环地址开放（`compose.edge.yaml` 的 `AXIOM_ADMIN_SOURCES` 默认 `127.0.0.1/32,::1/128`），从别处访问后台域名会被拒。在 `deploy/.env` 写入负责人的固定地址或网段（逗号分隔，例如 `AXIOM_ADMIN_SOURCES=<地址>/32`），再按步骤 4 部署一次生效；不要用 `0.0.0.0/0`。后台只认两步验证的会话：第一次登录后按页面提示开启 TOTP（[前端接口](../frontend-api.md)）。
 
 ### 决策与理由
 
