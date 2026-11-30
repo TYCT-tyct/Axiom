@@ -11,6 +11,7 @@ import PhoneFail from "@axiom/boards/AxAppPhone/regions/LogsFail";
 import { useFormat } from "@axiom/ui";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
+import { WithCallActions } from "./calls-actions";
 import { computeTimeline, modelDotColor } from "./calls-data";
 import { buildChargeCells, buildDetailSteps, buildIdCells, buildSpeedMetrics } from "./calls-detail-rows";
 import { type HeaderItem, type ListRowItem, statusLabelAndClass } from "./calls-rows";
@@ -115,7 +116,7 @@ export function StandaloneCallDetail({
   const call = query.data;
   const content = detailContent(call, keyNames, t, format);
   return (
-    <>
+    <WithCallActions call={call} t={t}>
       {call.error_kind !== "" ? (
         <CallsAlertBanner
           lead={t("callsBoard.detail.failedTitle")}
@@ -139,7 +140,7 @@ export function StandaloneCallDetail({
         rows={{ headers0: [], rows0: [], ...content.rows }}
         text={{ ...content.text, moreLabel: "" }}
       />
-    </>
+    </WithCallActions>
   );
 }
 
@@ -340,7 +341,7 @@ export function InlineCallSplit(p: SplitProps) {
   const nav = splitNavValues(p);
   if (p.phone) {
     return (
-      <>
+      <WithCallActions call={p.selectedQuery.data} t={p.t}>
         <CallsBoardList {...p} />
         <PhoneAttempts
           t={(k) => attemptsZh[k]}
@@ -356,29 +357,31 @@ export function InlineCallSplit(p: SplitProps) {
           rows={{ headers0: [], rows0: [], ...content.rows }}
           text={{ ...content.text, moreLabel: p.moreLabel }}
         />
-      </>
+      </WithCallActions>
     );
   }
   return (
-    <DesktopAttempts
-      t={(k) => attemptsZh[k]}
-      link={CallBoardLink}
-      values={{
-        onlyBody: true,
-        unbuilt: true,
-        hideScrim: true,
-        hideMore: p.hideMore,
-        moreDisabled: p.moreDisabled,
-        onMore: p.onMore,
-        onListClick: p.onListClick,
-        onListAhead: p.onListAhead,
-        onListLeave: p.onListLeave,
-        tableLabel: p.t("callsBoard.list.tableLabel"),
-        ...nav,
-        ...content.values,
-      }}
-      rows={{ headers0: p.headers, rows0: p.rows, ...content.rows }}
-      text={{ ...content.text, moreLabel: p.moreLabel }}
-    />
+    <WithCallActions call={p.selectedQuery.data} t={p.t}>
+      <DesktopAttempts
+        t={(k) => attemptsZh[k]}
+        link={CallBoardLink}
+        values={{
+          onlyBody: true,
+          unbuilt: true,
+          hideScrim: true,
+          hideMore: p.hideMore,
+          moreDisabled: p.moreDisabled,
+          onMore: p.onMore,
+          onListClick: p.onListClick,
+          onListAhead: p.onListAhead,
+          onListLeave: p.onListLeave,
+          tableLabel: p.t("callsBoard.list.tableLabel"),
+          ...nav,
+          ...content.values,
+        }}
+        rows={{ headers0: p.headers, rows0: p.rows, ...content.rows }}
+        text={{ ...content.text, moreLabel: p.moreLabel }}
+      />
+    </WithCallActions>
   );
 }

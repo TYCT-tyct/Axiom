@@ -190,6 +190,7 @@ export type CallFilters = {
   workspace_id?: string;
   status?: "success" | "error";
   fell_back?: boolean;
+  slower_than_ms?: number;
   request_id?: string;
 };
 export type CallGroupBy = "day" | "model" | "key";
@@ -209,7 +210,7 @@ export type UsageFilters = {
 // The summary of the same filters, grouped for the page. It covers at most 31 days and defaults to the last 30, so its
 // window is shown beside the table.
 export const callAggregateQuery = (filters: CallFilters, groupBy: CallGroupBy) => {
-  const { fell_back: _, ...query } = filters;
+  const { fell_back: _, slower_than_ms: __, ...query } = filters;
   return queryOptions({
     queryKey: [accountKey, "calls", "aggregate", query, groupBy],
     queryFn: ({ signal }) =>
@@ -250,9 +251,17 @@ export const callsQuery = (filters: CallFilters) =>
     getNextPageParam: nextCursor,
   });
 
+// The newest page of the list, which live mode asks for again and again; unlike the list it is one page, not a feed.
+export const callsLiveQuery = (filters: CallFilters) =>
+  queryOptions({
+    queryKey: [accountKey, "calls", "live", filters],
+    queryFn: ({ signal }) =>
+      unwrap(consoleApi.GET("/api/console/v1/calls", { params: { query: { ...filters, limit: pageSize } }, signal })),
+  });
+
 type SessionPageParam = { cursor: string; since?: string; until?: string };
 
-export const callSessionsQuery = (filters: CallFilters) =>
+export const callSessionsQuery = ({ slower_than_ms: _, ...filters }: CallFilters) =>
   infiniteQueryOptions({
     queryKey: [accountKey, "calls", "sessions", filters],
     queryFn: ({ pageParam, signal }) =>

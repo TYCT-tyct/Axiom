@@ -21,6 +21,7 @@ export const clearSearch = {
   workspace_id: undefined,
   status: undefined,
   fell_back: undefined,
+  slower_than_ms: undefined,
   request_id: undefined,
   call: undefined,
 };
