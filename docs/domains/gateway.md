@@ -153,7 +153,7 @@
 | 调用最长到期、节点退出、读请求体超时、120 秒窗口到期而无尝试 | 408 `timeout` |
 
 - **流开始后**状态仍是 200：Chat 发带顶层 `error`、`finish_reason: "error"` 的块，Messages 发 `error` 事件，Responses 发 `response.failed`，然后结束；已结算的带用量和费用，否则只带用量。余额不够是截断；上游拒绝请求本身的保留原话、同一 `error_type` 和已转发内容，其余算供应商失败，提交点前还能换端点。失败事件立即结束尝试。
-- **非流式中途出错**且有部分内容：Chat 回 200（内容、`finish_reason: "error"`、`error`、用量费用），Responses 回 200（`status: "failed"`、`output`、用量费用），Messages 回 502、不带内容、用量费用在 `axiom`。未完成的工具参数不修补。
+- **非流式中途出错**且有部分内容：Chat 回 200（内容、`finish_reason: "error"`、`error`、用量费用），Responses 回 200（`status: "failed"`、`output`、用量费用），Messages 回 502、不带内容、用量费用在 `axiom`，Gemini 回 502、`error` 旁带 `usageMetadata`、不带内容（见「路径与格式」）。未完成的工具参数不修补。
 - **未路由的路径**：`/v1/messages` 下用 Messages 外壳，其余用 Chat 外壳；404 `not_found`，方法不对 405 `method_not_allowed` 带 `Allow`。
 - **`Retry-After`** 是整数秒，最多 60。**429 的原因**只进指标 `axiom.gateway.rate_limited`（`ip_in_flight`、`account_in_flight`、`key_rate`、`count_rate`、`account_rate`、`business_key_rate`、`account_gate`、`queue_full`、`queue_key_full`、`queue_wait`、`credentials_busy`）。
 - **供应商的 401、402、403、429** 只用来换凭证或端点，不当作我们的认证、钱包或用户权限错误。
