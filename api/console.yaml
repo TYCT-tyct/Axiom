@@ -2229,8 +2229,10 @@ paths:
       summary: Change an API key's settings
       description: >-
         Replaces every setting the user may change: what the request leaves out is unrestricted (no spend limit, any
-        model, any IP), so a page sends back all of the key's current settings with its edit. The routing preset is
-        the exception: left out, the key keeps its preset. The expiry cannot be changed after the key is made. Disabling takes effect on the next call on every node; `disabled: false`
+        model, any IP, no expiry), so a page sends back all of the key's current settings with its edit. The routing
+        preset is the exception: left out, the key keeps its preset. The expiry may be set, moved or left out to remove
+        it; a new one must be in the future, the one the key already has is always accepted, and a management key
+        must keep one (400). A key past its expiry is usable again once the expiry moves on. Disabling takes effect on the next call on every node; `disabled: false`
         enables the key again.
       security:
         - session: []
@@ -4842,7 +4844,7 @@ components:
             The enabled workspace of the account the key belongs to, for good; absent is the default workspace. Another
             account's or a deleted one is 400, a disabled one 409 `conflict`. A node that predates workspaces ignores
             it and makes the key in the default workspace, so a page compares the response's `workspace_id`.
-        expires_at: {type: string, format: date-time, description: "UTC, in the future. It cannot be set later."}
+        expires_at: {type: string, format: date-time, description: "UTC, in the future. Changed later by updateKey."}
         spend_limit: {$ref: "#/components/schemas/Money"}
         limit_reset: {$ref: "#/components/schemas/LimitReset"}
         models:
@@ -4883,6 +4885,12 @@ components:
             The routing preset a call key is routed by: a live preset of the platform, the site or the account. Absent,
             a new key takes its layers' default and a changed key keeps its preset. The system preset, a disabled one,
             another tenant's and any for a management key are 400 `preset_not_selectable`.
+        expires_at:
+          type: string
+          format: date-time
+          description: >-
+            When the key stops working, UTC. Left out, it never expires (400 for a management key). A value other than
+            the key's current one must be in the future.
     CreatedKey:
       type: object
       required: [key, secret]

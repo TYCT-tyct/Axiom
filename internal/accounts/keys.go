@@ -21,6 +21,12 @@ var ErrKeyNotFound = errors.New("accounts: no such API key")
 // ErrKeyPreset is a routing preset chosen for a key that has none: a management key, which is never routed.
 var ErrKeyPreset = errors.New("accounts: a management key has no routing preset")
 
+// ErrKeyExpiryPast is an expiry that is not in the future.
+var ErrKeyExpiryPast = errors.New("accounts: a key's expiry must be in the future")
+
+// ErrKeyExpiryRequired is a management key left without an expiry.
+var ErrKeyExpiryRequired = errors.New("accounts: a management key must have an expiry")
+
 // ErrTooManyKeys is a key an account may not make now, over one of its site's two limits: the keys it holds that
 // are not deleted, which deleting a key lifts, and the keys it makes in an hour, which waiting lifts. A site that lowers
 // its limit leaves the keys already made usable.
@@ -113,7 +119,7 @@ type KeyRequest struct {
 	Account   AccountID
 	Workspace *WorkspaceID
 	CreatedBy UserID
-	ExpiresAt *time.Time // only set when the key is made
+	ExpiresAt *time.Time // changed after the key is made by SetKeyExpiry
 	KeySettings
 }
 
@@ -361,6 +367,44 @@ func (s *Service) UpdateKey(ctx context.Context, tx pg.Tx, actor audit.Actor, id
 		return Key{}, err
 	}
 	return s.GetKey(ctx, tx, id)
+}
+
+// SetKeyExpiry replaces id's expiry in tx, nil for none, and records it. A new expiry must be in the future, and a
+// management key must keep one; the expiry the key already has is accepted whatever it is, so a page that sends back
+// every setting with an edit can rename a key that has expired without giving it a new date. A key past its expiry
+// is usable again once its expiry moves on: expiry is judged on every call (AdmitKey), not stored as a state.
+func (s *Service) SetKeyExpiry(ctx context.Context, tx pg.Tx, actor audit.Actor, id KeyID, expires *time.Time) (Key, error) {
+	before, err := s.queries.LockKey(ctx, tx, uuid.UUID(id))
+	if errors.Is(err, pg.ErrNoRows) {
+		return Key{}, ErrKeyNotFound
+	}
+	if err != nil {
+		return Key{}, fmt.Errorf("change an API key's expiry: read it: %w", err)
+	}
+	if expires != nil { // the column keeps microseconds
+		expires = new(expires.UTC().Truncate(time.Microsecond))
+	}
+	if sameTime(before.ExpiresAt, expires) {
+		return s.GetKey(ctx, tx, id)
+	}
+	switch {
+	case expires == nil && before.Kind == ManagementKey:
+		return Key{}, ErrKeyExpiryRequired
+	case expires != nil && !expires.After(s.now()):
+		return Key{}, ErrKeyExpiryPast
+	}
+	if err := s.queries.SetKeyExpiry(ctx, tx, SetKeyExpiryParams{ID: uuid.UUID(id), ExpiresAt: expires}); err != nil {
+		return Key{}, fmt.Errorf("change an API key's expiry: %w", err)
+	}
+	change := map[string]any{"before": before.ExpiresAt, "after": expires}
+	if err := recordKey(ctx, tx, actor, "api_key.expiry", id, before.SiteID, before.AccountID, change); err != nil {
+		return Key{}, err
+	}
+	return s.GetKey(ctx, tx, id)
+}
+
+func sameTime(a, b *time.Time) bool {
+	return a == nil && b == nil || a != nil && b != nil && a.Equal(*b)
 }
 
 // rebind is the routing preset a changed key is bound to: the one it has, when none is chosen or the chosen one is it,

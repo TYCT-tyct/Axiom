@@ -113,16 +113,20 @@ FROM accounts.api_keys WHERE id = @id AND deleted_at IS NULL;
 -- name: LockKey :one
 -- The settings a change leaves behind, read in the key's row's turn in the transaction that writes: the audit entry
 -- names what this change replaced, and not what a change made at the same moment did.
-SELECT site_id, account_id, workspace_id, kind, name, status, spend_limit, limit_reset, models, ip_allow, preset_id
+SELECT site_id, account_id, workspace_id, kind, name, status, spend_limit, limit_reset, models, ip_allow, preset_id, expires_at
 FROM accounts.api_keys WHERE id = @id AND deleted_at IS NULL
 FOR UPDATE;
 
 -- name: UpdateKey :exec
--- Every setting a user may change, replaced whole; the expiry is not among them. The caller holds the key's turn
+-- Every setting a user may change, replaced whole; the expiry is SetKeyExpiry's. The caller holds the key's turn
 -- (LockKey) and has read the settings this replaces, the routing preset it keeps when none is chosen among them.
 UPDATE accounts.api_keys SET updated_at = statement_timestamp(), name = @name, status = @status, spend_limit = @spend_limit, limit_reset = @limit_reset,
     models = @models, ip_allow = @ip_allow, preset_id = @preset_id
 WHERE id = @id;
+
+-- name: SetKeyExpiry :exec
+-- The expiry replaced, null for none. The caller holds the key's turn (LockKey) and has checked the new value.
+UPDATE accounts.api_keys SET updated_at = statement_timestamp(), expires_at = @expires_at WHERE id = @id;
 
 -- name: DeleteKey :many
 -- A deleted key is final: the table's policy updates only keys not yet deleted.

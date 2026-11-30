@@ -30,7 +30,8 @@ func (p *problems) err() error {
 	return &apiError{status: http.StatusBadRequest, code: codeInvalidRequest, message: "the request breaks the contract", fields: *p}
 }
 
-// keyInput is the settings of a key as KeyCreate and KeySettings both give them; expires only a new key has.
+// keyInput is the settings of a key as KeyCreate and KeySettings both give them. A new key's expiry must be in the
+// future; a changed key's is checked against the one it has, in the module (accounts.SetKeyExpiry).
 type keyInput struct {
 	name     string
 	disabled bool
@@ -40,6 +41,8 @@ type keyInput struct {
 	ips      *[]string
 	preset   *openapi_types.UUID
 	expires  *time.Time
+	// keepsPast lets a past expiry through, for the module to accept when it is the key's own.
+	keepsPast bool
 }
 
 func createInput(b *consoleapi.KeyCreate) keyInput {
@@ -47,7 +50,7 @@ func createInput(b *consoleapi.KeyCreate) keyInput {
 }
 
 func updateInput(b *consoleapi.KeySettings) keyInput {
-	return keyInput{name: b.Name, disabled: b.Disabled, limit: b.SpendLimit, reset: b.LimitReset, models: b.Models, ips: b.IpAllow, preset: b.PresetId}
+	return keyInput{name: b.Name, disabled: b.Disabled, limit: b.SpendLimit, reset: b.LimitReset, models: b.Models, ips: b.IpAllow, preset: b.PresetId, expires: b.ExpiresAt, keepsPast: true}
 }
 
 // settings checks the input against what the table takes and turns it into the module's settings and the expiry: money
@@ -58,7 +61,7 @@ func (in keyInput) settings(currency platform.Currency, now time.Time) (accounts
 	s := accounts.KeySettings{Name: in.name, Disabled: in.disabled, SpendLimit: spendLimit(in.limit, currency, "/spend_limit", &p), Preset: (*uuid.UUID)(in.preset)}
 	var expires *time.Time
 	if in.expires != nil {
-		if !in.expires.After(now) {
+		if !in.keepsPast && !in.expires.After(now) {
 			p.add("/expires_at", "must be in the future")
 		}
 		utc := in.expires.UTC()

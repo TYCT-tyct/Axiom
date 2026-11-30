@@ -313,19 +313,23 @@ func (c consoleAPI) GetKey(ctx context.Context, request consoleapi.GetKeyRequest
 	return consoleapi.GetKey200JSONResponse(keyBody(key, cl.site.Currency, used, presets, c.snapshot())), nil
 }
 
-// UpdateKey replaces the settings of a key.
+// UpdateKey replaces the settings of a key, its expiry among them, in one transaction.
 func (c consoleAPI) UpdateKey(ctx context.Context, request consoleapi.UpdateKeyRequestObject) (consoleapi.UpdateKeyResponseObject, error) {
 	cl := callOf(ctx)
 	id, err := keyID(request.KeyId)
 	if err != nil {
 		return nil, err
 	}
-	settings, _, err := updateInput(request.Body).settings(cl.site.Currency, time.Now())
+	settings, expires, err := updateInput(request.Body).settings(cl.site.Currency, time.Now())
 	if err != nil {
 		return nil, err
 	}
+	actor := audit.User(uuid.UUID(cl.principal.UserID()))
 	key, used, presets, err := c.readKey(ctx, cl, func(tx pg.Tx) (accounts.Key, error) {
-		return c.accounts.UpdateKey(ctx, tx, audit.User(uuid.UUID(cl.principal.UserID())), id, settings)
+		if _, err := c.accounts.UpdateKey(ctx, tx, actor, id, settings); err != nil {
+			return accounts.Key{}, err
+		}
+		return c.accounts.SetKeyExpiry(ctx, tx, actor, id, expires)
 	}, false)
 	if err != nil {
 		return nil, err
