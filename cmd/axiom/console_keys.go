@@ -181,6 +181,21 @@ func keyFilterEcho(q accounts.KeyQuery) *consoleapi.KeyFilterEcho {
 	return echo
 }
 
+// optionalEnum is the text of an optional enum parameter, empty when the request left it out, or the 400 for a value the
+// contract does not list.
+func optionalEnum[E interface {
+	~string
+	Valid() bool
+}](value *E, field, allowed string) (string, error) {
+	if value == nil {
+		return "", nil
+	}
+	if !(*value).Valid() {
+		return "", invalidField(field, "must be "+allowed)
+	}
+	return string(*value), nil
+}
+
 // keyQueryOf is one page's query from a request's parameters, or the 400 for a value the contract rejects.
 func keyQueryOf(p consoleapi.ListKeysParams) (accounts.KeyQuery, error) {
 	q := accounts.KeyQuery{
@@ -191,17 +206,12 @@ func keyQueryOf(p consoleapi.ListKeysParams) (accounts.KeyQuery, error) {
 	if q.Limit < 1 || q.Limit > 200 {
 		return accounts.KeyQuery{}, invalidField("limit", "must be between 1 and 200")
 	}
-	if p.Status != nil {
-		if !p.Status.Valid() {
-			return accounts.KeyQuery{}, invalidField("status", "must be active, disabled or expired")
-		}
-		q.Status = string(*p.Status)
+	var err error
+	if q.Status, err = optionalEnum(p.Status, "status", "active, disabled or expired"); err != nil {
+		return accounts.KeyQuery{}, err
 	}
-	if p.Kind != nil {
-		if !p.Kind.Valid() {
-			return accounts.KeyQuery{}, invalidField("kind", "must be call or management")
-		}
-		q.Kind = string(*p.Kind)
+	if q.Kind, err = optionalEnum(p.Kind, "kind", "call or management"); err != nil {
+		return accounts.KeyQuery{}, err
 	}
 	if p.Cursor != nil {
 		after, err := accounts.ParseKeyID(*p.Cursor)

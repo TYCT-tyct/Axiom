@@ -49,12 +49,23 @@ func (f expiryFixture) managementKey() (id accounts.KeyID) {
 	f.inAccount(f.t, f.p, func(tx pg.Tx) error {
 		created, err := f.s.CreateKey(f.t.Context(), tx, system, accounts.KeyRequest{
 			Kind: accounts.ManagementKey, Site: accounts.SiteID(s1), Account: f.p.AccountID(), CreatedBy: f.p.UserID(),
-			ExpiresAt: f.in(time.Hour), KeySettings: accounts.KeySettings{Name: "manager"},
+			ExpiresAt: f.in(time.Hour), Name: "manager",
 		})
 		id = created.ID
 		return err
 	})
 	return id
+}
+
+// checkChanged: the key as returned and as stored holds the expiry that was set, or none.
+func (f expiryFixture) checkChanged(name string, key accounts.Key, want *time.Time) {
+	f.t.Helper()
+	if (want == nil) != (key.ExpiresAt == nil) || want != nil && !key.ExpiresAt.Equal(*want) {
+		f.t.Errorf("%s: the key shows %v, want %v", name, key.ExpiresAt, want)
+	}
+	if stored := f.stored(key.ID); (want == nil) != (stored == "none") {
+		f.t.Errorf("%s: stored %s for %v", name, stored, want)
+	}
 }
 
 // TestSetKeyExpiry: an expiry can be set, moved and cleared on a call key; a past one is refused, and a refusal leaves
@@ -89,20 +100,14 @@ func TestSetKeyExpiry(t *testing.T) {
 			t.Errorf("%s: %v, want %v", step.name, err, step.want)
 			continue
 		}
-		after := f.stored(step.id)
 		if step.want != nil {
-			if after != before {
+			if after := f.stored(step.id); after != before {
 				t.Errorf("%s: refused, but the expiry went from %s to %s", step.name, before, after)
 			}
 			continue
 		}
 		changed++
-		if (step.expires == nil) != (key.ExpiresAt == nil) || step.expires != nil && !key.ExpiresAt.Equal(*step.expires) {
-			t.Errorf("%s: the key shows %v, want %v", step.name, key.ExpiresAt, step.expires)
-		}
-		if (step.expires == nil) != (after == "none") {
-			t.Errorf("%s: stored %s for %v", step.name, after, step.expires)
-		}
+		f.checkChanged(step.name, key, step.expires)
 	}
 	if got := f.audits(); got != "5" || changed != 5 {
 		t.Errorf("%s audit entries for %d changes, want 5 of each", got, changed)
