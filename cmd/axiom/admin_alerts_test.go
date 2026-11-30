@@ -89,7 +89,7 @@ func TestAdminWebhookSecretIsSealedAuditedAndIdempotent(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	body := `{"rev":3,"secret":"` + strings.Repeat("s", 32) + `","reason":"rotate receiver secret"}`
+	body := `{"rev":4,"secret":"` + strings.Repeat("s", 32) + `","reason":"rotate receiver secret"}`
 	key := newKey()
 	path := "/alerts/channels/hook/secret"
 	rec := f.change(s, http.MethodPut, path, body, key)
@@ -111,7 +111,7 @@ func TestAdminWebhookSecretIsSealedAuditedAndIdempotent(t *testing.T) {
 		t.Fatal("secret in configuration")
 	}
 	// The production egress client refuses a literal private address before it can be saved.
-	body = `{"rev":3,"rules":[],"channels":[{"id":"private","webhook_url":"https://127.0.0.1/hook"}],"reason":"invalid target"}`
+	body = `{"rev":4,"rules":[],"channels":[{"id":"private","webhook_url":"https://127.0.0.1/hook"}],"reason":"invalid target"}`
 	expectAdmin(t, "private webhook", f.change(s, http.MethodPut, "/alerts/configuration", body, newKey()), http.StatusUnprocessableEntity, codeUnprocessable)
 }
 
