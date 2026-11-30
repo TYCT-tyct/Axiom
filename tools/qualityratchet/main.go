@@ -237,6 +237,7 @@ func measureProduction(fset *token.FileSet, file *ast.File, filePath string, sou
 	if lines := lineCount(source); lines > fileLimit {
 		result.FilesOver500 = append(result.FilesOver500, fileMetric{Path: filePath, Lines: lines})
 	}
+	countLongParams(fset, file, filePath, result)
 	for _, declaration := range file.Decls {
 		function, ok := declaration.(*ast.FuncDecl)
 		if !ok {
@@ -245,7 +246,6 @@ func measureProduction(fset *token.FileSet, file *ast.File, filePath string, sou
 		if function.Body != nil && len(function.Body.List) > 0 && measured {
 			sources.code[dir] = true
 		}
-		countLongParams(fset, function, filePath, result)
 		if complexity := gocognit.Complexity(function); complexity > cognitiveLimit {
 			result.FunctionsOver15 = append(result.FunctionsOver15, functionMetric{
 				Name:       filePath + ":" + functionName(function),

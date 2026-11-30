@@ -385,6 +385,28 @@ class GrowsTest(unittest.TestCase):
                 self.assertIn(message, run.stderr)
 
 
+class RecordedGrowthTest(unittest.TestCase):
+    def test_raising_a_recorded_number_without_growing_the_tree_fails(self):
+        """Step one of a two-pull-request sequence: record 1 while the tree measures 0. Step two (a function grows into
+        the slack) would pass the measured comparison, so step one must already fail."""
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Fixture(directory)
+            fixture.baseline()
+            fixture.write("clean.go", go_file(("small", 1)))
+            base = fixture.commit()
+
+            fixture.baseline(nolint={"gosec": 1}, functions_with_8_plus_params=1, files_over_500_lines=1,
+                             gocognit_ceiling=[{"function": "complex.go:big", "complexity": 31}])
+            run = fixture.run("--base", base)
+
+            self.assertEqual(run.returncode, 1, run.stderr)
+            for message in ("recorded baseline: nolint:gosec grew from 0 to 1",
+                            "recorded baseline: functions with 8 or more parameters grew from 0 to 1",
+                            "recorded baseline: files over 500 lines grew from 0 to 1",
+                            "recorded baseline: new function over the cognitive-complexity ceiling 30: complex.go:big"):
+                self.assertIn(message, run.stderr)
+
+
 class ParameterTest(unittest.TestCase):
     EIGHT = "package fixture\n\nfunc eight(a, b int, c, d, e string, f bool, g any, h ...int) {}\n"
     SEVEN = "package fixture\n\nfunc seven(a, b int, c, d, e string, f bool, g ...any) {}\n"
@@ -397,14 +419,16 @@ class ParameterTest(unittest.TestCase):
             fixture.write("long.go", self.EIGHT)
             fixture.write("seven.go", self.SEVEN)
             fixture.write("method.go", self.METHOD)
+            fixture.write("literal.go", "package fixture\n\nvar literal = func(a, b, c, d, e, f, g, h int) {}\n")
             fixture.write("long_test.go", self.EIGHT.replace("eight", "TestEight"))
             fixture.write("long.gen.go", self.EIGHT.replace("eight", "generated"))
 
             run = fixture.run()
 
             self.assertEqual(run.returncode, 1, run.stderr)
-            self.assertIn("functions with 8 or more parameters grew from 0 to 1", run.stderr)
+            self.assertIn("functions with 8 or more parameters grew from 0 to 2", run.stderr)
             self.assertIn("long.go:3 eight (8 parameters)", run.stderr)
+            self.assertIn("literal.go:3 func literal (8 parameters)", run.stderr)
             for ignored in ("seven", "method", "TestEight", "generated"):
                 self.assertNotIn(ignored, run.stderr)
 

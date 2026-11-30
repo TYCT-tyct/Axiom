@@ -482,6 +482,17 @@ def baseline_problems(baseline, base, now):
     return problems
 
 
+def recorded_growth(baseline, base):
+    """The committed baseline may not record more than the base's, for every count and ceiling the ratchet keeps.
+
+    base_problems compares the measurement with the base, so a pull request could still raise a recorded number while
+    the measurement stays put, leaving room for a later pull request to grow into. The recorded baseline has the shape
+    of a measurement, so the same comparison applies to it; coverage has its own rule in baseline_problems.
+    """
+    recorded = dict(baseline, coverage=None)
+    return [problem.replace("base baseline:", "recorded baseline:", 1) for problem in base_problems(recorded, base)]
+
+
 def report(problems, fallen, allow_unrecorded=False):
     """Print both kinds of failure; 1 when either is present.
 
@@ -653,6 +664,7 @@ def main(argv=None):
         else:
             problems += base_problems(now, base)
             problems += baseline_problems(baseline, base, now)
+            problems += recorded_growth(baseline, base)
     status = report(problems, fallen, args.allow_unrecorded_gains)
     if not status:
         print(summary(now, recorded=not (fallen and args.allow_unrecorded_gains)))
