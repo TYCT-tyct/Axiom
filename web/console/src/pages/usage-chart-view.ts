@@ -51,6 +51,7 @@ export type UsageViewLabels = {
   cacheHitSummary: (rate: string, count: string) => string;
   cacheHitZeroDenom: (count: string) => string;
   cacheHitNone: string;
+  cacheSavingsPending: string;
   noMovers: string;
   moversLoading: string;
   moversFailed: string;

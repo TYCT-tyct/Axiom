@@ -60,12 +60,19 @@ const overviewEnglish = {
   m1762b08236: "¥1,205.54 in total",
 };
 
+// The words only the phone board's year card has.
+const phoneYearEnglish = {
+  m248bc1ff69: "Last 17 weeks",
+  mb139c05d6c: "Usage in the last 17 weeks",
+  mdfff9f3e3c: "10,719 requests in total",
+};
+
 // The team workspaces' views, the key-limit strip and the budget stay out (#816, O23; the budget waits for the
 // guardrails). The chart's currency axis goes because the board writes ¥ in its CSS; the page's money comes from the
 // account's currency. The live bar, the month-end forecast and the year heatmap are the page's own data.
 function overviewRegion(board: string): Region {
-  // The phone board draws the last 17 weeks as a flat card of its own, without the toggles; the console leaves it out
-  // there and draws the year only on the wide board.
+  // The phone board draws the last 17 weeks as a flat card of its own, without the toggles or the spend; the wide board's
+  // card is the 52 weeks with both.
   const year = board === "AxApp";
   return {
     board,
@@ -83,7 +90,6 @@ function overviewRegion(board: string): Region {
       ".qkpi:nth-child(4) .cy",
       ".wv.w0",
       ".wv.w1",
-      ...(year ? [] : [".qyr"]),
     ],
     repeats: {
       models: ".ovmr",
@@ -97,7 +103,10 @@ function overviewRegion(board: string): Region {
             yearMonths: ".yrsv > text.mo",
             yearWeekdays: ".yrsv > text.wd",
           }
-        : {}),
+        : {
+            yearCells: ".yrsv.ph > rect",
+            yearMonths: ".yrsv.ph > text",
+          }),
     },
     text: {
       spendWhole: ".qkpi:nth-child(1) > b",
@@ -115,7 +124,7 @@ function overviewRegion(board: string): Region {
       liveDay: ".qlvs span:nth-child(1) b",
       liveAverage: ".qlvs span:nth-child(2) b",
       liveAxis: ".qlvx span",
-      ...(year ? { yearRequests: ".yrR", yearSpend: ".yrC" } : {}),
+      ...(year ? { yearRequests: ".yrR", yearSpend: ".yrC" } : { yearRequests: ".yrTot" }),
     },
     attributes: {
       chartDateLeft: { selector: ".qbl span", attribute: "style" },
@@ -145,7 +154,7 @@ function overviewRegion(board: string): Region {
       ".ov .qyr .yrsv polygon:nth-of-type(2)": "fill:var(--yr)",
       ".ov .qyr .yrsv polygon.t": "fill:var(--yt)",
     },
-    english: overviewEnglish,
+    english: year ? overviewEnglish : { ...overviewEnglish, ...phoneYearEnglish },
   };
 }
 

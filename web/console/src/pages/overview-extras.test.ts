@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ttftOf } from "./overview-extras";
 import { keyAlertOf } from "./overview-key-alert";
 import { hourlyRequests, isAbnormal, lastHour, liveBars, liveWindows, midStyle } from "./overview-live";
-import { drawYear, yearDays, yearWindow } from "./overview-year";
+import { drawPhoneYear, drawYear, yearDays, yearWindow } from "./overview-year";
 
 type Call = Schemas["Call"];
 type Key = Schemas["Key"];
@@ -114,6 +114,20 @@ describe("the year heatmap", () => {
     const rise = (i: number) => bottom(i) - top(i);
     expect(rise(3)).toBeGreaterThan(rise(4));
     expect(towers.cells[5]?.faces?.left).toBe("");
+  });
+});
+
+describe("the phone's year card", () => {
+  it("shows the last 17 weeks as 119 squares on a 19 pitch, with their requests and the months that begin in them", () => {
+    const start = Date.UTC(2025, 11, 7);
+    const days = Array.from({ length: 364 }, (_, i) => ({ requests: i === 363 ? 7 : 1, spend: 0n, failed: i === 245 }));
+    const card = drawPhoneYear(days, start);
+    expect(card.cells).toHaveLength(119);
+    expect(card.cells[0]).toMatchObject({ x: "2.0", y: "20.0", fill: "var(--bad)" });
+    expect(card.cells[118]).toMatchObject({ x: "306.0", y: "134.0" });
+    expect(card.requests).toBe(118 + 7);
+    expect(card.months.every((month) => month.week > 0)).toBe(true);
+    expect(card.months.map((month) => month.month)).toEqual([...new Set(card.months.map((month) => month.month))]);
   });
 });
 

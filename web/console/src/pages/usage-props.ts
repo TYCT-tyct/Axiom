@@ -74,6 +74,7 @@ export function getUsageLabels(language: UsageLanguage): UsageViewLabels & {
     cacheHitSummary: (rate, count) => txt("cacheHitSummary", { rate, count }),
     cacheHitZeroDenom: (count) => txt("cacheHitZeroDenom", { count }),
     cacheHitNone: txt("cacheHitNone"),
+    cacheSavingsPending: txt("cacheSavingsPending"),
     noMovers: txt("noMovers"),
     moversLoading: txt("moversLoading"),
     moversFailed: txt("moversFailed"),

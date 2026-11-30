@@ -57,6 +57,7 @@ const labels: UsageViewLabels = {
   cacheHitSummary: (r, c) => `Hit ${r} across ${c}`,
   cacheHitZeroDenom: (c) => `Eligible ${c}, 0 physical input`,
   cacheHitNone: "No cache calls",
+  cacheSavingsPending: "savings pending",
   noMovers: "No prior usage",
   moversLoading: "Loading movers",
   moversFailed: "Failed movers",
@@ -352,7 +353,7 @@ describe("bucket slots, KPI rates, calendar limit guard, and CSV", () => {
 
     const tok = buildTokenView(totals, fmt, labels);
     expect(tok.tokens0[0]?.f4).toBe("—");
-    expect(tok.cacheHitNote).toBe("Eligible 2, 0 physical input");
+    expect(tok.cacheHitNote).toBe("Eligible 2, 0 physical input　savings pending");
 
     const groups = aggregateGroups([{ at: "2026-10-24T00:00:00Z", group: "m1", metrics: metrics[0] }], "USD", "day");
     const table = buildTableView({

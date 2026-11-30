@@ -1,8 +1,9 @@
 import type DesktopOverview from "@axiom/boards/AxApp/regions/Overview";
+import type PhoneOverview from "@axiom/boards/AxAppPhone/regions/Overview";
 import type { useFormat } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
-import { drawYear, type YearDay, type YearDrawing, type YearMetric, yearTotals } from "./overview-year";
+import { drawPhoneYear, drawYear, type YearDay, type YearDrawing, type YearMetric, yearTotals } from "./overview-year";
 
 // The year card's state and its props for the Overview slice: which measure and which shape, the tween between the flat
 // grid and the towers, and the tooltip of the day under the pointer.
@@ -177,5 +178,34 @@ export function useYear(
       }),
     },
     rows: rowsOf(drawing, mixed, format, t),
+  };
+}
+
+type PhoneProps = Parameters<typeof PhoneOverview>[0];
+
+// phoneYearOf is the phone board's card: the last 17 weeks, flat, with the requests they hold.
+export function phoneYearOf(days: YearDay[] | undefined, start: number, format: Format, t: TFunction) {
+  const year = days && drawPhoneYear(days, start);
+  return {
+    text: { yearRequests: t("overview.yearRequests", { formatted: format.number(year?.requests ?? 0) }) },
+    rows: {
+      yearCells0: (year?.cells ?? []).map((cell): PhoneProps["rows"]["yearCells0"][number] => ({
+        key: String(cell.i),
+        kind: "0",
+        f0: cell.x,
+        f1: cell.y,
+        f2: "16",
+        f3: "16",
+        f4: "3",
+        f5: `fill: ${cell.fill};`,
+      })),
+      yearMonths0: (year?.months ?? []).map((month): PhoneProps["rows"]["yearMonths0"][number] => ({
+        key: `m${month.week}`,
+        kind: "0",
+        f0: month.x,
+        f1: "12",
+        f2: format.monthName(month.month),
+      })),
+    },
   };
 }
