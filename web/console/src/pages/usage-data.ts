@@ -353,6 +353,7 @@ function buildUsageResult(
     keyPopEl: st.keyPopEl,
     moversEl: st.moversEl,
     hoverTip: built.hoverTip,
+    forecastLabel: built.forecastLabel,
     moversStatusNote: built.moversStatusNote,
     moversError: built.moversError,
     usageProps: built.usageProps,

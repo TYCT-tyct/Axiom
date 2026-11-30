@@ -51,6 +51,7 @@ export const zh = {
   moversLoading: "正在加载上期分组变化…",
   moversFailed: "上期分组变化加载失败",
   moversRetry: "重试",
+  forecast: "预计本月 {{amount}}",
   moversMissingPrev: "当前节点未返回上期对照数据",
   noMetricChange: "当前指标较上一周期无变化",
   currencyLabel: "币种",
@@ -71,7 +72,7 @@ export const zh = {
   rangeInvalidOrder: "结束时间必须晚于开始时间。",
   rangeWholeHour: "起止时间必须对齐整点 UTC 小时。",
   limitBannerHour: "按小时统计最多查询 7 天，当前范围共 {{days}} 天（UTC），未发送请求。",
-  limitBannerDays: "按天或按周统计最多查询 90 天，当前范围共 {{days}} 天（UTC），未发送请求。",
+  limitBannerDays: "按天或按周统计最多查询 366 天，当前范围共 {{days}} 天（UTC），未发送请求。",
   switchToDay: "改为按天查看",
   switchTo7d: "查看近 7 天",
   loading: "正在加载用量统计…",
@@ -162,6 +163,7 @@ export const en: Messages<typeof zh> = {
   moversLoading: "Loading previous-period breakdown…",
   moversFailed: "Could not load previous-period breakdown",
   moversRetry: "Retry",
+  forecast: "Projected {{amount}} this month",
   moversMissingPrev: "Previous-period comparison is unavailable on this node",
   noMetricChange: "No change in selected metric vs previous period",
   currencyLabel: "Currency",
@@ -185,7 +187,7 @@ export const en: Messages<typeof zh> = {
   limitBannerHour:
     "Hourly statistics allow at most 7 days; the current range spans {{days}} days (UTC) and was not submitted.",
   limitBannerDays:
-    "Daily and weekly statistics allow at most 90 days; the current range spans {{days}} days (UTC) and was not submitted.",
+    "Daily and weekly statistics allow at most 366 days; the current range spans {{days}} days (UTC) and was not submitted.",
   switchToDay: "Switch to daily",
   switchTo7d: "Use last 7 days",
   loading: "Loading usage statistics…",
