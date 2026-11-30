@@ -4,7 +4,9 @@ import { zh as announcements } from "./announcements";
 import { zh as callsBoard } from "./calls";
 import { zh as keysMessages } from "./keys";
 import { zh as notifications } from "./notifications";
+import { zh as observe } from "./observe";
 import { zh as overviewBoard } from "./overview";
+import { zh as plugins } from "./plugins";
 import { zh as providerKeys } from "./provider-keys";
 import { zh as receipt } from "./receipt";
 import { zh as requestPresets } from "./request-presets";
@@ -30,6 +32,8 @@ export const initial = {
     usage: "用量",
     keys: "API key",
     providerKeys: "供应商 key",
+    plugins: "插件",
+    observe: "可观测",
     routingPresets: "路由预设",
     calls: "调用记录",
     balance: "余额",
@@ -198,6 +202,8 @@ export const initial = {
   statement,
   keys: keysMessages,
   providerKeys,
+  plugins,
+  observe,
   workspaces,
   routingPresets,
   requestPresets: { copy: requestPresets },
