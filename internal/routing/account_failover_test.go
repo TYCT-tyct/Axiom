@@ -37,32 +37,14 @@ func TestAccountFailover(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			r := mustRouter(t)
-			// Three lines of one model at rising prices, so the cheapest-first preset orders them 1, 2, 3.
-			var endpoints []routing.Endpoint
-			for n := 1; n <= 3; n++ {
-				price := []string{"", "0.000001", "0.000002", "0.000003"}[n]
-				endpoints = append(endpoints, endpoint(t, n, func(e *routing.Endpoint) {
-					e.Price.Schedule = schedule(t, price, price, "")
-				}))
-			}
-			preset := openPreset()
-			preset.Strategy = routing.Cheapest
 			var rules []routing.AccountRule
 			if tc.setting != nil {
 				rules = append(rules, routing.FailoverRule{Account: acct, Failover: *tc.setting})
 			}
-			snap, err := r.NewSnapshot(time.Now(), endpoints, []routing.Preset{preset}, rules...)
-			if err != nil {
-				t.Fatal(err)
-			}
-			r.Replace(snap)
+			r := threeLines(t, rules...)
 			in := input()
 			in.Override.NoFallbacks, in.Override.FallbacksAllowed = tc.request == forbid, tc.request == allow
-			p, wait, err := r.Plan(in)
-			if wait != nil || err != nil {
-				t.Fatalf("plan: wait %v, error %v", wait, err)
-			}
+			p := mustPlan(t, r, in)
 			if got := endpointsOf(p); !slices.Equal(got, tc.want) || p.HeaderWait != tc.wait {
 				t.Errorf("the plan tries %v with a wait of %v, want %v and %v", got, p.HeaderWait, tc.want, tc.wait)
 			}
@@ -70,14 +52,42 @@ func TestAccountFailover(t *testing.T) {
 			if named := slices.Contains(p.Record.Overrides.Names(), "allow_fallbacks"); named != (tc.request == forbid) {
 				t.Errorf("the record's overrides are %v", p.Record.Overrides)
 			}
-
 			// Another account of the same snapshot routes by the default.
 			in.Admission.Account, in.Override = routing.AccountID(id(900)), routing.Override{}
-			if p, _, _ := r.Plan(in); len(p.Entries) != 3 || p.HeaderWait != 0 {
+			if p := mustPlan(t, r, in); len(p.Entries) != 3 || p.HeaderWait != 0 {
 				t.Errorf("another account's plan is %v with a wait of %v", endpointsOf(p), p.HeaderWait)
 			}
 		})
 	}
+}
+
+// threeLines is a router whose snapshot holds three lines of one model at rising prices, so the cheapest-first preset
+// orders them 1, 2, 3, and the accounts' rules.
+func threeLines(t *testing.T, rules ...routing.AccountRule) *routing.Router {
+	t.Helper()
+	r := mustRouter(t)
+	var endpoints []routing.Endpoint
+	for n := 1; n <= 3; n++ {
+		price := []string{"", "0.000001", "0.000002", "0.000003"}[n]
+		endpoints = append(endpoints, endpoint(t, n, func(e *routing.Endpoint) { e.Price.Schedule = schedule(t, price, price, "") }))
+	}
+	preset := openPreset()
+	preset.Strategy = routing.Cheapest
+	snap, err := r.NewSnapshot(time.Now(), endpoints, []routing.Preset{preset}, rules...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Replace(snap)
+	return r
+}
+
+func mustPlan(t *testing.T, r *routing.Router, in routing.Input) routing.Plan {
+	t.Helper()
+	p, wait, err := r.Plan(in)
+	if wait != nil || err != nil {
+		t.Fatalf("plan: wait %v, error %v", wait, err)
+	}
+	return p
 }
 
 // TestAccountFailoverKeepsTheModelsFallback: with the account's failover off, each model keeps its first line, so a
@@ -90,7 +100,7 @@ func TestAccountFailoverKeepsTheModelsFallback(t *testing.T) {
 		endpoint(t, 3, func(e *routing.Endpoint) { e.Model = other }),
 	}
 	snap, err := r.NewSnapshot(time.Now(), endpoints, []routing.Preset{openPreset()},
-		routing.FailoverRule{Account: acct, Failover: routing.Failover{Off: true}})
+		routing.FailoverRule{Account: acct, Off: true})
 	if err != nil {
 		t.Fatal(err)
 	}

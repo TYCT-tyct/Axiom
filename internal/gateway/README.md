@@ -63,7 +63,7 @@
 
 - **开始前**依次查：客户端已走、`billing.Alive`（留 5s 余量）、单次最长、尝试数到 `min(Plan.MaxAttempts, platform.MaxAttempts)`、过了 `Plan.StartBy`（不读 `Config.StartBy`）。
 - `AcquireWithin` 前再查 `Router.Blocked`；凭证按条目的 `Bound` 取（钱包 key 要付得起，路由只按最富的 key 放行）；拿不到凭证、`*NotSupported`、重试预算用完都跳过，不算尝试。`Bind` 之后不论结果都算一次尝试；序号经 `session.begin` 分配，服务端循环的每次采样另占一个，合计至多 `platform.MaxAttemptSeq`。
-- 等响应头用计时器取消尝试的 context，而不是包住 `Send` 的短 context，那会在头到达后继续掐流。空闲计时只在有新内容时重置，完整但无内容的事件不算。
+- 计划带账户的超时（`Plan.HeaderWait`）时，流式转发的尝试按它等响应头，取消原因是 `errLineWait`：质量记为我们自己结束的、不计入端点健康，最后一次这样结束的调用回 408 并写明秒数。等响应头用计时器取消尝试的 context，而不是包住 `Send` 的短 context，那会在头到达后继续掐流。空闲计时只在有新内容时重置，完整但无内容的事件不算。
 - 上游一律以流调用；非流式客户端由 `RelayOptions.Aggregate` 聚合，计量、追加、截断、结算同一条路径。聚合的尝试有内容后失败仍可换条目，只留最后一次有内容的 `Relay`；截断、`ErrMemory`、单次最长、客户端已走不换。
 - `/responses/compact` 和直接格式（embeddings、rerank）走 `attempt.pass`：`readWhole` 至多 16 MiB，校验、结算再改写；改写缓冲在结算前申请；读失败时没写任何字节，可换条目。准入设 `NoSegments`（一次报足）；compact 与不可转换的格式设 `NativeOnly`。
 - 服务端搜索循环（`serverloop.go`）：每跳一次独立尝试，先结束上一跳再 `AcquireWithin`；输出暂存在 `session.out`（扩容前记预算），只有最后一跳写出。

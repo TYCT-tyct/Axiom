@@ -170,20 +170,8 @@ func (d *RouteDeps) read(ctx context.Context) (src sources, err error) {
 	if src.byokFee, err = optional(ctx, d.ByokFee, "0"); err != nil {
 		return src, fmt.Errorf("gateway: the BYOK fee: %w", err)
 	}
-	byok, err := optional(ctx, d.ByokRules, nil)
-	if err != nil {
-		return src, fmt.Errorf("gateway: the provider keys' fallback rules: %w", err)
-	}
-	failover, err := optional(ctx, d.Failover, nil)
-	if err != nil {
-		return src, fmt.Errorf("gateway: the accounts' failover settings: %w", err)
-	}
-	src.rules = make([]routing.AccountRule, 0, len(byok)+len(failover))
-	for _, r := range byok {
-		src.rules = append(src.rules, r)
-	}
-	for _, r := range failover {
-		src.rules = append(src.rules, r)
+	if src.rules, err = d.accountRules(ctx); err != nil {
+		return src, err
 	}
 	if src.presets, err = optional(ctx, d.Presets, presets()); err != nil {
 		return src, fmt.Errorf("gateway: the routing presets: %w", err)
@@ -197,6 +185,27 @@ func (d *RouteDeps) read(ctx context.Context) (src sources, err error) {
 		src.blocked[u.Model] = struct{}{}
 	}
 	return src, nil
+}
+
+// accountRules reads the accounts' choices the snapshot holds apart from the endpoints: the provider keys'
+// no-fallback rules and the accounts' failover settings.
+func (d *RouteDeps) accountRules(ctx context.Context) ([]routing.AccountRule, error) {
+	byok, err := optional(ctx, d.ByokRules, nil)
+	if err != nil {
+		return nil, fmt.Errorf("gateway: the provider keys' fallback rules: %w", err)
+	}
+	failover, err := optional(ctx, d.Failover, nil)
+	if err != nil {
+		return nil, fmt.Errorf("gateway: the accounts' failover settings: %w", err)
+	}
+	rules := make([]routing.AccountRule, 0, len(byok)+len(failover))
+	for _, r := range byok {
+		rules = append(rules, r)
+	}
+	for _, r := range failover {
+		rules = append(rules, r)
+	}
+	return rules, nil
 }
 
 // optional reads a source RouteDeps may leave nil, which reads as fallback.

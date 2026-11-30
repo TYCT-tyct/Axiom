@@ -38,7 +38,7 @@
 | 请求体 | 32 MiB | 413 |
 | 读完请求体 | 2 分钟 | 408 |
 | 端点都满载时排队 | 20 秒 | 429 |
-| 等上游响应头 | 60 秒，compact 10 分钟 | 换端点 |
+| 等上游响应头 | 60 秒（账户可设更短，见[路由](routing.md#账户的失败换线路)），compact 10 分钟 | 换端点 |
 | 上游没有新数据（心跳、注释、重复快照不算） | 180 秒 | 转发前换端点，之后以 `timeout` 结束 |
 | 准入后不再发起新尝试 | 120 秒 | 有过尝试 502，没有 408 |
 | 单次调用最长 | 60 分钟 | 取消上游、结算，以 `timeout` 结束 |
@@ -150,7 +150,7 @@
 | 上游拒绝：上下文过长、内容策略、权限、请求体超限、其他 | 400 `context_length_exceeded`、403 `content_policy_violation`、403 `permission_denied`、413 `payload_too_large`、400 `invalid_request`，不换端点（OpenAI 直连 HTTP 答复的上下文过长先换，[失败怎么办](routing.md#失败怎么办)） |
 | 请求过大；`file-parser` 超限 | 413 `payload_too_large` |
 | `web`、`file-parser` 后端失败；所有尝试失败；120 秒窗口到期时有过尝试 | 502 `upstream_error` |
-| 调用最长到期、节点退出、读请求体超时、120 秒窗口到期而无尝试 | 408 `timeout` |
+| 调用最长到期、节点退出、读请求体超时、120 秒窗口到期而无尝试、账户的超时到了且没有下一条线路 | 408 `timeout` |
 
 - **流开始后**状态仍是 200：Chat 发带顶层 `error`、`finish_reason: "error"` 的块，Messages 发 `error` 事件，Responses 发 `response.failed`，然后结束；已结算的带用量和费用，否则只带用量。余额不够是截断；上游拒绝请求本身的保留原话、同一 `error_type` 和已转发内容，其余算供应商失败，提交点前还能换端点。失败事件立即结束尝试。
 - **非流式中途出错**且有部分内容：Chat 回 200（内容、`finish_reason: "error"`、`error`、用量费用），Responses 回 200（`status: "failed"`、`output`、用量费用），Messages 回 502、不带内容、用量费用在 `axiom`，Gemini 回 502、`error` 旁带 `usageMetadata`、不带内容（见「路径与格式」）。未完成的工具参数不修补。

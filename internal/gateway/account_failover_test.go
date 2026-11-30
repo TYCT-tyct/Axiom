@@ -12,65 +12,65 @@ import (
 	"axiom/internal/suppliers"
 )
 
+// answersAfter is when line 1 begins answering in these tests; line 2 answers at once.
+const answersAfter = 10 * time.Second
+
+// failoverCase is one account setting as routing plans it: two lines with failover on, one with it off, and the
+// account's timeout on the plan; and what the call then does.
+type failoverCase struct {
+	name    string
+	lines   int
+	timeout time.Duration
+	status  int
+	sends   [2]int // to line 1 and line 2
+	elapsed time.Duration
+}
+
 // TestTheAccountsFailoverTimeout: the account's timeout bounds how long an attempt waits for its upstream to begin
-// answering. With failover on (two lines in the plan) a line that is too slow is given up for the next; with it off
-// (one line, as routing plans it) the call ends with a 408 that says so. A line that answers within the timeout, or a
-// plan with none, is served as before. Nothing is charged for the line given up, and the cut is not the endpoint's
-// failure (docs/domains/routing.md「账户的失败换线路」).
+// answering. With failover on a line that is too slow is given up for the next; with it off the call ends with a 408
+// that says so. A line that answers within the timeout, or a plan with none, is served as before. Nothing is charged as
+// delivered for the line given up, and the cut is not the endpoint's failure (docs/domains/routing.md「账户的失败换线路」).
 func TestTheAccountsFailoverTimeout(t *testing.T) {
 	t.Parallel()
-	const answersAfter = 10 * time.Second // line 1 begins answering then; line 2 at once
-	cases := []struct {
-		name    string
-		lines   int // 2 with failover on, 1 with it off
-		timeout time.Duration
-		status  int
-		sends   [2]int // to line 1 and line 2
-		elapsed time.Duration
-		counted bool // the cut counts against line 1's health
-	}{
-		{"on, no timeout", 2, 0, http.StatusOK, [2]int{1, 0}, answersAfter, false},
-		{"on, 8 s", 2, 8 * time.Second, http.StatusOK, [2]int{1, 1}, 8 * time.Second, false},
-		{"on, 15 s", 2, 15 * time.Second, http.StatusOK, [2]int{1, 0}, answersAfter, false},
-		{"off, no timeout", 1, 0, http.StatusOK, [2]int{1, 0}, answersAfter, false},
-		{"off, 5 s", 1, 5 * time.Second, http.StatusRequestTimeout, [2]int{1, 0}, 5 * time.Second, false},
-		{"off, 15 s", 1, 15 * time.Second, http.StatusOK, [2]int{1, 0}, answersAfter, false},
-	}
-	for _, tc := range cases {
+	for _, tc := range []failoverCase{
+		{"on, no timeout", 2, 0, http.StatusOK, [2]int{1, 0}, answersAfter},
+		{"on, 8 s", 2, 8 * time.Second, http.StatusOK, [2]int{1, 1}, 8 * time.Second},
+		{"on, 15 s", 2, 15 * time.Second, http.StatusOK, [2]int{1, 0}, answersAfter},
+		{"off, no timeout", 1, 0, http.StatusOK, [2]int{1, 0}, answersAfter},
+		{"off, 5 s", 1, 5 * time.Second, http.StatusRequestTimeout, [2]int{1, 0}, 5 * time.Second},
+		{"off, 15 s", 1, 15 * time.Second, http.StatusOK, [2]int{1, 0}, answersAfter},
+	} {
 		health := quality.New(nil)
-		run(t, func(t *testing.T, ctx context.Context) {
-			h := newHarness(t, ctx, options{entries: tc.lines, health: health, mutate: func(c *Call) { c.Plan.HeaderWait = tc.timeout }})
-			h.up.eps[uuidOf(ep(1))].script = []scripted{late(answersAfter, whole(h))}
-			if tc.lines == 2 {
-				h.up.eps[uuidOf(ep(2))].script = []scripted{whole(h)}
-			}
-			h.run()
-			sends := [2]int{h.up.endpoint(1).sends}
-			if tc.lines == 2 {
-				sends[1] = h.up.endpoint(2).sends
-			}
-			if h.w.status != tc.status || sends != tc.sends || h.elapsed() != tc.elapsed {
-				t.Fatalf("%s: status %d, sends %v, after %v\n%s", tc.name, h.w.status, sends, h.elapsed(), h.w.body())
-			}
-			attempts := h.ended().outcome.Attempts
-			last := attempts[len(attempts)-1]
-			if tc.status == http.StatusOK && last.Result != billing.Committed {
-				t.Errorf("%s: the answering attempt settled as %d", tc.name, last.Result)
-			}
-			for _, a := range attempts[:len(attempts)-1] {
-				if a.Result == billing.Committed {
-					t.Errorf("%s: a line given up was charged as delivered", tc.name)
-				}
-			}
-			if tc.status == http.StatusRequestTimeout {
-				if last.Result == billing.Committed || !strings.Contains(h.w.body(), "within 5 seconds") || !strings.Contains(h.w.body(), `"timeout"`) {
-					t.Errorf("%s: settled %d, answered\n%s", tc.name, last.Result, h.w.body())
-				}
-			}
-		})
-		if got := health.MeasuredFor(suppliers.Routable{ID: uuidOf(ep(1))}, time.Now()).Health; (got < 1) != tc.counted {
+		run(t, func(t *testing.T, ctx context.Context) { tc.check(t, ctx, health) })
+		if got := health.MeasuredFor(suppliers.Routable{ID: uuidOf(ep(1))}, time.Now()).Health; got < 1 {
 			t.Errorf("%s: line 1's health is %v", tc.name, got)
 		}
+	}
+}
+
+// check runs the call and checks which lines were tried, what the client got and what the ledger was told.
+func (tc failoverCase) check(t *testing.T, ctx context.Context, health *quality.Monitor) {
+	t.Helper()
+	h := newHarness(t, ctx, options{entries: tc.lines, health: health, mutate: func(c *Call) { c.Plan.HeaderWait = tc.timeout }})
+	h.up.eps[uuidOf(ep(1))].script = []scripted{late(answersAfter, whole(h))}
+	sends := func() [2]int { return [2]int{h.up.endpoint(1).sends} }
+	if tc.lines == 2 {
+		h.up.eps[uuidOf(ep(2))].script = []scripted{whole(h)}
+		sends = func() [2]int { return [2]int{h.up.endpoint(1).sends, h.up.endpoint(2).sends} }
+	}
+	h.run()
+	if h.w.status != tc.status || sends() != tc.sends || h.elapsed() != tc.elapsed {
+		t.Fatalf("%s: status %d, sends %v, after %v\n%s", tc.name, h.w.status, sends(), h.elapsed(), h.w.body())
+	}
+	attempts := h.ended().outcome.Attempts
+	for i, a := range attempts {
+		answered := tc.status == http.StatusOK && i == len(attempts)-1
+		if (a.Result == billing.Committed) != answered {
+			t.Errorf("%s: attempt %d settled as %d", tc.name, i, a.Result)
+		}
+	}
+	if tc.status == http.StatusRequestTimeout && (!strings.Contains(h.w.body(), "within 5 seconds") || !strings.Contains(h.w.body(), `"timeout"`)) {
+		t.Errorf("%s: answered\n%s", tc.name, h.w.body())
 	}
 }
 
