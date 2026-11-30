@@ -130,20 +130,24 @@ function SyncNow({ supplier }: { supplier: AdminSchemas["Supplier"] }) {
 function Reconciliation({ supplierId }: { supplierId: string }) {
   const { t } = useTranslation();
   const report = useQuery(reconciliationQuery(supplierId));
-  if (!report.data || report.data.days.length === 0) return null;
-  const { days, native_unit: unit } = report.data;
   return (
-    <Card layout="rows" title={t("upstream.sync.reconcile")} lede={t("upstream.sync.reconcileLede")}>
-      <RowList
-        label={t("upstream.sync.reconcile")}
-        items={days.map((day) => ({
-          key: day.date,
-          title: day.date,
-          sub: <Amounts day={day} unit={unit} />,
-          end: <Difference day={day} />,
-        }))}
-      />
-    </Card>
+    <BuiltState query={report}>
+      {({ days, native_unit: unit }) =>
+        days.length > 0 ? (
+          <Card layout="rows" title={t("upstream.sync.reconcile")} lede={t("upstream.sync.reconcileLede")}>
+            <RowList
+              label={t("upstream.sync.reconcile")}
+              items={days.map((day) => ({
+                key: day.date,
+                title: day.date,
+                sub: <Amounts day={day} unit={unit} />,
+                end: <Difference day={day} />,
+              }))}
+            />
+          </Card>
+        ) : null
+      }
+    </BuiltState>
   );
 }
 

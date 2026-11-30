@@ -2,7 +2,7 @@ import type { AdminSchemas } from "@axiom/api";
 import { useErrors } from "@axiom/app";
 import { Field, Stack, Tag, Text, TextArea } from "@axiom/ui";
 import type { TFunction } from "i18next";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Problem } from "../change";
 import { Code } from "../parts";
@@ -13,7 +13,7 @@ type Check = AdminSchemas["CredentialCheck"];
 
 // The keys box (adA_upkNew's keys): one key a line, counted as they are pasted, with the repeats it will skip. Each key
 // is a secret: the box is never filled back, and the browser does not keep or check it.
-export function KeysField({ error }: { error?: unknown }) {
+export function KeysField({ error, after }: { error?: unknown; after?: (keys: string[]) => ReactNode }) {
   const { t } = useTranslation();
   const errors = useErrors();
   const [typed, setTyped] = useState("");
@@ -25,18 +25,21 @@ export function KeysField({ error }: { error?: unknown }) {
         ? t("upstream.addDialog.keysCountedDup", { count: keys.length, dup: duplicates })
         : t("upstream.addDialog.keysCounted", { count: keys.length });
   return (
-    <TextArea
-      label={t("upstream.fields.keys.label")}
-      hint={hint}
-      name="keys"
-      rows={5}
-      value={typed}
-      onChange={(event) => setTyped(event.target.value)}
-      placeholder={t("upstream.addDialog.keysPlaceholder")}
-      autoComplete="off"
-      spellCheck={false}
-      error={errors.field(error, "keys")}
-    />
+    <>
+      <TextArea
+        label={t("upstream.fields.keys.label")}
+        hint={hint}
+        name="keys"
+        rows={5}
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+        placeholder={t("upstream.addDialog.keysPlaceholder")}
+        autoComplete="off"
+        spellCheck={false}
+        error={errors.field(error, "keys")}
+      />
+      {after?.(keys)}
+    </>
   );
 }
 

@@ -8,7 +8,7 @@ export const people: readonly NavEntry[] = [
     permission: "users.view",
     also: [
       { to: "/users/accounts", label: "accounts" },
-      { to: "/users/roles", label: "roles" },
+      { to: "/users/roles", label: "roles", permissions: ["users.view", "platform_grants.manage"] },
       { to: "/users/tiers", label: "tiers" },
     ],
   },
@@ -17,7 +17,7 @@ export const people: readonly NavEntry[] = [
     to: "/subscriptions",
     icon: "subs",
     permission: "users.view",
-    also: [{ to: "/subscriptions/plans", label: "subscriptionPlans" }],
+    also: [{ to: "/subscriptions/plans", label: "subscriptionPlans", permissions: ["pricing.view"] }],
   },
   {
     key: "orders",
