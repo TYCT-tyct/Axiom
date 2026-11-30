@@ -108,15 +108,8 @@ func (l *lines) lookUp(ctx context.Context) error {
 	return l.db.Tx(ctx, l.scope, func(tx pg.Tx) error {
 		q := store.New()
 		for i, d := range due {
-			if err := bookLookup(ctx, tx, q, d.CeilingLookupsRow, read[i]); err != nil {
-				var bad *badRecord
-				if !errors.As(err, &bad) {
-					return err
-				}
-				l.logger.ErrorContext(ctx, "suppliers: a generation's record cannot be booked, the bound stands", "generation_id", d.GenerationID, "credential", d.CredentialID.String(), "err", err)
-				if _, err := q.EndLookup(ctx, tx, &d.GenerationID); err != nil {
-					return err
-				}
+			if err := l.bookOrEnd(ctx, tx, q, d, read[i]); err != nil {
+				return err
 			}
 		}
 		for _, credential := range shut {
@@ -127,6 +120,18 @@ func (l *lines) lookUp(ctx context.Context) error {
 		_, err := q.EndStaleLookups(ctx, tx, now.Add(-lookupFor))
 		return err
 	})
+}
+
+// bookOrEnd books one record; one that cannot be costed is logged and ends only its own attempt at the bound.
+func (l *lines) bookOrEnd(ctx context.Context, tx pg.Tx, q *store.Queries, d lookup, g adapter.Generation) error {
+	err := bookLookup(ctx, tx, q, d.CeilingLookupsRow, g)
+	var bad *badRecord
+	if !errors.As(err, &bad) {
+		return err
+	}
+	l.logger.ErrorContext(ctx, "suppliers: a generation's record cannot be booked, the bound stands", "generation_id", d.GenerationID, "credential", d.CredentialID.String(), "err", err)
+	_, err = q.EndLookup(ctx, tx, &d.GenerationID)
+	return err
 }
 
 // lookupsPerKey is the most attempts of one key a run reads, so that a key whose records cannot be read now leaves the
