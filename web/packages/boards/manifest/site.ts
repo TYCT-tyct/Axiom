@@ -35,10 +35,10 @@ const siteEnglish: Record<string, string> = {
 };
 const menuLinks = (anchors: string) =>
   Object.fromEntries(
-    // the third link is the docs', reserved until the docs page comes (#816)
     [
       ["menuModelsHref", 1],
       ["menuPricingHref", 2],
+      ["menuDocsHref", 3],
       ["menuSignInHref", 4],
     ].map(([name, nth]) => [name, { selector: `${anchors}:nth-child(${nth})`, attribute: "href" }]),
   );
@@ -68,6 +68,7 @@ const siteRegions: Region[] = [
         islandLabel: { selector: ".isl .im", attribute: "aria-label" },
         modelsHref: { selector: ".bar .nav.mid a:nth-child(1)", attribute: "href" },
         pricingHref: { selector: ".bar .nav.mid a:nth-child(2)", attribute: "href" },
+        docsHref: { selector: ".bar .nav.mid a:nth-child(3)", attribute: "href" },
         signInHref: { selector: ".bar .login", attribute: "href" },
         signUpHref: { selector: ".bar .btn.primary", attribute: "href" },
         // the same pages again in the island (wide) or in the menu sheet (narrow)
@@ -99,6 +100,7 @@ const siteRegions: Region[] = [
     },
     attributes: {
       signInHref: { selector: ".cta .primary", attribute: "href" },
+      docsHref: { selector: ".cta .outline", attribute: "href" },
     },
     english: siteEnglish,
   },

@@ -15,5 +15,6 @@ apiV1: "https://api.axiom.example/v1",
 billing: t("m2fe69c47c2"),
 signUp: t("m649a0fc723"),
 envNote: t("m157a297814"),
-fanName: "Axiom"},  });
+fanName: "Axiom",
+docsHref: "#"},  });
 /* jscpd:ignore-end */

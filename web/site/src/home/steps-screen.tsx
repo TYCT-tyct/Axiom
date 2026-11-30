@@ -42,7 +42,7 @@ export function StepsScreen({ wide }: { wide: boolean }) {
     <Region
       t={word}
       values={{ ...values, m3_vars: vars, m3_setStage: setStage, m3_in: entered ? "in" : "" } as Props["values"]}
-      text={{ signUpHref: links.signUp }}
+      text={{ signUpHref: links.signUp, docsHref: links.docs }}
     />
   );
 }

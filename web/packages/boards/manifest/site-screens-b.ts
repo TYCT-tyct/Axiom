@@ -131,6 +131,8 @@ const faq = (board: string): Region => {
       // the service the first picture's request goes through is the site
       fanName: ".hfm5 .w0 .fan .ax + .ft",
     },
+    // the first of the heading's two links is the docs; the second (tickets) stays reserved
+    attributes: { docsHref: { selector: ".hfm5 .links a:nth-child(1)", attribute: "href" } },
     elements: {
       ...entrance("hfm5", "m5_in"),
       // the pictures that show prices, bills or keys say so in their title bar, once, beside what they illustrate
@@ -201,6 +203,10 @@ const bed = (board: string): Region => ({
     homeHref: { selector: ".hfm6 .ft .brand", attribute: "href" },
     modelsHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(1) > a:nth-of-type(1)", attribute: "href" },
     pricingHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(1) > a:nth-of-type(2)", attribute: "href" },
+    docsHref: { selector: ".hfm6 .cta .btn.outline", attribute: "href" },
+    footDocsHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(2) > a:nth-of-type(1)", attribute: "href" },
+    termsHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(4) > a:nth-of-type(1)", attribute: "href" },
+    privacyHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(4) > a:nth-of-type(2)", attribute: "href" },
   },
   elements: {
     ...entrance("hfm6", "m6_in"),

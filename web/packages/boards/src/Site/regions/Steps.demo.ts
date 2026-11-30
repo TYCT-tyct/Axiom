@@ -2,5 +2,6 @@
 /* jscpd:ignore-start */
 import type { Props } from "./Steps.tsx";
 import type en from "./Steps.en.ts";
-export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {}, text: {signUpHref: "#"},  });
+export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {}, text: {signUpHref: "#",
+docsHref: "#"},  });
 /* jscpd:ignore-end */

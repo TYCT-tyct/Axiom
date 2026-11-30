@@ -9,8 +9,8 @@ import { firstSeen, type Script } from "./script";
 // The models-and-routes screen's script (Site.dc.html M2) on the site's published models (listPublicModels): the list
 // and the panel of the selected model's routes, the pick the gateway would make (the cheapest route), every few seconds
 // the next model, and every third turn the picked route dropping out so the pick moves on. The API publishes no
-// latency, uptime or usage: the first-token and uptime columns and the week's tokens show the board's kind of figures
-// under a 示例数据 label, and the list leaves out its usage trend (port design R14).
+// latency, uptime or usage: the first-token and uptime columns and the week's tokens say 待定 (no figure is made up), and
+// the list leaves out its usage trend (port design R14).
 // a plural is asked for by its base, routes for routes_one and routes_other
 type Word = keyof typeof zh.script.models extends infer K ? (K extends `${infer B}_${"one" | "other"}` ? B : K) : never;
 type Price = { amount: string; value: number; currency: string };
@@ -50,9 +50,6 @@ const decode = (txt: string, t: number | null) => {
   const n = Math.floor((t / 620) * (txt.length + 3));
   return [...txt].map((c, i) => (i < n ? c : i < n + 3 && c !== " " ? glyph(i, tick) : " ")).join("");
 };
-// a route's sample first token (0.4–1.7 s) and uptime (98.7–99.99 %), fixed per model and route
-const sampleTtft = (i: number, j: number) => `${(0.4 + hash(i, j) * 1.3).toFixed(2)}s`;
-const sampleUp = (i: number, j: number) => `${(99.99 - hash(j, i) ** 3 * 1.29).toFixed(2)}%`;
 const size = (n?: number) =>
   n === undefined ? "—" : n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}K`;
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -165,13 +162,12 @@ const noRoute = (p: string) => ({
   [`${p}u`]: "",
 });
 
-// a route's cells: its prices, a bar against the dearest (top), and the sample first token and uptime; the one down
+// a route's cells: its prices, a bar against the dearest (top), and the first token and uptime (not published yet); the one down
 // shows its timeout, and as the last tick of its strip
 function routeCells(
   model: Model,
   r: Route,
   p: string,
-  sample: [number, number],
   state: { chosen: boolean; down: boolean; top: number },
   input: Input,
 ) {
@@ -183,13 +179,13 @@ function routeCells(
     [`${p}a`]: priceText(model, r.input, input),
     [`${p}b`]: priceText(model, r.output, input),
     [`${p}w`]: `${share}%`,
-    [`${p}t`]: state.down ? t("timeout") : sampleTtft(...sample),
-    [`${p}u`]: sampleUp(...sample),
+    [`${p}t`]: state.down ? t("timeout") : t("pending"),
+    [`${p}u`]: t("pending"),
   };
 }
 
 // the panel's rows (visibleRoutes), the rows beyond the model's own hidden
-function routeValues(model: Model | undefined, sel: number, down: number, input: Input) {
+function routeValues(model: Model | undefined, down: number, input: Input) {
   const v: Record<string, unknown> = {};
   const pick = model ? pickOf(model, down) : -1;
   const top = Math.max(0, ...(model?.routes ?? []).map((r) => r.input?.value ?? 0));
@@ -200,7 +196,7 @@ function routeValues(model: Model | undefined, sel: number, down: number, input:
     const p = `m2_u${row}`;
     for (let q = 0; q < NT; q++) v[`m2_q${row}_${q}`] = r && j === down && q === NT - 1 ? "x" : "";
     const state = { chosen: j === pick, down: j === down, top };
-    Object.assign(v, model && r ? routeCells(model, r, p, [sel, j], state, input) : noRoute(p));
+    Object.assign(v, model && r ? routeCells(model, r, p, state, input) : noRoute(p));
   }
   return v;
 }
@@ -496,10 +492,10 @@ class ModelsRun implements ModelsScript {
       m2_noPick: !model || pickOf(model, state.down) < 0,
       m2_s0: decode(known ? String(all.length) : "—", state.st),
       m2_s1: decode(known ? all.reduce((sum, m) => sum + m.routes.length, 0).toLocaleString("en-US") : "—", state.st),
-      m2_s2: decode(input.t("sampleTokens"), state.st),
+      m2_s2: decode(input.t("pending"), state.st),
       m2_upd: known ? hhmm(state.at) : "—",
       ...listValues(this.shown(), state.sel, input),
-      ...routeValues(model, state.sel, state.down, input),
+      ...routeValues(model, state.down, input),
       ...nameValues(model?.name ?? (known ? input.t("noneInFilter") : ""), state.mt),
       ...pickValues(model, state.down, state.fail, input.t),
       unit: unitOf(all, input),

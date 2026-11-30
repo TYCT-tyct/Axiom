@@ -168,7 +168,10 @@ const screens = (board: string): Region[] => [
     name: "Steps",
     roots: [".under > .hfm3"],
     omit: [".frame > canvas"],
-    attributes: { signUpHref: { selector: ".cta .primary", attribute: "href" } },
+    attributes: {
+      signUpHref: { selector: ".cta .primary", attribute: "href" },
+      docsHref: { selector: ".cta .outline", attribute: "href" },
+    },
     elements: { ...entrance("hfm3", "m3_in"), ".hfm3 div.st": pressable },
     classes: { ...stepClasses, m3_in: ["in"] },
     english: stepsEnglish,

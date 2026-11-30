@@ -10,5 +10,9 @@ tagline: t("m4ab0ec9fb8"),
 signUpHref: "#",
 homeHref: "#",
 modelsHref: "#",
-pricingHref: "#"}, brand: "Axiom", });
+pricingHref: "#",
+docsHref: "#",
+footDocsHref: "#",
+termsHref: "#",
+privacyHref: "#"}, brand: "Axiom", });
 /* jscpd:ignore-end */
