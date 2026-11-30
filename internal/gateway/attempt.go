@@ -24,7 +24,6 @@ import (
 var (
 	errIdle       = errors.New("gateway: the upstream sent nothing new in time")
 	errHeaderWait = errors.New("gateway: the upstream did not answer in time")
-	errLineWait   = errors.New("gateway: the upstream did not answer within the account's failover timeout")
 	errClientGone = errors.New("gateway: the client is not reading")
 	errShutdown   = errors.New("gateway: the node is going away")
 )
@@ -342,8 +341,7 @@ func (a *attempt) observe(ctx context.Context) {
 
 // cutOf is why the gateway cancelled an attempt, read from its context: not at all, one of the two waits quality
 // judges, or anything else, which is the call's own end (its deadline, the node's shutdown, an extension refused, the
-// client leaving, which quality tells by Gone). The account's failover timeout is the account's choice, not the
-// endpoint failing, so it is the call's own end too: one tenant's short wait must not take an endpoint from everyone.
+// client leaving, which quality tells by Gone).
 func cutOf(ctx context.Context) quality.Cut {
 	cause := context.Cause(ctx)
 	switch {
@@ -369,6 +367,9 @@ func (s *session) attempt(ctx context.Context, i int, entry routing.Entry, conn 
 	resp, fail := a.send(ctx, up, held)
 	if fail != nil {
 		a.obs.Failure, a.obs.Cut, a.obs.Ended = fail, cutOf(ctx), time.Now()
+		if fail.Waited { // the account's own wait: no endpoint's fault (I3)
+			a.obs.Cut = quality.Ours
+		}
 		return s.failed(a, fail)
 	}
 	defer resp.Body.Close()     //nolint:errcheck // the stream is over or abandoned; nothing to learn from the close
@@ -387,21 +388,26 @@ func (s *session) attempt(ctx context.Context, i int, entry routing.Entry, conn 
 func (a *attempt) send(ctx context.Context, up protocol.Upstream, held int64) (*http.Response, *suppliers.Failure) {
 	s := a.s
 	defer s.x.Memory.Refund(held)
-	waitFor, cause := s.x.Limits.cfg.HeaderWait, errHeaderWait
+	waitFor := s.x.Limits.cfg.HeaderWait
 	call := suppliers.Call{Format: a.entry.Target.Format, Body: up.Body, Header: a.upstreamHeader()}
 	switch {
 	case s.c.Compact:
 		waitFor, call.Compact = s.x.Limits.cfg.CompactHeaderWait, true
 	case s.c.Format.Direct():
-	case s.c.Plan.HeaderWait > 0 && s.c.Plan.HeaderWait < waitFor:
-		// The account's own timeout bounds the streamed calls (docs/domains/routing.md「账户的失败换线路」). A whole reply
-		// that comes only when it is done, compact's and the direct formats', keeps the gateway's wait.
-		waitFor, cause = s.c.Plan.HeaderWait, errLineWait
+	case s.c.Plan.HeaderWait > 0 && s.c.Plan.HeaderWait <= waitFor:
+		// The account's own timeout bounds the streamed calls (docs/domains/routing.md「账户的失败换线路」), in place of the
+		// gateway's: the supplier times the headers alone, after the request is signed and until they come, and says
+		// when it ran out. A whole reply that comes only when it is done, compact's and the direct formats', keeps the
+		// gateway's wait.
+		call.HeaderWait = s.c.Plan.HeaderWait
+		resp, fail := a.conn.Send(ctx, call)
+		s.lineCut = fail != nil && fail.Waited
+		return resp, fail
 	}
-	wait := time.AfterFunc(waitFor, func() { a.cancel(cause) })
+	wait := time.AfterFunc(waitFor, func() { a.cancel(errHeaderWait) })
 	resp, fail := a.conn.Send(ctx, call)
 	wait.Stop() // at once: a late firing would cancel the stream the headers began
-	s.lineCut = fail != nil && errors.Is(context.Cause(ctx), errLineWait)
+	s.lineCut = false
 	return resp, fail
 }
 
@@ -413,7 +419,10 @@ func (a *attempt) send(ctx context.Context, up protocol.Upstream, held int64) (*
 func (s *session) failed(a *attempt, f *suppliers.Failure) (step, ended) {
 	s.failAttempt(a, f.Cause.String())
 	s.ends[a.i].Result = billing.Unknown
-	if s.isGone() { // the client left while the request was out: the failure is the cancel's, and cancelling is never free
+	// The client left while the request was out: the failure is the cancel's, and cancelling is never free; but a cut by
+	// the account's own timeout came first and ended the attempt unanswered, so it stays free whatever the client does
+	// after (I1).
+	if s.isGone() && !f.Waited {
 		s.ends[a.i].Finish = billing.FinishCancelled
 	}
 	if f.Executed == suppliers.NotExecuted {

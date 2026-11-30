@@ -216,7 +216,23 @@ func (c *fakeConn) Send(ctx context.Context, call suppliers.Call) (*http.Respons
 	call.Body = bytes.Clone(call.Body)
 	c.e.calls = append(c.e.calls, call)
 	c.u.mu.Unlock()
-	return next(ctx)
+	if call.HeaderWait <= 0 {
+		return next(ctx)
+	}
+	// The supplier's contract for the caller's header wait (suppliers.Call): the answer's start is timed, and running
+	// out is a failure at the endpoint's scope that is Waited.
+	wait, cancel := context.WithCancel(ctx)
+	timer := time.AfterFunc(call.HeaderWait, cancel)
+	resp, f := next(wait)
+	if !timer.Stop() {
+		if resp != nil {
+			_ = resp.Body.Close() //nolint:errcheck // too late to be read
+		}
+		waited := failing(routing.ScopeEndpoint, false, suppliers.Failure{Cause: suppliers.Transport{}})
+		waited.Waited = true
+		return nil, waited
+	}
+	return resp, f
 }
 func (c *fakeConn) Policy() suppliers.CallPolicy { return c.e.policy }
 func (c *fakeConn) Done() suppliers.AttemptReceipt {

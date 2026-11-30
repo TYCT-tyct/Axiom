@@ -116,6 +116,59 @@ func TestAccountFailoverKeepsTheModelsFallback(t *testing.T) {
 	}
 }
 
+// TestAccountFailoverHoldsWithAnOrder: a request's order picks which line comes first, but with the account's failover
+// off only that one is planned; only an explicit allow_fallbacks: true brings the rest back.
+func TestAccountFailoverHoldsWithAnOrder(t *testing.T) {
+	t.Parallel()
+	r := threeLines(t, routing.FailoverRule{Account: acct, Off: true})
+	for _, tc := range []struct {
+		name  string
+		allow bool
+		want  []routing.EndpointID
+	}{
+		{"an order alone", false, []routing.EndpointID{ep(3)}},
+		{"an order with allow_fallbacks", true, []routing.EndpointID{ep(3), ep(2), ep(1)}},
+	} {
+		in := input()
+		in.Override.OrderNames, in.Override.FallbacksAllowed = []string{"g3", "g2"}, tc.allow
+		if got := endpointsOf(mustPlan(t, r, in)); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: the plan tries %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestAccountFailoverKeepsThePlatformOutAfterAKey: with the account's failover off, a model the account has its own key
+// for is served by that key alone, even when the key itself allows falling back and is full right now; with failover on
+// the key's own choice stands.
+func TestAccountFailoverKeepsThePlatformOutAfterAKey(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name      string
+		off, full bool
+		want      []routing.EndpointID // nil: a wait
+	}{
+		{"on, the key has room", false, false, []routing.EndpointID{ep(2), ep(1)}},
+		{"on, the key is full", false, true, []routing.EndpointID{ep(1)}},
+		{"off, the key has room", true, false, []routing.EndpointID{ep(2)}},
+		{"off, the key is full", true, true, nil},
+	} {
+		var room credentialCapacity
+		room.free.Store(!tc.full)
+		own := endpoint(t, 2, func(e *routing.Endpoint) { e.Byok, e.ByokFallback, e.Capacity = true, true, &room })
+		r := mustRouter(t)
+		snap, err := r.NewSnapshot(time.Now(), []routing.Endpoint{endpoint(t, 1), own}, []routing.Preset{openPreset()},
+			routing.FailoverRule{Account: acct, Off: tc.off})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Replace(snap)
+		p, wait, err := r.Plan(input())
+		if got := endpointsOf(p); err != nil || !slices.Equal(got, tc.want) || (wait != nil) != (tc.want == nil) {
+			t.Errorf("%s: the plan tries %v (wait %v, error %v), want %v", tc.name, got, wait, err, tc.want)
+		}
+	}
+}
+
 func endpointsOf(p routing.Plan) []routing.EndpointID {
 	out := make([]routing.EndpointID, len(p.Entries))
 	for i, e := range p.Entries {

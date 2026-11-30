@@ -43,7 +43,7 @@ func (s *Service) EndpointCode(ep EndpointID) string // 端点的公开代号；
 func (s *Service) RefreshBalances(ctx context.Context) error // 后台：合并、限速请求余额同步
 func (s *Service) Acquire(ep EndpointID) (*Attempt, error) // ErrNoEndpoint、ErrSupplierResting、ErrNoSlot
 func (s *Service) AcquireWithin(ep EndpointID, bound platform.Exact) (*Attempt, error) // 跳过付不起 bound÷倍率者
-func (a *Attempt) Send(ctx context.Context, c Call) (*http.Response, *Failure) // Call{Format, Compact, Count, Body, Header}
+func (a *Attempt) Send(ctx context.Context, c Call) (*http.Response, *Failure) // Call{Format, Compact, Count, Body, Header, HeaderWait}；HeaderWait 只计签好的请求到响应头，到了回 Failure.Waited（端点范围的 Transport，不让凭证休息）
 func (a *Attempt) Sanitize(protocol.Rejection) *protocol.Rejection // 流里的拒绝，同一份清洗；nil 为没有可交出的话
 func (a *Attempt) Policy() CallPolicy // 适配器默认，端点实测覆盖 Cancels
 func (a *Attempt) Done() AttemptReceipt // 幂等，释放占位；回执字段不对外

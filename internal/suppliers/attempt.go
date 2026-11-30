@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"io"
 	"maps"
 	"math/big"
@@ -50,12 +51,17 @@ type CallPolicy = adapter.CallPolicy
 // the format's compaction endpoint instead of its own path, the one call that is not a generation. Count sends it to the
 // format's token-count endpoint, which a relay may not have: its failure rests nothing, and a cloud platform's endpoint
 // refuses it unsent.
+//
+// HeaderWait, when set, bounds the wait for the response headers alone: it starts once the request is signed (a token
+// exchange is not the line's answer) and stops when the headers come, before an error body is read. Running out is a
+// Failure that is Waited.
 type Call struct {
-	Format  protocol.Format
-	Compact bool
-	Count   bool
-	Body    []byte
-	Header  http.Header
+	Format     protocol.Format
+	Compact    bool
+	Count      bool
+	Body       []byte
+	Header     http.Header
+	HeaderWait time.Duration
 }
 
 // AttemptReceipt is what an attempt leaves for billing: which credential, endpoint and cost schedule it used, the unit
@@ -357,7 +363,11 @@ func (a *Attempt) send(ctx context.Context, call Call) (*http.Response, *Failure
 	}
 	var wrote atomic.Bool
 	trace := &httptrace.ClientTrace{WroteRequest: func(i httptrace.WroteRequestInfo) { wrote.Store(i.Err == nil) }}
+	ctx, waited := a.s.headerWait(ctx, call.HeaderWait)
 	resp, err := a.cred.exit.Do(req.WithContext(httptrace.WithClientTrace(ctx, trace)))
+	if waited() {
+		return nil, waitedFailure(resp, wrote.Load())
+	}
 	if err != nil {
 		return nil, transportFailure(wrote.Load(), a.cred.proxy != "")
 	}
@@ -376,6 +386,40 @@ func (a *Attempt) send(ctx context.Context, call Call) (*http.Response, *Failure
 	}
 	return nil, &failure
 }
+
+// headerWait bounds the wait for the response headers by wait, when it is set: the context it returns is cancelled
+// when wait runs out, and waited, called once the headers came or the request failed, stops the timer and reports
+// whether it ran out. A timer that fired as the headers came counts as run out: the body it cancelled cannot be read.
+// The context is never cancelled after the headers, so it bounds no body read; it ends with the attempt's own.
+func (s *Service) headerWait(ctx context.Context, wait time.Duration) (context.Context, func() bool) {
+	if wait <= 0 {
+		return ctx, func() bool { return false }
+	}
+	ctx, cancel := context.WithCancelCause(ctx)
+	timer := s.afterFunc(wait, func() { cancel(errHeaderWait) })
+	return ctx, func() bool { return !timer.Stop() }
+}
+
+// stopper is a timer as headerWait uses it.
+type stopper interface{ Stop() bool }
+
+func realAfterFunc(d time.Duration, f func()) stopper { return time.AfterFunc(d, f) }
+
+// waitedFailure is the caller's header wait run out: the endpoint's Transport, so the call moves on, marked Waited so
+// that nothing shared counts it. An answer that came as the wait ran out is closed unread.
+func waitedFailure(resp *http.Response, wrote bool) *Failure {
+	if resp != nil {
+		_ = resp.Body.Close() //nolint:errcheck // the answer came too late to be read
+	}
+	f := &Failure{Scope: adapter.ScopeEndpoint, Cause: adapter.Transport{}, Waited: true}
+	if !wrote {
+		f.Executed = adapter.NotExecuted
+	}
+	return f
+}
+
+// errHeaderWait is why headerWait cancels a request.
+var errHeaderWait = errors.New("suppliers: no response headers within the caller's wait")
 
 // request is the call as a relay or a provider's own API takes it: at the format's path under the origin, with the key
 // in the header the format takes there.

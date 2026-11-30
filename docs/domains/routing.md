@@ -140,7 +140,7 @@
 
 #### 滚动发布、失败与性能
 
-- **Kill switch**：平台运营暂停（`routing.SetSuspension`）后，每个节点下一次重建快照（最多 5 秒）时 `Presets.Load` 先读开关，当场设路由器上的原子标志；从这一刻起 `Plan` 和 `KeyView` 把系统预设以外的预设都当作不可用，绑定它们的 key 调用和读模型列表都回 503 `preset_unavailable`，没有预设的 key 照常按 `allow-all` 走。快照没换时暂停照样生效；读开关失败时这一轮构建失败。暂停期间建、改、停用预设，改任何层的默认，以及建或改 key 时显式选预设都回 503 `presets_suspended`；不选预设的新 key 仍按默认链落章（`DefaultPreset` 不看开关）。开关和预设、默认的写都先锁预算行，一次写要么在暂停前提交、要么被拒；key 选预设只读开关不锁；`SetLimits` 不看开关。路由器状态变化时每个节点记一次 `routing.presets_suspended`（警告）或 `routing.presets_resumed`。
+- **Kill switch**：平台运营暂停（`routing.SetSuspension`）后，每个节点下一次重建快照（最多 5 秒）时 `Presets.Load` 先读开关，当场设路由器上的原子标志；从这一刻起 `Plan` 和 `KeyView` 把系统预设以外的预设都当作不可用，绑定它们的 key 调用和读模型列表都回 503 `preset_unavailable`，没有预设的 key 照常按 `allow-all` 走。快照没换时暂停照样生效；读开关失败时这一轮构建失败。暂停期间建、改、停用预设，改任何层的默认，以及建或改 key 时显式选预设都回 503 `presets_suspended`；不选预设的新 key 仍按默认链落章（`DefaultPreset` 不看开关）。开关和预设、默认的写都先锁预算行，一次写要么在暂停前提交、要么被拒；key 选预设只读开关不锁；`SetLimits` 不看开关。
 - **兼容**：`/api/v1/keys` 收到不认识的成员整份 400（`UnmarshalKnown`）；端点不认识的枚举值按不匹配处理，预设不认识的规则字段只隔离这一条。
 - **失败**：建 key 时默认解析出错（数据库、权限）回 500，key 不建。单条预设校验失败时隔离它（不进新快照，绑定它的 key 503 `preset_unavailable`，记一次 `routing.preset_isolated` 警告，每个版本只记一次），其余照常换新；只有系统预设缺失或读不懂、重复 ID 等全局错误才保留旧快照。新建的预设在下一次重建前（最多 5 秒）不在快照里，绑定它的 key 这期间 503 `preset_unavailable`（`Retry-After: 5`）。调用时预设存在但没有端点通过 404 `preset_filter`，不预留。要恢复一把 key，重新选一个可见预设；不自动清空为 NULL，因为那等于 `allow-all`，会丢掉原来的限制。
 - **性能**：路由只读内存，p99 不超过 1 毫秒。快照里每个预设编译成默认规则加按作者、按模型的表；`Plan` 每个模型查一到两次表，不分配、不查库（`BenchmarkPlanPreset`）。快照来源按 `(预设, 版本)` 缓存编译结果，每次重建只读预设头，规则文本只在版本变化时读。
@@ -270,11 +270,12 @@
 
 #### 账户的失败换线路
 
-控制台路由页的「失败时自动换线路」和超时（5、8、15 秒）存在 `routing.account_failover`（每账户一行，带 `version`）；没有这行即开着、用平台的超时。
+控制台路由页的开关和超时（5、8、15 秒）存在 `routing.account_failover`（每账户一行，带 `version`）；没有这行即开着、用平台超时。
 
-- **关**：等于请求的 `provider.allow_fallbacks: false`：每个模型只留首个端点，BYOK 不回落平台；同一端点换凭证和 `models` 跨模型回退照旧。
-- **超时**：每次尝试从发出到上游响应头最多等这么久（网关默认 60 秒）；compact、嵌入、重排不用它。到了算这条线路失败：有下一条就换，没有就回 408 `timeout` 写明秒数；这次截断是账户的选择，不计入端点健康，按[免单规则](billing.md#免单规则)收费。
-- **组合**：请求写的 `provider.allow_fallbacks` 优先（同 OpenRouter《Provider Routing》，2026-11）；平台预设的 `no_fallbacks` 打不开。
+- **I1**：被账户超时截断的尝试不收模型用量（[免单规则](billing.md#免单规则)），之后客户端断开也一样。
+- **I2**：关闭时每个模型只走首条线路：请求的 `order` 只决定哪条是首条，有自带 key 的模型不回落平台（不论 key 自己的回落设置）；只有显式的 `provider.allow_fallbacks: true` 能重新打开（同 OpenRouter《Provider Routing》）。同一线路换凭证、`models` 跨模型回退照旧；平台预设的 `no_fallbacks` 打不开。
+- **I3**：账户超时不改共享状态：不让凭证休息，不计入端点健康。
+- **超时**：只计签好的请求发出到响应头到达（不含令牌交换和错误正文），不超过网关的等待（默认 60 秒）时替代它；compact、嵌入、重排不用。到了有下一条就换，没有就回 408 `timeout` 写明秒数。
 - **接口**：`/api/console/v1/routing-failover`，读 `api_keys.view`、写 `api_keys.manage`，版本不符 409 `stale_revision`；审计 `routing.failover.update`。
 
 ### 没有可用端点时
