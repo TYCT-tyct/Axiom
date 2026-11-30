@@ -57,6 +57,7 @@ type loadWorld struct {
 	mu    sync.Mutex
 	rows  []loadRow
 	notes []string
+	ran   map[string]bool // the scenarios the run selected, by their subtest names
 }
 
 // loadAccounts is how many accounts the load is spread over: the node limits one to a tenth of its calls in flight.
@@ -112,6 +113,12 @@ func (lw *loadWorld) hot(i int) callSpec {
 func (lw *loadWorld) scenario(t *testing.T, name string, run func()) {
 	t.Helper()
 	t.Run(name, func(t *testing.T) {
+		lw.mu.Lock()
+		if lw.ran == nil {
+			lw.ran = map[string]bool{}
+		}
+		lw.ran[name] = true
+		lw.mu.Unlock()
 		parent := lw.t
 		lw.t = t
 		defer func() { lw.t = parent }()
@@ -148,6 +155,17 @@ func (lw *loadWorld) addRow(r loadRow) {
 	lw.mu.Lock()
 	defer lw.mu.Unlock()
 	lw.rows = append(lw.rows, r)
+}
+
+// setOpen adds to the row named name the most streams the upstream held open at once.
+func (lw *loadWorld) setOpen(name string, open int64) {
+	lw.mu.Lock()
+	defer lw.mu.Unlock()
+	for i := range lw.rows {
+		if lw.rows[i].Scenario == name {
+			lw.rows[i].Open = open
+		}
+	}
 }
 
 // record adds the row of outs, with the node's peak memory of the phase that made them.
@@ -243,6 +261,17 @@ func (lw *loadWorld) report() {
 	b.WriteString("\nnotes\n")
 	for _, n := range lw.notes {
 		b.WriteString("- " + n + "\n")
+	}
+	b.WriteString("\nbudgets (docs/performance.md)\n")
+	if lw.plan.scale < 1 {
+		b.WriteString("- not applied: a scale below 1 shrinks the counts and times, so the numbers are not the budgets' to judge\n")
+	} else {
+		for _, v := range checkBudgets(lw.rows, lw.ran) {
+			b.WriteString("- " + v.String() + "\n")
+			if !v.Pass {
+				lw.t.Errorf("budget missed: %s", v)
+			}
+		}
 	}
 	fmt.Print(b.String())
 }

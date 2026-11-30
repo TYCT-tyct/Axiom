@@ -62,6 +62,7 @@ type loadRow struct {
 	Settle   latencies
 	Wait     string // the queueing the scenario saw, in words
 	PeakMiB  int64  // the node's peak resident memory above its idle level; 0 when it could not be read
+	Open     int64  // the most streams open at the upstream at once; 0 when the scenario does not measure it
 }
 
 // loadHeader is the table's first two lines.

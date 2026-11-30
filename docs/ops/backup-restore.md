@@ -68,12 +68,12 @@ age 的两个收件人必须不同，脚本拒绝相同；备份侧仅持公钥�
 
 ### 时间点恢复
 
-1. 先用 info 确认目标有备份和 WAL 覆盖；`AXIOM_PITR_TARGET` 用带时区 UTC，必须晚于所用基础备份 stop time，同秒也拒绝。大库先停源写入：恢复与源 archive-push 共用锁卷，期间 WAL 会积在 pg_wal。
+1. 先用 info 确认目标有备份和 WAL 覆盖；`AXIOM_PITR_TARGET` 用带时区 UTC，必须晚于所用基础备份 stop time，同秒也拒绝；丢主机时设为 `latest`，不设目标，重放到归档末尾再提升（`pitr.sh` 的灾难路径）。大库先停源写入：恢复与源 archive-push 共用锁卷，期间 WAL 会积在 pg_wal。
 2. Compose pitr 服务执行 `deploy/postgres/pitr.sh`，只接受空 postgres_pitr 卷，选目标前最新基础备份，按 time/target 重放并 promote，在回环 `AXIOM_PITR_PORT`（默认 5433）启动，不向源归档。
 3. 确认 pg_is_in_recovery() 为 f，关键行和数量与目标一致；失败先停恢复实例，确认卷名后只删恢复卷、从空卷重做，不覆盖源 postgres、不续用半恢复卷。
 4. 查恢复库 key_versions，准备覆盖该时刻的完整 master。轮换前归档原件必须不可变；先复制到独立可写目录，再用 keyring check 检查候选副本。check 会删除数据库已退役且无引用的版本，不是只读，不能直接查历史原件或只读挂载。通过才以 0600、正确属主装入 keys；失败换历史文件或放弃目标，每次更早恢复重新复制。
 5. 手工接管前停恢复实例和程序，把 call_log 复制到新卷再移除原卷，避免重放目标之后有记录却无收费的调用；审计副本改新桶、保留旧桶并记录关系，避免两条分叉链冲突。
-6. 停源库，先将旧 postgres 完整复制到新的空备份卷，再将恢复卷内容换入 postgres；不能无副本覆盖、不能往旧副本上重复复制。正常入口以原 system identifier 的新 timeline 续同 stanza。启动核对、pgbackrest check 通过后才决定旧卷/WAL 去留。
+6. 停源库，先将旧 postgres 完整复制到新的空备份卷，再将恢复卷内容换入 postgres；不能无副本覆盖、不能往旧副本上重复复制。正常入口以原 system identifier 的新 timeline 续同 stanza。启动后立刻运行 `post-takeover.sh`（推送新时间线的 `.history` 并全备，见下文「演练得出的边界」），再核对 pgbackrest check；全备完成前不把该库当作可再次丢失的单点。通过后才决定旧卷/WAL 去留。
 
 换卷接管尚无自动脚本，测试只到恢复实例核对；第一次真实 PITR 前须在演练环境走完整接管并记录 RTO。不可把这段手工流程当成已自动验证的恢复。
 
@@ -133,6 +133,25 @@ retire 先提交墓碑后删文件，中断可重复；启动、check、在线�
 | 轮换 S3 凭证并迁前缀后恢复；无 overwrite 拒绝，有则成功；后来的两条日志只在挪开卷 | 固定当前下载凭证，隔离 set 之后记录 |
 
 指纹总核表清单，不允许少表；行比较跳过自动变化的 River 队列、billing.holders/expiry_cursor、platform.alert_signals/credential_share_departures、catalog.sync_state、platform.billing_preference_readiness/model_prices_public_readiness。observability.alert_events 与 platform.discarded_jobs 只要求原行都在；billing.price_policies 仅排除 confirmed_at，rev 与三个乘数仍逐行比较。
+
+### 故障与恢复演练
+
+`TestKillPrimaryRecovery`（`just recovery-drill`，起 3 个容器，约 4 分钟）演练设计里的两条回路，没有备库（热备推迟到 [#642](https://github.com/TYCT-tyct/Axiom/issues/642)），所以「切换」就是这两条：
+
+| 回路 | 做法 | 断言 |
+|---|---|---|
+| 进程崩溃 | 有一笔未提交事务时对主库容器发 SIGKILL，在同一卷上重启 | 已提交的账目逐笔都在，未提交的不可见，用同一条对账语句前后比较 |
+| 主机丢失 | 基础备份加 WAL 进桶后，杀主库、不用它的卷，由全新容器按 `pitr.sh` 恢复到目标时间 | 恢复到目标时间：恢复库的对账行等于目标时刻的；再用 `latest` 恢复：等于最后一个归档段之前提交的全部；目标之后已归档的 100 笔不回来；最后一个归档段之后提交的 50 笔不在任何桶里，不可能回来 |
+
+对账语句是一行：事务数、分录数、分录金额总和、有序 id 列表的 md5；每笔事务的两条分录互为相反数，半恢复的事务会让总和或分录数对不上。账目是账本形状的演练表，不经过 Axiom 程序，也不替代上面 `rehearse.sh` 的全库指纹；它守的是「杀主库后提交过的行不丢」。
+
+演练得出的边界，运行手册其余部分以此为准：
+
+- 主机丢失丢的是尚未进桶的 WAL：桶和归档正常时不超过 `archive_timeout`（300 秒）加一次上传，与底线指标「最多丢 5 分钟」一致；桶不可达或 archive-push 失败时 WAL 留在主库的 pg_wal，丢失随中断时长增长且可跨多个段，`archive_timeout` 只管切段，不管上传。覆盖它的是告警 `observability.archive_lag`，见[可观测性](../domains/observability.md)。崩溃重启不丢已提交的行。
+- 时间目标必须不晚于已归档 WAL 里的最后一条记录；晚于它时 PostgreSQL 以「recovery ended before configured recovery target was reached」退出。目标是包含边界的：恰等于某笔提交时间时该笔保留，所以目标落在两笔提交之间或等于前一笔都是有效恢复点。
+- `latest` 的不变量：恢复要么到达仓库里最新时间线的最后一个已归档 WAL，要么失败，绝不报告一个停在半路的可写库。`pitr.sh` 先以 standby 重放，重放位置在 15 秒内不再前进后，核对它所在段不早于 `pgbackrest info` 的归档最大段、且已知时间线不低于该段的时间线，通过才提升；否则杀掉实例并以非零退出。演练覆盖通过路径；缺段拒绝的路径尚未在容器里演练（需从桶里删一个段）。
+- 接管后再丢主机：接管主库提升时归档是关的，新时间线的 `.history` 没有入仓库，之后从旧全备做 `latest` 会按旧时间线重放、漏掉接管后已归档的提交。接管并以正常入口（归档开）启动后，立刻在库容器里执行 `post-takeover.sh`：推送 `.history`、用 `archive-get` 读回确认、再做一次全备。演练核对了 `.history` 经仓库来回后，下一次 `latest` 恢复落在新时间线上；换卷接管本身没有脚本，容器之间换不了卷，所以没有演练到「接管后真实提交再丢主机」。
+- 本机 8 核、共用 Docker 的一次实测：崩溃恢复 2.5 秒，从桶恢复到目标时间 14.1 秒、恢复到归档末尾 37.0 秒（standby 重放后等 15 秒确认排空）（含拉基础备份与回放，库只有演练表）。真实库的 RTO 以[上线前在正式环境](https://github.com/TYCT-tyct/Axiom/issues/497)的演练为准，不用这两个数代替。
 
 ### 恢复演练记录
 
