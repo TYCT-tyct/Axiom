@@ -365,6 +365,24 @@ func TestUpdateKeyExpiry(t *testing.T) {
 	}
 }
 
+// TestListKeysByKind: the kind filter keeps one kind of key and is echoed, so a page can tell a node that applied it
+// from one that did not; an unknown kind is a 400.
+func TestListKeysByKind(t *testing.T) {
+	t.Parallel()
+	f := newConsoleFixture(t)
+	s := f.owner()
+	f.createKey(s, `{"name":"call"}`)
+	f.createKey(s, `{"name":"manager","kind":"management","expires_at":"`+time.Now().Add(time.Hour).UTC().Format(time.RFC3339)+`"}`)
+	for kind, want := range map[string]string{"management": "manager", "call": "call"} {
+		var list consoleapi.KeyList
+		decode(t, f.do(http.MethodGet, "/keys?kind="+kind, "", as(s)), &list)
+		if len(list.Data) != 1 || list.Data[0].Name != want || list.Filters == nil || list.Filters.Kind == nil || string(*list.Filters.Kind) != kind {
+			t.Errorf("kind=%s: %+v, filters %+v, want only %q", kind, list.Data, list.Filters, want)
+		}
+	}
+	expect(t, "an unknown kind", f.do(http.MethodGet, "/keys?kind=root", "", as(s)), http.StatusBadRequest, consoleapi.ErrorCodeInvalidRequest)
+}
+
 // TestDeleteKey: a deleted key is gone from the list and the read, and cannot be deleted or changed again.
 func TestDeleteKey(t *testing.T) {
 	t.Parallel()

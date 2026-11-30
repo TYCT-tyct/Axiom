@@ -1199,7 +1199,7 @@ export interface paths {
         };
         /**
          * The account's API keys
-         * @description Every key of the session's account that is not deleted, disabled and expired ones included, newest first by making. `name` and `prefix` search part of a key's name or prefix, ignoring case; `status` keeps active, disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys. A page reads the keys in the index's order and applies the filters as it goes, so a later page starts after the last key read, whatever the filters match. The text of a key is never returned again after `createKey`.
+         * @description Every key of the session's account that is not deleted, disabled and expired ones included, newest first by making. `name` and `prefix` search part of a key's name or prefix, ignoring case; `status` keeps active, disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys; `kind` keeps call or management keys. A page reads the keys in the index's order and applies the filters as it goes, so a later page starts after the last key read, whatever the filters match. The text of a key is never returned again after `createKey`.
          */
         get: operations["listKeys"];
         put?: never;
@@ -2814,6 +2814,11 @@ export interface components {
             created_before?: string;
             /** @description The applied workspace filter. Absent from a node that predates it, which returned every workspace's keys. */
             workspace_id?: components["schemas"]["WorkspaceId"];
+            /**
+             * @description The applied kind filter. Absent from a node that predates it, which returned both kinds.
+             * @enum {string}
+             */
+            kind?: "call" | "management";
         };
         /**
          * @description When the spend limit's count starts again, at midnight UTC, Monday midnight UTC, or the first of the month. Absent means never; it needs a `spend_limit`.
@@ -3264,6 +3269,8 @@ export interface components {
         KeyCreatedBefore: string;
         /** @description Keys of this workspace only; another account's workspace has none. */
         KeyWorkspace: components["schemas"]["WorkspaceId"];
+        /** @description Keys of this kind only. Omit for both. */
+        KeyKindFilter: "call" | "management";
         /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
         Cursor: string;
         /** @description How many items a page holds at most. */
@@ -5361,6 +5368,8 @@ export interface operations {
                 created_before?: components["parameters"]["KeyCreatedBefore"];
                 /** @description Keys of this workspace only; another account's workspace has none. */
                 workspace_id?: components["parameters"]["KeyWorkspace"];
+                /** @description Keys of this kind only. Omit for both. */
+                kind?: components["parameters"]["KeyKindFilter"];
                 /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
                 cursor?: components["parameters"]["Cursor"];
                 /** @description How many items a page holds at most. */

@@ -103,6 +103,7 @@ WHERE account_id = @account_id AND deleted_at IS NULL AND id < @before
   AND (sqlc.narg('created_after')::timestamptz IS NULL OR created_at >= sqlc.narg('created_after')::timestamptz)
   AND (sqlc.narg('created_before')::timestamptz IS NULL OR created_at < sqlc.narg('created_before')::timestamptz)
   AND (sqlc.narg('workspace')::uuid IS NULL OR workspace_id = sqlc.narg('workspace')::uuid)
+  AND (sqlc.narg('kind')::text IS NULL OR kind = sqlc.narg('kind')::text)
 ORDER BY id DESC
 LIMIT @page_size;
 

@@ -174,6 +174,10 @@ func keyFilterEcho(q accounts.KeyQuery) *consoleapi.KeyFilterEcho {
 		ws := q.Workspace.TypeID()
 		echo.WorkspaceId = &ws
 	}
+	if q.Kind != "" {
+		kind := consoleapi.KeyFilterEchoKind(q.Kind)
+		echo.Kind = &kind
+	}
 	return echo
 }
 
@@ -192,6 +196,12 @@ func keyQueryOf(p consoleapi.ListKeysParams) (accounts.KeyQuery, error) {
 			return accounts.KeyQuery{}, invalidField("status", "must be active, disabled or expired")
 		}
 		q.Status = string(*p.Status)
+	}
+	if p.Kind != nil {
+		if !p.Kind.Valid() {
+			return accounts.KeyQuery{}, invalidField("kind", "must be call or management")
+		}
+		q.Kind = string(*p.Kind)
 	}
 	if p.Cursor != nil {
 		after, err := accounts.ParseKeyID(*p.Cursor)

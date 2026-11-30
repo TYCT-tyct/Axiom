@@ -260,13 +260,14 @@ func nilIfEmpty[T any](v []T) []T {
 }
 
 // KeyQuery is one page of an account's keys, newest first. The zero After starts at the newest key. Empty filters do
-// not narrow; Status is one of the KeyStatus constants.
+// not narrow; Status is one of the KeyStatus constants and Kind one of the key kinds.
 type KeyQuery struct {
 	After         KeyID
 	Limit         int
 	Name          string
 	Prefix        string
 	Status        string
+	Kind          string // CallKey or ManagementKey
 	CreatedAfter  *time.Time
 	CreatedBefore *time.Time
 	Workspace     *WorkspaceID // nil: every workspace's keys
@@ -292,7 +293,7 @@ func (s *Service) ListKeys(ctx context.Context, tx pg.Tx, account AccountID, q K
 	}
 	rows, err := s.queries.ListKeys(ctx, tx, ListKeysParams{
 		AccountID: uuid.UUID(account), Before: before, PageSize: int32(q.Limit) + 1, // #nosec G115 -- limit is the contract's 1 to 200
-		Name: nullable(q.Name), Prefix: nullable(q.Prefix), Status: nullable(q.Status),
+		Name: nullable(q.Name), Prefix: nullable(q.Prefix), Status: nullable(q.Status), Kind: nullable(q.Kind),
 		CreatedAfter: q.CreatedAfter, CreatedBefore: q.CreatedBefore, Workspace: (*uuid.UUID)(q.Workspace),
 	})
 	if err != nil {

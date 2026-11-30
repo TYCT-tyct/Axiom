@@ -2138,7 +2138,7 @@ paths:
       description: >-
         Every key of the session's account that is not deleted, disabled and expired ones included, newest first by
         making. `name` and `prefix` search part of a key's name or prefix, ignoring case; `status` keeps active,
-        disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys. A page reads the
+        disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys; `kind` keeps call or management keys. A page reads the
         keys in the index's order and applies the filters as it goes, so a later page starts after the last key read,
         whatever the filters match. The text of a key is never returned again after `createKey`.
       security:
@@ -2152,6 +2152,7 @@ paths:
         - $ref: "#/components/parameters/KeyCreatedAfter"
         - $ref: "#/components/parameters/KeyCreatedBefore"
         - $ref: "#/components/parameters/KeyWorkspace"
+        - $ref: "#/components/parameters/KeyKindFilter"
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
       responses:
@@ -3178,6 +3179,11 @@ components:
       in: query
       description: Keys of this workspace only; another account's workspace has none.
       schema: {$ref: "#/components/schemas/WorkspaceId"}
+    KeyKindFilter:
+      name: kind
+      in: query
+      description: Keys of this kind only. Omit for both.
+      schema: {type: string, enum: [call, management]}
     Cursor:
       name: cursor
       in: query
@@ -4826,6 +4832,10 @@ components:
         workspace_id:
           allOf: [{$ref: "#/components/schemas/WorkspaceId"}]
           description: The applied workspace filter. Absent from a node that predates it, which returned every workspace's keys.
+        kind:
+          type: string
+          enum: [call, management]
+          description: The applied kind filter. Absent from a node that predates it, which returned both kinds.
     LimitReset:
       type: string
       enum: [daily, weekly, monthly]

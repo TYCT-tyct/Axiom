@@ -508,8 +508,9 @@ WHERE account_id = $1 AND deleted_at IS NULL AND id < $2
   AND ($6::timestamptz IS NULL OR created_at >= $6::timestamptz)
   AND ($7::timestamptz IS NULL OR created_at < $7::timestamptz)
   AND ($8::uuid IS NULL OR workspace_id = $8::uuid)
+  AND ($9::text IS NULL OR kind = $9::text)
 ORDER BY id DESC
-LIMIT $9
+LIMIT $10
 `
 
 type ListKeysParams struct {
@@ -521,6 +522,7 @@ type ListKeysParams struct {
 	CreatedAfter  *time.Time
 	CreatedBefore *time.Time
 	Workspace     *uuid.UUID
+	Kind          *string
 	PageSize      int32
 }
 
@@ -557,6 +559,7 @@ func (q *Queries) ListKeys(ctx context.Context, db DBTX, arg ListKeysParams) ([]
 		arg.CreatedAfter,
 		arg.CreatedBefore,
 		arg.Workspace,
+		arg.Kind,
 		arg.PageSize,
 	)
 	if err != nil {
