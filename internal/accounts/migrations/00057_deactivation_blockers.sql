@@ -7,9 +7,13 @@
 GRANT CREATE ON SCHEMA accounts TO axiom_lookup;
 GRANT SELECT (owner_account_id) ON TABLE accounts.sites TO axiom_lookup;
 GRANT SELECT (user_id, account_kind) ON TABLE accounts.members TO axiom_lookup;
+-- The function runs as axiom_lookup, which row-level security still binds; this policy is what lets it see memberships.
+-- Creating it changes only the catalog: the brief exclusive lock scans no rows.
 CREATE POLICY lookup ON accounts.members FOR SELECT TO axiom_lookup USING (true);
 
 -- +goose StatementBegin
+-- The arguments are not trusted: the account must be one the transaction's own scope holds (the setting row-level
+-- security reads) and the user must be its owner, or there is no row; nothing else about other tenants is returned.
 CREATE FUNCTION accounts.deactivation_blockers(user_id uuid, account_id uuid)
     RETURNS TABLE(owns_site boolean, team boolean)
     LANGUAGE sql STABLE SECURITY DEFINER
@@ -19,6 +23,9 @@ CREATE FUNCTION accounts.deactivation_blockers(user_id uuid, account_id uuid)
                 WHERE s.owner_account_id = deactivation_blockers.account_id AND s.status <> 'disabled'),
             EXISTS(SELECT FROM accounts.members m
                 WHERE m.user_id = deactivation_blockers.user_id AND m.account_kind = 'organization')
+        WHERE deactivation_blockers.account_id = ANY (platform.allowed_accounts())
+            AND EXISTS(SELECT FROM accounts.users u
+                WHERE u.id = deactivation_blockers.user_id AND u.account_id = deactivation_blockers.account_id)
     $$;
 -- +goose StatementEnd
 
