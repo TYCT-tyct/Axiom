@@ -26,6 +26,11 @@ retention=$(secret)
 temp=$(mktemp "$file.XXXXXX")
 trap 'rm -f "$temp"' EXIT
 chmod 600 "$temp"
+# A default ACL leaves named entries on the new file; chmod only zeroes their mask. Strip them.
+if [ "$(ls -l "$temp" | cut -c11)" = + ]; then
+  command -v setfacl > /dev/null || { echo "init-env: $temp has ACL entries and setfacl is missing: install acl, or run this where the directory has no default ACL; nothing written" >&2; exit 1; }
+  setfacl -b "$temp"
+fi
 if [ "$(stat -c %a "$temp")" != 600 ] || [ "$(ls -l "$temp" | cut -c11)" = + ]; then
   echo "init-env: cannot make $file private (mode or ACL); nothing written" >&2
   exit 1
