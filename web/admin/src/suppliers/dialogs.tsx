@@ -1,7 +1,8 @@
 import { type AdminSchemas, adminApi, unwrap, unwrapChange } from "@axiom/api";
 import { accountKey, useErrors } from "@axiom/app";
-import { DataState, Field, Select, Text } from "@axiom/ui";
+import { DataState, Field, Select, Text, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "../change";
 import { Code } from "../parts";
@@ -15,6 +16,60 @@ type Params = (
 ) => { path: { supplier_id: string }; header: { "Idempotency-Key": string } };
 
 const params: Params = (supplier_id, key) => ({ path: { supplier_id }, header: { "Idempotency-Key": key } });
+
+const validCostRatio = (ratio: string) =>
+  /^\d{1,2}(\.\d{1,6})?$/.test(ratio) && Number(ratio) > 0 && Number(ratio) <= 10;
+
+export function CostRatioDialog({
+  supplier,
+  before,
+  onClose,
+}: {
+  supplier: Supplier;
+  before: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const errors = useErrors();
+  const [typed, setTyped] = useState(before);
+  const ratio = typed.trim();
+  const valid = validCostRatio(ratio);
+  const label = t("upstream.costRatio.label");
+  return (
+    <ChangeDialog
+      operation={`supplier-cost-ratio:${supplier.id}`}
+      title={t("upstream.costRatio.title", { name: supplier.name })}
+      intro={<p>{t("upstream.costRatio.body")}</p>}
+      diff={[{ label, before: format.decimal(before), after: valid ? format.decimal(ratio) : "—" }]}
+      action={t("upstream.costRatio.save")}
+      fields={(error) => (
+        <Field
+          label={label}
+          name="ratio"
+          inputMode="decimal"
+          autoComplete="off"
+          hint={t("upstream.costRatio.bounds")}
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+          error={errors.field(error, "ratio")}
+        />
+      )}
+      read={() => (valid ? ratio : { problem: t("upstream.costRatio.bounds") })}
+      send={(ratio, { reason, key }) =>
+        unwrapChange(
+          adminApi.PUT("/api/admin/v1/suppliers/{supplier_id}/cost-ratio", {
+            params: params(supplier.id, key),
+            body: { ratio, reason },
+          }),
+        )
+      }
+      done={() => null}
+      toast={() => t("upstream.costRatio.saved")}
+      onClose={onClose}
+    />
+  );
+}
 
 // Pause takes a supplier out of routing without touching its login; resume puts it back. Both leave it where it was.
 export function StatusDialog({

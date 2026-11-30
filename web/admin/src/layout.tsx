@@ -18,6 +18,7 @@ import { useAdminBrand } from "./brand";
 import { groups, type NavEntry, phoneTabs, settingsEntry, settingsGroups } from "./nav";
 import { usePaletteSections } from "./palette";
 import { useBell, usePending } from "./pending";
+import { RouteGuard } from "./routes/route-guard";
 
 // The router's link where the shell draws one. An address may carry a query (the bell's alert), which the router takes
 // apart. The shell marks the current page itself, so the router's own mark is only ever on an exact match.
@@ -59,18 +60,23 @@ function useNavigation() {
       return entries.length ? [{ label: group.label, entries }] : [];
     });
   const main = visible(groups.map((group) => ({ ...group, label: t(`shell.groups.${group.key}`) })));
-  const settings = can(session, settingsEntry.permission)
-    ? {
-        entry: entry(settingsEntry),
-        groups: visible(settingsGroups.map((group) => ({ ...group, label: t(`shell.settingsGroups.${group.key}`) }))),
-      }
-    : undefined;
+  const settings = visible(
+    settingsGroups.map((group) => ({ ...group, label: t(`shell.settingsGroups.${group.key}`) })),
+  );
+  const firstSetting = settings[0]?.entries[0];
   const all = groups.flatMap((group) => group.entries);
   const tabs = phoneTabs
     .flatMap((key) => all.filter((item) => item.key === key && can(session, item.permission)))
     .slice(0, 4)
     .map((item) => ({ ...entry(item), label: t(`shell.tabs.${item.key as (typeof phoneTabs)[number]}`) }));
-  return { pathname, main, settings, tabs };
+  return {
+    pathname,
+    main,
+    settings: firstSetting
+      ? { entry: { ...entry(settingsEntry), href: firstSetting.href }, groups: settings }
+      : undefined,
+    tabs,
+  };
 }
 
 // The page the settings' 返回 goes back to: the last one outside the settings, or the first page.
@@ -128,7 +134,9 @@ export function Layout() {
         waiting={waiting}
       >
         <Shell signOut={() => signOut.isPending || signOut.mutate()}>
-          <Outlet />
+          <RouteGuard>
+            <Outlet />
+          </RouteGuard>
         </Shell>
       </BoardShell>
     </Gate>

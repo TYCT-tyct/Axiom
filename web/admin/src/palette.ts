@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import i18next from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { groups, settingsGroups, settingsRoutes } from "./nav";
+import { groups, permissionsForPage, settingsGroups, settingsRoutes } from "./nav";
 
 type Navigation = { main: ShellGroup[]; settings?: { entry: ShellEntry; groups: ShellGroup[] } };
 
@@ -18,7 +18,7 @@ function useTabPages(entries: ShellEntry[]) {
       const parent = entries.find((entry) => entry.href === item.to);
       if (!parent || !can(session, item.permission)) return [];
       return (item.also ?? []).flatMap((page) =>
-        page.label
+        page.label && permissionsForPage(page.to)?.every((permission) => can(session, permission))
           ? [
               {
                 ...parent,
@@ -80,18 +80,22 @@ function useSettingSearch(open: boolean): SettingSearch | undefined {
 // Every registered setting by its name, to its page with the row named so that the page flashes it (adPalAll).
 function useSettingItems(open: boolean): PaletteItem[] {
   const { t } = useTranslation();
+  const session = useSession();
   const navigate = useNavigate();
   const search = useSettingSearch(open);
-  return (search?.(t) ?? []).map((setting) => {
+  return (search?.(t) ?? []).flatMap((setting) => {
     const page = settingsRoutes[setting.page];
-    return {
-      key: `setting:${setting.key}`,
-      label: setting.label,
-      meta: t(`shell.nav.${page.nav}`),
-      icon: "settings",
-      keywords: setting.detail,
-      onSelect: () => void navigate({ to: page.to, search: setting.search }),
-    };
+    if (!permissionsForPage(page.to)?.every((permission) => can(session, permission))) return [];
+    return [
+      {
+        key: `setting:${setting.key}`,
+        label: setting.label,
+        meta: t(`shell.nav.${page.nav}`),
+        icon: "settings",
+        keywords: setting.detail,
+        onSelect: () => void navigate({ to: page.to, search: setting.search }),
+      },
+    ];
   });
 }
 

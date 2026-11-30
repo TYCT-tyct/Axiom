@@ -101,6 +101,22 @@ export default {
     none: "还没有线路。",
     seconds: "{{value}} 秒",
   },
+  costRatio: {
+    label: "线路倍率",
+    edit: "修改线路倍率",
+    title: "修改 {{name}} 的线路倍率",
+    body: "此线路后续调用的成本按供应商类型的标价乘以该倍率计算。按原价计费时填 1。",
+    bounds: "请输入大于 0 且不超过 10 的倍率，最多 6 位小数。",
+    save: "保存线路倍率",
+    saved: "线路倍率已保存",
+  },
+  identifyKey: {
+    action: "识别 Key 分组",
+    pending: "正在识别 Key 分组…",
+    found: "这把 Key 属于「{{group}}」。",
+    unlisted: "供应商未列出这把 Key。请确认它来自当前供应商账号。",
+    single: "每次贴一把 Key 即可识别它所属的分组。",
+  },
   models: {
     rule: "接入规则",
     rules: {

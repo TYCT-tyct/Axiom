@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Card, Cluster, EmptyState } from "@axiom/ui";
+import { ActionButton, Card, Cluster, DataState, EmptyState } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -24,16 +24,39 @@ type Open = "add" | "replace" | "test" | { bind: AdminSchemas["UpstreamKey"] };
 // and for a relay the keys it lists that Axiom has not bound. A relay takes a pasted token for a group, a direct API
 // more keys, a cloud platform a new credential.
 export default function SupplierKeysTab({ detail, credential }: { detail: SupplierView; credential?: string }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
   const { supplier } = detail;
   const list = useInfiniteQuery(credentialsListQuery({ supplier_id: supplier.id }));
+  // Older nodes do not list credentials across suppliers. The detail read still has the keys without the live counts.
+  return (
+    <>
+      <Card layout="flush" actions={<KeyActions detail={detail} />}>
+        {notBuilt(list.error) ? (
+          <KeyRows supplier={supplier} credential={credential} rows={detail.credentials} />
+        ) : (
+          <DataState query={list}>
+            {(data) => (
+              <KeyRows supplier={supplier} credential={credential} rows={data.pages.flatMap((page) => page.data)} />
+            )}
+          </DataState>
+        )}
+      </Card>
+      {modeOf(supplier) === "relay" ? <Unbound detail={detail} /> : null}
+    </>
+  );
+}
+
+function KeyRows({
+  supplier,
+  credential,
+  rows,
+}: {
+  supplier: AdminSchemas["Supplier"];
+  credential?: string;
+  rows: Credential[];
+}) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
   const { suppliers, lineOf } = useSuppliers();
-  // A node of an earlier release lists no credentials across suppliers: the supplier's own read has them, without the
-  // live counts.
-  const rows: Credential[] = notBuilt(list.error)
-    ? detail.credentials
-    : (list.data?.pages.flatMap((page) => page.data) ?? detail.credentials);
   const known = new Map(suppliers).set(supplier.id, supplier);
   const show = (id: string | undefined, replace = false) =>
     void navigate({
@@ -46,23 +69,20 @@ export default function SupplierKeysTab({ detail, credential }: { detail: Suppli
   const opened = rows[index];
   return (
     <>
-      <Card layout="flush" actions={<KeyActions detail={detail} />}>
-        {rows.length === 0 ? (
-          <EmptyState compact title={t("upstream.keys.empty.title")}>
-            {t("upstream.keys.empty.body")}
-          </EmptyState>
-        ) : (
-          <CredentialTable
-            rows={rows}
-            suppliers={known}
-            lineOf={lineOf}
-            across={false}
-            onOpen={(row) => show(row.id)}
-            current={credential}
-          />
-        )}
-      </Card>
-      {modeOf(supplier) === "relay" ? <Unbound detail={detail} /> : null}
+      {rows.length === 0 ? (
+        <EmptyState compact title={t("upstream.keys.empty.title")}>
+          {t("upstream.keys.empty.body")}
+        </EmptyState>
+      ) : (
+        <CredentialTable
+          rows={rows}
+          suppliers={known}
+          lineOf={lineOf}
+          across={false}
+          onOpen={(row) => show(row.id)}
+          current={credential}
+        />
+      )}
       {opened ? (
         <CredentialDrawer
           credential={opened}
@@ -99,9 +119,7 @@ function KeyActions({ detail }: { detail: SupplierView }) {
         )}
       </ActionButton>
       {open === "test" ? <TestAllDialog supplierId={supplier.id} onClose={close} /> : null}
-      {open === "add" ? (
-        <AddKeysDialog supplier={supplier} groups={detail.groups.filter((group) => group.selected)} onClose={close} />
-      ) : null}
+      {open === "add" ? <AddKeysDialog supplier={supplier} groups={detail.groups} onClose={close} /> : null}
       {open === "replace" ? <ReplaceCloudDialog supplier={supplier} onClose={close} /> : null}
     </Cluster>
   );

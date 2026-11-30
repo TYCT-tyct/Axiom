@@ -18,7 +18,7 @@ import { supply } from "./nav/supply";
 export type Pending = "alerts" | "approvals" | "payments" | "inbox";
 
 // label names the route in ⌘K (shell.also); a route without one is a detail page, found from its list.
-type Also = { to: string; label?: keyof typeof shell.also };
+type Also = { to: string; label?: keyof typeof shell.also; permissions?: readonly string[] };
 export type NavEntry = {
   key: keyof typeof shell.nav;
   to: string;
@@ -40,6 +40,15 @@ export { settingsEntry, settingsGroups, settingsRoutes } from "./nav/settings";
 
 // Every page the navigation reaches, for the first page a session may open (pages/home.tsx).
 export const pages = [...groups, ...settingsGroups].flatMap((group) => group.entries);
+
+const pagePermissions = new Map(
+  pages.flatMap(({ to, permission, also }) => [
+    [to, [permission]] as const,
+    ...(also ?? []).map((page) => [page.to, page.permissions ?? [permission]] as const),
+  ]),
+);
+
+export const permissionsForPage = (path: string) => pagePermissions.get(path);
 
 // The phone's bottom entries: the first four of these the session may open (adPhoneTabs), then 更多.
 export const phoneTabs = [

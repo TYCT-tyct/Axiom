@@ -104,6 +104,22 @@ export default {
     none: "No lines yet.",
     seconds: "{{value}} s",
   },
+  costRatio: {
+    label: "Cost ratio",
+    edit: "Edit cost ratio",
+    title: "Edit cost ratio for {{name}}",
+    body: "Future calls on this line cost the supplier type’s price multiplied by this ratio. Use 1 for the full price.",
+    bounds: "Enter a ratio above 0 and up to 10, with at most six decimal places.",
+    save: "Save cost ratio",
+    saved: "Cost ratio saved",
+  },
+  identifyKey: {
+    action: "Identify key",
+    pending: "Identifying key…",
+    found: "This key belongs to {{group}}.",
+    unlisted: "The supplier did not list this key. Check that you pasted a key from this supplier account.",
+    single: "Paste one key at a time to identify its group.",
+  },
   models: {
     rule: "Intake rule",
     rules: { listed: "Only listed", known: "All known", names: "By name" },
