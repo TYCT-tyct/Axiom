@@ -8832,6 +8832,7 @@ components:
         - presets_suspended
         - code_reused
         - email_unavailable
+        - account_deactivated
     OperationsOverview:
       type: object
       additionalProperties: false
@@ -10692,6 +10693,7 @@ components:
         mfa_enabled: {type: boolean}
         sign_in_disabled: {type: boolean}
         created_at: {type: string, format: date-time}
+        deactivated_at: {type: string, format: date-time, description: "When the user deactivated their account; absent while they have not. Irreversible."}
     UserList:
       type: object
       required: [data, next_cursor]
@@ -10704,6 +10706,7 @@ components:
       type: object
       required: [id, site_id, name, kind, status, tier, owner, balance, key_limits, created_at]
       properties:
+        deactivated_at: {type: string, format: date-time, description: "When the owner deactivated the account; absent while they have not. Irreversible."}
         calls_suspended: {type: boolean}
         sign_in_disabled:
           type: boolean

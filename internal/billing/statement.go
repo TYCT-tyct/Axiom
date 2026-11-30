@@ -23,6 +23,7 @@ const (
 	StatementRedeem   StatementKind = "redeem" // credit a redeem code gave
 	StatementSpend    StatementKind = "spend"  // one call's charge
 	StatementExpiry   StatementKind = "expiry"
+	StatementForfeit  StatementKind = "forfeiture"
 	StatementRefund   StatementKind = "refund"
 	StatementReversal StatementKind = "reversal"
 	StatementFreeze   StatementKind = "freeze"
@@ -217,6 +218,8 @@ func statementKind(kind, source string) (StatementKind, error) {
 		return StatementSpend, nil
 	case "expire":
 		return StatementExpiry, nil
+	case "forfeit":
+		return StatementForfeit, nil
 	case "refund":
 		return StatementRefund, nil
 	case "reverse":

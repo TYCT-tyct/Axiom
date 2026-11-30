@@ -7,6 +7,7 @@ package accounts
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"uuid"
@@ -90,7 +91,7 @@ func (q *Queries) ListTiers(ctx context.Context, db DBTX, siteID uuid.UUID) ([]L
 
 const listUsers = `-- name: ListUsers :many
 SELECT u.id, u.account_id, u.site_id, u.email, u.status, (u.mfa_enabled_at IS NOT NULL)::boolean AS mfa,
-    a.tier_id, t.name AS tier_name, uuid_extract_timestamp(u.id)::timestamptz AS created_at
+    a.tier_id, t.name AS tier_name, uuid_extract_timestamp(u.id)::timestamptz AS created_at, u.deactivated_at
 FROM accounts.users u
 JOIN accounts.accounts a ON a.site_id = u.site_id AND a.id = u.account_id
 JOIN accounts.tiers t ON t.site_id = a.site_id AND t.id = a.tier_id
@@ -109,15 +110,16 @@ type ListUsersParams struct {
 }
 
 type ListUsersRow struct {
-	ID        uuid.UUID
-	AccountID uuid.UUID
-	SiteID    uuid.UUID
-	Email     string
-	Status    string
-	Mfa       bool
-	TierID    uuid.UUID
-	TierName  string
-	CreatedAt pgtype.Timestamptz
+	ID            uuid.UUID
+	AccountID     uuid.UUID
+	SiteID        uuid.UUID
+	Email         string
+	Status        string
+	Mfa           bool
+	TierID        uuid.UUID
+	TierName      string
+	CreatedAt     pgtype.Timestamptz
+	DeactivatedAt *time.Time
 }
 
 // Newest first: an ID is a UUIDv7, so its order is the order of making, and a page starts after the last ID of the one
@@ -146,6 +148,7 @@ func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) (
 			&i.TierID,
 			&i.TierName,
 			&i.CreatedAt,
+			&i.DeactivatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -189,7 +192,7 @@ func (q *Queries) LockSite(ctx context.Context, db DBTX, id uuid.UUID) ([]uuid.U
 const readAccount = `-- name: ReadAccount :many
 SELECT a.id, a.site_id, a.name, a.kind, a.status, a.tier_id, t.name AS tier_name,
     uuid_extract_timestamp(a.id)::timestamptz AS created_at, o.id AS owner_id, o.email AS owner_email,
-    o.status AS owner_status
+    o.status AS owner_status, a.deactivated_at
 FROM accounts.accounts a
 JOIN accounts.tiers t ON t.site_id = a.site_id AND t.id = a.tier_id
 JOIN LATERAL (
@@ -203,17 +206,18 @@ WHERE a.id = $1
 `
 
 type ReadAccountRow struct {
-	ID          uuid.UUID
-	SiteID      uuid.UUID
-	Name        string
-	Kind        string
-	Status      string
-	TierID      uuid.UUID
-	TierName    string
-	CreatedAt   pgtype.Timestamptz
-	OwnerID     uuid.UUID
-	OwnerEmail  string
-	OwnerStatus string
+	ID            uuid.UUID
+	SiteID        uuid.UUID
+	Name          string
+	Kind          string
+	Status        string
+	TierID        uuid.UUID
+	TierName      string
+	CreatedAt     pgtype.Timestamptz
+	OwnerID       uuid.UUID
+	OwnerEmail    string
+	OwnerStatus   string
+	DeactivatedAt *time.Time
 }
 
 // The account with its tier and its owner: in M1 an account is a person's own, so the owner is its one member. The
@@ -239,6 +243,7 @@ func (q *Queries) ReadAccount(ctx context.Context, db DBTX, id uuid.UUID) ([]Rea
 			&i.OwnerID,
 			&i.OwnerEmail,
 			&i.OwnerStatus,
+			&i.DeactivatedAt,
 		); err != nil {
 			return nil, err
 		}

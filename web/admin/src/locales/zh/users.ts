@@ -88,6 +88,9 @@ export default {
   },
   active: "正常",
   disabled: "已停用",
+  deactivated: "已于 {{date}} 注销",
+  deactivatedTag: "已注销",
+  deactivatedNote: "用户已注销这个账号：不能再登录，也不能恢复，剩余的钱已作废。",
   mfaOn: "已开启",
   mfaOff: "未开启",
   account: {

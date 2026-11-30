@@ -420,7 +420,8 @@ func (q *Queries) LockSessionRecoveryCodes(ctx context.Context, db DBTX, id uuid
 const lockUser = `-- name: LockUser :many
 SELECT site_id, factor_version, status = 'active' AS active, totp_ciphertext, totp_nonce, totp_wrapped_dek,
     totp_key_version, totp_last_step, (mfa_enabled_at IS NOT NULL)::boolean AS mfa,
-    EXISTS (SELECT 1 FROM accounts.passkey_credentials p WHERE p.user_id = u.id)::boolean AS passkeys
+    EXISTS (SELECT 1 FROM accounts.passkey_credentials p WHERE p.user_id = u.id)::boolean AS passkeys,
+    (u.deactivated_at IS NOT NULL)::boolean AS deactivated
 FROM accounts.users u WHERE u.id = $1 FOR UPDATE
 `
 
@@ -435,6 +436,7 @@ type LockUserRow struct {
 	TotpLastStep   int64
 	Mfa            bool
 	Passkeys       bool
+	Deactivated    bool
 }
 
 // The first statement of every transaction that issues a session, spends a one-time factor or changes one: the lock
@@ -459,6 +461,7 @@ func (q *Queries) LockUser(ctx context.Context, db DBTX, id uuid.UUID) ([]LockUs
 			&i.TotpLastStep,
 			&i.Mfa,
 			&i.Passkeys,
+			&i.Deactivated,
 		); err != nil {
 			return nil, err
 		}

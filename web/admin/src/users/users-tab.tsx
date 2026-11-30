@@ -84,9 +84,15 @@ function UserBody({ user }: { user: User }) {
           ],
           [
             t("users.col.status"),
-            <State key="status" tone={user.status === "active" ? "good" : "warn"}>
-              {t(user.status === "active" ? "users.active" : "users.disabled")}
-            </State>,
+            user.deactivated_at ? (
+              <State key="status" tone="warn">
+                {t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}
+              </State>
+            ) : (
+              <State key="status" tone={user.status === "active" ? "good" : "warn"}>
+                {t(user.status === "active" ? "users.active" : "users.disabled")}
+              </State>
+            ),
           ],
           [
             t("users.account.signIn"),
@@ -108,6 +114,7 @@ function UserBody({ user }: { user: User }) {
           [t("users.col.created"), format.dateTime(new Date(user.created_at))],
         ]}
       />
+      {user.deactivated_at ? <p>{t("users.deactivatedNote")}</p> : null}
       {can(session, "platform_grants.manage") ? (
         <DrawerSection title={t("users.tabs.roles")}>
           <PlatformGrants owner={{ id: user.id, email: user.email }} />
@@ -135,7 +142,7 @@ function UserActions({ user }: { user: User }) {
   const account = useQuery(accountQuery(user.account_id));
   return (
     <>
-      {manage && user.sign_in_disabled !== undefined ? (
+      {manage && user.sign_in_disabled !== undefined && !user.deactivated_at ? (
         <ActionButton variant="gho" onClick={() => setSignIn(true)}>
           {t(user.sign_in_disabled ? "users.account.enableSignIn" : "users.account.disableSignIn")}
         </ActionButton>

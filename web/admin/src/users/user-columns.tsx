@@ -15,7 +15,8 @@ export const personColumn = (t: TFunction, header: string, tag = false): Column 
     <Cluster>
       <Avatar name={user.email} size="sm" />
       {user.email}
-      {tag && signInOff(user) ? <State tone="warn">{t("users.signInOff")}</State> : null}
+      {tag && user.deactivated_at ? <State tone="warn">{t("users.deactivatedTag")}</State> : null}
+      {tag && signInOff(user) && !user.deactivated_at ? <State tone="warn">{t("users.signInOff")}</State> : null}
     </Cluster>
   ),
 });

@@ -32,6 +32,8 @@ var accountsRefusals = []refusal{
 	{accounts.ErrLoginDomainLocked, http.StatusConflict, codeLoginDomainLocked, "the site's sign-in assets bind it to this login domain"},
 	{accounts.ErrLoginDomainRequired, http.StatusBadRequest, codeLoginDomainRequired, "passkeys need a login domain"},
 	{accounts.ErrPasskeysInUse, http.StatusConflict, codeConflict, "users of this site still hold passkeys; they must remove them before passkeys can be turned off"},
+	{accounts.ErrAccountDeactivated, http.StatusForbidden, codeAccountDeactivated, "the account was deactivated; it cannot be signed in to or restored"},
+	{accounts.ErrDeactivationConfirm, http.StatusUnprocessableEntity, codeUnprocessable, "type the account's email address to confirm"},
 	{accounts.ErrBadCredentials, http.StatusUnauthorized, codeWrongLogin, "wrong email or password"},
 	{accounts.ErrNoSession, http.StatusUnauthorized, codeUnauthenticated, "not signed in"},
 	{accounts.ErrMFAExhausted, http.StatusUnauthorized, codeUnauthenticated, "the pending sign-in has used up its attempts; sign in again"},

@@ -100,6 +100,10 @@ export default {
   },
   active: "Active",
   disabled: "Disabled",
+  deactivated: "Deactivated {{date}}",
+  deactivatedTag: "Deactivated",
+  deactivatedNote:
+    "The user deactivated this account. It cannot be signed in to or restored, and its remaining money was forfeited.",
   mfaOn: "On",
   mfaOff: "Off",
   account: {
