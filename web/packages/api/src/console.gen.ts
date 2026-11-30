@@ -312,6 +312,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/console/v1/routing-failover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's failover setting
+         * @description Whether a call of the account's keys moves to another line when an attempt fails, and how long an attempt waits for its upstream to begin answering (docs/domains/routing.md「账户的失败换线路」). An account that never set it reads `fallbacks` true, no `timeout_seconds` (the platform's wait) and `version` 0.
+         */
+        get: operations["getRoutingFailover"];
+        /**
+         * Set the account's failover setting
+         * @description Replaces the setting at the `version` the page read (409 `stale_revision` when it moved on). Calls follow it within seconds, when each node next rebuilds its routing snapshot. A request's own `provider.allow_fallbacks` still wins for that request.
+         */
+        put: operations["setRoutingFailover"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/console/v1/workspaces": {
         parameters: {
             query?: never;
@@ -1836,6 +1860,24 @@ export interface components {
              * @description null clears the layer's default.
              */
             preset_id: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        RoutingFailover: {
+            /** @description False when a failed attempt ends the call instead of moving to another line. */
+            fallbacks: boolean;
+            /** @description How long an attempt waits for its upstream to begin answering; absent is the platform's wait. */
+            timeout_seconds?: number;
+            /**
+             * Format: int64
+             * @description 0 when the account never set it; a change names the version it read.
+             */
+            version: number;
+        };
+        RoutingFailoverUpdate: {
+            fallbacks: boolean;
+            /** @description null is the platform's wait. */
+            timeout_seconds: number | null;
             /** Format: int64 */
             version: number;
         };
@@ -3930,6 +3972,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountRoutingDefault"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getRoutingFailover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account's setting. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutingFailover"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    setRoutingFailover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutingFailoverUpdate"];
+            };
+        };
+        responses: {
+            /** @description The account's setting as set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutingFailover"];
                 };
             };
             400: components["responses"]["BadRequest"];

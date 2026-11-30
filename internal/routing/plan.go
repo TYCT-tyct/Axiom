@@ -112,6 +112,13 @@ func (r *Router) Plan(in Input) (Plan, *Wait, error) {
 	if unavailable != nil {
 		return Plan{}, nil, unavailable
 	}
+	// The record names what the request changed, before the account's setting closes the fallbacks the way the request
+	// may: the request's own allow_fallbacks wins either way (docs/domains/routing.md「账户的失败换线路」).
+	rec := Record{Preset: preset.ID, PresetVersion: preset.Version, Overrides: in.Override.overrides()}
+	failover := snap.failover[in.Admission.Account]
+	if failover.Off && !in.Override.FallbacksAllowed {
+		in.Override.NoFallbacks = true
+	}
 	n := &need{
 		in: &in, req: in.Req, preset: preset, rule: preset.def, over: &in.Override, auto: in.Auto, free: in.Free, now: now,
 		tokens: inputTokens(in.Req), demand: DemandOf(in.Req), tiers: in.Req.ServiceTiers,
@@ -120,7 +127,6 @@ func (r *Router) Plan(in Input) (Plan, *Wait, error) {
 		n.segments = r.cfg.Segments.Load()
 	}
 	n.tiers.Add(catalog.ServiceTierStandard)
-	rec := Record{Preset: preset.ID, PresetVersion: preset.Version, Overrides: in.Override.overrides()}
 	order := r.rankModels(snap, n, &rec)
 	if n.rankAll() {
 		r.sort(order, n.strategy())
@@ -140,7 +146,7 @@ func (r *Router) Plan(in Input) (Plan, *Wait, error) {
 	return Plan{
 		Entries: entries, Segments: n.segments, MaxAttempts: attempts,
 		StartBy: now.Add(cmp.Or(preset.AttemptWindow, r.cfg.AttemptWindow)), StickyTTL: preset.StickyTTL, Record: rec,
-		tally: preset.tally,
+		HeaderWait: failover.Timeout, tally: preset.tally,
 	}, nil, nil
 }
 

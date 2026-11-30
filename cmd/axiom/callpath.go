@@ -252,6 +252,7 @@ func routeDeps(d callDeps, router *routing.Router, upstreams *suppliers.Service,
 		Prices:        prices,
 		ByokFee:       byokFee(d),
 		ByokRules:     byokRules(d),
+		Failover:      failoverRules(d.db),
 		SiteCurrency:  siteCurrency,
 		Models:        models,
 		UnknownItems:  unknownItems(d.db),
@@ -436,6 +437,17 @@ func routePresets(db *pg.DB, logger *slog.Logger, router *routing.Router) func(c
 			return err
 		})
 		return presets, err
+	}
+}
+
+// failoverRules reads the accounts' failover settings on every build (docs/domains/routing.md「账户的失败换线路」).
+func failoverRules(db *pg.DB) func(context.Context) ([]routing.FailoverRule, error) {
+	return func(ctx context.Context) (rules []routing.FailoverRule, err error) {
+		err = db.ReadTx(ctx, pg.PlatformScope(), func(tx pg.Tx) error {
+			rules, err = routing.FailoverRules(ctx, tx)
+			return err
+		})
+		return rules, err
 	}
 }
 

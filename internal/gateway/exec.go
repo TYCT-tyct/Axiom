@@ -197,6 +197,7 @@ type session struct {
 	tries      []try                   // the same attempts as the call log needs them: their entry and when they began
 	currency   platform.Currency       // of the last attempt's price, the site's until one is made
 	skips      skips
+	lineCut    bool                                    // the last attempt sent got no answer within the account's timeout
 	last       *attempt                                // the attempt in progress, or the last one made
 	textCounts [billing.NumTokenizers - 1]textEstimate // one count (or failure) per family with a count, for this session
 

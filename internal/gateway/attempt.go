@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -23,6 +24,7 @@ import (
 var (
 	errIdle       = errors.New("gateway: the upstream sent nothing new in time")
 	errHeaderWait = errors.New("gateway: the upstream did not answer in time")
+	errLineWait   = errors.New("gateway: the upstream did not answer within the account's failover timeout")
 	errClientGone = errors.New("gateway: the client is not reading")
 	errShutdown   = errors.New("gateway: the node is going away")
 )
@@ -92,6 +94,9 @@ func (s *session) mayStart(maxAttempts int) (ended, bool) {
 // is left is a request no endpoint can express.
 func (s *session) exhausted() ended {
 	switch {
+	case len(s.ends) > 0 && s.lineCut:
+		return ended{err: protocol.Error{Type: protocol.Timeout, Message: fmt.Sprintf(
+			"The upstream did not begin answering within %d seconds, the account's routing timeout.", int(s.c.Plan.HeaderWait/time.Second))}}
 	case len(s.ends) > 0:
 		return ended{err: protocol.Error{Type: protocol.UpstreamFailed}}
 	case s.skips.noEndpoint:
@@ -337,7 +342,8 @@ func (a *attempt) observe(ctx context.Context) {
 
 // cutOf is why the gateway cancelled an attempt, read from its context: not at all, one of the two waits quality
 // judges, or anything else, which is the call's own end (its deadline, the node's shutdown, an extension refused, the
-// client leaving, which quality tells by Gone).
+// client leaving, which quality tells by Gone). The account's failover timeout is the account's choice, not the
+// endpoint failing, so it is the call's own end too: one tenant's short wait must not take an endpoint from everyone.
 func cutOf(ctx context.Context) quality.Cut {
 	cause := context.Cause(ctx)
 	switch {
@@ -381,14 +387,21 @@ func (s *session) attempt(ctx context.Context, i int, entry routing.Entry, conn 
 func (a *attempt) send(ctx context.Context, up protocol.Upstream, held int64) (*http.Response, *suppliers.Failure) {
 	s := a.s
 	defer s.x.Memory.Refund(held)
-	waitFor := s.x.Limits.cfg.HeaderWait
+	waitFor, cause := s.x.Limits.cfg.HeaderWait, errHeaderWait
 	call := suppliers.Call{Format: a.entry.Target.Format, Body: up.Body, Header: a.upstreamHeader()}
-	if s.c.Compact {
+	switch {
+	case s.c.Compact:
 		waitFor, call.Compact = s.x.Limits.cfg.CompactHeaderWait, true
+	case s.c.Format.Direct():
+	case s.c.Plan.HeaderWait > 0 && s.c.Plan.HeaderWait < waitFor:
+		// The account's own timeout bounds the streamed calls (docs/domains/routing.md「账户的失败换线路」). A whole reply
+		// that comes only when it is done, compact's and the direct formats', keeps the gateway's wait.
+		waitFor, cause = s.c.Plan.HeaderWait, errLineWait
 	}
-	wait := time.AfterFunc(waitFor, func() { a.cancel(errHeaderWait) })
+	wait := time.AfterFunc(waitFor, func() { a.cancel(cause) })
 	resp, fail := a.conn.Send(ctx, call)
 	wait.Stop() // at once: a late firing would cancel the stream the headers began
+	s.lineCut = fail != nil && errors.Is(context.Cause(ctx), errLineWait)
 	return resp, fail
 }
 

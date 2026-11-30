@@ -81,8 +81,11 @@ type Plan struct {
 	MaxAttempts int
 	StartBy     time.Time
 	StickyTTL   time.Duration // how long the session sticks to the endpoint that serves it; the preset's, 0 for the router's default
-	Record      Record
-	tally       *presetTally // the preset's, for Router.Planned; nil when it is not watched
+	// HeaderWait is how long an attempt waits for its upstream to begin answering, the account's failover timeout; 0 is
+	// the gateway's own limit.
+	HeaderWait time.Duration
+	Record     Record
+	tally      *presetTally // the preset's, for Router.Planned; nil when it is not watched
 }
 
 // MaxEntries is the longest route.

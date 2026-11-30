@@ -199,7 +199,10 @@ type Override struct {
 	OnlyNames, ExcludeNames, OrderNames []string
 	SortGlobal                          bool // sort.partition none: rank across models
 	NoFallbacks                         bool // with an order, restrict to it; without one, retain one supplier per model
-	Sort                                *Strategy
+	// FallbacksAllowed is provider.allow_fallbacks: true, written: it keeps the fallbacks the account's failover setting
+	// would close, and opens none a preset closed.
+	FallbacksAllowed bool
+	Sort             *Strategy
 	// VerifiedOnly keeps only endpoints quality verified as the model they claim; a request's :exacto sets it, and
 	// only an explicit provider.sort replaces it (docs/domains/quality.md「真伪检测」).
 	VerifiedOnly  bool
@@ -412,13 +415,24 @@ type Snapshot struct {
 	free       []catalog.ModelID // the free ones, in id order, for openrouter/free
 	presets    map[PresetID]*preset
 	noFallback map[AccountID]map[catalog.ModelID]struct{}
+	failover   map[AccountID]Failover
 }
+
+// AccountRule is an account's choice the snapshot holds apart from the endpoints: a ByokRule or a FailoverRule.
+type AccountRule interface{ addTo(s *Snapshot) }
 
 // ByokRule is an account's no-fallback choice for one model. It is kept apart from the key's endpoints: a key the
 // provider refused is not routable, but the account's choice must still keep the platform's endpoints out.
 type ByokRule struct {
 	Account AccountID
 	Model   catalog.ModelID
+}
+
+func (r ByokRule) addTo(s *Snapshot) {
+	if s.noFallback[r.Account] == nil {
+		s.noFallback[r.Account] = map[catalog.ModelID]struct{}{}
+	}
+	s.noFallback[r.Account][r.Model] = struct{}{}
 }
 
 // candidate is an endpoint with what is worked out once at build: its price as a number for weighting, and its
@@ -505,18 +519,16 @@ func priceOf(p PriceRef, direct bool) (candidatePrice, error) {
 
 // NewSnapshot groups the endpoints by model and checks them: an endpoint twice, or a preset twice, is a mistake in
 // the data that would otherwise surface as a wrong choice.
-func (r *Router) NewSnapshot(built time.Time, endpoints []Endpoint, presets []Preset, rules ...ByokRule) (*Snapshot, error) {
+func (r *Router) NewSnapshot(built time.Time, endpoints []Endpoint, presets []Preset, rules ...AccountRule) (*Snapshot, error) {
 	s := &Snapshot{
 		built:      built,
 		byModel:    map[catalog.ModelID][]*candidate{},
 		presets:    make(map[PresetID]*preset, len(presets)),
 		noFallback: map[AccountID]map[catalog.ModelID]struct{}{},
+		failover:   map[AccountID]Failover{},
 	}
 	for _, rule := range rules {
-		if s.noFallback[rule.Account] == nil {
-			s.noFallback[rule.Account] = map[catalog.ModelID]struct{}{}
-		}
-		s.noFallback[rule.Account][rule.Model] = struct{}{}
+		rule.addTo(s)
 	}
 	seen := make(map[EndpointID]struct{}, len(endpoints))
 	prices := map[*billing.AudiencePrices][]candidatePrice{}

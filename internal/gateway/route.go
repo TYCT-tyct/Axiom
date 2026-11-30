@@ -45,6 +45,9 @@ type RouteDeps struct {
 	// ByokRules are the accounts' no-fallback choices. They are read apart from the endpoints, so a rejected credential
 	// does not lift the choice. Nil means none.
 	ByokRules func(context.Context) ([]routing.ByokRule, error)
+	// Failover reads the accounts' failover settings (routing.FailoverRules). Nil means none: every account has the
+	// default.
+	Failover func(context.Context) ([]routing.FailoverRule, error)
 	// Presets reads the routing presets, the system allow-all among them (routing.Presets.Load); a build that cannot
 	// read them keeps the last snapshot. Nil routes every key by the code-built allow-all preset, for tests.
 	Presets func(context.Context) ([]routing.Preset, error)
@@ -125,7 +128,7 @@ func (d *RouteDeps) Build(ctx context.Context) (*routing.Snapshot, *openRouterLi
 	// with a failed endpoint, whether it still serves others or has no route at all, so an endpoint's absence has a
 	// cause in the log too.
 	d.report(left)
-	snap, err := d.Router.NewSnapshot(builtAt, built, src.presets, src.byokRules...)
+	snap, err := d.Router.NewSnapshot(builtAt, built, src.presets, src.rules...)
 	if err != nil {
 		return nil, nil, Count{}, err
 	}
@@ -139,14 +142,14 @@ func (d *RouteDeps) Build(ctx context.Context) (*routing.Snapshot, *openRouterLi
 
 // sources is one reading of everything a snapshot is built from.
 type sources struct {
-	rates     []platform.ExchangeRate
-	catalog   *catalog.Snapshot
-	routable  []suppliers.Routable
-	prices    map[catalog.ModelID]billing.Sold
-	byokFee   string
-	byokRules []routing.ByokRule
-	presets   []routing.Preset
-	blocked   map[catalog.ModelID]struct{} // the models with a usage field nothing prices
+	rates    []platform.ExchangeRate
+	catalog  *catalog.Snapshot
+	routable []suppliers.Routable
+	prices   map[catalog.ModelID]billing.Sold
+	byokFee  string
+	rules    []routing.AccountRule // the provider keys' no-fallback rules and the accounts' failover settings
+	presets  []routing.Preset
+	blocked  map[catalog.ModelID]struct{} // the models with a usage field nothing prices
 }
 
 // read reads every source of a snapshot once, in the order each one needs the ones before it. A source RouteDeps leaves
@@ -167,8 +170,20 @@ func (d *RouteDeps) read(ctx context.Context) (src sources, err error) {
 	if src.byokFee, err = optional(ctx, d.ByokFee, "0"); err != nil {
 		return src, fmt.Errorf("gateway: the BYOK fee: %w", err)
 	}
-	if src.byokRules, err = optional(ctx, d.ByokRules, nil); err != nil {
+	byok, err := optional(ctx, d.ByokRules, nil)
+	if err != nil {
 		return src, fmt.Errorf("gateway: the provider keys' fallback rules: %w", err)
+	}
+	failover, err := optional(ctx, d.Failover, nil)
+	if err != nil {
+		return src, fmt.Errorf("gateway: the accounts' failover settings: %w", err)
+	}
+	src.rules = make([]routing.AccountRule, 0, len(byok)+len(failover))
+	for _, r := range byok {
+		src.rules = append(src.rules, r)
+	}
+	for _, r := range failover {
+		src.rules = append(src.rules, r)
 	}
 	if src.presets, err = optional(ctx, d.Presets, presets()); err != nil {
 		return src, fmt.Errorf("gateway: the routing presets: %w", err)
