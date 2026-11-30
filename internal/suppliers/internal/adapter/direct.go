@@ -2,6 +2,7 @@ package adapter
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -56,6 +57,11 @@ type Aggregator interface {
 	// ReadGeneration is the aggregator's own record of the generation id names, Found false while it has none.
 	ReadGeneration(ctx context.Context, c Client, key secret.Secret, s Settings, id string) (Generation, error)
 }
+
+// ErrUnreadableRecord marks a generation's record that the aggregator answered but whose figure cannot be read (no
+// number, or beyond an Exact), as against a transport or HTTP failure: reading it again finds the same, so it is not
+// retried.
+var ErrUnreadableRecord = errors.New("the generation's record cannot be read")
 
 // CeilingOutcome is what a ceiling's read found.
 type CeilingOutcome uint8

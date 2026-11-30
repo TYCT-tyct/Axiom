@@ -90,6 +90,7 @@ func (l *lines) lookUp(ctx context.Context) error {
 		return err
 	}
 	read := make([]adapter.Generation, len(due))
+	unreadable := make([]error, len(due)) // each its own element
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, ceilingParallel)
 	for i, d := range due {
@@ -97,6 +98,10 @@ func (l *lines) lookUp(ctx context.Context) error {
 		wg.Go(func() {
 			defer func() { <-slots }()
 			g, err := d.ag.ReadGeneration(ctx, d.client, d.key, settingsOf(d.Settings), d.GenerationID)
+			if errors.Is(err, adapter.ErrUnreadableRecord) {
+				unreadable[i] = err // read again it would be the same: ended below, with the records that cannot be booked
+				return
+			}
 			if err != nil {
 				l.logger.WarnContext(ctx, "suppliers: a generation's record did not read", "generation_id", d.GenerationID, "err", err)
 				return // its zero value is no record: read again next run
@@ -108,7 +113,7 @@ func (l *lines) lookUp(ctx context.Context) error {
 	return l.db.Tx(ctx, l.scope, func(tx pg.Tx) error {
 		q := store.New()
 		for i, d := range due {
-			if err := l.bookOrEnd(ctx, tx, q, d, read[i]); err != nil {
+			if err := l.bookOrEnd(ctx, tx, q, d, read[i], unreadable[i]); err != nil {
 				return err
 			}
 		}
@@ -122,14 +127,17 @@ func (l *lines) lookUp(ctx context.Context) error {
 	})
 }
 
-// bookOrEnd books one record; one that cannot be costed is logged and ends only its own attempt at the bound.
-func (l *lines) bookOrEnd(ctx context.Context, tx pg.Tx, q *store.Queries, d lookup, g adapter.Generation) error {
-	err := bookLookup(ctx, tx, q, d.CeilingLookupsRow, g)
-	bad, ok := errors.AsType[*badRecord](err)
-	if !ok {
-		return err
+// bookOrEnd books one record, or ends its attempt at the bound when the record cannot be costed (unreadable, or a
+// *badRecord): logged with its ids, and it never keeps the others of its key out of a run.
+func (l *lines) bookOrEnd(ctx context.Context, tx pg.Tx, q *store.Queries, d lookup, g adapter.Generation, unreadable error) error {
+	err := unreadable
+	if err == nil {
+		err = bookLookup(ctx, tx, q, d.CeilingLookupsRow, g)
+		if _, bad := errors.AsType[*badRecord](err); !bad {
+			return err
+		}
 	}
-	l.logger.ErrorContext(ctx, "suppliers: a generation's record cannot be booked, the bound stands", "generation_id", d.GenerationID, "credential", d.CredentialID.String(), "err", bad)
+	l.logger.ErrorContext(ctx, "suppliers: a generation's record cannot be booked, the bound stands", "generation_id", d.GenerationID, "credential", d.CredentialID.String(), "err", err)
 	_, err = q.EndLookup(ctx, tx, &d.GenerationID)
 	return err
 }
