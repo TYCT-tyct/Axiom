@@ -15,10 +15,12 @@ import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAdminBrand } from "./brand";
+import { useConsoleHref } from "./console-link";
 import { groups, type NavEntry, phoneTabs, settingsEntry, settingsGroups } from "./nav";
 import { usePaletteSections } from "./palette";
 import { useBell, usePending } from "./pending";
 import { RouteGuard } from "./routes/route-guard";
+import { StateActionsHost, useReportProblem } from "./state-actions";
 
 // The router's link where the shell draws one. An address may carry a query (the bell's alert), which the router takes
 // apart. The shell marks the current page itself, so the router's own mark is only ever on an exact match.
@@ -104,8 +106,10 @@ function useShellText(): AdminShellText {
     alertRules: t("shell.alertRules"),
     help: t("shell.help"),
     shortcuts: t("shell.shortcuts"),
+    reportProblem: t("shell.reportProblem"),
     account: t("shell.account"),
     myLogin: t("shell.myLogin"),
+    openConsole: t("shell.openConsole"),
     appearance: t("shell.appearance"),
     themes: { system: t("shell.themes.system"), light: t("shell.themes.light"), dark: t("shell.themes.dark") },
     signOut: t("shell.signOut"),
@@ -133,11 +137,13 @@ export function Layout() {
         forbiddenHint={t("forbiddenHint")}
         waiting={waiting}
       >
-        <Shell signOut={() => signOut.isPending || signOut.mutate()}>
-          <RouteGuard>
-            <Outlet />
-          </RouteGuard>
-        </Shell>
+        <StateActionsHost>
+          <Shell signOut={() => signOut.isPending || signOut.mutate()}>
+            <RouteGuard>
+              <Outlet />
+            </RouteGuard>
+          </Shell>
+        </StateActionsHost>
       </BoardShell>
     </Gate>
   );
@@ -156,6 +162,8 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
   const bell = useBell((id) => `/alert-events?event=${encodeURIComponent(id)}`);
   const sections = usePaletteSections(nav, signOut, searching);
   const email = session.user.email;
+  const consoleHref = useConsoleHref();
+  const report = useReportProblem();
   return (
     <AdminShell
       brand={{ name: brand.name, logoUrl: brand.logo_url }}
@@ -168,7 +176,7 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
           ? { ...bell, allHref: "/alert-events", rulesHref: "/alert-configuration" }
           : undefined
       }
-      account={{ name: email.split("@")[0] ?? email, email, href: "/me" }}
+      account={{ name: email.split("@")[0] ?? email, email, href: "/me", consoleHref }}
       shortcuts={[
         { keys: searchKeys(), label: t("shell.keys.palette") },
         { keys: "↑ ↓", label: t("shell.keys.move") },
@@ -176,6 +184,7 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
         { keys: "esc", label: t("shell.keys.close") },
       ]}
       onSearch={() => setSearching(true)}
+      onReport={() => report(null)}
       onSignOut={signOut}
       link={RouterLink}
       text={text}
