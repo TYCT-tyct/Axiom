@@ -2,6 +2,7 @@
 what they do to the program and to the environment file they install; and the backup job's lock on the call log
 (deploy/ops/common.sh). Run with `python3 -m unittest discover -s scripts`."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -21,22 +22,36 @@ ROOT = Path(__file__).parents[1]
 REAL_DOCKER = shutil.which("docker")
 FLOCK = shutil.which("flock")
 
-# Every call is recorded. The restore stops at its second step, the cluster's start: everything the test looks at is
-# done by then. Step 1's job writes the set's environment file into the directory mounted at /out.
+# Every call is recorded. The restore stops at its second step, the cluster's start, unless POSTGRES_STATUS=0: everything
+# the first test looks at is done by then. Step 1's job writes the set's environment file into the directory mounted at /out.
+# The configuration resolves the restore job's and the database's images from the environment alone, as Compose's
+# interpolation prefers it to the file; an image's content ID is a hash of its reference; and the images the steps that
+# run them would use are recorded.
 DOCKER = r'''#!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "$*" >> "$CALLS"
 case "$*" in
   *" config --images") echo stub-image ;;
+  "image inspect --format {{.Id}} "*)
+    echo "sha256:$(printf %s "${*: -1}" | sha256sum | cut -c1-64)" ;;
   "image inspect "*) ;;
+  *" config --format json")
+    ops="${DEPLOY_OPS_IMAGE:-axiom-ops:local}"; case "$*" in *override.yaml*) ops=registry.example/ops:mutable ;; esac
+    jq -nc --arg ops "$ops" --arg pg "${DEPLOY_POSTGRES_IMAGE:-axiom-postgres:local}" \
+      --arg app "${DEPLOY_IMAGE:-axiom:local}" \
+      '{services: {restore: {image: $ops}, postgres: {image: $pg}, migrate: {image: $app}}}' ;;
   *" --entrypoint env restore")
     printf '%s\n' AXIOM_BACKUP_BUCKET=sets AXIOM_BACKUP_PREFIX=axiom AXIOM_OBJECTSTORE_ENDPOINT=https://s3.example.com \
       AXIOM_OBJECTSTORE_ACCESS_KEY_ID=a AXIOM_OBJECTSTORE_SECRET_ACCESS_KEY=s AXIOM_OBJECTSTORE_REGION=us-east-1 \
       AXIOM_OBJECTSTORE_PATH_STYLE=true ;;
   *" --env AXIOM_RESTORE_STEP=config "*)
+    printf 'restore runs %s\n' "${DEPLOY_OPS_IMAGE-}" >> "$CALLS"
     for arg in "$@"; do case $arg in *:/out) cp "$SET_ENV" "${arg%:/out}/deploy.env" ;; esac; done ;;
-  *" up --detach --wait --wait-timeout 120 postgres") exit 1 ;;
+  *" --env AXIOM_RESTORE_STEP=data "*) printf 'restore runs %s\n' "${DEPLOY_OPS_IMAGE-}" >> "$CALLS" ;;
+  *" up --detach --wait --wait-timeout 120 postgres")
+    printf 'postgres runs %s\n' "${DEPLOY_POSTGRES_IMAGE-}" >> "$CALLS"; exit "${POSTGRES_STATUS:-1}" ;;
   *" ps --status running --quiet axiom") echo "${NODE-}" ;;
+  *" run --rm migrate") printf 'migrate runs %s\n' "${DEPLOY_IMAGE-}" >> "$CALLS" ;;
   *" run --rm -T backup") printf 'archives %s\n' "${AXIOM_BACKUP_ENV_FILE-}" >> "$CALLS"; echo "backup: dumped the database; the program may start"; exit "${JOB_STATUS:-0}" ;;
 esac
 '''
@@ -102,6 +117,91 @@ class Restore(unittest.TestCase):
                 # The next start reads the file through Compose: the set armed a whole replica, the installed file none.
                 for path, want in ((root / "set.env", "audit"), (env_file, "")):
                     self.assertEqual(self.replica_bucket(path), want, path.name)
+
+    def time_migrations(self, record_digest: str, record_arg=None, files=(), **extra: str) -> tuple[subprocess.CompletedProcess, list, Path]:
+        image = "registry.example/axiom@sha256:" + "a" * 64
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        stub(root)
+        # cosign as verify-release.sh asks it: a signature, and an SPDX attestation whose predicate is the SBOM beside the
+        # record; every call is recorded with the docker calls, so their order shows.
+        cosign = root / "cosign"
+        cosign.write_text(r'''#!/usr/bin/env bash
+printf 'cosign %s\n' "$1" >> "$CALLS"
+[ "$1" != verify-attestation ] && exit 0
+d="${!#}"; d="${d##*@sha256:}"
+jq -nc --arg d "$d" --slurpfile p "$SBOM" '{payload: ({subject: [{digest: {sha256: $d}}], predicateType: "https://spdx.dev/Document", predicate: $p[0]} | tojson | @base64)}'
+''')
+        cosign.chmod(0o755)
+        sbom = root / "sbom.spdx.json"
+        sbom.write_text('{"spdxVersion": "SPDX-2.3"}\n')
+        record = root / "release.json"
+        record.write_text(json.dumps({"image_digest": record_digest,
+                                      "sbom_sha256": subprocess.run(["sha256sum", sbom], capture_output=True, text=True,
+                                                                    check=True).stdout.split()[0]}))
+        (root / "set.env").write_text(SET_ENV + "DEPLOY_IMAGE=registry.example/axiom:old-tag\n"
+                                      "DEPLOY_OPS_IMAGE=registry.example/ops:other\n"
+                                      "DEPLOY_POSTGRES_IMAGE=registry.example/postgres:other\n")
+        env_file = root / "copy.env"
+        env_file.write_text("AXIOM_BACKUP_BUCKET=sets\n")
+        for name in ("db.key", "keys.key"):
+            (root / name).write_text("identity\n")
+        result = subprocess.run(
+            [BASH, "scripts/ops/restore.sh", *[arg for f in files for arg in ("-f", str(f))],
+             "--time-migrations", str(record) if record_arg is None else record_arg,
+             "--env-file", str(env_file),
+             "20261109000000-abcdef"], cwd=ROOT,
+            env=clean_environment(root, SET_ENV=str(root / "set.env"), AXIOM_RESTORE_DB_IDENTITY=str(root / "db.key"),
+                                  AXIOM_RESTORE_SECRETS_IDENTITY=str(root / "keys.key"), POSTGRES_STATUS="0",
+                                  DEPLOY_IMAGE=image, SBOM=str(sbom), **extra),
+            text=True, capture_output=True)
+        calls = (root / "calls").read_text().splitlines() if (root / "calls").exists() else []
+        return result, calls, env_file
+
+    def test_timing_verifies_the_release_first_and_never_starts_the_program_on_the_copy(self):
+        result, calls, env_file = self.time_migrations("sha256:" + "a" * 64)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        migrations = [i for i, call in enumerate(calls) if call.endswith(" run --rm migrate")]
+        self.assertEqual(len(migrations), 2, calls)
+        # Interpolation prefers the environment to the installed file, whose DEPLOY_IMAGE is the set's unverified tag.
+        self.assertEqual([calls[i + 1] for i in migrations], ["migrate runs registry.example/axiom@sha256:" + "a" * 64] * 2)
+        self.assertLess(calls.index("cosign verify"), calls.index("cosign verify-attestation"))
+        self.assertTrue(all(" run --rm --no-deps " in call for call in calls if "AXIOM_RESTORE_STEP=config" in call), calls)
+        self.assertLess(calls.index("cosign verify-attestation"), migrations[0])
+        self.assertFalse([call for call in calls if " up --detach --wait --wait-timeout 180" in call], calls)
+        self.assertFalse(env_file.exists(), "the copy keeps production's credentials in its env file")
+        self.assertIn("seconds on set 20261109000000-abcdef", result.stdout)
+        # The set's file names other images for the restore job and the database; the ones that ran are the content
+        # IDs of those this run started with, exported over the file, so no tag is resolved later.
+        content_id = lambda ref: "sha256:" + hashlib.sha256(ref.encode()).hexdigest()
+        ran = sorted({call for call in calls if call.startswith(("restore runs", "postgres runs"))})
+        self.assertEqual(ran, ["postgres runs " + content_id("axiom-postgres:local"),
+                               "restore runs " + content_id("axiom-ops:local")])
+
+    def test_timing_refuses_a_compose_file_that_names_an_image_by_tag_before_any_container_starts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            override = Path(tmp) / "override.yaml"
+            override.write_text("services:\n  restore:\n    image: registry.example/ops:mutable\n")
+            result, calls, env_file = self.time_migrations("sha256:" + "a" * 64,
+                                                           files=(ROOT / "deploy" / "compose.yaml", override))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("would run registry.example/ops:mutable", result.stderr)
+        self.assertFalse([call for call in calls if " run " in f" {call} " or " up " in f" {call} "], calls)
+
+    def test_timing_without_a_record_runs_nothing(self):
+        for record in ("", "/nonexistent/release.json"):
+            with self.subTest(record=record):
+                result, calls, env_file = self.time_migrations("sha256:" + "a" * 64, record_arg=record)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("needs the release record", result.stderr)
+                self.assertEqual(calls, [])
+
+    def test_timing_an_unverified_release_runs_nothing(self):
+        result, calls, env_file = self.time_migrations("sha256:" + "b" * 64)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not verified; nothing ran", result.stderr)
+        self.assertEqual(calls, [])
+        self.assertEqual(env_file.read_text(), "AXIOM_BACKUP_BUCKET=sets\n")
 
     @staticmethod
     def replica_bucket(env_file: Path) -> str:

@@ -269,7 +269,7 @@ func migrate(ctx context.Context, config *pgx.ConnConfig, connectTimeout time.Du
 			}
 		}
 	}
-	return nil
+	return refuseInvalidAfterRun(ctx, db, modules)
 }
 
 // holdLock takes goose's session lock on the run's only session. The lock lives on the session, so returning the handle

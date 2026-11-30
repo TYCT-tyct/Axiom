@@ -360,6 +360,86 @@ CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS items_k ON quality.items (k);
 	}
 }
 
+// TestMigrateFailsARunThatLeavesAnIndexInvalid: an index made ON ONLY a partitioned table stays invalid until every
+// partition's index is attached, and no statement fails while it is. The run is not declared successful over it; a later
+// migration that attaches the partitions' indexes completes it. Not parallel, for the reason TestMigrateRunsTakeTurns
+// gives.
+func TestMigrateFailsARunThatLeavesAnIndexInvalid(t *testing.T) {
+	database := pgtest.New(t)
+	migrations := fstest.MapFS{
+		"00001_parts.sql": {Data: []byte(`-- +goose Up
+CREATE TABLE quality.parts (id int, k int) PARTITION BY RANGE (id);
+CREATE TABLE quality.parts_1 PARTITION OF quality.parts FOR VALUES FROM (0) TO (10);
+CREATE INDEX parts_k ON ONLY quality.parts (k);
+`)},
+	}
+	if err := pg.Migrate(t.Context(), database.Migrator, pg.Module{Name: "quality", Migrations: migrations}); err == nil ||
+		!strings.Contains(err.Error(), "quality.parts_k") {
+		t.Fatalf("the run that left quality.parts_k invalid: %v, want it to fail naming the index", err)
+	}
+	migrations["00002_parts_k.sql"] = &fstest.MapFile{Data: []byte(`-- +goose NO TRANSACTION
+-- +goose Up
+CREATE INDEX CONCURRENTLY IF NOT EXISTS parts_1_k ON quality.parts_1 (k);
+ALTER INDEX quality.parts_k ATTACH PARTITION quality.parts_1_k;
+`)}
+	if err := pg.Migrate(t.Context(), database.Migrator, pg.Module{Name: "quality", Migrations: migrations}); err != nil {
+		t.Fatalf("the run that attaches the partition's index: %v", err)
+	}
+}
+
+// TestMigrateLeavesAnIndexBuildInProgressAlone: a concurrent index build that another session is running, such as a
+// maintenance REINDEX CONCURRENTLY, shows its index invalid until it finishes. That is no interrupted build and no
+// migration's doing, so neither check fails the run over it. The build is held at its wait for an older transaction,
+// which explicit locks order; nothing waits on a clock. Not parallel, for the reason TestMigrateRunsTakeTurns gives.
+func TestMigrateLeavesAnIndexBuildInProgressAlone(t *testing.T) {
+	database := pgtest.New(t)
+	module := pg.Module{Name: "quality", Migrations: fstest.MapFS{
+		"00001_items.sql": {Data: []byte("-- +goose Up\nCREATE TABLE quality.items (id int, k int);\n")},
+	}}
+	if err := pg.Migrate(t.Context(), database.Migrator, module); err != nil {
+		t.Fatal(err)
+	}
+	connect := func() *pgx.Conn {
+		conn, err := pgx.Connect(t.Context(), database.Superuser)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = conn.Close(context.WithoutCancel(t.Context())) }) //nolint:errcheck // the test is over
+		return conn
+	}
+	older, builder, observer := connect(), connect(), connect()
+	// A transaction that holds a lock on the table: the build commits its invalid index, then waits for it to end.
+	if _, err := older.Exec(t.Context(), "BEGIN; LOCK TABLE quality.items IN ROW EXCLUSIVE MODE"); err != nil {
+		t.Fatal(err)
+	}
+	built := make(chan error, 1)
+	go func() {
+		_, err := builder.Exec(context.WithoutCancel(t.Context()), "CREATE INDEX CONCURRENTLY items_k ON quality.items (k)")
+		built <- err
+	}()
+	for invalid := false; !invalid; {
+		err := observer.QueryRow(t.Context(), `SELECT EXISTS (SELECT 1 FROM pg_index
+			WHERE indexrelid = to_regclass('quality.items_k') AND NOT indisvalid)`).Scan(&invalid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case err := <-built:
+			t.Fatalf("the build ended before it waited: %v", err)
+		default:
+		}
+	}
+	if err := pg.Migrate(t.Context(), database.Migrator, module); err != nil {
+		t.Errorf("a run beside a build in progress: %v", err)
+	}
+	if _, err := older.Exec(t.Context(), "COMMIT"); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-built; err != nil {
+		t.Fatal(err)
+	}
+}
+
 // hold takes a lock in a transaction that stays open until the test ends.
 func hold(t *testing.T, databaseURL, take string, args ...any) {
 	t.Helper()

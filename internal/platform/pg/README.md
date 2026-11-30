@@ -51,6 +51,8 @@ InitPlan 的布尔参数按未知布尔值估计，避免原来的无列文本�
 
 范围的逐行成本与极低估计由策略 InitPlan 统一处理；账本条件自身的相关性由读取入口的事务内排序设置处理。
 
+**大库上的历史迁移：压成基线，而不是逐条改写。** 首次生产部署前，各模块的迁移已压成 `00049_baseline.sql`（结构与参考行等价由 static 比较），全表回填、同事务验证和建索引的旧迁移不再存在，空库上执行一次基线即可；改写它们只会给永远不在有数据的库上运行的文件加工作量。之后的迁移由[在线迁移](#在线迁移)的规则和 `just migrations` 约束，计时在发布前用恢复出的生产副本做（[发布前](../../../docs/ops/release.md#选择和核对)第 4 步之前）：CI 没有接近生产规模的数据，合成数据的规模和分布也不能代替它。
+
 基线迁移 `00049_baseline.sql` 直接创建 InitPlan 范围策略，包括 observability 父表和每个初始分区；基线在空库的一个事务内执行，不再重放历史范围改写。
 
 ## 连接池
@@ -63,7 +65,8 @@ InitPlan 的布尔参数按未知布尔值估计，避免原来的无列文本�
 
 - `axiom_owner` 持 goose 会话锁、带平台范围迁移；每个锁最多等约 5 秒。`AXIOM_MIGRATE_CONNECT_TIMEOUT` 默认 10 秒，`AXIOM_MIGRATE_TIMEOUT` 默认 30 分钟，到期按本次 `application_name` 终止会话。
 - `platform.migration_checksums` 与版本行同事务记录 SHA-256，执行前核对全部历史，改过、改名、删掉即停止；CI 用 `just migrations <base>` 检查。
-- 取得锁后、执行任何待执行迁移前，Axiom 的 schema（各模块与 `river`）里有 `indisvalid = false` 的索引即停止，错误列出每个索引的 `DROP INDEX CONCURRENTLY <名字>;`：中断的 `CREATE INDEX CONCURRENTLY` 会留下同名的无效索引，重跑时 `IF NOT EXISTS` 会跳过它并把迁移记为完成。失败的那次迁移还没有记录，按提示以 `axiom_owner` 删掉后重跑 `axiom migrate`，由它重建。
+- 取得锁后、执行任何待执行迁移前，Axiom 的 schema（各模块与 `river`）里有 `indisvalid = false` 的索引即停止，错误列出每个索引的 `DROP INDEX CONCURRENTLY <名字>;`：中断的 `CREATE INDEX CONCURRENTLY` 会留下同名的无效索引，重跑时 `IF NOT EXISTS` 会跳过它并把迁移记为完成。失败的那次迁移还没有记录，按提示以 `axiom_owner` 删掉后重跑 `axiom migrate`，由它重建。分区表的父索引不在此列：没有并发建索引会留下它，补挂分区索引的迁移可能正待执行。
+- 全部迁移执行完、宣告成功前再核对一次，任何无效索引（含分区表父索引）都让这次运行失败并列出名字：`ON ONLY` 建在分区表上的索引在每个分区的索引挂上之前一直无效，却没有语句报错。补挂（`ALTER INDEX … ATTACH PARTITION`）写成新迁移。两次核对都不算别的会话正在并发构建的索引（表上有其他会话持有 `SHARE UPDATE EXCLUSIVE`，例如维护中的 `REINDEX CONCURRENTLY`）：它在完成前也是无效的。看 `pg_locks` 而不是 `pg_stat_progress_create_index`，因为后者对没有 `pg_read_all_stats` 的角色隐藏别的会话的列。
 
 ## 在线迁移
 

@@ -4,6 +4,14 @@
 #   AXIOM_RESTORE_DB_IDENTITY=/etc/axiom-backup/db.key \
 #   AXIOM_RESTORE_SECRETS_IDENTITY=/etc/axiom-backup/keys.key \
 #   scripts/ops/restore.sh [-f deploy/compose.yaml -f deploy/compose.edge.yaml] [--env-file FILE] <set>
+#   DEPLOY_IMAGE=<repository>@sha256:<digest> scripts/ops/restore.sh --time-migrations <release.json> ... <set>
+#
+# --time-migrations times the release's migrations on a copy of production (docs/ops/release.md「选择和核对」), on a
+# machine of its own. The exported DEPLOY_IMAGE is verified against the release record before anything runs, the way
+# scripts/ops/deploy.sh verifies it, and stays exported, so Compose runs that digest and not the image the set's file
+# names; the restore job's and the database's images, built from this checkout, are pinned the same way. The run stops after step 5 and never starts the program: the set's file carries production's object store and
+# other outbound credentials, and a node started on the copy would run production's jobs with them (its call-log archive
+# would overwrite production's archived months). The installed file is deleted at the end, so nothing can start on the copy.
 #
 # The identities are this machine's paths to the age private keys; they are mounted read-only for the run and stay where
 # they are. -f names the compose files the deployment runs, in the order it runs them; the default is
@@ -31,6 +39,8 @@ set -euo pipefail
 
 env_file=deploy/.env
 overwrite=
+timing=false
+record=
 set_name=
 files=()
 while [ $# -gt 0 ]; do
@@ -46,6 +56,13 @@ while [ $# -gt 0 ]; do
   --overwrite)
     overwrite=yes
     shift
+    ;;
+  --time-migrations)
+    # The option alone sets the mode: an empty or missing record is an error below, never a normal restore.
+    timing=true
+    record=${2-}
+    shift
+    [ $# -eq 0 ] || shift
     ;;
   -*)
     echo "restore: unknown option $1" >&2
@@ -81,6 +98,16 @@ for file in "$AXIOM_RESTORE_DB_IDENTITY" "$AXIOM_RESTORE_SECRETS_IDENTITY"; do
   [ -r "$file" ] || die "cannot read $file"
 done
 [ -r "$env_file" ] || die "cannot read $env_file: it needs at least the bucket's settings (deploy/.env.example)"
+if $timing; then
+  [ -n "$record" ] && [ -r "$record" ] ||
+    die "--time-migrations needs the release record to verify against, readable: '$record'; nothing ran"
+  [[ "${DEPLOY_IMAGE-}" =~ ^[^[:space:]]+@sha256:[0-9a-f]{64}$ ]] ||
+    die "--time-migrations runs the release being timed: export DEPLOY_IMAGE=<repository>@sha256:<digest>"
+  bash "${BASH_SOURCE[0]%/*}/../ci/verify-release.sh" "$DEPLOY_IMAGE" "$record" ||
+    die "the release image is not verified; nothing ran"
+  export DEPLOY_IMAGE
+  docker pull "$DEPLOY_IMAGE" > /dev/null
+fi
 
 # The compose file requires the three passwords before it will parse. They are in the set, so until step 1 installs it the
 # file carries placeholders; no cluster exists to be created with them, and step 1 replaces the whole file.
@@ -107,6 +134,33 @@ for image in $(compose --profile ops config --images); do
   docker image inspect "$image" > /dev/null 2>&1 ||
     die "the image $image is not on this machine: build the deployment first (docs/ops/backup-restore.md「恢复」)"
 done
+
+# In timing mode every image that runs is pinned before the set's file can name another. The program's is the verified
+# digest above; the restore job's and the database's are built from this checkout of the verified release, so the tags
+# the configuration names as this run starts are resolved once to their content IDs, and the IDs are exported
+# (interpolation prefers the environment to the file step 1 installs): Compose then starts exactly those images and never
+# resolves a tag that could be moved meanwhile. pinned_images refuses to go on if any service would run another reference.
+if $timing; then
+  config=$(compose --profile ops config --format json)
+  export DEPLOY_OPS_IMAGE DEPLOY_POSTGRES_IMAGE
+  DEPLOY_OPS_IMAGE=$(docker image inspect --format '{{.Id}}' "$(jq -r .services.restore.image <<< "$config")")
+  DEPLOY_POSTGRES_IMAGE=$(docker image inspect --format '{{.Id}}' "$(jq -r .services.postgres.image <<< "$config")")
+  for image in "$DEPLOY_OPS_IMAGE" "$DEPLOY_POSTGRES_IMAGE"; do
+    [[ "$image" =~ ^sha256:[0-9a-f]{64}$ ]] || die "cannot pin the restore job's and the database's images: '$image'"
+  done
+fi
+pinned_images() {
+  $timing || return 0
+  local config service want image
+  config=$(compose --profile ops config --format json)
+  for service in migrate:$DEPLOY_IMAGE restore:$DEPLOY_OPS_IMAGE postgres:$DEPLOY_POSTGRES_IMAGE; do
+    want=${service#*:}
+    image=$(jq -r ".services.${service%%:*}.image" <<< "$config")
+    [ "$image" = "$want" ] || die "the ${service%%:*} service would run $image, not the pinned $want; stopped"
+  done
+}
+# Before any container starts: a compose file that names a service's image outright is not overridden by the exports.
+pinned_images
 
 # The bucket as this run found it: the endpoint, the bucket, the prefix and the credentials, read from the container that
 # will use them, so that they are the values compose resolved and not a second reading of the file. They are exported as
@@ -179,7 +233,7 @@ trap 'rm -rf "$out"' EXIT
 # initdb runs, and the two steps cannot be one. As this user, so that the file it writes into the temporary directory is
 # one this user can copy.
 echo "== 1/6 fetch and decrypt the set's environment file"
-compose run --rm --user "$(id -u):$(id -g)" --env AXIOM_RESTORE_STEP=config --env AXIOM_RESTORE_SET="$set_name" \
+compose run --rm --no-deps --user "$(id -u):$(id -g)" --env AXIOM_RESTORE_STEP=config --env AXIOM_RESTORE_SET="$set_name" \
   --volume "$(docker_path "$AXIOM_RESTORE_DB_IDENTITY"):/identities/db.key:ro" \
   --volume "$(docker_path "$out"):/out" restore
 cp "$out/deploy.env" "$env_file"
@@ -210,6 +264,7 @@ if [ -n "$replica" ]; then
 fi
 for name in "${replica_vars[@]}"; do export "$name="; done
 
+pinned_images
 echo "== 2/6 create the cluster from it, with the login roles the image's init scripts make"
 # The installed file has the WAL bucket empty, so this start and every later one keep the new cluster out of the old
 # stanza; the logical set bucket remains for the restore jobs and for later backups.
@@ -220,13 +275,22 @@ compose up --detach --wait --wait-timeout 120 postgres
 echo "== 3/6 create the roles the migrations own"
 compose run --rm migrate
 
+pinned_images
 echo "== 4/6 restore the database and the key ring"
 compose run --rm --env AXIOM_RESTORE_STEP=data --env AXIOM_RESTORE_SET="$set_name" \
   --volume "$(docker_path "$AXIOM_RESTORE_DB_IDENTITY"):/identities/db.key:ro" \
   --volume "$(docker_path "$AXIOM_RESTORE_SECRETS_IDENTITY"):/identities/keys.key:ro" restore
 
 echo "== 5/6 apply the migrations the set predates, if any"
+started=$(date +%s)
 compose run --rm migrate
+if $timing; then
+  echo "== the migrations of $DEPLOY_IMAGE took $(($(date +%s) - started)) seconds on set $set_name"
+  # Without the file Compose cannot resolve the stack, so no program can be started on this copy by mistake.
+  rm -f "$env_file"
+  echo "== timing only: the program was not started, and $env_file is deleted; remove this copy's volumes when done"
+  exit 0
+fi
 
 echo "== 6/6 start the program and wait for its own startup checks"
 # `up --wait` reports only that the program exited; its own log line is what says why, and the run is about to be
