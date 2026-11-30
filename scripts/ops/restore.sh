@@ -130,7 +130,8 @@ echo "== compose files: ${files[*]}"
 # are not pulled: two of them are built from this tree, and a newer one from a registry could carry migrations the set
 # predates, which is what step 5 warns about. The profile is named only so that the config lists the job's own image;
 # nothing activates it, because `up` would then start the backup job as well.
-for image in $(compose --profile ops config --images); do
+images=$(compose --profile ops config --images)
+for image in $images; do
   docker image inspect "$image" > /dev/null 2>&1 ||
     die "the image $image is not on this machine: build the deployment first (docs/ops/backup-restore.md「恢复」)"
 done
@@ -264,6 +265,11 @@ if [ -n "$replica" ]; then
 fi
 for name in "${replica_vars[@]}"; do export "$name="; done
 
+# Step 1 replaced the file this list was read from. If the set's own file names other images (its DEPLOY_IMAGE is the
+# digest of the day it was written), the later steps would pull and run what nothing here checked, and the database is
+# already gone: stop. An exported DEPLOY_IMAGE wins over the file, so exporting the verified digest keeps the list.
+[ "$(compose --profile ops config --images)" = "$images" ] ||
+  die "the set's environment file names other images than the ones checked before ($(compose --profile ops config --images | tr '\n' ' ')): export DEPLOY_IMAGE=<the verified digest> or restore a set of the same release; stopped before the cluster is created"
 pinned_images
 echo "== 2/6 create the cluster from it, with the login roles the image's init scripts make"
 # The installed file has the WAL bucket empty, so this start and every later one keep the new cluster out of the old
