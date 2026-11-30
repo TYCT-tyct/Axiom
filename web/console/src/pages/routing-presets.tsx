@@ -6,7 +6,7 @@ import wideZh from "@axiom/boards/AxApp/regions/Route.zh";
 import Phone from "@axiom/boards/AxAppPhone/regions/Route";
 import phoneEn from "@axiom/boards/AxAppPhone/regions/Route.en";
 import phoneZh from "@axiom/boards/AxAppPhone/regions/Route.zh";
-import { Button, Icon, PageFrame, Text, useFormat, usePageTitle } from "@axiom/ui";
+import { Button, Icon, PageFrame, Tag, Text, useFormat, usePageTitle } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type SyntheticEvent, useEffect, useState } from "react";
@@ -70,7 +70,7 @@ export default function RoutingPresets() {
     sortHeading: (
       <div>
         <h2>
-          {t("routingFailover.sortTitle")} <span className="qtag">{t("routingFailover.pending")}</span>
+          {t("routingFailover.sortTitle")} <Tag>{t("routingFailover.pending")}</Tag>
         </h2>
       </div>
     ),

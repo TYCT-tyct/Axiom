@@ -13,7 +13,7 @@ const page = window.location.pathname.replace(/\/+$/, "").split("/").pop();
 if (page === "models") {
   void import("./models").then(({ Models }) => startApp("site", { zh, en }, <Models />));
 } else if (page === "docs" || page === "terms" || page === "privacy") {
-  void import("./reserved").then(({ Reserved }) => startApp("site", { zh, en }, <Reserved kind={page} />));
+  void import("./home/reserved").then(({ Reserved }) => startApp("site", { zh, en }, <Reserved kind={page} />));
 } else {
   startApp("site", { zh, en }, <Home />);
 }

@@ -4,9 +4,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { startI18n } from "../../packages/ui/src/i18n";
-import en from "./locales/en";
-import zh from "./locales/zh";
+import { startI18n } from "../../../packages/ui/src/i18n";
+import en from "../locales/en";
+import zh from "../locales/zh";
 import { Reserved, type ReservedKind } from "./reserved";
 
 const request = vi.hoisted(() => vi.fn());

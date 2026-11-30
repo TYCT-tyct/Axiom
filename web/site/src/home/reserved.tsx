@@ -4,7 +4,7 @@ import { legalBlocks, legalDocumentsForLanguage } from "@axiom/login";
 import { Button, DataState, DocumentText, EmptyState, Tag } from "@axiom/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SiteShell } from "./home/models-frame";
+import { SiteShell } from "./models-frame";
 import styles from "./reserved.module.css";
 
 export type ReservedKind = "docs" | "terms" | "privacy";
