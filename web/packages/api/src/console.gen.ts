@@ -3048,6 +3048,8 @@ export interface components {
         CallList: {
             /** @description Applied fell_back filter; absent on older nodes. */
             fell_back_filter?: boolean;
+            /** @description Applied slower_than_ms filter; absent when none was asked and on older nodes. */
+            slower_than_ms_filter?: number;
             /** @description Echoes an applied status filter. Missing on old nodes; recent errors are unavailable then. */
             status_filter?: components["schemas"]["CallStatus"];
             data: components["schemas"]["Call"][];
@@ -3244,6 +3246,8 @@ export interface components {
         CallWorkspace: components["schemas"]["WorkspaceId"];
         /** @description When true, only calls with attempt_count greater than one. */
         CallFellBack: boolean;
+        /** @description Only calls whose latency_ms is greater than this. Listing only; aggregates and exports do not accept it. */
+        CallSlowerThan: number;
         /** @description success means empty error_kind; error means nonempty error_kind. Omit for both. */
         CallStatus: components["schemas"]["CallStatus"];
         CallRequestId: components["schemas"]["CallId"];
@@ -5629,6 +5633,8 @@ export interface operations {
             query?: {
                 /** @description When true, only calls with attempt_count greater than one. */
                 fell_back?: components["parameters"]["CallFellBack"];
+                /** @description Only calls whose latency_ms is greater than this. Listing only; aggregates and exports do not accept it. */
+                slower_than_ms?: components["parameters"]["CallSlowerThan"];
                 since?: components["parameters"]["CallSince"];
                 until?: components["parameters"]["CallUntil"];
                 /** @description Exactly the model name the client asked for. */

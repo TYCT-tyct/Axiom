@@ -158,6 +158,29 @@ func TestOwnFallbackPaginationAndPlan(t *testing.T) {
 	}
 }
 
+func TestOwnSlowerThanKeepsOnlyLongerCalls(t *testing.T) {
+	t.Parallel()
+	db := openDB(t)
+	account := uuid.NewV7()
+	var records []CallRecord
+	for i, latency := range []time.Duration{1 * time.Second, 5 * time.Second, 5001 * time.Millisecond, 12 * time.Second} {
+		rec := record(account, now.Add(-time.Duration(i)*time.Second))
+		rec.Latency = latency
+		records = append(records, rec)
+	}
+	keep(t, db, records...)
+	q := day(account)
+	q.SlowerThan = 5 * time.Second
+	got := allPages(t, db, q)
+	if len(got) != 2 || got[0].Latency != 5001*time.Millisecond || got[1].Latency != 12*time.Second {
+		t.Fatalf("slower than 5s: %+v", got)
+	}
+	q.SlowerThan = 0
+	if got := allPages(t, db, q); len(got) != 4 {
+		t.Fatalf("unfiltered: %d", len(got))
+	}
+}
+
 func TestOwnRouteRejectsMalformedRecord(t *testing.T) {
 	if _, err := ownRoute(`{"preset":{"version":"bad"}}`); err == nil {
 		t.Fatal("malformed preset accepted")

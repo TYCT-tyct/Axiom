@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -109,5 +110,43 @@ func TestOwnRouteJSONAllowlist(t *testing.T) {
 	}
 	if strings.Contains(string(raw), "internal") {
 		t.Fatalf("internal ID exposed: %s", raw)
+	}
+}
+
+func TestListCallsSlowerThan(t *testing.T) {
+	t.Parallel()
+	c := newCallsFixture(t) // its three calls took 1200 ms
+	for i, latency := range []time.Duration{time.Second, 5 * time.Second, 6 * time.Second} {
+		call := newCall(c.mid.Account, c.now.Add(-time.Duration(i)*time.Minute), "model", "cli")
+		call.Latency = latency
+		c.f.record(call)
+	}
+	for _, tc := range []struct {
+		query  string
+		status int
+		want   []int
+	}{
+		{"slower_than_ms=5000", http.StatusOK, []int{6000}},
+		{"slower_than_ms=999", http.StatusOK, []int{1000, 1200, 1200, 1200, 5000, 6000}},
+		{"", http.StatusOK, []int{1000, 1200, 1200, 1200, 5000, 6000}},
+		{"slower_than_ms=0", http.StatusBadRequest, nil},
+	} {
+		rec := c.f.do(http.MethodGet, "/calls?"+tc.query, "", as(c.s))
+		if rec.Code != tc.status {
+			t.Fatalf("%q: status %d: %s", tc.query, rec.Code, rec.Body)
+		}
+		if tc.status != http.StatusOK {
+			continue
+		}
+		var list consoleapi.CallList
+		decode(t, rec, &list)
+		var got []int
+		for _, call := range list.Data {
+			got = append(got, call.LatencyMs)
+		}
+		slices.Sort(got)
+		if diff := cmp.Diff(tc.want, got); diff != "" {
+			t.Errorf("%q: %s", tc.query, diff)
+		}
 	}
 }

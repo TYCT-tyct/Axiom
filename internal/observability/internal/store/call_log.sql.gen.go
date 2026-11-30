@@ -477,25 +477,27 @@ WHERE account_id = ($1::text)::uuid
     AND ($10::text = '' OR (error_kind IS DISTINCT FROM '') = ($10 = 'error'))
     AND ($11::text = '' OR id = nullif($11, '')::uuid)
     AND (NOT $12::boolean OR attempt_count > 1)
+    AND ($13::integer = 0 OR latency_ms > $13)
     AND NOT billing_pending
 ORDER BY call_log.at DESC, call_log.id DESC
-LIMIT $13
+LIMIT $14
 `
 
 type ListOwnCallsParams struct {
-	AccountID   string
-	AfterAt     time.Time
-	AfterID     string
-	Since       time.Time
-	Until       time.Time
-	Model       string
-	ClientApp   string
-	KeyID       string
-	WorkspaceID string
-	Status      string
-	RequestID   string
-	FellBack    bool
-	PageSize    int32
+	AccountID    string
+	AfterAt      time.Time
+	AfterID      string
+	Since        time.Time
+	Until        time.Time
+	Model        string
+	ClientApp    string
+	KeyID        string
+	WorkspaceID  string
+	Status       string
+	RequestID    string
+	FellBack     bool
+	SlowerThanMs int32
+	PageSize     int32
 }
 
 type ListOwnCallsRow struct {
@@ -548,6 +550,7 @@ func (q *Queries) ListOwnCalls(ctx context.Context, db DBTX, arg ListOwnCallsPar
 		arg.Status,
 		arg.RequestID,
 		arg.FellBack,
+		arg.SlowerThanMs,
 		arg.PageSize,
 	)
 	if err != nil {

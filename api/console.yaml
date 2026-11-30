@@ -2429,6 +2429,7 @@ paths:
       x-axiom-permission: calls.view
       parameters:
         - $ref: "#/components/parameters/CallFellBack"
+        - $ref: "#/components/parameters/CallSlowerThan"
         - $ref: "#/components/parameters/CallSince"
         - $ref: "#/components/parameters/CallUntil"
         - $ref: "#/components/parameters/CallModel"
@@ -3137,6 +3138,11 @@ components:
       in: query
       schema: {type: boolean}
       description: When true, only calls with attempt_count greater than one.
+    CallSlowerThan:
+      name: slower_than_ms
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 3600000}
+      description: Only calls whose latency_ms is greater than this. Listing only; aggregates and exports do not accept it.
     CallStatus:
       name: status
       in: query
@@ -5131,6 +5137,7 @@ components:
       required: [data, next_cursor]
       properties:
         fell_back_filter: {type: boolean, description: Applied fell_back filter; absent on older nodes.}
+        slower_than_ms_filter: {type: integer, description: Applied slower_than_ms filter; absent when none was asked and on older nodes.}
         status_filter:
           description: Echoes an applied status filter. Missing on old nodes; recent errors are unavailable then.
           allOf:
