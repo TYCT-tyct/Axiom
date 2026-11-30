@@ -168,8 +168,8 @@
 - **信号入口**：各模块只依赖 `platform/alert` 的 `Sink`：`Raise(kind, key, severity, fields)` 和 `Resolve(kind, key)`，返回是否进入有界本机缓冲；严重度 `info`、`warning`、`critical`；字段只能是不含正文、凭证和个人信息的运维元数据。调用不等数据库、不借用业务事务；缓冲满或输入越界返回错误，调用方保留原有日志和指标。异步写入 `platform.alert_signals` 后才跨节点持久，入缓冲到提交前崩溃仍可能丢；需要持久的来源用 `alert.Persist` 或在自己的业务事务里持久化。
 - **事件**：`observability.alerts` 每分钟读最多 1000 条信号，消费与事件变更同事务。同一 `(kind, key)` 最多一个未恢复事件；反复 raise 更新次数和字段，不重复通知；恢复后再 raise 是新事件。状态 `firing → delivered → resolved`；没安排过首通知的短暂事件不发恢复通知。窗口计数类信号（安全样本、支付窗口样本、`routing.preset_refuses_all`）逐条评估，事件保留当前窗口值。
 - **规则**：种类、阈值（信号的 `value`，缺省 1）、持续秒数、最低严重度、渠道、UTC 静默起止分钟（可跨午夜，两端相同表示关闭；静默期间持久等待，恢复通知也遵守）和重复间隔（默认 0，即每次故障每渠道一次首通知）。首通知失败的事件只留 failed 恢复回执；变更规则不撤回已排入的通知；同一种类不能有两条规则指向同一渠道。
-- **默认规则**有五条，默认无渠道，管理员绑定后才发送，不猜收件人：`observability.write_lag`（待写数至少 4000，持续 60 秒）、`billing.settlement_anomaly`、`queue.discarded`、`observability.records_lost`、`observability.spend_anomaly`。其他种类都没有预置规则，管理员要自己新增规则并绑定已验证的渠道；没有规则时事件仍持久可查。
-- **来源**：写入积压（每分钟采样 spill 待写数 `records.pending`，不在 `Commit` 里发）与记录丢失（只在计数增加时上报，不可逆，管理员调查后关闭）；结算与账本自平、供应商对账差异（与业务同事务持久化，需人工调查关闭）；支付差异和验签/查询/限流窗口计数（每节点按 UTC 分钟，每个完整窗口发一次完整计数，合并键含节点身份）；账户猜凭证失败峰值与账户暂停；供应商持久事件（按 `(version, seq)` 记消费位置，由新的成功观测或明确的恢复事件恢复，信号不带上游文字）；供应商余额（见下条）；路由 `routing.preset_refuses_all`；目录 `catalog.*`（[模型目录的「官方价格页」](catalog.md#官方价格页)）。用户通知走租户的邮件 outbox，不进平台运维事件。
+- **默认规则**有六条，默认无渠道，管理员绑定后才发送，不猜收件人：`observability.write_lag`（待写数至少 4000，持续 60 秒）、`billing.settlement_anomaly`、`queue.discarded`、`observability.records_lost`、`observability.spend_anomaly`、`observability.archive_lag`。其他种类都没有预置规则，管理员要自己新增规则并绑定已验证的渠道；没有规则时事件仍持久可查。
+- **来源**：写入积压（每分钟采样 spill 待写数 `records.pending`，不在 `Commit` 里发）与记录丢失（只在计数增加时上报，不可逆，管理员调查后关闭）；结算与账本自平、供应商对账差异（与业务同事务持久化，需人工调查关闭）；支付差异和验签/查询/限流窗口计数（每节点按 UTC 分钟，每个完整窗口发一次完整计数，合并键含节点身份）；账户猜凭证失败峰值与账户暂停；供应商持久事件（按 `(version, seq)` 记消费位置，由新的成功观测或明确的恢复事件恢复，信号不带上游文字）；供应商余额（见下条）；路由 `routing.preset_refuses_all`；目录 `catalog.*`（[模型目录的「官方价格页」](catalog.md#官方价格页)）；WAL 归档落后（见下条）。用户通知走租户的邮件 outbox，不进平台运维事件。
 
 | 种类 | 合并键 | 恢复方式 |
 |---|---|---|
@@ -189,7 +189,9 @@
 | `suppliers.reconciliation_difference` | 分类（`under_estimated`、`held`、`unmatched` 等） | 人工调查关闭 |
 | `alert.channel_unavailable` | 渠道 ID | 最新周期自测成功，或删除渠道 |
 | `observability.spend_anomaly` | `<账户 UUID>/spend/<币种>` / `/region` / `/model` | 下一轮检测中该异常消失 |
+| `observability.archive_lag` | `wal` | 下一分钟归档不再落后 |
 
+- **WAL 归档落后**：告警任务每分钟读 `pg_stat_archiver`，归档开着（`archive_mode` 不是 off，且库不在恢复中）且满足其一就发 `observability.archive_lag`（`critical`，字段 `reason`、`failed`、`lag_seconds`）：`failed_count` 比上次观测增加而 `archived_count` 没有，直到下一次成功才恢复（`failing`，只用单调计数，不比名字和时间戳）；或 WAL 位置已越过最新已归档段的末尾，且这个段自任务第一次看到起超过 2 倍 `archive_timeout` 没有前进（`stalled`，最新归档的是 `.history`、`.backup` 时钟照常走）。从首次看到起算，是因为空闲后的第一笔写入在 `archive_timeout` 内不会切出新段。任务启动或统计被重置（计数变小）后的第一次观测清空记忆、不给结论。任务的记忆（是否已发故障、首次看到的时间）存在告警位置表里；主库切换丢了它只会推迟告警。不再落后时发一次恢复。归档关闭不告警；`archive_timeout` 为 0 时只看失败。预置规则无渠道，管理员绑定渠道才通知；它覆盖桶不可达时丢失窗口随中断变长的情形（[备份与恢复](../ops/backup-restore.md)）。
 - **供应商余额**：suppliers 每分钟读一遍中转站的账户余额和自带钱包的 key 的余额（只读可服务的供应商和 `active`、`quota_exhausted` 的 key），与该供应商的告警线比较，和上一次报告低的集合比，只有越线的一方才发信号：跌破发 `suppliers.low_balance`（`warning`），回到线上恢复，一直在线下或线上什么都不发。告警线在告警配置的 `low_balance_thresholds` 里按供应商设，单位是它余额的单位（中转站的原生单位 `quota` 或 `usd`，key 的钱包币种）；没设的按 5 个结算币种单位：中转站的余额按最近确认的单位价值换成结算币种再精确比较（不先把线舍入成原生单位），没有确认过单位价值的中转站不告警。替换配置时不带这一项就保留已存的。字段是供应商名称（按字符边界截到 200 字节，信号每个字段上限 512 字节，超了整批回滚）和 ID、`key_hint`（`…` 加 key 的末 4 位，只有 key 才有）、`balance`、`threshold` 和 `unit`，不带 key 本身。没有预置规则：管理员为这个种类加规则、绑定渠道后，经任一渠道发送。
 - **邮件渠道**：经 `platform/mail` outbox 和 River `mail.send_tracked` 发送；回执 pending、queued、delivered（SMTP 接受，不表示已读）、failed；网络投递至少一次，最多五次尝试。
 - **Webhook 渠道**：HTTPS POST JSON，经 platform egress 的地址策略，不跟随重定向，10 秒期限，只有 2xx 算接收；JSON 在派发时冻结（通知 `id`、故障 `event_id`、`sequence`（首通知 0，重复递增，恢复 -1）、`kind/key/severity/fields`、`state`），重试不改正文、每次重签时间。`X-Axiom-Signature` 为 `t=<Unix秒>,v1=<HMAC-SHA256 十六进制>`，签名输入是时间戳、一个点和原始正文；接收端应恒定时间比较、拒绝超出正负 5 分钟的时间戳、按通知 ID 去重至少 24 小时、重复接收也返回 2xx。网络失败经 River 退避最多 5 次后记 failed；目标非法或没有签名密钥直接记 failed，不发无签名请求。签名密钥由管理员单独写入（32–512 个 UTF-8 字节），信封封存并绑定渠道和目标地址，不出现在配置、回执、审计和任务里；轮换后一小时内同时带新旧两个 `v1`。地址可能带令牌（Slack、Discord 在路径里，有的接收端在子域名里），与飞书、企业微信的地址一样封存、只回脱敏形式（见下条），但主机也隐去（`https://…/…<末尾>`）；末尾只取路径和查询的最后至多 4 个字符、不超过一半，没有路径就不显示。只在所有核心节点都认识 Webhook 后才配置。
@@ -229,6 +231,7 @@
 
 | 决策 | 理由 |
 |---|---|
+| WAL 归档告警读 `pg_stat_archiver`，由已有的每分钟告警任务发信号，带默认规则；失败看 `failed_count` 与 `archived_count` 的变化，停滞从首次看到该归档段起算，状态存告警位置表；规则上限 32 提到 64 | 桶不可达时 WAL 留在主库，主机丢失的数据窗口随中断变长，`archive_timeout` 只管切段不管上传。从旧段的归档时间起算会在空闲后的第一笔写入时误报，时间戳受时钟回拨影响、文件名在最近一次成功是 `.history` 时无法比较，故改用单调计数与首次看到的时间；不新增表，记忆丢失（主库切换）只推迟告警。迁移追加默认规则不能把配置推过上限，否则管理员连渠道都存不了，所以上限留出余量；默认规则不绑渠道，收件人由管理员定 |
 | 对话内容由平台统一决定是否保存，站点和账户不能关闭 | 产品需求：记录要全面完整，用于追溯和将来的训练 |
 | 任何人都不能通过产品查看对话内容，只经受控导出取用 | 产品需求：Axiom 是 API 调用平台，不提供查看对话的功能 |
 | 正文保持原样，不改写、不脱敏 | 产品需求要求信息完整，后续处理由负责人自行完成 |

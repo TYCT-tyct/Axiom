@@ -481,8 +481,8 @@ func TestSpendDetectionConfiguration(t *testing.T) {
 	if c.SpendDetection == nil || *c.SpendDetection != defaultSpendDetection() {
 		t.Fatalf("defaults: %+v", c.SpendDetection)
 	}
-	if c.Rev != 2 || len(c.Rules) != 5 || c.Rules[4].Kind != spendAnomalyKind {
-		t.Fatalf("migration did not add the spend rule: rev %d rules %+v", c.Rev, c.Rules)
+	if c.Rev != 3 || len(c.Rules) != 6 || c.Rules[4].Kind != spendAnomalyKind || c.Rules[5].Kind != archiveLagKind {
+		t.Fatalf("migrations did not add the spend and archive lag rules: rev %d rules %+v", c.Rev, c.Rules)
 	}
 
 	saved := defaultSpendDetection()

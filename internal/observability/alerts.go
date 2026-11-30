@@ -164,8 +164,12 @@ func SetAlertConfiguration(ctx context.Context, tx pg.Tx, c AlertConfiguration) 
 	return err
 }
 
+// maxAlertRules bounds the body, with room for the defaults a migration appends: past the bound no one could save the
+// configuration without first deleting a rule.
+const maxAlertRules = 64
+
 func validateAlertConfiguration(c AlertConfiguration) error {
-	if len(c.Rules) > 32 || len(c.Channels) > 32 {
+	if len(c.Rules) > maxAlertRules || len(c.Channels) > 32 {
 		return ErrAlertConfiguration
 	}
 	channels, rules := map[string]bool{}, map[string]bool{}

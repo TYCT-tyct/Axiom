@@ -93,6 +93,9 @@ func (a *alertWorker) work(ctx context.Context, _ *river.Job[alertArgs]) error {
 		if err := reportChannelHealth(ctx, tx); err != nil {
 			return err
 		}
+		if err := checkArchiveLag(ctx, tx); err != nil {
+			return err
+		}
 		return alert.Consume(ctx, tx, func(s alert.Signal) error { return applyAlert(ctx, tx, s, now) })
 	}); err != nil {
 		return err
