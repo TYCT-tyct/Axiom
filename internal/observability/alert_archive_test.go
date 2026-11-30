@@ -17,16 +17,19 @@ func segmentEnd(seg int64) int64 { return (seg + 1) * archiveSegment }
 
 func walName(seg int) string { return fmt.Sprintf("0000000100000000%08X", seg) }
 
-// TestArchiveLagDecision: a failed segment newer than the archived one, or an archive position that stays put for two
-// archive timeouts while WAL lies beyond it, is behind. An idle server, a disabled archive, reset statistics, a
-// recovered failure and the first write after a long idle are not.
+// TestArchiveLagDecision: failures rising with no success, or an archived segment that stays put for two archive
+// timeouts while WAL lies beyond it, is behind. An idle server, a disabled archive, the first observation, reset
+// statistics, a recovered failure and the first write after a long idle are not.
 func TestArchiveLagDecision(t *testing.T) {
 	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
 	ago := func(d time.Duration) *time.Time { v := now.Add(-d); return &v }
 	base := archiverState{
 		Mode: "on", Timeout: 5 * time.Minute, Now: now, SegmentSize: archiveSegment,
-		LastArchivedWAL: walName(3), CurrentLSN: segmentEnd(3) + 100,
+		LastArchivedWAL: walName(3), CurrentLSN: segmentEnd(3) + 100, ArchivedCount: 10, FailedCount: 2,
 	}
+	seen := archivePosition{Seen: true, ArchivedCount: 10, FailedCount: 2, Wal: walName(3), Since: ago(time.Minute)}
+	with := func(f func(*archivePosition)) archivePosition { p := seen; f(&p); return p }
+	history := func(s *archiverState) { s.LastArchivedWAL = "00000002.history" }
 	tests := []struct {
 		name   string
 		change func(*archiverState)
@@ -34,35 +37,51 @@ func TestArchiveLagDecision(t *testing.T) {
 		reason string // empty: no alert
 		since  *time.Time
 	}{
-		{name: "healthy: archive position just seen", since: ago(0)},
-		{name: "disabled", change: func(s *archiverState) { s.Mode = "off"; s.LastFailedWAL = walName(4) }},
-		{name: "standby", change: func(s *archiverState) { s.InRecovery = true; s.LastFailedWAL = walName(4) }},
-		{name: "failed segment newer than the archived one", change: func(s *archiverState) { s.LastFailedWAL = walName(4) }, reason: "failing", since: ago(0)},
-		{name: "failure older than the archived segment", change: func(s *archiverState) { s.LastFailedWAL = walName(2) }, since: ago(0)},
-		{name: "failing with nothing ever archived", change: func(s *archiverState) { s.LastArchivedWAL, s.LastFailedWAL = "", walName(1) }, reason: "failing"},
-		{name: "reset statistics are unknown", change: func(s *archiverState) { s.LastArchivedWAL = "" }},
-		{name: "a history file cannot place the archive", change: func(s *archiverState) { s.LastArchivedWAL = "00000002.history"; s.LastFailedWAL = walName(4) }},
-		{name: "a failed backup file is ignored", change: func(s *archiverState) { s.LastFailedWAL = "000000010000000000000003.00000028.backup" }, since: ago(0)},
+		{name: "first observation gives no verdict", change: func(s *archiverState) { s.FailedCount = 50 }, since: ago(0)},
+		{name: "disabled", change: func(s *archiverState) { s.Mode = "off"; s.FailedCount = 50 }, before: seen},
+		{name: "standby", change: func(s *archiverState) { s.InRecovery = true; s.FailedCount = 50 }, before: seen},
+		{name: "failures rose with no success", change: func(s *archiverState) { s.FailedCount = 3 }, before: seen, reason: "failing", since: ago(time.Minute)},
 		{
-			name: "stalled: same archive position past two timeouts", before: archivePosition{Wal: walName(3), Since: ago(11 * time.Minute)},
+			name: "still failing when this minute had no new attempt", before: with(func(p *archivePosition) { p.Failing = true }),
+			reason: "failing", since: ago(time.Minute),
+		},
+		{
+			name: "a success clears the failure", change: func(s *archiverState) { s.ArchivedCount = 11 },
+			before: with(func(p *archivePosition) { p.Failing = true }), since: ago(time.Minute),
+		},
+		{
+			name: "failing after the last success was a history file", change: func(s *archiverState) { history(s); s.FailedCount = 3 },
+			before: seen, reason: "failing", since: ago(time.Minute),
+		},
+		{
+			name: "reset counters start over", change: func(s *archiverState) { s.ArchivedCount, s.FailedCount = 0, 0 },
+			before: with(func(p *archivePosition) { p.Failing = true }), since: ago(time.Minute),
+		},
+		{
+			name: "stalled: same segment past two timeouts", before: with(func(p *archivePosition) { p.Since = ago(11 * time.Minute) }),
 			reason: "stalled", since: ago(11 * time.Minute),
 		},
-		{name: "quiet for under two timeouts", before: archivePosition{Wal: walName(3), Since: ago(9 * time.Minute)}, since: ago(9 * time.Minute)},
 		{
-			name: "the archive moved: the clock starts again", before: archivePosition{Wal: walName(2), Since: ago(time.Hour)},
-			since: ago(0),
+			name: "stalled although the newest archived file is a history file", change: history,
+			before: with(func(p *archivePosition) { p.Since = ago(11 * time.Minute) }), reason: "stalled", since: ago(11 * time.Minute),
+		},
+		{name: "a history file with nothing seen is unknown", change: history, before: archivePosition{Seen: true, ArchivedCount: 10, FailedCount: 2}},
+		{name: "quiet for under two timeouts", before: with(func(p *archivePosition) { p.Since = ago(9 * time.Minute) }), since: ago(9 * time.Minute)},
+		{
+			name:   "a newer segment was archived: the clock starts again",
+			before: with(func(p *archivePosition) { p.Wal, p.Since = walName(2), ago(time.Hour) }), since: ago(0),
 		},
 		{
 			name: "first write after a long idle", change: func(s *archiverState) { s.LastArchived = ago(6 * time.Hour) },
-			before: archivePosition{}, since: ago(0),
+			before: with(func(p *archivePosition) { p.Wal, p.Since = "", nil }), since: ago(0),
 		},
 		{
 			name: "idle: nothing past the archived segment", change: func(s *archiverState) { s.CurrentLSN = segmentEnd(3) },
-			before: archivePosition{Wal: walName(3), Since: ago(time.Hour)},
+			before: with(func(p *archivePosition) { p.Since = ago(time.Hour) }),
 		},
 		{
 			name: "no archive_timeout never stalls by time", change: func(s *archiverState) { s.Timeout = 0 },
-			before: archivePosition{Wal: walName(3), Since: ago(time.Hour)}, since: ago(time.Hour),
+			before: with(func(p *archivePosition) { p.Since = ago(time.Hour) }), since: ago(time.Hour),
 		},
 	}
 	for _, tt := range tests {
@@ -116,8 +135,8 @@ func TestAlertRuleLimit(t *testing.T) {
 func TestArchiveLagRaisesAndResolvesOnce(t *testing.T) {
 	db := openSpendDB(t)
 	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
-	behind := archiverState{Mode: "on", Now: now, LastArchivedWAL: walName(1), LastFailedWAL: walName(2), FailedCount: 3}
-	healthy := archiverState{Mode: "on", Now: now}
+	behind := archiverState{Mode: "on", Now: now, ArchivedCount: 1, FailedCount: 3}
+	healthy := archiverState{Mode: "on", Now: now, ArchivedCount: 1}
 	signals := func() (n int) {
 		if err := db.ReadTx(t.Context(), platformScope, func(tx pg.Tx) error {
 			return tx.QueryRow(t.Context(), `SELECT count(*) FROM platform.alert_signals WHERE body->>'kind'=$1`, archiveLagKind).Scan(&n)
