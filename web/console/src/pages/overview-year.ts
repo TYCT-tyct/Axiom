@@ -203,3 +203,32 @@ export function drawYear(days: YearDay[], metric: YearMetric, mixed: number, sta
     })),
   };
 }
+
+const PHONE_WEEKS = 17;
+
+export type PhoneYear = {
+  cells: { i: number; x: string; y: string; fill: string }[];
+  months: { week: number; x: string; month: number }[];
+  requests: number;
+};
+
+// drawPhoneYear is the phone board's card: the last 17 weeks of the same grid as flat squares 16 wide on a 19 pitch,
+// each day's shade against the busiest day of those weeks, and the requests they hold.
+export function drawPhoneYear(days: YearDay[], start: number): PhoneYear {
+  const first = (52 - PHONE_WEEKS) * 7;
+  const shown = days.slice(first);
+  const share = shares(shown, "requests");
+  const monthAt = (w: number) => new Date(start + (first + w * 7) * DAY_MS).getUTCMonth();
+  return {
+    cells: shown.map((day, i) => ({
+      i,
+      x: fixed(2 + 19 * Math.floor(i / 7)),
+      y: fixed(20 + 19 * (i % 7)),
+      fill: fillOf(day, share[i] ?? 0),
+    })),
+    months: Array.from({ length: PHONE_WEEKS }, (_, w) => w)
+      .filter((w) => w > 0 && monthAt(w) !== monthAt(w - 1))
+      .map((w) => ({ week: w, x: fixed(2 + 19 * w), month: monthAt(w) + 1 })),
+    requests: shown.reduce((sum, day) => sum + day.requests, 0),
+  };
+}

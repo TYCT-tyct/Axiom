@@ -4,6 +4,10 @@ import type zh from "./Overview.zh.ts";
 export default {
   "m053461ce86": "Success",
   "mba00f96381": "Retried on another route",
+  "m017cf8701f": "Jul",
+  "mf7dcaad1c0": "Aug",
+  "md67175f905": "Sep",
+  "mdde4ab8af9": "Oct",
   "mfea405f9b0": "Overview",
   "m569c43d6cc": "Copy Base URL",
   "mc7b62164df": "New key",
@@ -17,6 +21,11 @@ export default {
   "mf339ee9ef2": "Month-end forecast",
   "m19e7c0223e": "By model",
   "m5073e9f5ed": "See usage",
+  "m248bc1ff69": "Last 17 weeks",
+  "mb139c05d6c": "Usage in the last 17 weeks",
+  "m62f99c9a0c": "Less",
+  "m1940119f05": "More",
+  "meedce9bb59": "Had failures",
   "m5de8778457": "Recent requests",
   "m27975a68f2": "All logs",
   "m8b6ff49851": "Time",
@@ -32,6 +41,7 @@ export default {
   "mb1b14fce8d": "126 requests",
   "m29f73d9235": "Yesterday 11",
   "mb6a3f57a1f": "Today 0",
-  "m43584f37c1": "Now"
+  "m43584f37c1": "Now",
+  "mdfff9f3e3c": "10,719 requests in total"
 } satisfies Record<keyof typeof zh, string>;
 /* jscpd:ignore-end */

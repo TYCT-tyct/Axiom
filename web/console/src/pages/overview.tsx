@@ -13,7 +13,7 @@ import { Announcements } from "../announcements";
 import { useWide } from "../board";
 import { useBoardData } from "./overview-data";
 import type { KeyAlert } from "./overview-key-alert";
-import { useYear } from "./overview-year-view";
+import { phoneYearOf, useYear } from "./overview-year-view";
 
 // the route's loader asks for the page's first screen with its code (warm.ts)
 export { warmOverview as warm } from "./overview-data";
@@ -55,6 +55,7 @@ export default function Overview() {
     liveMidStyle: data.liveMidStyle,
   };
   const text = { ...data.text, ...year.text };
+  const phoneYear = phoneYearOf(data.year.days, data.year.start, format, t);
   return (
     <PageFrame board>
       <KeyAlertNotice alert={data.keyAlert} t={t} />
@@ -69,7 +70,12 @@ export default function Overview() {
           yearTip={year.tip}
         />
       ) : (
-        <PhoneOverview t={phoneT} values={values} text={text} rows={data.rows} />
+        <PhoneOverview
+          t={phoneT}
+          values={values}
+          text={{ ...data.text, ...phoneYear.text }}
+          rows={{ ...data.rows, ...phoneYear.rows }}
+        />
       )}
       <DailySpend rows={data.dayTable} month={format.monthLabel(data.period.month)} t={t} />
       <ErrorLinks list={data.errorList} t={t} />

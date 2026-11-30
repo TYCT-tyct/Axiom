@@ -182,13 +182,14 @@ export function buildTokenView(totals: UsageTotals, format: Formatters, labels: 
     f4: p.reported ? formatCompactTokens(p.val, format.number) : "—",
     f5: p.reported && totals.tokens > 0n ? `${Math.round(sharePct(p.val, totals.tokens))}%` : "—",
   }));
-  const cacheHitNote =
+  const cacheHitSummary =
     totals.cacheHitRate !== null
       ? labels.cacheHitSummary(`${(totals.cacheHitRate * 100).toFixed(1)}%`, format.number(totals.cacheRateRequests))
       : totals.cacheRateRequests > 0n
         ? labels.cacheHitZeroDenom(format.number(totals.cacheRateRequests))
         : labels.cacheHitNone;
-  return { tokenBars0, tokens0, cacheHitNote };
+  // What the cache saved needs the price difference of each call, which the records do not keep yet.
+  return { tokenBars0, tokens0, cacheHitNote: `${cacheHitSummary}　${labels.cacheSavingsPending}` };
 }
 
 export type MoversPrevStatus = "missing" | "loading" | "error" | "ready";
