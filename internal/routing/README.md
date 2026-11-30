@@ -6,7 +6,7 @@
 
 ```go
 func New(cfg Config) (*Router, error)
-func (r *Router) NewSnapshot(built time.Time, endpoints []Endpoint, presets []Preset, rules ...ByokRule) (*Snapshot, error)
+func (r *Router) NewSnapshot(built time.Time, endpoints []Endpoint, presets []Preset, rules ...AccountRule) (*Snapshot, error) // ByokRule、FailoverRule
 func (r *Router) Replace(s *Snapshot) // 只接受更新的快照
 func (r *Router) SessionKey(acct AccountID, req *protocol.Request, body []byte, header string) SessionKey // 只扫有界前缀
 func (r *Router) Plan(in Input) (Plan, *Wait, error) // 纯内存；*NoEndpoint{Reasons, Permanent}；ErrStale；ErrPresetUnavailable
@@ -28,6 +28,9 @@ func CreatePreset(ctx context.Context, tx pg.Tx, actor audit.Actor, layer Layer,
 func UpdatePreset(ctx context.Context, tx pg.Tx, actor audit.Actor, id PresetID, revision int64, c PresetContent, reason string) (StoredPreset, error)
 func DisablePreset(ctx context.Context, tx pg.Tx, actor audit.Actor, id PresetID, revision int64, reason string) error
 func ReadDefault(ctx context.Context, tx pg.Tx, layer Layer) (Default, error)
+func ReadFailover(ctx context.Context, tx pg.Tx, account AccountID) (StoredFailover, error) // 没设置是零值
+func SetFailover(ctx context.Context, tx pg.Tx, actor audit.Actor, site SiteID, account AccountID, f Failover, version int64, reason string) (StoredFailover, error) // version 已变 ErrPresetStale
+func FailoverRules(ctx context.Context, tx pg.Tx) ([]FailoverRule, error) // 快照的来源，平台范围
 func SetDefault(ctx context.Context, tx pg.Tx, actor audit.Actor, layer Layer, currency platform.Currency, preset *PresetID, version int64, reason string) (Default, error)
 func SelectablePreset(ctx context.Context, tx pg.Tx, a Admission, id PresetID) error // key 显式选的预设能不能用
 func ReadLimits(ctx context.Context, tx pg.Tx) (Limits, int64, error) // 零值是代码默认（DefaultLimits）

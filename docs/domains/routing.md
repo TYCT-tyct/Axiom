@@ -129,9 +129,9 @@
 
 #### 接口、权限与审计
 
-- **控制台**（账户层和工作区层）：`/api/console/v1/routing-presets` 列 key 能选的活预设（平台、本站、本账户的，不含系统预设和停用的；带 `workspace_id` 时按那个工作区，不带按默认工作区），`POST` 建账户预设（带 `workspace_id` 建工作区预设），`/{id}` 读、改、停用；建、改、停用只对本账户和它的工作区的预设，别层的 403，停用的 404，slug 重复 409 `name_taken`。`/api/console/v1/routing-default` 读写账户默认，`/api/console/v1/workspaces/{workspace_id}/routing-default` 读写工作区默认；工作区默认只能指向这个工作区的 key 能选的预设，否则 400 `preset_not_selectable`。工作区由 `accounts.Service.Workspace` 核对属于本账户且没删除，否则 404。读用 `api_keys.view`，写用 `api_keys.manage`。`GET /api/console/v1/source-classes`（`api_keys.view`）列出节点内存里的来源类别（slug 和中英文名，`quality.Monitor.SourceClassNames`）。
+- **控制台**（账户层和工作区层）：路径见 `api/console.yaml` 的 `Keys` 标签。列表是 key 能选的活预设（平台、本站、本账户的，不含系统预设和停用的；带 `workspace_id` 按那个工作区，不带按默认工作区）；只能建、改、停用本账户和它的工作区的预设，别层的 403，停用的 404，slug 重复 409 `name_taken`；工作区默认只能指向这个工作区的 key 能选的预设，否则 400 `preset_not_selectable`，别的账户或已删的工作区 404。读用 `api_keys.view`，写用 `api_keys.manage`。来源类别列的是节点内存里的（`quality.Monitor.SourceClassNames`）。
 - 默认的响应带可选的 `new_keys_preset_id`（这时不选预设建的调用 key 会落的预设，用的就是 `routing.DefaultPreset`）或 `new_keys_refused`（会 409 `preset_default_invalid`），两者不同时出现；账户默认按默认工作区往上解析；`new_keys_layer` 说是哪一层决定的。
-- **管理端**（平台层和站点层）：`/api/admin/v1/routing-presets`（平台的列、建）、`/api/admin/v1/sites/{site_id}/routing-presets`（站点的列、建），`/api/admin/v1/routing-presets/{preset_id}` 读、改、停用两层的预设（账户和工作区的预设 404，系统预设 403）；默认在 `/api/admin/v1/settings/routing` 和 `/api/admin/v1/sites/{site_id}/routing-default`；上限在 `/api/admin/v1/settings/routing-limits`，暂停开关在 `/api/admin/v1/settings/routing-suspension`。都要平台范围的 `sites.manage` 和 MFA，写带幂等键和理由，理由进审计。列表是这一层自己的全部预设，活的在前，平台的含系统预设。
+- **管理端**（平台层和站点层）：路径见 `api/admin.yaml` 的 `Routing` 标签（两层的预设、默认、上限和暂停开关；账户和工作区的预设 404，系统预设 403）。都要平台范围的 `sites.manage` 和 MFA，写带幂等键和理由，理由进审计。列表是这一层自己的全部预设，活的在前，平台的含系统预设。
 - 列出和读出的预设带可选的 `keys`（绑定它、未删除的 key 数，停用和过期的也算；控制台只数本账户的，管理端数所有账户的；系统预设不带）和 `summary`（`routing.StoredPreset.Summary`：默认规则的排序和来源类别、是否只走已验证、是否有规则限价、覆盖几条；本节点读不懂的规则不带，页面说读不到）。`keys` 由 `accounts.Service.PresetKeys` 经部分索引 `api_keys_by_preset` 数出。
 - 契约的 `RoutingRules` 逐项定义（`RoutingRule`、`RoutingRuleOverride`、`RoutingPriceLimit`、`RoutingAdvanced`），取值范围与 `ReadRules` 相同，Go 侧仍把原始字节交给 `ReadRules`。
 - **key**：`POST /api/console/v1/keys` 和 `/api/v1/keys` 的 `preset_id` 可选，省略按默认链解析；`GET` 返回 `preset_id` 和 `{id,name,scope,version}` 摘要。改 key 时省略 `preset_id` 保留原预设；写了只接受一个可见的预设 ID，`null`、非 UUID 和零 UUID 都 400（`/api/v1/keys` 的拒绝按它的格式只回 400）。改 key 的预设要对它有 `api_keys.manage`；能管这把 key 的人可以换成更宽的可见预设：默认链是创建时的便利，不是强制策略，要强制一组端点用 key 的模型白名单或账户策略。
@@ -140,24 +140,24 @@
 
 #### 滚动发布、失败与性能
 
-- **Kill switch**：平台运营暂停（`routing.SetSuspension`）后，每个节点下一次重建快照（最多 5 秒）时 `Presets.Load` 先读开关，当场设路由器上的原子标志；从这一刻起 `Plan` 和 `KeyView` 把系统预设以外的预设都当作不可用，绑定它们的 key 调用和读模型列表都回 503 `preset_unavailable`，没有预设的 key 照常按 `allow-all` 走。快照没换时暂停照样生效；读开关失败时这一轮构建失败。暂停期间建、改、停用预设，改任何层的默认，以及建或改 key 时显式选预设都回 503 `presets_suspended`；不选预设的新 key 仍按默认链落章（`DefaultPreset` 不看开关）。开关和预设、默认的写都先锁预算行，一次写要么在暂停前提交、要么被拒；key 选预设只读开关不锁；`SetLimits` 不看开关。路由器状态变化时每个节点记一次 `routing.presets_suspended`（警告）或 `routing.presets_resumed`。
+- **Kill switch**：平台运营暂停（`routing.SetSuspension`）后，每个节点下一次重建快照（最多 5 秒）时 `Presets.Load` 先读开关，当场设路由器上的原子标志；从这一刻起 `Plan` 和 `KeyView` 把系统预设以外的预设都当作不可用，绑定它们的 key 调用和读模型列表都回 503 `preset_unavailable`，没有预设的 key 照常按 `allow-all` 走。快照没换时暂停照样生效；读开关失败时这一轮构建失败。暂停期间建、改、停用预设，改任何层的默认，以及建或改 key 时显式选预设都回 503 `presets_suspended`；不选预设的新 key 仍按默认链落章（`DefaultPreset` 不看开关）。开关和预设、默认的写都先锁预算行，一次写要么在暂停前提交、要么被拒；key 选预设只读开关不锁；`SetLimits` 不看开关。
 - **兼容**：`/api/v1/keys` 收到不认识的成员整份 400（`UnmarshalKnown`）；端点不认识的枚举值按不匹配处理，预设不认识的规则字段只隔离这一条。
 - **失败**：建 key 时默认解析出错（数据库、权限）回 500，key 不建。单条预设校验失败时隔离它（不进新快照，绑定它的 key 503 `preset_unavailable`，记一次 `routing.preset_isolated` 警告，每个版本只记一次），其余照常换新；只有系统预设缺失或读不懂、重复 ID 等全局错误才保留旧快照。新建的预设在下一次重建前（最多 5 秒）不在快照里，绑定它的 key 这期间 503 `preset_unavailable`（`Retry-After: 5`）。调用时预设存在但没有端点通过 404 `preset_filter`，不预留。要恢复一把 key，重新选一个可见预设；不自动清空为 NULL，因为那等于 `allow-all`，会丢掉原来的限制。
 - **性能**：路由只读内存，p99 不超过 1 毫秒。快照里每个预设编译成默认规则加按作者、按模型的表；`Plan` 每个模型查一到两次表，不分配、不查库（`BenchmarkPlanPreset`）。快照来源按 `(预设, 版本)` 缓存编译结果，每次重建只读预设头，规则文本只在版本变化时读。
-- **配额**（`routing.DefaultLimits`，后台可改）：账户 20 条活预设、200 条累计（含停用）；工作区 10 条、100 条，同时计入所属账户；平台和站点各 50 条、500 条，平台的含系统预设，不计入账户的配额；全局 10 万条（含停用）、256 MiB 当前规则文本。后台可调范围：活预设 1–500、累计 1–5000，每层活上限不高于累计上限，版本保留数 50–500，全局条数 1–100 万、字节 1 MiB–2 GiB。改上限带读到的 `rev`，已变 409 `stale_revision`；清空也保留这一行。建预设、改规则、停用、改默认和改上限都先锁预算行，再在锁里数本租户含停用的行，超限 409 `preset_quota`；所以一次写按改前或改后的一套上限检查。停用不释放累计额度；调低上限不动已有的预设；只缩小的写超限也放行。租户不另设字节上限（每版 16 KiB，200 条 3.2 MiB）。
-- **可观测**：调用记录的 `route` 写 `preset`（`{"id","version"}`，按快照里编译的版本）和 `overrides`（请求的 `provider` 里改变了路线的成员名，按固定顺序，只记名不记值；`zdr` 记作 `data_collection`，`:exacto` 记作 `sort` 和 `verified_only`；写了不生效的如空列表、`allow_fallbacks: true` 不记）。指标 `axiom.routing.preset_refusals{reason}` 只按原因计数（不按预设 ID，避免高基数），`reason` 是 `preset_unavailable` 或 `preset_filter`（计划为空、回 404，且预设排除过端点；暂时不可用的 503 和排队不算），只数调用、不数模型列表，一次调用只按它最终被准入的计划数一次（网关调 `routing.Router.Planned`）。告警：每个节点按一分钟的窗口看平台和站点的预设（系统预设除外），一个窗口里有调用被它以 `preset_filter` 拒绝、一次也没路由成功，就发 `routing.preset_refuses_all`（警告，`value` 是拒绝数，合并键 `<节点>/<预设 UUID>`），之后每个这样的窗口再发一次；路由成功过的窗口解除，没有调用的窗口不变；节点重启后第一个路由成功的窗口也解除一次。告警缓冲拒收的信号留到之后的窗口重发；消费端把每个信号当作完整窗口的样本逐条评估；持续多久才通知由管理员的告警规则定，没有预置规则。计数在调用路径上只是一次原子读或原子加。
+- **配额**（`routing.DefaultLimits`，后台可改）：账户 20 条活预设、200 条累计（含停用）；工作区 10 条、100 条，同时计入所属账户；平台和站点各 50 条、500 条，平台的含系统预设，不计入账户的配额；全局 10 万条（含停用）、256 MiB 当前规则文本。可调范围见 `routing.Limits.Check`。改上限带读到的 `rev`，已变 409 `stale_revision`；清空也保留这一行。建预设、改规则、停用、改默认和改上限都先锁预算行，再在锁里数本租户含停用的行，超限 409 `preset_quota`；所以一次写按改前或改后的一套上限检查。停用不释放累计额度；调低上限不动已有的预设；只缩小的写超限也放行。租户不另设字节上限（每版 16 KiB，200 条 3.2 MiB）。
+- **可观测**：调用记录的 `route` 写 `preset`（`{"id","version"}`，按快照里编译的版本）和 `overrides`（请求的 `provider` 里改变了路线的成员名，按固定顺序，只记名不记值；`zdr` 记作 `data_collection`，`:exacto` 记作 `sort` 和 `verified_only`；写了不生效的如空列表、`allow_fallbacks: true` 不记）。指标 `axiom.routing.preset_refusals{reason}` 只按原因计数，`reason` 是 `preset_unavailable` 或 `preset_filter`（计划为空、回 404，且预设排除过端点；暂时不可用的 503 和排队不算），只数调用、不数模型列表，一次调用只按它最终被准入的计划数一次（网关调 `routing.Router.Planned`）。告警：每个节点按一分钟的窗口看平台和站点的预设（系统预设除外），一个窗口里有调用被它以 `preset_filter` 拒绝、一次也没路由成功，就发 `routing.preset_refuses_all`（警告，`value` 是拒绝数，合并键 `<节点>/<预设 UUID>`），之后每个这样的窗口再发一次；路由成功过的窗口解除，没有调用的窗口不变；节点重启后第一个路由成功的窗口也解除一次。告警缓冲拒收的信号留到之后的窗口重发。
 
 ### 路由快照从哪来
 
 快照由核心节点从各模块公开的数据组装，不在调用路径上查库：
 
 - **哪些端点**：`suppliers.Service.Routable()` 给出已启用、成本已知、分组已选用、有可用凭证的端点，带上游模型名、调用格式、按分组倍率缩放的成本计划、是否流式和传递取消（见[供应商的「调用面」](../../internal/suppliers/README.md#调用面)）；映射不到上架模型或没有成本计划的不在其中（见[供应商的「同步与变化」](suppliers.md#同步与变化)）。
-- **模型规格**：`catalog.Model.Serving()` 给出上下文长度、输出上限、是否流式和能力位；四项没写全的模型不进快照。只有直接格式（embeddings、rerank）的端点用 `ServingDirect()`，只要求 `context_length`。目录是基线，[端点评估](quality.md)的实测按[「实测的能力与上限」](quality.md#实测的能力与上限)替换它：实测可用的位加上、不可用的去掉，实测上限替换目录值，没实测的字段用目录值（`gateway/endpoint.go` 的 `endpointOf`，每次重建按值取入）。事实按调用格式分开写进 `Endpoint.Specs`，`Plan` 按 `callFormat` 选那一份；`Endpoint.Caps`、`Parameters`、`Context`、`MaxOutput` 是所有原生格式的交集与下限，只给没有格式参数的展示用。规格可选的 `output_speed` 和 `reasoning_visible` 读成 `Endpoint.OutputSpeed`（0 表示没写，条目只能整笔预留）和 `Endpoint.ReasoningVisible`（为空时不放行推理进度）。
+- **模型规格**：`catalog.Model.Serving()` 给出上下文长度、输出上限、是否流式和能力位；四项没写全的模型不进快照。只有直接格式（embeddings、rerank）的端点用 `ServingDirect()`，只要求 `context_length`。`output_speed` 和 `reasoning_visible` 读成 `Endpoint.OutputSpeed`（0 是没写，条目只能整笔预留）和 `Endpoint.ReasoningVisible`（空时不放行推理进度）。目录是基线，[端点评估](quality.md)的实测按[「实测的能力与上限」](quality.md#实测的能力与上限)替换它：实测可用的位加上、不可用的去掉，实测上限替换目录值，没实测的字段用目录值（`gateway/endpoint.go` 的 `endpointOf`，每次重建按值取入）。事实按调用格式分开写进 `Endpoint.Specs`，`Plan` 按 `callFormat` 选那一份；`Endpoint.Caps`、`Parameters`、`Context`、`MaxOutput` 是所有原生格式的交集与下限，只给没有格式参数的展示用。
 - **售价**：每个模型读已发布的售价版本（`billing.PublishedPrices`，由独立的发布任务调 `billing.RefreshPrices` 维护，路由构建不发布）。没有有效版本或版本覆盖不了本节点成本的端点不进快照（见[计费的「定价」](billing.md#定价)）；只有对所有人定价的规则算数。用量里出现过没人定价的字段的模型留在快照里并标 `UnknownItem`，路由拒绝它（见[计费的「价目表缺项」](billing.md#价目表缺项)）。
-- **其余**：熔断是端点评估的实时状态、凭证容量是供应商的实时视图（`suppliers.Capacity`），快照只持有指针，下一次 `Plan` 就生效。健康度、质量分与置信度、延迟、吞吐和工具错误率每次重建从 `internal/quality` 按值取入：没有结局的质量分是中性 1、置信度 0，没测过的延迟和吞吐是 0（见[端点评估](quality.md#质量分吞吐与延迟)）。号池有效容量低由 `Routable.PoolLow` 带成 `Endpoint.PoolLow`（没有读数是假，见[号池](suppliers-relay.md#号池)）。来源类别取质量模块按指纹判定的结果（`routing.Endpoint.Class`，未命中是 `relay`）；数据政策没有记录，一律按「可能用于训练」。出口恒为 1 个（`direct`）。分段预留的大小与超额额度来自 `billing.segment_settings`（`billing.SegmentPolicy` 每 30 秒热更新），`Plan` 读一次并冻结在计划里。
-- **预设**：每次重建从 routing 的表读（`RouteDeps.Presets`），见「路由预设」。
+- **其余**：熔断是端点评估的实时状态、凭证容量是供应商的实时视图（`suppliers.Capacity`），快照只持有指针，下一次 `Plan` 就生效。健康度、质量分与置信度、延迟、吞吐和工具错误率每次重建从 `internal/quality` 按值取入：没有结局的质量分是中性 1、置信度 0，没测过的延迟和吞吐是 0（见[端点评估](quality.md#质量分吞吐与延迟)）。号池容量低见[号池](suppliers-relay.md#号池)。来源类别取质量模块按指纹判定的结果（`routing.Endpoint.Class`，未命中是 `relay`）；出口恒为 1 个（`direct`）。分段预留的大小与超额额度来自 `billing.segment_settings`（`billing.SegmentPolicy` 每 30 秒热更新），`Plan` 读一次并冻结在计划里。
+- **预设和账户设置**：每次重建从 routing 的表读（`RouteDeps.Presets`、`RouteDeps.Failover`），见「路由预设」「账户的失败换线路」。
 
-组装由 `gateway.RouteDeps` 完成：启动时发布第一份快照，之后每 5 秒重建并整体替换；供应商端点快照另有每 5 秒一次的 `Reload`，所以后台改动到路由生效最长约 10 秒。售价发布、售价政策和目录的改动提交后，写入的节点立即重建目录快照、路由快照和模型列表（`refreshAfterCommit` 调 `RouteDeps.Rebuild`，与周期重建串行），最多等 5 秒（`refreshLimit`），超时或失败只记日志；其他节点和后台自动发布等周期重建。周期重建每次最多 30 秒（`buildLimit`）。
+组装由 `gateway.RouteDeps` 完成：启动时发布第一份快照，之后每 5 秒重建并整体替换；供应商端点快照另有每 5 秒一次的 `Reload`，所以后台改动到路由生效最长约 10 秒。售价发布、售价政策和目录的改动提交后，写入的节点立即重建目录快照、路由快照和模型列表（与周期重建串行），最多等 5 秒（`refreshLimit`），超时或失败只记日志；其他节点和后台自动发布等周期重建。周期重建每次最多 30 秒（`buildLimit`）。
 
 - 路由拒绝比现有更旧的快照，快照的时间取开始构建的时刻。任一来源（含预设表）读不出来，这一次不换，上一份留着，超过 `MaxStale`（30 秒）就停止路由。
 - 供应商端点来源自己也最多陈旧 30 秒（之后 `Routable()` 返回 `ErrStale`），所以停用或移除的供应商最多再接约 1 分钟流量。
@@ -268,6 +268,16 @@
 - **供应商付得起**：同步余额与该端点原生成本计划下的完整请求预留上界比较（复用计费报价，定点数，相等可用）；成本缺项按最高已知 token 单价估算；不能报价的记永久的 `unquotable_cost`，工具没给次数上限的交给准入报价回 400；余额超出定点表示的供应商不装载。
 - **跨模型回退**：默认关闭。只有请求给了备选模型（`models`，或 Messages 的 `fallbacks: [{model: "…"}]`，最多三个、只有 `model` 成员，不能与非 null 的 `models` 同用），或平台预设开启了，才换模型。
 
+#### 账户的失败换线路
+
+控制台路由页的开关和超时（5、8、15 秒）存在 `routing.account_failover`（每账户一行，带 `version`）；没有这行即开着、用平台超时。
+
+- **I1**：被账户超时截断的尝试不收模型用量（[免单规则](billing.md#免单规则)），之后客户端断开也一样。
+- **I2**：关闭时每个模型只走首条线路：请求的 `order` 只决定哪条是首条，有自带 key 的模型不回落平台（不论 key 自己的回落设置）；只有显式的 `provider.allow_fallbacks: true` 能重新打开（同 OpenRouter《Provider Routing》）。同一线路换凭证、`models` 跨模型回退照旧；平台预设的 `no_fallbacks` 打不开。
+- **I3**：账户超时不改共享状态：不让凭证休息，不计入端点健康。
+- **超时**：只计签好的请求发出到响应头到达（不含令牌交换和错误正文），不超过网关的等待（默认 60 秒）时替代它；compact、嵌入、重排不用。到了有下一条就换，没有就回 408 `timeout` 写明秒数。
+- **接口**：`/api/console/v1/routing-failover`，读 `api_keys.view`、写 `api_keys.manage`，版本不符 409 `stale_revision`；审计 `routing.failover.update`。
+
 ### 没有可用端点时
 
 错误里写明被过滤的原因；状态码见[接入与对外接口的「错误」](gateway.md#错误)：
@@ -329,6 +339,7 @@
 | 告警按节点内存的一分钟窗口算，不扫调用记录；持续多久交给告警规则 | 调用路径只多一次原子操作，不越过模块边界；写死时长就是第二套改不了的规则 |
 | 默认策略是价格加权随机 | 全部压到最便宜的一家会让它很快被限流或耗尽余额；加权随机分散负载，便宜的仍拿大头 |
 | 跨模型回退默认关闭 | 悄悄换模型会让用户拿到能力和价格都不同的结果 |
+| 账户可关闭失败换线路、自选超时（[负责人决定](https://github.com/TYCT-tyct/Axiom/issues/816#issuecomment-7284270110)） | 要固定线路的用户宁可快速失败；单独一张表：默认预设行清空即删、只在建 key 时落章，放在预设上要逐把 key 改 |
 | 路线在预留前定死；预留时删掉付不起的条目 | 路线能在预留后变化，「预留有上限」就不成立；按最贵条目预留又会误拒只够付首选的用户 |
 | 端点负载和降权在进程内，缓存只在准入前访问一次 | 每多一次缓存往返，首字延迟就多一次网络往返 |
 | 容量在冻结路线前读，不等 `Acquire` 发现满载 | 只有 `Plan` 能说出「全满」，网关才能在事务外排队；读的是供应商的进程内状态，不在路由里复制计数 |

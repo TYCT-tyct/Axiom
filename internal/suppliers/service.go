@@ -102,9 +102,12 @@ type Config struct {
 // credentials, and the schedules costs are read from. It does not read the database to pick a credential or to price an
 // attempt.
 type Service struct {
-	cfg        Config
-	registry   *registry.Registry
-	now        func() time.Time
+	cfg      Config
+	registry *registry.Registry
+	now      func() time.Time
+	// afterFunc starts a call's header wait (Call.HeaderWait); time.AfterFunc, which a test replaces to fire the wait
+	// at a moment it chooses.
+	afterFunc  func(time.Duration, func()) stopper
 	unloadable metric.Int64Counter
 
 	// The snapshot and schedules are built apart from calls and published whole. Shared admission validates the
@@ -175,7 +178,7 @@ func New(cfg Config) (*Service, error) {
 		return nil, fmt.Errorf("meter: %w", err)
 	}
 	s := &Service{
-		unloadable: counter, cfg: cfg, registry: r, now: cfg.Clock, runtime: map[uuid.UUID]*credRuntime{}, cancels: map[EndpointID]bool{},
+		unloadable: counter, cfg: cfg, registry: r, now: cfg.Clock, afterFunc: realAfterFunc, runtime: map[uuid.UUID]*credRuntime{}, cancels: map[EndpointID]bool{},
 		minutes: map[uuid.UUID]*minuteRuntime{}, funds: map[uuid.UUID]*fundsState{}, rejected: make(chan rejection, 64),
 	}
 	s.snap.Store(&snapshot{endpoints: map[EndpointID]*endpoint{}})

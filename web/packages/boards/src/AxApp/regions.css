@@ -531,10 +531,25 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qra{width:14px;height:14px;color:var(--t3);transform:rotate(-90deg);opacity:0;transition:opacity var(--dur) var(--ease)}
 .ov .qkeyt tbody tr:hover .qra,.ov .qkeyt tbody tr.on .qra{opacity:1}
 .ov .qkeyt tbody tr.on{background:var(--selected)}
+.ov .qstrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ov .qstr{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:12px;box-shadow:inset 0 0 0 var(--bw) var(--line2);cursor:pointer;
+  transition:box-shadow var(--dur) var(--ease),background-color var(--dur) var(--ease)}
+.ov .qstr:hover{background:var(--hover)}
+.ov .qstr.on{box-shadow:inset 0 0 0 1.5px var(--wc);background:color-mix(in srgb,var(--wc) 6%,transparent)}
+.ov .qsti{display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin-bottom:6px;border-radius:8px;background:var(--hover);color:var(--t1)}
+.ov .qsti svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ov .qsti .ic{width:18px;height:18px}
+.ov .qstr.on .qsti{background:color-mix(in srgb,var(--wc) 16%,transparent);color:color-mix(in srgb,var(--wc) 85%,var(--t1))}
+.ov .qstr b{font-size:14px;font-weight:500}
+.ov .qstr > span{font-size:12px;line-height:18px;color:var(--t2)}
+.ov .qstck{position:absolute;top:14px;right:14px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--wc);color:#fff;opacity:0;transform:scale(0.6);transition:opacity 250ms var(--ease),transform 250ms var(--easeB)}
+.ov .qstck .ic{width:12px;height:12px}
+.ov .qstr.on .qstck{opacity:1;transform:none}
 @container ov (max-width: 600px){.ov .qlivec{grid-template-columns:minmax(0,1fr);gap:16px;padding:16px}
 .ov .qlvs{gap:18px;flex-wrap:wrap}
 .ov .qg2w{grid-template-columns:minmax(0,1fr)}
 .ov .qch2{padding-left:24px}
+.ov .qstrs{grid-template-columns:minmax(0,1fr)}
 .ov .qtip{min-width:150px}}
 .ov .lvP :is(.onW,.onM,.onSM,.onS2){display:none!important}
 .ov .lvS :is(.onPW,.onP),.ov .lvW :is(.onP,.onS2),.ov .lvW .notW{display:none!important}
@@ -1022,6 +1037,9 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .ppsaved.on{color:var(--okT, var(--ok))}
 @container ov (max-width: 900px){.ov .p-presets .qg3,.ov .p-observe .qg3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container ov (max-width: 600px){.ov .qrow:has(> .qrc > .ppmut:only-child),.ov .qrow:has(> .qrc > .sw2:only-child),.ov .qrow:has(> .qrc > .btn:only-child){flex-direction:row;align-items:center;gap:16px}
+.ov .qstr{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center;padding:12px}
+.ov .qstr .qsti{grid-row:span 2}
+.ov .qstr > span:not(.qsti){display:none}
 .ov :is(.p-plugins,.p-presets) .qcode2.one{white-space:pre-wrap;overflow-wrap:anywhere}
 .ov .qdst{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;padding:14px 16px}
 .ov .qdst .qdsth{display:contents}
@@ -1272,6 +1290,10 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qyr .yrsv polygon:nth-of-type(1){fill:var(--yl)}
 .ov .qyr .yrsv polygon:nth-of-type(2){fill:var(--yr)}
 .ov .qyr .yrsv polygon.t{fill:var(--yt)}
+.ov .p-route .qseg[data-unset="true"] > i{opacity:0}
+.ov .p-route .qstr:disabled{cursor:default;opacity:.6;background:none}
+.ov .p-route .qsw:disabled{cursor:default;opacity:.6}
+.ov .p-route .qseg button:disabled{cursor:default}
 .ov .qses .btn.pri span{color:inherit}
 .ov .pmi[aria-disabled=true], .ov .pmi[aria-disabled=true]:hover{opacity:.55;cursor:default;background:none}
 .ov .usc > .qch{flex-wrap:wrap;row-gap:10px}

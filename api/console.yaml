@@ -685,6 +685,57 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "409": {$ref: "#/components/responses/Conflict"}
         default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/routing-failover:
+    get:
+      operationId: getRoutingFailover
+      tags: [Keys]
+      summary: The account's failover setting
+      description: >-
+        Whether a call of the account's keys moves to another line when an attempt fails, and how long an attempt waits
+        for its upstream to begin answering (docs/domains/routing.md「账户的失败换线路」). An account that never set it
+        reads `fallbacks` true, no `timeout_seconds` (the platform's wait) and `version` 0.
+      security:
+        - session: []
+      x-axiom-level: signed_in
+      x-axiom-permission: api_keys.view
+      responses:
+        "200":
+          description: The account's setting.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RoutingFailover"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+    put:
+      operationId: setRoutingFailover
+      tags: [Keys]
+      summary: Set the account's failover setting
+      description: >-
+        Replaces the setting at the `version` the page read (409 `stale_revision` when it moved on). Calls follow it
+        within seconds, when each node next rebuilds its routing snapshot. A request's own
+        `provider.allow_fallbacks` still wins for that request.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: api_keys.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RoutingFailoverUpdate"}
+      responses:
+        "200":
+          description: The account's setting as set.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RoutingFailover"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        default: {$ref: "#/components/responses/Failure"}
   /api/console/v1/workspaces:
     get:
       operationId: listWorkspaces
@@ -3529,6 +3580,25 @@ components:
       required: [preset_id, version]
       properties:
         preset_id: {type: string, format: uuid, nullable: true, description: "null clears the layer's default."}
+        version: {type: integer, format: int64, minimum: 0}
+    RoutingFailover:
+      type: object
+      required: [fallbacks, version]
+      properties:
+        fallbacks: {type: boolean, description: "False when a failed attempt ends the call instead of moving to another line."}
+        timeout_seconds:
+          type: integer
+          minimum: 1
+          maximum: 60
+          description: "How long an attempt waits for its upstream to begin answering; absent is the platform's wait."
+        version: {type: integer, format: int64, minimum: 0, description: "0 when the account never set it; a change names the version it read."}
+    RoutingFailoverUpdate:
+      type: object
+      additionalProperties: false
+      required: [fallbacks, timeout_seconds, version]
+      properties:
+        fallbacks: {type: boolean}
+        timeout_seconds: {type: integer, minimum: 1, maximum: 60, nullable: true, description: "null is the platform's wait."}
         version: {type: integer, format: int64, minimum: 0}
     SourceClassName:
       type: object

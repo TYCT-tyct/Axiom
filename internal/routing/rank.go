@@ -42,14 +42,15 @@ const stickyMinHealth = 0.5
 // (docs/domains/routing.md「排序的先后」).
 const exploreShare = 0.05
 
-// noSharedCapacity says the platform's endpoints may not serve this model for this account: the account either forbade
-// fallback for the model, or one of its visible keys did.
+// noSharedCapacity says the platform's endpoints may not serve this model for this account: the account forbade
+// fallback for the model, one of its visible keys did, or the account turned failover off and has a key for the model,
+// which is then the model's only line whatever the key's own fallback says.
 func noSharedCapacity(cands []*candidate, n *need) bool {
 	if n.noFallback {
 		return true
 	}
 	return slices.ContainsFunc(cands, func(c *candidate) bool {
-		return c.Byok && !c.ByokFallback && c.Owner.visibleTo(n.in.Admission)
+		return c.Byok && (!c.ByokFallback || n.lineOnly) && c.Owner.visibleTo(n.in.Admission)
 	})
 }
 

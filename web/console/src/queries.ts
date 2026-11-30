@@ -101,6 +101,12 @@ export const routingDefaultQuery = queryOptions({
   queryFn: ({ signal }) => unwrap(consoleApi.GET("/api/console/v1/routing-default", { signal })),
 });
 
+// The account's failover setting: whether a failed attempt moves to another line, and the timeout of an attempt.
+export const routingFailoverQuery = queryOptions({
+  queryKey: [accountKey, "routing-failover"],
+  queryFn: ({ signal }) => unwrap(consoleApi.GET("/api/console/v1/routing-failover", { signal })),
+});
+
 // The presets a key of one workspace may choose and the default a key made there takes. The account's default workspace
 // is what the two reads above answer; another workspace has presets of its own and a default chain that starts at it,
 // so it is asked for by name.
