@@ -97,16 +97,7 @@ func (l *lines) lookUp(ctx context.Context) error {
 		slots <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-slots }()
-			g, err := d.ag.ReadGeneration(ctx, d.client, d.key, settingsOf(d.Settings), d.GenerationID)
-			if errors.Is(err, adapter.ErrUnreadableRecord) {
-				unreadable[i] = err // read again it would be the same: ended below, with the records that cannot be booked
-				return
-			}
-			if err != nil {
-				l.logger.WarnContext(ctx, "suppliers: a generation's record did not read", "generation_id", d.GenerationID, "err", err)
-				return // its zero value is no record: read again next run
-			}
-			read[i] = g // each its own element
+			read[i], unreadable[i] = l.readRecord(ctx, d) // each its own element
 		})
 	}
 	wg.Wait()
@@ -125,6 +116,20 @@ func (l *lines) lookUp(ctx context.Context) error {
 		_, err := q.EndStaleLookups(ctx, tx, now.Add(-lookupFor))
 		return err
 	})
+}
+
+// readRecord reads one record. A read that failed is logged and is no record, read again next run; one the aggregator
+// answered but whose figure cannot be read is returned as unreadable, which reading again would not change.
+func (l *lines) readRecord(ctx context.Context, d lookup) (g adapter.Generation, unreadable error) {
+	g, err := d.ag.ReadGeneration(ctx, d.client, d.key, settingsOf(d.Settings), d.GenerationID)
+	switch {
+	case errors.Is(err, adapter.ErrUnreadableRecord):
+		return adapter.Generation{}, err
+	case err != nil:
+		l.logger.WarnContext(ctx, "suppliers: a generation's record did not read", "generation_id", d.GenerationID, "err", err)
+		return adapter.Generation{}, nil
+	}
+	return g, nil
 }
 
 // bookOrEnd books one record, or ends its attempt at the bound when the record cannot be costed (unreadable, or a
