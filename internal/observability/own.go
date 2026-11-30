@@ -37,9 +37,11 @@ type OwnCall struct {
 // OwnQuery selects the calls of one account, newest first, from those the transaction's scope can see. Account is
 // required: it is what the index is read by. Since is inclusive and Until exclusive; Model
 // and ClientApp, when not empty, must match exactly; After continues from a previous page.
-// FellBack applies to ListOwn and ListOwnSessions.
+// FellBack applies to ListOwn and ListOwnSessions; SlowerThan, when positive, keeps the calls that took longer than it
+// and applies to ListOwn only.
 type OwnQuery struct {
 	FellBack                  bool
+	SlowerThan                time.Duration
 	Account                   uuid.UUID
 	Since, Until              time.Time
 	Model, ClientApp          string
@@ -70,7 +72,8 @@ func listRows(ctx context.Context, tx pg.Tx, q OwnQuery, size int) ([]store.List
 	return store.New().ListOwnCalls(ctx, tx, store.ListOwnCallsParams{
 		AccountID: q.Account.String(), Since: q.Since, Until: q.Until, AfterAt: at, AfterID: id,
 		Model: q.Model, ClientApp: q.ClientApp, KeyID: uuidFilter(q.Key), WorkspaceID: uuidFilter(q.Workspace),
-		FellBack: q.FellBack, Status: q.Status, RequestID: uuidFilter(q.RequestID),
+		FellBack: q.FellBack, SlowerThanMs: q.slowerThanMs(),
+		Status: q.Status, RequestID: uuidFilter(q.RequestID),
 		PageSize: int32(size) + 1, //nolint:gosec // ListOwn checks size is 1 to MaxPageSize
 	})
 }
@@ -91,6 +94,11 @@ func planOwnQuery(ctx context.Context, tx pg.Tx) error {
 		return fmt.Errorf("plan calls for their filters: %w", err)
 	}
 	return nil
+}
+
+// slowerThanMs is SlowerThan in the query's unit; the console bounds it to an hour, far inside int32.
+func (q OwnQuery) slowerThanMs() int32 {
+	return int32(q.SlowerThan.Milliseconds()) //nolint:gosec // see above
 }
 
 func uuidFilter(id *uuid.UUID) string {

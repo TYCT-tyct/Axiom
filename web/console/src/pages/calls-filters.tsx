@@ -17,6 +17,7 @@ import {
   type PresetChoice,
   type RangePreset,
   resolveRangePreset,
+  slowCallMs,
 } from "./calls-data";
 import {
   clearSearch,
@@ -143,18 +144,23 @@ function FilterChip({
   );
 }
 
+// The status row is one choice among all, success, fell back, failed and slow, though the API takes the last as a
+// filter of its own.
 function statusIndex(filters: CallFilters) {
   if (filters.status === "success") return 1;
   if (filters.fell_back) return 2;
   if (filters.status === "error") return 3;
+  if (filters.slower_than_ms) return 4;
   return 0;
 }
 
 function statusPatch(idx: number): Partial<CallFilters> {
-  if (idx === 1) return { status: "success", fell_back: undefined };
-  if (idx === 2) return { status: undefined, fell_back: true };
-  if (idx === 3) return { status: "error", fell_back: undefined };
-  return { status: undefined, fell_back: undefined };
+  const none = { status: undefined, fell_back: undefined, slower_than_ms: undefined };
+  if (idx === 1) return { ...none, status: "success" };
+  if (idx === 2) return { ...none, fell_back: true };
+  if (idx === 3) return { ...none, status: "error" };
+  if (idx === 4) return { ...none, slower_than_ms: slowCallMs };
+  return none;
 }
 
 function useChipDropdowns() {
@@ -287,7 +293,9 @@ function FilterSegRow(p: FilterSourceProps & { customPicked: boolean; onPickPres
           p.t("callsBoard.filter.statusSuccess"),
           p.t("callsBoard.filter.statusFallback"),
           p.t("callsBoard.filter.statusError"),
+          p.t("callsBoard.filter.statusSlow"),
         ]}
+        rows={phone ? 2 : 1}
         onPick={(i) => p.onApply({ ...p.filters, preset: p.preset, ...statusPatch(i) })}
       />
       <ChipRow {...p} />
@@ -306,6 +314,7 @@ function filterBarKey(f: CallFilters, preset?: PresetChoice) {
     f.workspace_id ?? "",
     f.status ?? "",
     f.fell_back ? "1" : "",
+    f.slower_than_ms ?? "",
     f.request_id ?? "",
   ].join("\0");
 }

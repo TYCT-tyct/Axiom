@@ -43,6 +43,7 @@ WHERE account_id = (@account_id::text)::uuid
     AND (@status::text = '' OR (error_kind IS DISTINCT FROM '') = (@status = 'error'))
     AND (@request_id::text = '' OR id = nullif(@request_id, '')::uuid)
     AND (NOT @fell_back::boolean OR attempt_count > 1)
+    AND (@slower_than_ms::integer = 0 OR latency_ms > @slower_than_ms)
     AND NOT billing_pending
 -- Qualified names preserve UUID index order rather than sorting the output's id::text.
 ORDER BY call_log.at DESC, call_log.id DESC

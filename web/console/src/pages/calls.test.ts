@@ -3,7 +3,7 @@
 import { ApiError, consoleApi, type Schemas } from "@axiom/api";
 import { systemPreset } from "@axiom/app";
 import { describe, expect, it, vi } from "vitest";
-import { filtersUnsupported, withoutFellBack } from "../calls";
+import { filtersUnsupported, withoutListFilters } from "../calls";
 import { en as callsEn } from "../locales/calls-en";
 import { callSessionsQuery } from "../queries";
 import {
@@ -70,8 +70,10 @@ const identityT = ((k: string, vars?: Record<string, unknown>) =>
   vars ? `${k}:${JSON.stringify(vars)}` : k) as unknown as Parameters<typeof buildCallListRows>[5];
 
 describe("calls filters and helpers", () => {
-  it("strips fell_back when preparing aggregate or export queries", () => {
-    expect(withoutFellBack({ model: "openai/gpt-5", fell_back: true, status: "error" })).toEqual({
+  it("strips the list-only filters when preparing aggregate or export queries", () => {
+    expect(
+      withoutListFilters({ model: "openai/gpt-5", fell_back: true, slower_than_ms: 5000, status: "error" }),
+    ).toEqual({
       model: "openai/gpt-5",
       status: "error",
     });
