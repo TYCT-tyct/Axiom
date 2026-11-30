@@ -76,6 +76,9 @@ func (s archiverState) archiveLag(p *archivePosition) (map[string]string, bool) 
 		*p = archivePosition{Raised: p.Raised}
 		return nil, false
 	}
+	if s.restart(p) {
+		return nil, false
+	}
 	s.observeCounters(p)
 	stalled := s.stalled(p)
 	if !p.Failing && !stalled {
@@ -92,16 +95,25 @@ func (s archiverState) archiveLag(p *archivePosition) (map[string]string, bool) 
 	return fields, true
 }
 
-// observeCounters keeps Failing: set when failures rose with no success, cleared by a success or a reset. Counters
-// that went down are a statistics reset, which starts the observation over like a first run.
+// restart drops everything remembered when this is the first observation or a counter went backwards (a statistics
+// reset: the archive position the old state describes is gone), keeps only the counters, and gives no verdict.
+func (s archiverState) restart(p *archivePosition) bool {
+	if p.Seen && s.FailedCount >= p.FailedCount && s.ArchivedCount >= p.ArchivedCount {
+		return false
+	}
+	*p = archivePosition{Raised: p.Raised, Seen: true, ArchivedCount: s.ArchivedCount, FailedCount: s.FailedCount}
+	return true
+}
+
+// observeCounters keeps Failing: set when failures rose with no success, cleared by a success.
 func (s archiverState) observeCounters(p *archivePosition) {
 	switch {
-	case !p.Seen || s.FailedCount < p.FailedCount || s.ArchivedCount < p.ArchivedCount, s.ArchivedCount > p.ArchivedCount:
+	case s.ArchivedCount > p.ArchivedCount:
 		p.Failing = false
 	case s.FailedCount > p.FailedCount:
 		p.Failing = true
 	}
-	p.Seen, p.ArchivedCount, p.FailedCount = true, s.ArchivedCount, s.FailedCount
+	p.ArchivedCount, p.FailedCount = s.ArchivedCount, s.FailedCount
 }
 
 // stalled places the archive by the newest archived segment. When the newest archived file is not a segment (a

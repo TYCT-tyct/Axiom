@@ -37,7 +37,7 @@ func TestArchiveLagDecision(t *testing.T) {
 		reason string // empty: no alert
 		since  *time.Time
 	}{
-		{name: "first observation gives no verdict", change: func(s *archiverState) { s.FailedCount = 50 }, since: ago(0)},
+		{name: "first observation gives no verdict", change: func(s *archiverState) { s.FailedCount = 50 }},
 		{name: "disabled", change: func(s *archiverState) { s.Mode = "off"; s.FailedCount = 50 }, before: seen},
 		{name: "standby", change: func(s *archiverState) { s.InRecovery = true; s.FailedCount = 50 }, before: seen},
 		{name: "failures rose with no success", change: func(s *archiverState) { s.FailedCount = 3 }, before: seen, reason: "failing", since: ago(time.Minute)},
@@ -54,8 +54,9 @@ func TestArchiveLagDecision(t *testing.T) {
 			before: seen, reason: "failing", since: ago(time.Minute),
 		},
 		{
-			name: "reset counters start over", change: func(s *archiverState) { s.ArchivedCount, s.FailedCount = 0, 0 },
-			before: with(func(p *archivePosition) { p.Failing = true }), since: ago(time.Minute),
+			name:   "reset with WAL past the old segment and an old timer gives no verdict",
+			change: func(s *archiverState) { s.ArchivedCount, s.FailedCount, s.LastArchivedWAL = 0, 0, "" },
+			before: with(func(p *archivePosition) { p.Failing, p.Since = true, ago(time.Hour) }),
 		},
 		{
 			name: "stalled: same segment past two timeouts", before: with(func(p *archivePosition) { p.Since = ago(11 * time.Minute) }),
