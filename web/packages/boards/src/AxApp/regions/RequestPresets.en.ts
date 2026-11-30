@@ -2,8 +2,10 @@
 /* jscpd:ignore-start */
 import type zh from "./RequestPresets.zh.ts";
 export default {
+  "m518be6adb0": "1,516 this month",
   "m99eb8c2896": "Polish the Chinese below. Keep the meaning and shorten the sentences.",
   "md666f38b72": "Temperature 0.4, Max 2,000 tokens",
+  "m5cc482617f": "388 this month",
   "mab5d9c5402": "Outline the topic in five sections with a sentence per section.",
   "m1f87913ac5": "Temperature 0.6, Max 600 tokens",
   "m3187029f2b": "Save a model, system prompt, and parameters under one name. Use ",

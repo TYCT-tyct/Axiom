@@ -2548,11 +2548,12 @@ paths:
     get:
       operationId: aggregateCalls
       tags: [Calls]
-      summary: Calls and user charges grouped by UTC day, model or key
+      summary: Calls and user charges grouped by UTC day, model, key or named preset
       description: >-
         All matching calls in the window, independent of list pagination. Defaults to the last 30 days ending now;
         at most 31 days and 1000 groups. A larger result is refused with 400; narrow the window or filters.
         Currencies are grouped separately. Charges are exact integer text in billionths, never supplier cost.
+        A preset bucket is the named request preset's slug. Calls without a recorded slug are omitted from preset groups.
         No conversation content, endpoint or routing data. Ten-second request deadline.
       security:
         - session: []
@@ -2570,7 +2571,7 @@ paths:
         - name: group_by
           in: query
           required: false
-          schema: {type: string, enum: [day, model, key], default: day}
+          schema: {type: string, enum: [day, model, key, preset], default: day}
       responses:
         "200":
           description: Complete totals for the selected window
@@ -3612,7 +3613,7 @@ components:
           items: {$ref: "#/components/schemas/CallAggregate"}
         since: {type: string, format: date-time}
         until: {type: string, format: date-time}
-        group_by: {type: string, enum: [day, model, key]}
+        group_by: {type: string, enum: [day, model, key, preset]}
     UsageStatistics:
       type: object
       additionalProperties: false

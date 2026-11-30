@@ -1409,8 +1409,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Calls and user charges grouped by UTC day, model or key
-         * @description All matching calls in the window, independent of list pagination. Defaults to the last 30 days ending now; at most 31 days and 1000 groups. A larger result is refused with 400; narrow the window or filters. Currencies are grouped separately. Charges are exact integer text in billionths, never supplier cost. No conversation content, endpoint or routing data. Ten-second request deadline.
+         * Calls and user charges grouped by UTC day, model, key or named preset
+         * @description All matching calls in the window, independent of list pagination. Defaults to the last 30 days ending now; at most 31 days and 1000 groups. A larger result is refused with 400; narrow the window or filters. Currencies are grouped separately. Charges are exact integer text in billionths, never supplier cost. A preset bucket is the named request preset's slug. Calls without a recorded slug are omitted from preset groups. No conversation content, endpoint or routing data. Ten-second request deadline.
          */
         get: operations["aggregateCalls"];
         put?: never;
@@ -1965,7 +1965,7 @@ export interface components {
             /** Format: date-time */
             until?: string;
             /** @enum {string} */
-            group_by?: "day" | "model" | "key";
+            group_by?: "day" | "model" | "key" | "preset";
         };
         UsageStatistics: {
             /** Format: date-time */
@@ -5753,7 +5753,7 @@ export interface operations {
                 /** @description success means empty error_kind; error means nonempty error_kind. Omit for both. */
                 status?: components["parameters"]["CallStatus"];
                 request_id?: components["parameters"]["CallRequestId"];
-                group_by?: "day" | "model" | "key";
+                group_by?: "day" | "model" | "key" | "preset";
             };
             header?: never;
             path?: never;

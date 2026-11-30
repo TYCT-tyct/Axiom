@@ -16,6 +16,7 @@ import {
 } from "./bill-data";
 import { BillPlansPanel } from "./bill-plans";
 import { BillRegion } from "./bill-region";
+import { useBalanceRunway } from "./bill-runway";
 import { BillShell, BillTabs } from "./bill-shell";
 import { BillTopUpModal } from "./bill-topup";
 import { useBillTopUpSession } from "./bill-topup-state";
@@ -147,6 +148,7 @@ function BalanceBoardContent({
 }) {
   const { t } = useTranslation();
   const format = useFormat();
+  const runway = useBalanceRunway(data.available);
   const currency = data.available.currency;
   const heroParts = splitMoneyParts(format.money(data.available));
   const batches = data.batches;
@@ -187,10 +189,12 @@ function BalanceBoardContent({
         heroCents: heroParts.cents,
         topUpLabel: t("topup.title"),
         tableTitle: t("balance.batches"),
+        ...runway?.text,
       }}
       rows={{ quick0, cols0, entries0 }}
       values={{
         unbuilt: true,
+        ...runway?.values,
         hideTopUp: !canTopUp,
         hideTable: !(batches && batches.length > 0),
         tableLabel: t("balance.batches"),
@@ -244,6 +248,7 @@ function BalanceView() {
               open={modal.open}
               currency={data.balance.currency}
               currentBalance={data.balance}
+              availableBalance={data.available}
               initialUnits={modal.initialUnits}
               session={topUpSession}
               onClose={() => setModal({ open: false })}

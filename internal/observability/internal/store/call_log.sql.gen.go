@@ -109,6 +109,7 @@ SELECT CASE $1::text
     WHEN 'day' THEN to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD')
     WHEN 'model' THEN model
     WHEN 'key' THEN key_id::text
+    WHEN 'preset' THEN preset_slug
 END::text AS bucket, currency, count(*)::text AS calls, sum(price_nano)::text AS price_nano
 FROM observability.call_log
 WHERE account_id = ($2::text)::uuid
@@ -120,6 +121,7 @@ WHERE account_id = ($2::text)::uuid
     AND ($9::text = '' OR (error_kind IS DISTINCT FROM '') = ($9 = 'error'))
     AND ($10::text = '' OR id = nullif($10, '')::uuid)
     AND NOT billing_pending
+    AND ($1::text <> 'preset' OR preset_slug IS NOT NULL)
 GROUP BY bucket, currency
 ORDER BY bucket, currency
 LIMIT $11
@@ -433,7 +435,7 @@ INSERT INTO observability.call_log (id, at, site_id, account_id, workspace_id, k
     session_id, subagent_id, app_referer, app_title, app_categories, request_class, language, used_tools, has_image,
     has_file, model, endpoint_id, source_class, egress, attempt_count, route, usage, service_tier, price_version, price_nano,
     cost_nano, currency, free_of_charge, latency_ms, first_token_ms, finish_reason, error_kind, consent_version,
-    training_allowed, streamed, cache_hit, physical_input, billing_pending, plugins)
+    training_allowed, streamed, cache_hit, physical_input, billing_pending, plugins, preset_slug)
 SELECT (r ->> 'id')::uuid, (r ->> 'at')::timestamptz, (r ->> 'site_id')::uuid, (r ->> 'account_id')::uuid,
     (r ->> 'workspace_id')::uuid, (r ->> 'key_id')::uuid, r ->> 'end_user_hash', (r ->> 'ip')::inet,
     r ->> 'client_app', r ->> 'session_id', r ->> 'subagent_id', r ->> 'app_referer', r ->> 'app_title',
@@ -445,7 +447,7 @@ SELECT (r ->> 'id')::uuid, (r ->> 'at')::timestamptz, (r ->> 'site_id')::uuid, (
     (r ->> 'latency_ms')::integer, (r ->> 'first_token_ms')::integer, r ->> 'finish_reason', r ->> 'error_kind',
     r ->> 'consent_version', (r ->> 'training_allowed')::boolean, (r ->> 'streamed')::boolean,
     coalesce((r ->> 'cache_hit')::boolean, false), (r ->> 'physical_input')::bigint,
-    coalesce((r ->> 'billing_pending')::boolean, false), coalesce(r -> 'plugins', '[]'::jsonb)
+    coalesce((r ->> 'billing_pending')::boolean, false), coalesce(r -> 'plugins', '[]'::jsonb), r ->> 'preset_slug'
 FROM jsonb_array_elements($1::jsonb) AS r
 ON CONFLICT (id, at) DO NOTHING
 `

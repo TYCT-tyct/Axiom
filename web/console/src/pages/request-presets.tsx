@@ -3,18 +3,30 @@ import { can, useSession } from "@axiom/app";
 import Desktop from "@axiom/boards/AxApp/regions/RequestPresets";
 import State from "@axiom/boards/AxApp/regions/RequestPresetsState";
 import Phone from "@axiom/boards/AxAppPhone/regions/RequestPresets";
-import { pressBoardButton, useBoardMedia, usePageTitle } from "@axiom/ui";
+import { pressBoardButton, useBoardMedia, useFormat, usePageTitle } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { phoneWidth } from "../board-interaction";
 import type { zh } from "../locales/request-presets";
-import { requestPresetsQuery } from "../queries";
+import { callAggregateQuery, requestPresetsQuery } from "../queries";
 import { PresetDialog } from "./request-presets-dialog";
 
 type Row = Parameters<typeof Desktop>[0]["rows"]["presets0"][number];
 type Copy = typeof zh;
+
+function useMonthlyPresetCounts(enabled: boolean) {
+  const now = new Date(Date.now());
+  const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const { data } = useQuery({ ...callAggregateQuery({ since }, "preset"), enabled });
+  if (!enabled || data?.group_by !== "preset" || !data.data) return undefined;
+  const counts = new Map<string, bigint>();
+  for (const row of data.data) {
+    if (row.bucket && row.calls) counts.set(row.bucket, (counts.get(row.bucket) ?? 0n) + BigInt(row.calls));
+  }
+  return counts;
+}
 
 export default function RequestPresetsPage() {
   const { t, i18n } = useTranslation();
@@ -32,11 +44,13 @@ export default function RequestPresetsPage() {
     setSelected({ slug: opener.dataset.slug ?? "", opener });
   };
   const data = denied || list.isError ? [] : (list.data?.data ?? []).filter((preset) => preset.slug);
+  const counts = useMonthlyPresetCounts(data.length > 0 && can(session, "calls.view"));
   const problem = listProblem(denied, list.isError, list.isSuccess && !data.length);
   return (
     <>
       <PresetBoard
         data={data}
+        counts={counts}
         loading={view && list.isPending}
         language={language}
         copy={copy}
@@ -67,6 +81,7 @@ function listProblem(denied: boolean, failed: boolean, empty: boolean) {
 
 function PresetBoard({
   data,
+  counts,
   loading,
   language,
   copy,
@@ -75,6 +90,7 @@ function PresetBoard({
   open,
 }: {
   data: Schemas["Preset"][];
+  counts: Map<string, bigint> | undefined;
   loading: boolean;
   language: string;
   copy: Copy;
@@ -83,6 +99,7 @@ function PresetBoard({
   open: (event: MouseEvent<Element>) => void;
 }) {
   const phone = useBoardMedia(phoneWidth);
+  const format = useFormat();
   const Board = phone ? Phone : Desktop;
   const labels: Record<string, string> = {
     m3187029f2b: copy.introStart,
@@ -91,7 +108,11 @@ function PresetBoard({
     m74ed19426d: copy.exampleTitle,
     mdfd719cbad: copy.exampleHint,
   };
-  const rows = (loading ? [{}, {}] : data).map((preset, index) => row(preset, index, { copy, language, t }));
+  const rows = (loading ? [{}, {}] : data).map((preset, index) => {
+    const count = counts && preset.slug ? (counts.get(preset.slug) ?? 0n) : undefined;
+    const monthly = count === undefined ? "" : t("requestPresets.copy.monthly", { countText: format.number(count) });
+    return row(preset, index, { copy, language, t }, monthly);
+  });
   return (
     <div aria-busy={loading}>
       <Board
@@ -104,6 +125,7 @@ function PresetBoard({
           wrap: "overflow-wrap: anywhere",
           readOnly,
           noExample: !data.length,
+          hideCounts: counts === undefined,
           ppNewPre: open,
           ppPre: loading ? undefined : open,
           cardRole: loading ? "" : "button",
@@ -148,7 +170,7 @@ function ListState({
 
 type SummaryCopy = { copy: Copy; language: string; t: TFunction };
 
-function row(preset: Schemas["Preset"], index: number, labels: SummaryCopy): Row {
+function row(preset: Schemas["Preset"], index: number, labels: SummaryCopy, monthly: string): Row {
   const config = preset.config ?? {};
   const fallback = Array.isArray(config.models) ? config.models.filter((name) => typeof name === "string") : [];
   const model = typeof config.model === "string" ? config.model : fallback.shift();
@@ -162,13 +184,15 @@ function row(preset: Schemas["Preset"], index: number, labels: SummaryCopy): Row
     f2: "qpreh",
     f3: "mono",
     f4: name,
-    f5: "qmn",
-    f6: "qmd",
-    f7: `background: var(--c${index % 5});`,
-    f8: model ?? "",
-    f9: typeof config.system === "string" ? config.system : "",
-    f10: "mut",
-    f11: summary(config, fallback, labels),
+    f5: "ppcnt num",
+    f6: monthly,
+    f7: "qmn",
+    f8: "qmd",
+    f9: `background: var(--c${index % 5});`,
+    f10: model ?? "",
+    f11: typeof config.system === "string" ? config.system : "",
+    f12: "mut",
+    f13: summary(config, fallback, labels),
   };
 }
 

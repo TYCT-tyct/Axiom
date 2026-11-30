@@ -149,6 +149,48 @@ func TestCallAggregateExactTotals(t *testing.T) {
 	}
 }
 
+func TestCallAggregateNamedPresets(t *testing.T) {
+	c := newCallsFixture(t)
+	since := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	cases := []struct {
+		at      time.Time
+		account uuid.UUID
+		slug    string
+	}{
+		{since, c.old.Account, "outline"},
+		{since.Add(time.Minute), c.old.Account, "outline"},
+		{since.Add(time.Minute), c.old.Account, "support"},
+		{since.Add(time.Minute), c.old.Account, ""},
+		{since.Add(-time.Microsecond), c.old.Account, "outline"},
+		{since.Add(time.Hour), c.old.Account, "outline"},
+		{since.Add(time.Minute), c.stranger.Account, "outline"},
+	}
+	rows := make([]observability.CallRecord, 0, len(cases))
+	for _, tc := range cases {
+		row := newCall(tc.account, tc.at, "shared-model", "codex")
+		row.PresetSlug = tc.slug
+		rows = append(rows, row)
+	}
+	c.f.record(rows...)
+	rec := c.f.do(http.MethodGet, "/calls/aggregate?group_by=preset&since=2026-11-01T00:00:00Z&until=2026-11-01T01:00:00Z", "", as(c.s))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("aggregate preset usage: %d %s", rec.Code, rec.Body)
+	}
+	checkAggregateContract(t, rec.Body.Bytes())
+	var body consoleapi.CallAggregates
+	decode(t, rec, &body)
+	if body.Data == nil || body.GroupBy == nil || *body.GroupBy != consoleapi.CallAggregatesGroupByPreset {
+		t.Fatalf("missing preset groups: %s", rec.Body)
+	}
+	got := map[string]string{}
+	for _, row := range *body.Data {
+		got[*row.Bucket] = *row.Calls
+	}
+	if diff := cmp.Diff(map[string]string{"outline": "2", "support": "1"}, got); diff != "" {
+		t.Errorf("preset counts (-want +got):\n%s", diff)
+	}
+}
+
 func checkAggregateContract(t *testing.T, body []byte) {
 	t.Helper()
 	spec, err := consoleapi.GetSwagger()
