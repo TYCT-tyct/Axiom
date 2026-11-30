@@ -60,7 +60,7 @@ export function ConnectDialog({ name, onClose }: { name: string; onClose: () => 
             {t("observe.close")}
           </Button>
           <Button type="button" variant="primary" size="md" disabled>
-            {t("observe.connectButton")} · {t("observe.pending")}
+            {`${t("observe.connectButton")} · ${t("observe.pending")}`}
           </Button>
         </Cluster>
       </Stack>
