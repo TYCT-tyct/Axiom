@@ -209,3 +209,23 @@ func TestSitePaymentNoticeMail(t *testing.T) {
 		t.Fatalf("Chinese: %q", m.Text)
 	}
 }
+
+// TestNewLocationNoticeMail: the mail names the network and shows no amount, its subject carries no network, the advice
+// is about the password, and the notice follows its switch.
+func TestNewLocationNoticeMail(t *testing.T) {
+	t.Parallel()
+	n := userNotice{Kind: "new_location", Value: "0", Currency: "CNY", Detail: "198.51.100.0/24", language: "en", brand: "Site", email: "user@example.com"}
+	if noticeEnabled(n.Kind, NotificationPreferences{}) || !noticeEnabled(n.Kind, NotificationPreferences{NewLocation: true}) {
+		t.Fatal("the new-location notice does not follow its switch")
+	}
+	m := noticeMail(n)
+	if m.Subject != "Site — Sign-in from a new location" || !strings.Contains(m.Text, "Network: 198.51.100.0/24") ||
+		strings.Contains(m.Text, "CNY") || strings.Contains(m.Text, "0.000000000") || !strings.Contains(m.Text, "change your password") {
+		t.Fatalf("English: %q", m.Text)
+	}
+	n.language = "zh"
+	m = noticeMail(n)
+	if !strings.Contains(m.Text, "新地点登录") || !strings.Contains(m.Text, "网络：198.51.100.0/24") || !strings.Contains(m.Text, "修改密码") || strings.Contains(m.Text, "CNY") {
+		t.Fatalf("Chinese: %q", m.Text)
+	}
+}

@@ -169,7 +169,7 @@ func (q *Queries) RoleByName(ctx context.Context, db DBTX, name string) ([]uuid.
 }
 
 const setPassword = `-- name: SetPassword :exec
-UPDATE accounts.users SET password_hash = $1 WHERE id = $2
+UPDATE accounts.users SET password_hash = $1, password_changed_at = now() WHERE id = $2
 `
 
 type SetPasswordParams struct {

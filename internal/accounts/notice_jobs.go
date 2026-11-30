@@ -58,16 +58,16 @@ type userNotice struct {
 // DispatchUserNotices freezes destinations for at most 100 notices and returns how many were dispatched.
 func DispatchUserNotices(ctx context.Context, tx pg.Tx, q *pg.Queue, m *mail.Mailer) (int, error) {
 	p := notificationDefaults()
-	rows, err := tx.Query(ctx, `SELECT n.id,n.site_id,n.account_id,n.user_id,n.kind,n.value::text,n.detail,n.at,n.email_done,u.email,s.name,s.currency,coalesce(p.low_balance,$1),coalesce(p.top_up,$2),coalesce(p.factor_changed,$3),coalesce(p.spend_anomaly,$4),coalesce(p.webhook_url,''),coalesce(p.language,$5)
+	rows, err := tx.Query(ctx, `SELECT n.id,n.site_id,n.account_id,n.user_id,n.kind,n.value::text,n.detail,n.at,n.email_done,u.email,s.name,s.currency,coalesce(p.low_balance,$1),coalesce(p.top_up,$2),coalesce(p.factor_changed,$3),coalesce(p.spend_anomaly,$4),coalesce(p.new_location,$5),coalesce(p.key_leak,$6),coalesce(p.webhook_url,''),coalesce(p.language,$7)
  FROM accounts.user_notices n JOIN accounts.users u ON u.id=n.user_id JOIN accounts.sites s ON s.id=n.site_id LEFT JOIN accounts.notification_preferences p ON p.user_id=n.user_id
- WHERE NOT n.dispatched ORDER BY n.id FOR UPDATE OF n SKIP LOCKED LIMIT 100`, p.LowBalance, p.TopUp, p.FactorChanged, p.SpendAnomaly, p.Language)
+ WHERE NOT n.dispatched ORDER BY n.id FOR UPDATE OF n SKIP LOCKED LIMIT 100`, p.LowBalance, p.TopUp, p.FactorChanged, p.SpendAnomaly, p.NewLocation, p.KeyLeak, p.Language)
 	if err != nil {
 		return 0, err
 	}
 	var notices []userNotice
 	for rows.Next() {
 		var n userNotice
-		if err = rows.Scan(&n.ID, &n.site, &n.account, &n.user, &n.Kind, &n.Value, &n.Detail, &n.At, &n.emailDone, &n.email, &n.brand, &n.Currency, &n.preferences.LowBalance, &n.preferences.TopUp, &n.preferences.FactorChanged, &n.preferences.SpendAnomaly, &n.preferences.WebhookURL, &n.preferences.Language); err != nil {
+		if err = rows.Scan(&n.ID, &n.site, &n.account, &n.user, &n.Kind, &n.Value, &n.Detail, &n.At, &n.emailDone, &n.email, &n.brand, &n.Currency, &n.preferences.LowBalance, &n.preferences.TopUp, &n.preferences.FactorChanged, &n.preferences.SpendAnomaly, &n.preferences.NewLocation, &n.preferences.KeyLeak, &n.preferences.WebhookURL, &n.preferences.Language); err != nil {
 			break
 		}
 		notices = append(notices, n)
@@ -128,6 +128,8 @@ func noticeEnabled(kind string, p NotificationPreferences) bool {
 		return p.FactorChanged
 	case "spend_anomaly":
 		return p.SpendAnomaly
+	case "new_location":
+		return p.NewLocation
 	case "site_payment_changed":
 		return true // a site owner's record of who changed its payment settings is not optional
 	default:
@@ -143,28 +145,43 @@ func noticeMail(n userNotice) mail.Message {
 		}
 		return r
 	}, n.brand)
-	value := n.Value
-	if n.Kind != "factor_changed" && n.Kind != "site_payment_changed" && (n.Kind != "spend_anomaly" || n.Value != "0") {
-		amount, _ := new(big.Int).SetString(n.Value, 10)
-		value = new(big.Rat).SetFrac(amount, big.NewInt(1_000_000_000)).FloatString(9) + " " + n.Currency
-	}
 	detail := noticeDetail(n)
 	text := brand + "\n\n" + names[n.Kind]
 	if detail != "" {
-		text += noticeDetailLine(n.language, detail)
+		text += noticeDetailLine(n.Kind, n.language, detail)
 	}
-	if (n.Kind != "spend_anomaly" && n.Kind != "site_payment_changed") || n.Value != "0" {
+	if value, shown := noticeValue(n); shown {
 		text += "\n" + value
 	}
 	if advice := noticeAdvice(n); advice != "" {
 		text += "\n" + advice
 	}
-	return mail.Message{To: n.email, Subject: noticeSubject(brand, names[n.Kind], detail), Text: text, HTML: "<p>" + html.EscapeString(text) + "</p>"}
+	return mail.Message{To: n.email, Subject: noticeSubject(brand, names[n.Kind], subjectDetail(n.Kind, detail)), Text: text, HTML: "<p>" + html.EscapeString(text) + "</p>"}
 }
 
-// noticeDetail is the changed secondary site's name for a site payment notice; other kinds have none.
+// noticeValue is the line a notice shows after its title, and whether it shows one: an amount in the site's currency for
+// a balance or a spend notice, the factor version for a factor change, and nothing for a notice of a fact with no number.
+func noticeValue(n userNotice) (string, bool) {
+	switch n.Kind {
+	case "new_location":
+		return "", false
+	case "site_payment_changed":
+		return n.Value, n.Value != "0"
+	case "factor_changed":
+		return n.Value, true
+	case "spend_anomaly":
+		if n.Value == "0" {
+			return "", false
+		}
+	}
+	amount, _ := new(big.Int).SetString(n.Value, 10)
+	return new(big.Rat).SetFrac(amount, big.NewInt(1_000_000_000)).FloatString(9) + " " + n.Currency, true
+}
+
+// noticeDetail is the changed secondary site's name for a site payment notice and the network of a new-location
+// sign-in; other kinds have none.
 func noticeDetail(n userNotice) string {
-	if n.Kind != "site_payment_changed" {
+	if n.Kind != "site_payment_changed" && n.Kind != "new_location" {
 		return ""
 	}
 	return strings.Map(func(r rune) rune {
@@ -175,12 +192,26 @@ func noticeDetail(n userNotice) string {
 	}, n.Detail)
 }
 
-// noticeDetailLine names the changed site after the notice title.
-func noticeDetailLine(language, detail string) string {
-	if language == "zh" {
+// noticeDetailLine names the changed site, or the network of the sign-in, after the notice title.
+func noticeDetailLine(kind, language, detail string) string {
+	switch {
+	case kind == "new_location" && language == "zh":
+		return "\n网络：" + detail
+	case kind == "new_location":
+		return "\nNetwork: " + detail
+	case language == "zh":
 		return "\n站点：" + detail
 	}
 	return "\nSite: " + detail
+}
+
+// subjectDetail is what the subject adds: the site, which two child sites' mails need to be told apart by, and not a
+// network, which the body gives.
+func subjectDetail(kind, detail string) string {
+	if kind == "new_location" {
+		return ""
+	}
+	return detail
 }
 
 // noticeSubject adds the changed site to the subject so two child sites do not look identical in a mailbox.
@@ -194,9 +225,9 @@ func noticeSubject(brand, title, detail string) string {
 // noticeNames is the localized title of every notice kind.
 func noticeNames(language string) map[string]string {
 	if language == "zh" {
-		return map[string]string{"low_balance": "余额不足", "top_up": "充值到账", "factor_changed": "认证因素已变更", "spend_anomaly": "账户异常活动", "site_payment_changed": "收款配置已变更"}
+		return map[string]string{"low_balance": "余额不足", "top_up": "充值到账", "factor_changed": "认证因素已变更", "spend_anomaly": "账户异常活动", "site_payment_changed": "收款配置已变更", "new_location": "新地点登录"}
 	}
-	return map[string]string{"low_balance": "Low balance", "top_up": "Top-up credited", "factor_changed": "Authentication factors changed", "spend_anomaly": "Unusual account activity", "site_payment_changed": "Payment settings changed"}
+	return map[string]string{"low_balance": "Low balance", "top_up": "Top-up credited", "factor_changed": "Authentication factors changed", "spend_anomaly": "Unusual account activity", "site_payment_changed": "Payment settings changed", "new_location": "Sign-in from a new location"}
 }
 
 // noticeAdvice is the one line a security reminder adds after its facts; other notices have none.
@@ -212,6 +243,11 @@ func noticeAdvice(n userNotice) string {
 			return "如果不是您本人操作，请立即联系站点管理员。"
 		}
 		return "If this was not you, contact the site operator immediately."
+	case "new_location":
+		if n.language == "zh" {
+			return "如果不是您本人操作，请立即修改密码并结束其他登录。"
+		}
+		return "If this was not you, change your password and sign out the other devices immediately."
 	case "site_payment_changed":
 		if n.language == "zh" {
 			return "如果不是您本人操作，请立即联系平台运营。"

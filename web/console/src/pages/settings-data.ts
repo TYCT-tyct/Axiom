@@ -7,19 +7,33 @@ import type { TFunction } from "i18next";
 import { type SyntheticEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { billingPreferenceChoice, billingPreferenceChoices } from "../billing-preference";
+import { timeZones } from "../display-preferences";
 import { billingPreferenceQuery } from "../queries";
 import { ask, type Warm } from "../warm";
 import { type ThemeChoice, useBoardInputs } from "./account-board";
 
-export type DisplayNameState = { available: boolean; name: string };
+export type DisplayNameState = {
+  available: boolean;
+  name: string;
+  registeredAt?: string;
+  passwordChangedAt?: string;
+};
 
-// Read the personal account's display name; older backend nodes (404 or absent `name`) degrade cleanly.
+// Read the personal account's display name and the user's dates; older backend nodes (404 or absent `name`) degrade
+// cleanly, and a date the node does not know is absent.
 export const displayNameQuery = queryOptions({
   queryKey: [accountKey, "profile", "name"],
   queryFn: async ({ signal }): Promise<DisplayNameState> => {
     try {
       const data = await unwrap(consoleApi.GET("/api/console/v1/profile/name", { signal }));
-      return data.name === undefined ? { available: false, name: "" } : { available: true, name: data.name };
+      return data.name === undefined
+        ? { available: false, name: "" }
+        : {
+            available: true,
+            name: data.name,
+            registeredAt: data.registered_at,
+            passwordChangedAt: data.password_changed_at,
+          };
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
         return { available: false, name: "" };
@@ -65,6 +79,8 @@ export function buildProfileRows(opts: {
   email: string;
   nameAvailable: boolean;
   nameFeedback: string | null;
+  registeredAt?: string;
+  formatDate: (date: Date) => string;
 }): ProfileRows {
   const { glyph, title } = initialGlyph(opts.name, opts.email);
   const nameHint = opts.nameAvailable
@@ -109,6 +125,22 @@ export function buildProfileRows(opts: {
       f7: opts.email,
       f8: opts.t("settings.profile.email"),
     },
+    ...(opts.registeredAt
+      ? [
+          {
+            key: "registered",
+            kind: "0" as const,
+            f0: "qrow",
+            f1: "qrl",
+            f2: opts.t("settings.profile.registered"),
+            f3: "qrc",
+            f4: "",
+            f5: "",
+            f6: "",
+            f7: opts.formatDate(new Date(opts.registeredAt)),
+          },
+        ]
+      : []),
   ];
 }
 
@@ -142,6 +174,46 @@ export function buildProfileActionRows(opts: {
     f5: opts.t("settings.profile.emailChangeAction"),
   });
   return rows;
+}
+
+// buildChoiceRows is the rows of a card that picks one of a few choices kept in this browser: the chosen one shows a tag,
+// the others a button.
+export function buildChoiceRows(
+  t: TFunction,
+  choices: readonly { key: string; label: string; hint: string }[],
+  active: string,
+): SessionCardRows {
+  return choices.map(({ key, label, hint }) =>
+    key === active
+      ? { key, kind: "0", f0: "qses", f1: label, f2: hint, f3: "qtag ok", f4: t("settings.appearance.current") }
+      : {
+          key,
+          kind: "1",
+          f0: "qses",
+          f1: label,
+          f2: hint,
+          f3: "button",
+          f4: "btn sec sm ",
+          f5: t("settings.appearance.select"),
+        },
+  );
+}
+
+// zoneChoices is the system's zone first, then the zones the settings offer, each with the time it is there now.
+export function zoneChoices(t: TFunction, language: string, now: Date) {
+  const at = (zone: string) =>
+    new Intl.DateTimeFormat(language, {
+      timeZone: zone || undefined,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZoneName: "short",
+    }).format(now);
+  const system = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return [
+    { key: "", label: t("settings.appearance.zoneSystem", { zone: system }), hint: at("") },
+    ...timeZones.map((zone) => ({ key: zone, label: zone, hint: at(zone) })),
+  ];
 }
 
 export function buildThemeRows(t: TFunction, active: ThemeChoice): SessionCardRows {

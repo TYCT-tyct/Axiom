@@ -17,6 +17,7 @@ import {
   Notice,
   Stack,
   SubmitButton,
+  useFormat,
   usePageTitle,
   usePreferences,
 } from "@axiom/ui";
@@ -25,12 +26,14 @@ import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type SyntheticEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { billingPreferenceChoices, useSaveBillingPreference } from "../billing-preference";
+import { chooseDisplay, densities, useDisplayPreferences } from "../display-preferences";
 import { billingPreferenceQuery } from "../queries";
 import { boardPageStyle, clickedRowIndex, makeBoardT, useEnglish, useWide } from "./account-board";
 import { AccountActionCard } from "./account-cards";
 import { type EmailConfirmStatus, useEmailConfirm } from "./settings-confirm";
 import {
   buildBillingRows,
+  buildChoiceRows,
   buildLanguageRows,
   buildProfileActionRows,
   buildProfileRows,
@@ -39,6 +42,7 @@ import {
   displayNameQuery,
   useProfileActions,
   validateEmailChange,
+  zoneChoices,
 } from "./settings-data";
 
 // the route's loader asks for the page's first screen with its code (warm.ts)
@@ -94,6 +98,7 @@ export default function Settings() {
         onNotice={setNotice}
         onBillingError={setBillingError}
       />
+      {/* The danger zone: the account deactivation card is rendered here, after everything else on the page. */}
       {profile.emailModalOpen ? (
         <EmailChangeDialog
           currentEmail={session.user.email}
@@ -179,6 +184,7 @@ function ProfileSection({
   profile: ReturnType<typeof useProfileActions>;
 }) {
   const { t } = useTranslation();
+  const format = useFormat();
   const ProfileRegion = wide ? DesktopProfile : PhoneProfile;
   const profileT = makeBoardT(
     english,
@@ -221,6 +227,8 @@ function ProfileSection({
             email,
             nameAvailable,
             nameFeedback: profile.nameMessage,
+            registeredAt: displayName.data?.registeredAt,
+            formatDate: format.dayFull,
           }),
         }}
       />
@@ -266,8 +274,14 @@ function SettingsAlerts({
 }
 
 function AppearanceSection({ wide, english }: { wide: boolean; english: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme, chooseTheme } = usePreferences();
+  const display = useDisplayPreferences();
+  const onOff = [
+    { key: "on", label: t("settings.appearance.pathIconsOn"), hint: t("settings.appearance.pathIconsOnHint") },
+    { key: "off", label: t("settings.appearance.pathIconsOff"), hint: t("settings.appearance.pathIconsOffHint") },
+  ];
+  const zones = zoneChoices(t, i18n.language, new Date());
   return (
     <>
       <AccountActionCard
@@ -286,6 +300,35 @@ function AppearanceSection({ wide, english }: { wide: boolean; english: boolean 
         title={t("settings.appearance.languageTitle")}
         onRowAction={(event) => chooseLanguage(clickedRowIndex(event.target) === 0 ? "zh" : "en")}
         rows={buildLanguageRows(t, english)}
+      />
+      <AccountActionCard
+        wide={wide}
+        english={english}
+        title={t("settings.appearance.zoneTitle")}
+        onRowAction={(event) => chooseDisplay({ timeZone: zones[clickedRowIndex(event.target)]?.key ?? "" })}
+        rows={buildChoiceRows(t, zones, display.timeZone)}
+      />
+      <AccountActionCard
+        wide={wide}
+        english={english}
+        title={t("settings.appearance.densityTitle")}
+        onRowAction={(event) => chooseDisplay({ density: densities[clickedRowIndex(event.target)] ?? "comfortable" })}
+        rows={buildChoiceRows(
+          t,
+          densities.map((key) => ({
+            key,
+            label: t(`settings.appearance.${key}`),
+            hint: t(`settings.appearance.${key}Hint`),
+          })),
+          display.density,
+        )}
+      />
+      <AccountActionCard
+        wide={wide}
+        english={english}
+        title={t("settings.appearance.pathIconsTitle")}
+        onRowAction={(event) => chooseDisplay({ pathIcons: clickedRowIndex(event.target) === 0 })}
+        rows={buildChoiceRows(t, onOff, display.pathIcons ? "on" : "off")}
       />
     </>
   );

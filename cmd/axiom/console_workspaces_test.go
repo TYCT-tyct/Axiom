@@ -132,6 +132,41 @@ func TestWorkspaceRefusals(t *testing.T) {
 	}
 }
 
+// TestWorkspaceLookAPI: the description, icon and colour a PUT sends are stored and listed, one it leaves out is kept,
+// an empty string clears it, and a colour or icon the contract does not allow is a 400 that changes nothing.
+func TestWorkspaceLookAPI(t *testing.T) {
+	t.Parallel()
+	f := newConsoleFixture(t)
+	s := f.owner()
+	id := f.workspace(s, "Prod").Id
+	str := func(s string) *string { return &s }
+	for _, step := range []struct {
+		body string
+		want consoleapi.Workspace
+	}{
+		{`{"name":"Prod","disabled":false,"description":"Live traffic","icon":"rocket","color":"#3366ff"}`, consoleapi.Workspace{Id: id, Name: "Prod", Description: str("Live traffic"), Icon: str("rocket"), Color: str("#3366ff")}},
+		{`{"name":"Prod","disabled":true}`, consoleapi.Workspace{Id: id, Name: "Prod", Disabled: true, Description: str("Live traffic"), Icon: str("rocket"), Color: str("#3366ff")}},
+		{`{"name":"Prod","disabled":true,"description":"","color":""}`, consoleapi.Workspace{Id: id, Name: "Prod", Disabled: true, Icon: str("rocket")}},
+	} {
+		if diff := cmp.Diff(step.want, f.putWorkspace(s, id, step.body)); diff != "" {
+			t.Errorf("%s (-want +got):\n%s", step.body, diff)
+		}
+	}
+	for _, body := range []string{
+		`{"name":"Prod","disabled":true,"color":"blue"}`,
+		`{"name":"Prod","disabled":true,"color":"#3366FF"}`,
+		`{"name":"Prod","disabled":true,"icon":"Rocket"}`,
+		`{"name":"Prod","disabled":true,"description":"` + strings.Repeat("x", 501) + `"}`,
+	} {
+		expect(t, body, f.do(http.MethodPut, "/workspaces/"+id, body, as(s)), http.StatusBadRequest, consoleapi.ErrorCodeInvalidRequest)
+	}
+	for _, w := range f.listWorkspaces(s) {
+		if w.Id == id && (w.Icon == nil || *w.Icon != "rocket" || w.Description != nil || w.Color != nil) {
+			t.Errorf("listed after refusals: %+v", w)
+		}
+	}
+}
+
 func workspaceNames(list []consoleapi.Workspace) []string {
 	names := make([]string, len(list))
 	for i, w := range list {

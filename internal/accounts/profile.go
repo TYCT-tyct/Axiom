@@ -27,16 +27,40 @@ var (
 
 const emailChangeTTL = 24 * time.Hour
 
-// DisplayName reads the personal account name so a refreshed settings form uses the persisted value.
-func (s *Service) DisplayName(ctx context.Context, p Principal) (name string, err error) {
+// ProfileInfo is what the settings page shows of the signed-in user. RegisteredAt is the time in the user's UUIDv7 ID,
+// which every sign-up path makes with uuid.NewV7, so no column repeats it; it is nil for an ID of another version.
+// PasswordChangedAt is nil for a password set before the column existed: the next change records it.
+type ProfileInfo struct {
+	Name              string
+	RegisteredAt      *time.Time
+	PasswordChangedAt *time.Time
+}
+
+// Profile reads the personal account name and the user's dates so a refreshed settings form uses the persisted values.
+func (s *Service) Profile(ctx context.Context, p Principal) (out ProfileInfo, err error) {
 	if p.user == (UserID{}) || p.Pending() || p.surface != Console {
-		return "", ErrNoSession
+		return out, ErrNoSession
 	}
 	err = s.db.Tx(ctx, pg.AccountScope(uuid.UUID(p.account)), func(tx pg.Tx) error {
-		name, err = s.queries.ProfileName(ctx, tx, uuid.UUID(p.account))
+		if out.Name, err = s.queries.ProfileName(ctx, tx, uuid.UUID(p.account)); err != nil {
+			return err
+		}
+		user, err := s.queries.ProfileUser(ctx, tx, uuid.UUID(p.user))
+		out.PasswordChangedAt = user.PasswordChangedAt
+		out.RegisteredAt = uuidV7Time(user.ID)
 		return err
 	})
-	return name, err
+	return out, err
+}
+
+// uuidV7Time is when a UUIDv7 was made, from its leading 48 bits of Unix milliseconds; nil for any other version.
+func uuidV7Time(id uuid.UUID) *time.Time {
+	if id[6]>>4 != 7 {
+		return nil
+	}
+	ms := int64(id[0])<<40 | int64(id[1])<<32 | int64(id[2])<<24 | int64(id[3])<<16 | int64(id[4])<<8 | int64(id[5])
+	t := time.UnixMilli(ms).UTC()
+	return &t
 }
 
 // ChangeDisplayName updates the personal account name used by the console; no credential changes.

@@ -107,10 +107,18 @@ export function formatters(language: Language, timeZone?: string) {
 // half the cost the cache above saves if every row did it, so one task resolves it once: a render of a whole list runs
 // in one task, and the next task reads the zone afresh.
 let viewer: string | undefined;
+// The zone the viewer chose in the console's settings; unset follows the system. It decides how a time is shown and
+// never which day a bucket of data belongs to: those formats name UTC themselves.
+let chosenZone: string | undefined;
+
+export function setViewerTimeZone(zone: string | undefined) {
+  chosenZone = zone;
+  viewer = undefined;
+}
 
 function viewerZone() {
   if (viewer === undefined) {
-    viewer = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    viewer = chosenZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
     queueMicrotask(() => {
       viewer = undefined;
     });

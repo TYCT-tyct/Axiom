@@ -11,43 +11,64 @@ export type NotificationSettings = {
   topUp: boolean;
   factorChanged: boolean;
   spendAnomaly?: boolean;
+  newLocation?: boolean;
+  keyLeak?: boolean;
   webhook: string;
   language: "en" | "zh";
 };
 
-export type NotificationSwitchKey = "lowBalance" | "topUp" | "factorChanged" | "spendAnomaly";
+export type NotificationSwitchKey =
+  | "lowBalance"
+  | "topUp"
+  | "factorChanged"
+  | "spendAnomaly"
+  | "newLocation"
+  | "keyLeak";
 
-// spendAnomalyChange asks to change the reminder only when the node advertised the preference and the value differs
+// The switches a node may not have yet: each is a field of its own in the request, and a setting of this page.
+const optionalSwitches = [
+  { field: "spend_anomaly", setting: "spendAnomaly" },
+  { field: "new_location", setting: "newLocation" },
+  { field: "key_leak", setting: "keyLeak" },
+] as const;
+
+// optionalSwitchChanges asks to change a switch only when the node advertised the preference and the value differs
 // from the stored one. A node that predates it rejects the unknown field, and an echo would overwrite another tab.
-export function spendAnomalyChange(
+export function optionalSwitchChanges(
   settings: NotificationSettings,
-  stored: boolean | undefined,
-): { spend_anomaly?: boolean } {
-  if (settings.spendAnomaly === undefined || settings.spendAnomaly === stored) {
-    return {};
+  stored: Schemas["NotificationPreferences"],
+): Partial<Record<(typeof optionalSwitches)[number]["field"], boolean>> {
+  const changes: Partial<Record<(typeof optionalSwitches)[number]["field"], boolean>> = {};
+  for (const { field, setting } of optionalSwitches) {
+    const value = settings[setting];
+    if (value !== undefined && value !== stored[field]) {
+      changes[field] = value;
+    }
   }
-  return { spend_anomaly: settings.spendAnomaly };
+  return changes;
 }
 
-// putPreferences retries without spend_anomaly on 400/422 and reports spendSaved: false if dropped/ignored.
+// putPreferences retries without the optional switches on 400/422 and reports optionalSaved: false if they were
+// dropped or ignored.
 export async function putPreferences(
   body: Schemas["NotificationPreferencesRequest"],
   send: (body: Schemas["NotificationPreferencesRequest"]) => Promise<Schemas["NotificationPreferences"]>,
-): Promise<{ data: Schemas["NotificationPreferences"]; spendSaved: boolean }> {
+): Promise<{ data: Schemas["NotificationPreferences"]; optionalSaved: boolean }> {
+  const sent = optionalSwitches.filter(({ field }) => body[field] !== undefined);
   try {
     const data = await send(body);
-    return { data, spendSaved: body.spend_anomaly === undefined || data.spend_anomaly !== undefined };
+    return { data, optionalSaved: sent.every(({ field }) => data[field] !== undefined) };
   } catch (error) {
-    if (body.spend_anomaly === undefined || !(error instanceof ApiError)) {
+    if (sent.length === 0 || !(error instanceof ApiError)) {
       throw error;
     }
     if (error.status !== 400 && error.status !== 422) {
       throw error;
     }
     const rest = { ...body };
-    delete rest.spend_anomaly;
+    for (const { field } of sent) delete rest[field];
     const data = await send(rest);
-    return { data, spendSaved: false };
+    return { data, optionalSaved: false };
   }
 }
 
@@ -58,6 +79,8 @@ export function initialSettings(preferences: Schemas["NotificationPreferences"])
     topUp: preferences.top_up ?? true,
     factorChanged: preferences.factor_changed ?? true,
     spendAnomaly: preferences.spend_anomaly,
+    newLocation: preferences.new_location,
+    keyLeak: preferences.key_leak,
     webhook: preferences.webhook_url ?? "",
     language: preferences.language ?? "en",
   };
@@ -94,6 +117,22 @@ export function buildNotificationSwitches(
       on: settings.spendAnomaly,
     });
   }
+  if (settings.newLocation !== undefined) {
+    specs.push({
+      key: "newLocation",
+      title: t("notifications.newLocation"),
+      hint: t("notifications.newLocationHint"),
+      on: settings.newLocation,
+    });
+  }
+  if (settings.keyLeak !== undefined) {
+    specs.push({
+      key: "keyLeak",
+      title: t("notifications.keyLeak"),
+      hint: t("notifications.keyLeakHint"),
+      on: settings.keyLeak,
+    });
+  }
   const rows: Parameters<typeof DesktopNotify>[0]["rows"]["notifications0"][number][] = specs.map((item) => ({
     key: item.key,
     kind: "0",
@@ -103,9 +142,10 @@ export function buildNotificationSwitches(
     f3: "button",
     f4: item.on ? "sw2 qsw on" : "sw2 qsw ",
     f5: `${item.title} ${t(item.on ? "notifications.switchStateOn" : "notifications.switchStateOff")}`,
+    // The in-app column is not built yet: it shows off, takes no clicks, and its header says so.
     f6: "button",
     f7: "sw2 qsw ",
-    f8: "",
+    f8: `${item.title} ${t("notifications.inAppPending")}`,
   }));
   return { keys: specs.map((item) => item.key), rows };
 }

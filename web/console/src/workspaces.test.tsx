@@ -281,6 +281,24 @@ it("stops a workspace with a switch that turns it back on and offers no removal"
   );
 });
 
+// The look is display only: the table draws a workspace's description and icon, and the edit form sends only the parts
+// of it the person changed, so a save does not undo what another tab set.
+it("shows a workspace's look and sends only the parts of it that changed", async () => {
+  api.workspaces = [workspace(1, { description: "Live traffic", icon: "shield", color: "#3366ff" }), workspace(2)];
+  const { container } = await render(<Workspaces />);
+  const body = container.ownerDocument.body;
+  expect(body.textContent).toContain("Live traffic");
+  const edit = [...body.querySelectorAll("button")].find((button) =>
+    (button.getAttribute("aria-label") ?? "").startsWith("workspaces.editNamed"),
+  ) as HTMLButtonElement;
+  await act(async () => edit.click());
+  await settle();
+  expect((body.querySelector("textarea[name=description]") as HTMLTextAreaElement).value).toBe("Live traffic");
+  await choose(body.querySelector("select[name=color]") as HTMLSelectElement, "#1f9d55");
+  await submit(body.querySelector("form") as HTMLFormElement);
+  expect(api.sent).toEqual([{ name: "Space 1", disabled: false, color: "#1f9d55" }]);
+});
+
 it("frames the page header, avoids stretching the create action, and leaves row actions unshrunk", async () => {
   api.workspaces = [workspace(1)];
   const { container } = await render(<Workspaces />);

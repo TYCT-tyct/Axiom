@@ -24,7 +24,7 @@ func (q *Queries) CountWorkspaces(ctx context.Context, db DBTX, accountID uuid.U
 }
 
 const getWorkspace = `-- name: GetWorkspace :many
-SELECT id, name, status, is_default, budget, budget_reset FROM accounts.workspaces
+SELECT id, name, status, is_default, budget, budget_reset, description, icon, color FROM accounts.workspaces
 WHERE account_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
@@ -40,6 +40,9 @@ type GetWorkspaceRow struct {
 	IsDefault   bool
 	Budget      *int64
 	BudgetReset *string
+	Description string
+	Icon        string
+	Color       string
 }
 
 func (q *Queries) GetWorkspace(ctx context.Context, db DBTX, arg GetWorkspaceParams) ([]GetWorkspaceRow, error) {
@@ -58,6 +61,9 @@ func (q *Queries) GetWorkspace(ctx context.Context, db DBTX, arg GetWorkspacePar
 			&i.IsDefault,
 			&i.Budget,
 			&i.BudgetReset,
+			&i.Description,
+			&i.Icon,
+			&i.Color,
 		); err != nil {
 			return nil, err
 		}
@@ -92,7 +98,7 @@ func (q *Queries) InsertWorkspace(ctx context.Context, db DBTX, arg InsertWorksp
 }
 
 const listWorkspaces = `-- name: ListWorkspaces :many
-SELECT id, name, status, is_default, budget, budget_reset FROM accounts.workspaces
+SELECT id, name, status, is_default, budget, budget_reset, description, icon, color FROM accounts.workspaces
 WHERE account_id = $1 AND deleted_at IS NULL
 ORDER BY is_default DESC, id
 `
@@ -104,6 +110,9 @@ type ListWorkspacesRow struct {
 	IsDefault   bool
 	Budget      *int64
 	BudgetReset *string
+	Description string
+	Icon        string
+	Color       string
 }
 
 // An account's workspaces that are not deleted, its default first and then in the order they were made: an ID is a
@@ -124,6 +133,9 @@ func (q *Queries) ListWorkspaces(ctx context.Context, db DBTX, accountID uuid.UU
 			&i.IsDefault,
 			&i.Budget,
 			&i.BudgetReset,
+			&i.Description,
+			&i.Icon,
+			&i.Color,
 		); err != nil {
 			return nil, err
 		}
@@ -136,7 +148,7 @@ func (q *Queries) ListWorkspaces(ctx context.Context, db DBTX, accountID uuid.UU
 }
 
 const lockWorkspace = `-- name: LockWorkspace :many
-SELECT site_id, name, status, is_default, budget, budget_reset FROM accounts.workspaces
+SELECT site_id, name, status, is_default, budget, budget_reset, description, icon, color FROM accounts.workspaces
 WHERE account_id = $1 AND id = $2 AND deleted_at IS NULL
 FOR NO KEY UPDATE
 `
@@ -153,6 +165,9 @@ type LockWorkspaceRow struct {
 	IsDefault   bool
 	Budget      *int64
 	BudgetReset *string
+	Description string
+	Icon        string
+	Color       string
 }
 
 // The settings a change replaces, read in the row's turn, so the audit entry names what this change replaced and not
@@ -174,6 +189,9 @@ func (q *Queries) LockWorkspace(ctx context.Context, db DBTX, arg LockWorkspaceP
 			&i.IsDefault,
 			&i.Budget,
 			&i.BudgetReset,
+			&i.Description,
+			&i.Icon,
+			&i.Color,
 		); err != nil {
 			return nil, err
 		}
@@ -217,17 +235,27 @@ func (q *Queries) ReadSiteWorkspaceLimit(ctx context.Context, db DBTX, siteID uu
 }
 
 const updateWorkspace = `-- name: UpdateWorkspace :exec
-UPDATE accounts.workspaces SET name = $1, status = $2 WHERE id = $3
+UPDATE accounts.workspaces SET name = $1, status = $2, description = $3, icon = $4, color = $5 WHERE id = $6
 `
 
 type UpdateWorkspaceParams struct {
-	Name   string
-	Status string
-	ID     uuid.UUID
+	Name        string
+	Status      string
+	Description string
+	Icon        string
+	Color       string
+	ID          uuid.UUID
 }
 
 func (q *Queries) UpdateWorkspace(ctx context.Context, db DBTX, arg UpdateWorkspaceParams) error {
-	_, err := db.Exec(ctx, updateWorkspace, arg.Name, arg.Status, arg.ID)
+	_, err := db.Exec(ctx, updateWorkspace,
+		arg.Name,
+		arg.Status,
+		arg.Description,
+		arg.Icon,
+		arg.Color,
+		arg.ID,
+	)
 	return err
 }
 

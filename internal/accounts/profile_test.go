@@ -59,7 +59,8 @@ func TestDisplayName(t *testing.T) {
 		if err := x.s.ChangeDisplayName(t.Context(), p, name); err != nil {
 			t.Fatal(err)
 		}
-		current, err := x.s.DisplayName(t.Context(), p)
+		profile, err := x.s.Profile(t.Context(), p)
+		current := profile.Name
 		if err != nil || current != strings.TrimSpace(name) {
 			t.Fatalf("display name: %q, %v", current, err)
 		}
