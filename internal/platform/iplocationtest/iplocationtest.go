@@ -34,11 +34,8 @@ type Record struct {
 	Place  Place
 }
 
-// Write saves a database of records and returns its path.
-func Write(t testing.TB, records []Record) string { return WriteType(t, "Test-City", records) }
-
-// WriteType is Write for a database of the given type, the name a vendor puts in the file's metadata
-// (`GeoLite2-City`, `DBIP-City-Lite`).
+// WriteType saves a database of records of the given type, the name a vendor puts in the file's metadata
+// (`GeoLite2-City`, `DBIP-City-Lite`), and returns its path.
 func WriteType(t testing.TB, databaseType string, records []Record) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "city.mmdb")
