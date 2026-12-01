@@ -44,6 +44,7 @@ import {
   validateEmailChange,
   zoneChoices,
 } from "./settings-data";
+import { DeactivationCard } from "./settings-deactivation";
 
 // the route's loader asks for the page's first screen with its code (warm.ts)
 export { warmSettings as warm } from "./settings-data";
@@ -99,6 +100,7 @@ export default function Settings() {
         onBillingError={setBillingError}
       />
       {/* The danger zone: the account deactivation card is rendered here, after everything else on the page. */}
+      <DeactivationCard wide={wide} english={english} />
       {profile.emailModalOpen ? (
         <EmailChangeDialog
           currentEmail={session.user.email}
