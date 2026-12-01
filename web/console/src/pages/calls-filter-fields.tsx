@@ -4,6 +4,7 @@ import filtersZh from "@axiom/boards/AxApp/regions/LogsFilters.zh";
 import type { TFunction } from "i18next";
 import type { CallFilters } from "../queries";
 import type { PresetChoice } from "./calls-data";
+import "../locales/lazy/calls";
 
 export type FilterPatch = Partial<CallFilters> & { preset?: PresetChoice };
 

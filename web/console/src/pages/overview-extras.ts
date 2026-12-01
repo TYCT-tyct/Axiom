@@ -140,7 +140,7 @@ export function recentRowsOf(
       model,
       keys.get(call.key_id) ?? "—",
       kind,
-      t(`callsBoard.status.${kind}`),
+      t(`overview.callStatus.${kind}`),
       format.money(call.price),
       seriesColor(index),
     );

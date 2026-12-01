@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "./confirm-dialog";
 import { useCreateKey, useDeleteKey } from "./key-dialogs";
 import { KeyForm } from "./key-form";
+import "./locales/lazy/keys";
 
 // The management keys page's two dialogs. They change the same keys as the keys page, so they make the same requests.
 

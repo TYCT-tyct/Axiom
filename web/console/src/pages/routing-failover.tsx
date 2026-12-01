@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { routingFailoverQuery } from "../queries";
+import "../locales/lazy/routing";
 
 type Failover = Schemas["RoutingFailover"];
 type Update = Schemas["RoutingFailoverUpdate"];

@@ -306,7 +306,7 @@ function dayTableOf(rows: DayRow[] | undefined, period: MonthWindow, currency: s
 function errorListOf(calls: Call[], format: Format, t: TFunction) {
   return calls.map((call) => ({
     id: call.id,
-    label: `${format.dateTime(new Date(call.at))} · ${call.model} · ${call.error_kind || t("calls.failed")} · ${format.money(call.price)}`,
+    label: `${format.dateTime(new Date(call.at))} · ${call.model} · ${call.error_kind || t("overview.callStatus.fail")} · ${format.money(call.price)}`,
   }));
 }
 

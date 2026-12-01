@@ -249,7 +249,7 @@ function boardLabels(
   return (key: string): string | undefined => {
     switch (key) {
       case "mbd8dbd5724":
-        return t("balance.available");
+        return t("overview.balanceAvailable");
       case "mf339ee9ef2":
         return forecast ? t("overview.forecastLegend", { amount: forecast }) : undefined;
       case "m569c43d6cc":

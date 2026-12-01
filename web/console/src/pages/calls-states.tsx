@@ -9,6 +9,7 @@ import failZh from "@axiom/boards/AxApp/regions/LogsFail.zh";
 import { CopyButton } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode, useEffect, useState } from "react";
+import "../locales/lazy/calls";
 
 const bareErrDetailStyle = "background: transparent; box-shadow: none; margin: 0; border-radius: 0; max-width: none;";
 

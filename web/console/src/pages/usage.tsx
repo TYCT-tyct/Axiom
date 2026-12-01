@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { usageText } from "../locales/usage";
 import type { HoverTipData } from "./usage-chart-view";
 import { useUsagePage } from "./usage-data";
+import "../locales/lazy/usage";
 
 // the route's loader asks for the page's first screen with its code (warm.ts)
 export { warmUsage as warm } from "./usage-data";

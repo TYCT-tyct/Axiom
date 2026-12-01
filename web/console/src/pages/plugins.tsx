@@ -7,6 +7,7 @@ import phoneZh from "@axiom/boards/AxAppPhone/regions/Plugins.zh";
 import { PageFrame, Tag, Text, usePageTitle } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { type BoardSlice, DrawnSlice, useWide } from "../board";
+import "../locales/lazy/plugins";
 
 // The ids a request may name today (internal/protocol/plugins.go applyPlugin), so the snippet below the cards is a
 // request the gateway accepts. The board's own snippet names code, which the gateway refuses with 400.

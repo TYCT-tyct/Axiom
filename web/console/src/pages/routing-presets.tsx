@@ -16,6 +16,7 @@ import { PresetDialog } from "../preset-dialogs";
 import { routingDefaultQuery, routingPresetsQuery } from "../queries";
 import { FailoverNotes, useFailover } from "./routing-failover";
 import { Defaults, PresetActionsDialog } from "./routing-presets-actions";
+import "../locales/lazy/routing";
 
 type Preset = Schemas["RoutingPreset"];
 type Props = Parameters<typeof Wide>[0];

@@ -26,6 +26,7 @@ import {
   statementDailyQuery,
 } from "./bill-data";
 import { BillPagedList, BillShell } from "./bill-shell";
+import "../locales/lazy/statement";
 
 type StatementViewMode = "movements" | "daily";
 

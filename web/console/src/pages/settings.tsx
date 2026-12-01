@@ -45,6 +45,8 @@ import {
   zoneChoices,
 } from "./settings-data";
 import { DeactivationCard } from "./settings-deactivation";
+import "../locales/lazy/settings";
+import "../locales/lazy/workspaces";
 
 // the route's loader asks for the page's first screen with its code (warm.ts)
 export { warmSettings as warm } from "./settings-data";

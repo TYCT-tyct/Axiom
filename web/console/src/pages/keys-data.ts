@@ -3,6 +3,7 @@ import type { Props } from "@axiom/boards/AxApp/regions/Keys";
 import type { useFormat } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { maskedKey } from "../parts";
+import "../locales/lazy/keys";
 
 // The rows of the board's key list (#747 C1), filled from the API. The board draws its own demo account's keys
 // (Keys.demo.ts); this file is what replaces them, so every value a row shows is one the list gave.

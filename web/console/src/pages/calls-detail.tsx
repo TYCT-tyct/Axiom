@@ -16,6 +16,7 @@ import { computeTimeline, modelDotColor } from "./calls-data";
 import { buildChargeCells, buildDetailSteps, buildIdCells, buildSpeedMetrics } from "./calls-detail-rows";
 import { type HeaderItem, type ListRowItem, statusLabelAndClass } from "./calls-rows";
 import { CallBoardLink, CallsAlertBanner, CallsQueryState } from "./calls-states";
+import "../locales/lazy/calls";
 
 function detailHeaderFields(
   call: Schemas["Call"] | undefined,

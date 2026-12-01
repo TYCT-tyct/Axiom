@@ -12,6 +12,7 @@ import { phoneWidth } from "../board-interaction";
 import type { zh } from "../locales/request-presets";
 import { callAggregateQuery, requestPresetsQuery } from "../queries";
 import { PresetDialog } from "./request-presets-dialog";
+import "../locales/lazy/request-presets";
 
 type Row = Parameters<typeof Desktop>[0]["rows"]["presets0"][number];
 type Copy = typeof zh;

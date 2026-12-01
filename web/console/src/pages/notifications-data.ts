@@ -4,6 +4,7 @@ import type DesktopProfile from "@axiom/boards/AxApp/regions/Profile";
 import type DesktopSecurity from "@axiom/boards/AxApp/regions/Security";
 import { moneyInput } from "@axiom/ui";
 import type { TFunction } from "i18next";
+import "../locales/lazy/notifications";
 
 export type NotificationSettings = {
   lowBalance: boolean;

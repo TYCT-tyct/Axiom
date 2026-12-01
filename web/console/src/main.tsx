@@ -7,8 +7,8 @@ import { startApp } from "@axiom/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { startDisplayPreferences } from "./display-preferences";
-import { initial as en } from "./locales/en";
-import { initial as zh } from "./locales/zh";
+import { core as en } from "./locales/core-en";
+import { core as zh } from "./locales/core-zh";
 import { PendingCodesProvider } from "./pending-codes";
 import { router } from "./router";
 

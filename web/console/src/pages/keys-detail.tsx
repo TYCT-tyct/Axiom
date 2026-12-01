@@ -8,6 +8,8 @@ import { KeyForm, useNewKeys, usePresetName } from "../key-form";
 import { maskedKey } from "../parts";
 import { useWorkspaces } from "../workspaces";
 import { KeyUsage } from "./keys-usage";
+import "../locales/lazy/keys";
+import "../locales/lazy/routing";
 
 type Key = Schemas["Key"];
 

@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "./confirm-dialog";
 import { KeyForm } from "./key-form";
 import { useWorkspaces } from "./workspaces";
+import "./locales/lazy/keys";
+import "./locales/lazy/workspaces";
 
 type Key = Schemas["Key"];
 

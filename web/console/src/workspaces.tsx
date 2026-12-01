@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { workspacesQuery } from "./queries";
+import "./locales/lazy/workspaces";
 
 // useWorkspaces is the account's workspaces and whether there is more than one. An account with one sees no workspace
 // anywhere but settings (docs/domains/accounts.md「账户、成员、工作区」), and so does one whose list cannot be read: a

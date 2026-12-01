@@ -28,6 +28,7 @@ import {
 } from "../redeem";
 import { useBillAttempt } from "./bill-attempt";
 import { BillPagedList, BillShell } from "./bill-shell";
+import "../locales/lazy/balance";
 
 type RedeemedResult = Schemas["RedeemCodeRedemption"];
 type RedemptionRow = Schemas["RedeemCodeRedemption"];

@@ -24,6 +24,8 @@ import { useTranslation } from "react-i18next";
 import { ResetField, useCurrency } from "./key-form";
 import { workspaceBudgetQuery } from "./queries";
 import { workspaceColors, workspaceIcons } from "./workspace-look";
+import "./locales/lazy/keys";
+import "./locales/lazy/workspaces";
 
 type Workspace = Schemas["Workspace"];
 

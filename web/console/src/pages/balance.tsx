@@ -20,6 +20,8 @@ import { useBalanceRunway } from "./bill-runway";
 import { BillShell, BillTabs } from "./bill-shell";
 import { BillTopUpModal } from "./bill-topup";
 import { useBillTopUpSession } from "./bill-topup-state";
+import "../locales/lazy/balance";
+import "../locales/lazy/statement";
 
 type BillProps = Parameters<typeof BillDesktop>[0];
 const SOON_MS = 7 * 24 * 60 * 60 * 1000;

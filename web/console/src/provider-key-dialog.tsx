@@ -4,6 +4,7 @@ import { Button, CheckField, Cluster, Dialog, FormError, SelectField, Stack, Sub
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import "./locales/lazy/provider-keys";
 
 // providerKeyBody is the key as typed, or null when its name or the key is missing.
 function providerKeyBody(values: Record<string, string>): Schemas["ProviderKeyCreate"] | null {

@@ -14,6 +14,7 @@ import {
   summarizeAggregates,
   usageNumber,
 } from "./calls-data";
+import "../locales/lazy/calls";
 
 type LogsProps = Parameters<typeof Logs>[0];
 export type HeaderItem = LogsProps["rows"]["headers0"][number];

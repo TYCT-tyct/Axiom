@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { identitiesQuery, passkeysQuery } from "../queries";
 import { ask, type Warm } from "../warm";
+import "../locales/lazy/security";
 
 export type SessionsState = { available: boolean; sessions: Schemas["SessionDevice"][]; locationSource?: string };
 export type PasskeyRegistrationAvailability = "ready" | "unsupported" | "site_disabled" | "wrong_domain";

@@ -3,6 +3,7 @@ import { QrCode } from "@axiom/app";
 import { Badge, Button, Cluster, CodeBlock, CopyButton, Icon, Stack, Text, TextLink, useFormat } from "@axiom/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import "./locales/lazy/balance";
 
 // OrderStatus is where one order stands: what it is, then how to pay it while it waits, or what became of it.
 export function OrderStatus({

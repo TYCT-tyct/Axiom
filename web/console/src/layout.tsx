@@ -376,8 +376,8 @@ const named = {
   usage: { label: "nav.usage", icon: "usage" },
   logs: { label: "nav.calls", icon: "logs" },
   keys: { label: "nav.keys", icon: "keys" },
-  mkeys: { label: "keys.management.title", icon: "mkey" },
-  presets: { label: "requestPresets.copy.title", icon: "presets" },
+  mkeys: { label: "nav.managementKeys", icon: "mkey" },
+  presets: { label: "nav.requestPresets", icon: "presets" },
   route: { label: "nav.routingPresets", icon: "route" },
   plugins: { label: "nav.plugins", icon: "plugin" },
   byok: { label: "nav.providerKeys", icon: "byok" },
@@ -432,7 +432,7 @@ function spacesText(t: TFunction, user: string, balance: string) {
 // which say so.
 function boardDictionary(t: TFunction, runwayLabels: Record<string, string>) {
   const labels: Record<string, string> = {
-    mf1de1e2621: t("requestPresets.copy.title"),
+    mf1de1e2621: t("nav.requestPresets"),
     mb9670c85a4: t("nav.routingPresets"),
     ...runwayLabels,
   };

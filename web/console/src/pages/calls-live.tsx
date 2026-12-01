@@ -4,6 +4,7 @@ import { type InfiniteData, type UseInfiniteQueryResult, useQuery } from "@tanst
 import type { TFunction } from "i18next";
 import { useEffect, useMemo, useState } from "react";
 import { type CallFilters, callsLiveQuery } from "../queries";
+import "../locales/lazy/calls";
 
 // How often live mode asks for the newest calls. The browser pauses the timer while the tab is hidden and asks at once
 // when it is shown again.

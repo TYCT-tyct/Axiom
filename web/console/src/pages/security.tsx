@@ -34,6 +34,7 @@ import {
 import { ChangePasswordDialog, ReplaceTotpDialog } from "./security-dialogs";
 import { IdentitiesSection, InvitesSection, PasskeysSection } from "./security-sections";
 import { displayNameQuery } from "./settings-data";
+import "../locales/lazy/security";
 
 // the route's loader asks for the page's first screen with its code (warm.ts)
 export { warmSecurity as warm } from "./security-data";

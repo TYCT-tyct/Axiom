@@ -15,6 +15,7 @@ import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { sessionsQuery, validatePasswordChange, validateTotpReplace } from "./security-data";
 import { displayNameQuery } from "./settings-data";
+import "../locales/lazy/security";
 
 const passwordErrorKeys = {
   currentMissing: "security.password.currentMissing",

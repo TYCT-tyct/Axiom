@@ -136,7 +136,7 @@ describe("the figures", () => {
       f7: "upstream_timeout · deepseek/x",
       f9: "—",
       f10: "qsd fail",
-      f11: "callsBoard.status.fail",
+      f11: "overview.callStatus.fail",
     });
     const [older] = recentRowsOf([call], "", new Map(), format, t, new Date(2026, 9, 25, 0, 1));
     expect(older).toMatchObject({ f2: "10/24" });
@@ -163,8 +163,8 @@ describe("the figures", () => {
       new Date(2026, 9, 24, 12),
     );
     expect(rows.map((row) => [row.f9, row.f10, row.f11])).toEqual([
-      ["writer", "qsd retry", "callsBoard.status.retry"],
-      ["writer", "qsd ok", "callsBoard.status.ok"],
+      ["writer", "qsd retry", "overview.callStatus.retry"],
+      ["writer", "qsd ok", "overview.callStatus.ok"],
     ]);
   });
 

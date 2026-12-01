@@ -30,6 +30,7 @@ import {
   zeroBarStyle,
 } from "./calls-filter-fields";
 import { segClickIndex } from "./calls-states";
+import "../locales/lazy/calls";
 
 type ChipOption = { id: string; label: string; color?: string };
 type SegItem = { key: string; kind: "0"; f0: "button"; f1: string; f2: string };

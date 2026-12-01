@@ -11,6 +11,8 @@ import {
   type MoneyFormatter,
   usageNumber,
 } from "./calls-data";
+import "../locales/lazy/calls";
+import "../locales/lazy/routing";
 
 type AttemptsProps = Parameters<typeof LogsAttempts>[0];
 type StepItem = AttemptsProps["rows"]["steps0"][number];

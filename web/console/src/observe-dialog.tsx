@@ -1,5 +1,6 @@
 import { Button, Cluster, Dialog, SelectField, Stack, Text, TextField } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
+import "./locales/lazy/observe";
 
 // One connect dialog's fields, as the board draws them: a label key, the placeholder it shows, and whether it is a
 // choice. The dialog is a preview of what connecting will ask for: every control is disabled and nothing is read.

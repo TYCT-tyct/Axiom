@@ -23,6 +23,7 @@ import { BillShell } from "./bill-shell";
 import { useBillTopUpSession } from "./bill-topup-state";
 import { RefundDialog, useRefundController } from "./orders-refund";
 import { type Order, OrderState, RefundList } from "./orders-state";
+import "../locales/lazy/balance";
 
 const LazyBillTopUpModal = lazy(() => import("./bill-topup").then((m) => ({ default: m.BillTopUpModal })));
 

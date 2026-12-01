@@ -11,6 +11,7 @@ import { timeZones } from "../display-preferences";
 import { billingPreferenceQuery } from "../queries";
 import { ask, type Warm } from "../warm";
 import { type ThemeChoice, useBoardInputs } from "./account-board";
+import "../locales/lazy/settings";
 
 export type DisplayNameState = {
   available: boolean;

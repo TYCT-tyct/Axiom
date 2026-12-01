@@ -31,6 +31,7 @@ import { maskedKey } from "../parts";
 import { managementKeysQuery } from "../queries";
 import { issueCeiling } from "./keys-data";
 import { KeyDetailDialog } from "./keys-detail";
+import "../locales/lazy/keys";
 
 type Key = Schemas["Key"];
 type Dialog =

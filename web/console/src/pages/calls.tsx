@@ -45,6 +45,7 @@ import {
   useNarrow600,
   usePhoneWidth,
 } from "./calls-states";
+import "../locales/lazy/calls";
 
 // the route's loader asks for the page's first screen with its code (warm.ts)
 export { warmCalls as warm } from "./calls-data";

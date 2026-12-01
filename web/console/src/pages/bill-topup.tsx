@@ -27,6 +27,8 @@ import {
   type useBillTopUpSession,
   useStepOneController,
 } from "./bill-topup-state";
+import "../locales/lazy/balance";
+import "../locales/lazy/statement";
 
 type TopUpSession = ReturnType<typeof useBillTopUpSession>;
 

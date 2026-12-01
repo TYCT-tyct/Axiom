@@ -23,6 +23,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import { type FormEvent, type MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { boardPageStyle, makeBoardT } from "./account-board";
+import "../locales/lazy/settings";
 
 // 注销账号 (docs/domains/accounts.md「停用与注销」): the board's danger card on the settings page, and the dialog that
 // shows the exact money the deactivation forfeits before the user confirms it. The amounts sent back are the ones shown,

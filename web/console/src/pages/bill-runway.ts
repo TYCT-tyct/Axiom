@@ -3,6 +3,7 @@ import { useFormat } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { browserTimeZone, type Money, statementDailyQuery } from "./bill-data";
+import "../locales/lazy/statement";
 
 const DAY_MS = 86_400_000;
 const SPEND_DAYS = 7;

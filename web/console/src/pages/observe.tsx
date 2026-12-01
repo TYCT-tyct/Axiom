@@ -9,6 +9,7 @@ import { type SyntheticEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type BoardSlice, DrawnSlice, useWide } from "../board";
 import { ConnectDialog, destinations } from "../observe-dialog";
+import "../locales/lazy/observe";
 
 const slice: BoardSlice = {
   wide: { Region: Wide, en: wideEn, zh: wideZh },

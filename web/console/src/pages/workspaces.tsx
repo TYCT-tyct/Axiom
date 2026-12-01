@@ -22,6 +22,8 @@ import { useTranslation } from "react-i18next";
 import { BudgetDialog, CreateWorkspaceDialog, EditWorkspaceDialog } from "../workspace-dialogs";
 import { knownColor, knownIcon } from "../workspace-look";
 import { useWorkspaces } from "../workspaces";
+import "../locales/lazy/keys";
+import "../locales/lazy/workspaces";
 
 type Workspace = Schemas["Workspace"];
 type Dialog = { kind: "create" } | { kind: "edit"; workspace: Workspace } | { kind: "budget"; workspace: Workspace };

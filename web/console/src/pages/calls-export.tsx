@@ -9,6 +9,7 @@ import type { CallFilters } from "../queries";
 import { save } from "../statement";
 import { classifyExportError, type ExportErrorKind } from "./calls-data";
 import { CallsAlertBanner, CallsCardNotice } from "./calls-states";
+import "../locales/lazy/calls";
 
 type ExportFailure = { error: unknown; kind: ExportErrorKind };
 

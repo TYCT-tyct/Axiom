@@ -20,6 +20,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { balanceQuery, workspacePresetQueries } from "./queries";
 import { useWorkspaceChoice, useWorkspaces, WorkspaceField } from "./workspaces";
+import "./locales/lazy/keys";
+import "./locales/lazy/routing";
 
 // What the form collects. A key is made in a workspace and changed with an on/off switch; the contract's two requests
 // share the rest, the expiry included.

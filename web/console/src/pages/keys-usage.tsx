@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usageStatisticsQuery } from "../queries";
 import { dailySeries, daysLeft, monthWindow } from "./keys-trend";
+import "../locales/lazy/keys";
 
 type Key = Schemas["Key"];
 

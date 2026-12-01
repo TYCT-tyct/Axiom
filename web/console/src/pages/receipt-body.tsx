@@ -3,6 +3,7 @@ import { Card, Cluster, EmptyState, SettingRow, Stack, useFormat } from "@axiom/
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { receiptState } from "../receipt";
+import "../locales/lazy/receipt";
 
 export function ReceiptBody({ order, site, actions }: { order: Schemas["Order"]; site: string; actions?: ReactNode }) {
   const { t } = useTranslation();

@@ -7,6 +7,7 @@ import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { callCurl } from "./calls-curl";
+import "../locales/lazy/calls";
 
 type CopyState = "idle" | "copied" | "failed";
 

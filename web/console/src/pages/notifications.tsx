@@ -26,6 +26,7 @@ import {
   putPreferences,
   toggledInboxOff,
 } from "./notifications-data";
+import "../locales/lazy/notifications";
 
 export { initialSettings, optionalSwitchChanges, putPreferences };
 
