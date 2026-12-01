@@ -156,7 +156,7 @@ test.describe("calls", () => {
     await expect.poll(async () => asked.has(await id(1)) && asked.has(await id(3))).toBe(true);
   });
 
-  test("inline drawer shows retry on GET failure, updates URL rules, supports keyboard, and drops O8/O24", async ({
+  test("inline drawer shows retry on GET failure, updates URL rules, supports keyboard, and offers cURL, slow filter and live mode", async ({
     page,
     context,
   }) => {
@@ -186,9 +186,9 @@ test.describe("calls", () => {
     await expect(page.getByText("尝试与路由")).toBeVisible();
     await expect(page.getByText(/upstream_overloaded/)).toBeVisible();
     await expect(page.getByLabel("关闭")).toBeVisible();
-    await expect(page.getByRole("button", { name: "慢于 5 秒" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "复制 cURL" })).toHaveCount(0);
-    await expect(page.locator(".lglive")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "慢于 5 秒" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "复制 cURL" })).toBeVisible();
+    await expect(page.getByRole("switch", { name: "实时" })).toBeVisible();
 
     // Changing group_by keeps drawer open; changing status filter closes stale drawer selection.
     await page.getByRole("button", { name: "按模型", exact: true }).click();
@@ -244,7 +244,7 @@ test.describe("calls", () => {
     await expect(page.getByRole("button", { name: "设为近 7 天" })).toHaveCount(0);
 
     await page.goto("/console/calls?tab=sessions&fell_back=true");
-    await expect(page.getByText("CSV 导出与汇总忽略「仅换过线路」过滤")).toBeVisible();
+    await expect(page.getByText("CSV 导出与汇总忽略「仅换过线路」「慢于 5 秒」过滤")).toBeVisible();
   });
 
   test("sessions tab pages with server bounds, groups by session+currency, skips aggregate, and stays flat", async ({
@@ -479,7 +479,7 @@ test.describe("calls", () => {
       page.getByRole("region", { name: "调用记录" }).locator('[data-a="lrow"]').filter({ hasText: /免单/ }).first(),
     ).toBeVisible();
     await page.getByRole("link", { name: "概览" }).click();
-    await expect(page.getByRole("heading", { name: "最近的报错" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "最近请求" })).toBeVisible();
   });
 });
 

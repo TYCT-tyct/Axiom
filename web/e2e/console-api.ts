@@ -283,6 +283,21 @@ function setDefault({ body, state }: Ctx<"/api/console/v1/routing-default", "put
   return ok(state.routingDefault);
 }
 
+const platformFailover: Schemas["RoutingFailover"] = { fallbacks: true, version: 0 };
+
+function setFailover({ body, state }: Ctx<"/api/console/v1/routing-failover", "put">) {
+  const held = state.failover ?? platformFailover;
+  if (body.version !== held.version) {
+    return fail(409, "stale_revision");
+  }
+  state.failover = {
+    fallbacks: body.fallbacks,
+    ...(body.timeout_seconds === null ? {} : { timeout_seconds: body.timeout_seconds }),
+    version: held.version + 1,
+  };
+  return ok(state.failover);
+}
+
 // The account's own provider keys: one the provider took, and one it refused, which routing skips until a test passes.
 const providerKeys: Schemas["ProviderKey"][] = [
   {
@@ -451,6 +466,9 @@ const handlers: Handler<MockState>[] = [
   route("post", `${base}/keys`, { ...signedIn, permission: "api_keys.manage" }, createKey),
   route("put", `${base}/keys/{key_id}`, { ...signedIn, permission: "api_keys.manage" }, updateKey),
   route("delete", `${base}/keys/{key_id}`, { ...signedIn, permission: "api_keys.manage" }, deleteKey),
+  // The bell's counts and the inbox page's list: an account with no notices.
+  route("get", `${base}/inbox/unread`, signedIn, () => ok({ notices: 0, announcements: 0 })),
+  route("get", `${base}/inbox`, signedIn, () => ok({ data: [], next_cursor: null })),
   route("get", `${base}/workspaces`, { ...signedIn, permission: "api_keys.view" }, () =>
     ok({ data: [defaultWorkspace] }),
   ),
@@ -468,6 +486,10 @@ const handlers: Handler<MockState>[] = [
     ok(state.routingDefault),
   ),
   route("put", `${base}/routing-default`, { ...signedIn, permission: "api_keys.manage" }, setDefault),
+  route("get", `${base}/routing-failover`, { ...signedIn, permission: "api_keys.view" }, ({ state }) =>
+    ok(state.failover ?? platformFailover),
+  ),
+  route("put", `${base}/routing-failover`, { ...signedIn, permission: "api_keys.manage" }, setFailover),
   route("get", `${base}/source-classes`, { ...signedIn, permission: "api_keys.view" }, () =>
     ok({ data: sourceClasses }),
   ),

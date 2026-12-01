@@ -472,7 +472,11 @@ test.describe("overview", () => {
     await page.clock.runFor(3 * 60_000);
     await expect(row).toContainText("10/24");
     await expect(row).not.toContainText("23:50");
-    expect(requests.filter((url) => url.includes("/api/"))).toEqual([]);
+    // Two answers are asked for every minute by design: the live bar's rolling hour of calls (lastHourCallsQuery) and the
+    // bell's unread count (inboxUnreadQuery). The midnight asks for nothing.
+    const polled = /\/api\/console\/v1\/(calls\?since=[^&]+&limit=200|inbox\/unread)$/;
+    const midnightAsked = requests.filter((url) => url.includes("/api/") && !polled.test(url));
+    expect(midnightAsked).toEqual([]);
   });
 
   test("the see-usage link opens the usage page", async ({ page }) => {

@@ -32,6 +32,8 @@ export type MockState = AuthState &
     orders: Schemas["Order"][];
     presets: Schemas["RoutingPreset"][];
     routingDefault: Schemas["AccountRoutingDefault"];
+    // the failover setting; an account that never set it is on the platform's defaults at version 0
+    failover?: Schemas["RoutingFailover"];
     usageBackfillComplete?: boolean;
     // the reset links the server has mailed and not yet spent, by token: the address each is for
     resetLinks: Map<string, string>;
