@@ -14,7 +14,7 @@
 | `AXIOM_SMTP_PASSWORD` | — | 密码或服务商的应用专用密码；以 `secret.Secret` 保存，任何格式都不打印 |
 | `AXIOM_SMTP_FROM` | — | 发件人，一个地址，可带显示名：`Axiom <no-reply@example.com>` |
 
-平台管理员可用 `StoredConfig`、`SaveConfig` 保存共享的 SMTP 覆盖，组装层在启动注册 worker 前读取；无覆盖仍使用环境变量。保存不改变在跑的 sender，API 返回 `restart_required`，重启节点后生效。显式禁用也保存覆盖，因此不会意外回落到环境变量。迁移 platform 00049 的 `smtp_config` 只限平台范围；配置整包加密，AAD 是表名、全零单例 ID 与 purpose=config，纳入主密钥轮换清单。API 不返回密码，幂等指纹只保存非密设置、理由和是否提供密码，不形成离线密码猜测的校验器；审计只记 enabled；省略密码仅在连接目标未变时保留，改服务器、端口或用户名必须重填。保存校验失败返回 `ErrInvalidConfig`，数据库和解封失败原样上抛，不能误报为输入错误。
+平台管理员可用 `StoredConfig`、`SaveConfig` 保存共享的 SMTP 覆盖；无覆盖时使用环境变量。保存立即生效，不用重启：`Mailer` 经一个原子持有者读当前 sender（`Use` 换入，`Follow` 每 30 秒用 `Load` 读一次存下的配置，与站点快照同一间隔），保存的节点在提交后立刻 `Use`，其余核心节点 30 秒内跟上；配置没变就不重建 sender。发送中的邮件用它开始时取到的 sender 发完，下一封才用新的；收件人冷却在 `Mailer` 上，换 sender 不重置。`Register` 不论是否已配置都注册发送 worker（之后才可能配置）；没有 sender 的节点领到任务就 `JobSnooze` 30 秒，不耗尝试次数，`Enqueue` 仍返回 `ErrNotConfigured`。API 的 `restart_required` 永远是 false，字段保留是为了兼容读它的旧页面（决定见 [#1006](https://github.com/TYCT-tyct/Axiom/issues/1006)）。显式禁用也保存覆盖，因此不会意外回落到环境变量，`Load` 读到它就是关闭。迁移 platform 00049 的 `smtp_config` 只限平台范围；配置整包加密，AAD 是表名、全零单例 ID 与 purpose=config，纳入主密钥轮换清单。API 不返回密码，幂等指纹只保存非密设置、理由和是否提供密码，不形成离线密码猜测的校验器；审计只记 enabled；省略密码仅在连接目标未变时保留，改服务器、端口或用户名必须重填。保存校验失败返回 `ErrInvalidConfig`，数据库和解封失败原样上抛，不能误报为输入错误。
 
 `TestConfig` 使用原 sender 同步发固定测试邮件，返回 accepted/rejected/failed/disabled；错误原文、凭证与收件人不进入响应和审计。accepted 是 SMTP 接受；网络错误可能已送达，不能当作确定未送达。配置测试的临时 sender 使用独立会话预算，不占用普通邮件的共享收件人冷却；HTTP 层限会话频率、要求 MFA/CSRF/幂等/理由，重放已提交结果不重发；SMTP 接受后数据库提交失败仍可能重发，测试邮件可重复。测试复用 sender 的受控信任库连接真实 TLS 测试服务器，兼容各平台且不放松生产证书校验。幂等认领事务在网络调用期间保持开启，最多占一个连接；SMTP 测试 API 总预算 40 秒，sender 的整次会话期限 30 秒（含最多 10 秒拨号），认领避免已提交的重复请求再次发信。
 
@@ -93,6 +93,6 @@ Valkey 不可用（出错、期限到、熔断打开）时退回进程内的桶�
 | new-api `common/email.go` | 465 用隐式 TLS；账号和密码都设才认证；`Date`、`Message-ID` 头 | new-api 的 STARTTLS 是开关、可以关掉校验、正文只有一段 HTML；这里强制加密、没有跳过校验的开关、纯文本和 HTML 两段 |
 | sub2api `email_service.go` | 587 默认；拨号 10 秒；TLS 1.2 起；每收件人一分钟冷却 | 进程内 channel 换成 River 队列；整次发送 30 秒统一期限；正文放租户表而不是任务参数 |
 
-测试用进程内的假 SMTP 服务器（成功、认证失败 535、六个步骤各自的 451/550、缺 STARTTLS、隐式 TLS、超时、对着可控连接的期限先后、信封地址的引号和转义），消息用 `testdata/` 里的 golden 文件逐字节比对，头部用「解析回来的值与写入的一致」检查，配置用表驱动，队列用 `pgtest` 对着真实的 PostgreSQL 跑（含另一个站点和空作用域读不到正文、替别的租户入队被拒、发不出的收件人和主题在入队时被拒、任务参数和 `errors` 列里都没有地址、主题和正文、被限流的任务 snooze 且不消耗尝试次数），`go test -update` 重写 golden。共享限流用 `kvtest` 的真实 Valkey 验证两个节点共同准入、大小写归一、并发准入只有一个成功、受控时钟推进（不等待墙钟）、发送失败后的重试仍占着间隔，以及 Valkey 不可用时退回各节点的桶。
+测试用进程内的假 SMTP 服务器（成功、认证失败 535、六个步骤各自的 451/550、缺 STARTTLS、隐式 TLS、超时、对着可控连接的期限先后、信封地址的引号和转义），消息用 `testdata/` 里的 golden 文件逐字节比对，头部用「解析回来的值与写入的一致」检查，配置用表驱动，队列用 `pgtest` 对着真实的 PostgreSQL 跑（含另一个站点和空作用域读不到正文、替别的租户入队被拒、发不出的收件人和主题在入队时被拒、任务参数和 `errors` 列里都没有地址、主题和正文、被限流的任务 snooze 且不消耗尝试次数），`go test -update` 重写 golden。换配置用两台假服务器按端口区分：`Use` 之后下一封走新服务器、零配置关闭发信；通道拿住拨号，让 `Use` 落在一次发送的中途，验证这封仍发往原来的服务器；另一个节点的重载直接驱动 `reload`，验证读到存下的配置、没变就不重建 sender、存下的「关闭」压过环境变量。共享限流用 `kvtest` 的真实 Valkey 验证两个节点共同准入、大小写归一、并发准入只有一个成功、受控时钟推进（不等待墙钟）、发送失败后的重试仍占着间隔，以及 Valkey 不可用时退回各节点的桶。
 
 `EnqueueTracked` 另外接受调用方的回执 ID，使用独立的 `mail.send_tracked` 种类（同样五次重试和 notifications 队列），防止旧版本 worker 忽略回执。启动前设置 `Mailer.Receipt` 回调，SMTP 接受、永久拒绝或最后一次失败时写回持久结果；写回失败则重试，允许重复网络投递。救援丢弃的结果由 `Queue.OnDiscard` 补记。运维邮件使用保留的全零站点归属，真实站点的范围读不到；普通租户邮件的归属不变。回执 ID 可以进入 River，地址与正文仍只在 outbox。

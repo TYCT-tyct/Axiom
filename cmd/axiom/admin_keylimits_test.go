@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -92,7 +93,7 @@ func TestKeyLimits(t *testing.T) {
 	}
 }
 
-// TestKeyLimitsRefusals: a limit outside 1 to 10,000, a missing reason or an account or site that is not there is
+// TestKeyLimitsRefusals: a limit outside 1 to 10,000, a reason over 1000 characters or an account or site that is not there is
 // refused as the contract says, with the part of the request named, and changes nothing.
 func TestKeyLimitsRefusals(t *testing.T) {
 	t.Parallel()
@@ -105,7 +106,7 @@ func TestKeyLimitsRefusals(t *testing.T) {
 			{"ten thousand and one keys", `{"limits":{"max_keys":10001},"reason":"r"}`, "/limits/max_keys"},
 			{"none an hour", `{"limits":{"creations_per_hour":0},"reason":"r"}`, "/limits/creations_per_hour"},
 			{"ten thousand and one an hour", `{"limits":{"creations_per_hour":10001},"reason":"r"}`, "/limits/creations_per_hour"},
-			{"no reason", `{"limits":{}}`, "/reason"},
+			{"a reason of 1001 characters", `{"limits":{},"reason":"` + strings.Repeat("r", 1001) + `"}`, "/reason"},
 		} {
 			rec := f.change(s, http.MethodPut, path, c.body, newKey())
 			expectAdmin(t, c.name+" "+path, rec, http.StatusBadRequest, codeInvalidRequest)

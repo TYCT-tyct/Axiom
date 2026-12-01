@@ -37,8 +37,8 @@ func (p *Payments) ApproveRefund(ctx context.Context, s pg.Scope, id RefundID, u
 // its audit are the idempotent effect, and the channel call is recoverable by the refund poller if the process dies
 // between the two.
 func ApproveRefundTx(ctx context.Context, tx pg.Tx, id RefundID, user uuid.UUID, reason string) (Refund, error) {
-	if user == (uuid.UUID{}) || !validReason(reason, 1000) {
-		return Refund{}, &FieldError{"/reason", "a reason of 1 to 1000 characters is required"}
+	if user == (uuid.UUID{}) || !validNote(reason, 1000) {
+		return Refund{}, &FieldError{"/reason", "a reason of at most 1000 characters"}
 	}
 	row, o, err := refundAccessTx(ctx, tx, id, true)
 	if err != nil {
@@ -131,8 +131,8 @@ func refundFreeze(row PaymentsRefund) billing.Freeze {
 
 // RejectRefund declines a still unapproved, certainly unsent request. Unknown refunds must use Resolve instead.
 func (p *Payments) RejectRefund(ctx context.Context, s pg.Scope, id RefundID, user uuid.UUID, reason string) (Refund, error) {
-	if !validReason(reason, 1000) {
-		return Refund{}, &FieldError{"/reason", "a reason of 1 to 1000 characters is required"}
+	if !validNote(reason, 1000) {
+		return Refund{}, &FieldError{"/reason", "a reason of at most 1000 characters"}
 	}
 	if user == (uuid.UUID{}) {
 		return Refund{}, ErrRefundForbidden
@@ -166,8 +166,8 @@ func (p *Payments) PrepareRejectRefund(ctx context.Context, s pg.Scope, id Refun
 // prepared the ledger outside tx. A decision that already failed is answered as it is; an approved or terminal one is
 // refused by the refund lock before billing unfreezes credits that a channel refund may already have taken.
 func RejectRefundTx(ctx context.Context, tx pg.Tx, id RefundID, user uuid.UUID, reason string) (Refund, error) {
-	if !validReason(reason, 1000) {
-		return Refund{}, &FieldError{"/reason", "a reason of 1 to 1000 characters is required"}
+	if !validNote(reason, 1000) {
+		return Refund{}, &FieldError{"/reason", "a reason of at most 1000 characters"}
 	}
 	if user == (uuid.UUID{}) {
 		return Refund{}, ErrRefundForbidden

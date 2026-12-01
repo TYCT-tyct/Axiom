@@ -30,7 +30,8 @@ import (
 // the session of two-step verification and its permission on the platform before a method runs, and kept the request
 // to the contract's schemas.
 type adminAPI struct {
-	smtp           mail.Config
+	smtp           mail.Config  // the node's environment, the fallback while nothing is saved
+	mailer         *mail.Mailer // nil in a test that has no queue
 	search         websearch.Config
 	fileParser     fileparse.Config
 	version        string

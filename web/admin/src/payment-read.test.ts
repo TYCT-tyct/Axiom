@@ -1,7 +1,6 @@
 import { ApiError } from "@axiom/api";
 import { expect, it } from "vitest";
 import { isProblem } from "./change";
-import { mailSavedRestart } from "./mail-read";
 import {
   bufferRefused,
   defaultMethodRows,
@@ -379,9 +378,4 @@ it("sends only the name so a registration change made meanwhile survives", () =>
 it("leaves the name read-only on a node that does not report the name-only save", () => {
   expect(nameEditable({ name: "Main", registration: "invite" })).toBe(false);
   expect(nameEditable({ name: "Main", registration: "invite", name_editable: true })).toBe(true);
-});
-
-it("shows the restart a database mail save needs", () => {
-  expect(mailSavedRestart({ restart_required: true })).toBe(true);
-  expect(mailSavedRestart({})).toBe(false);
 });

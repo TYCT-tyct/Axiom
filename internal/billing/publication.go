@@ -5,7 +5,6 @@ import (
 	"errors"
 	"math/big"
 	"slices"
-	"strings"
 	"unicode/utf8"
 	"uuid"
 
@@ -200,8 +199,8 @@ func samePriceHead(a, b *uuid.UUID) bool {
 }
 
 func priceReason(reason string) error {
-	if strings.TrimSpace(reason) == "" || utf8.RuneCountInString(reason) > 1000 {
-		return &RuleError{"reason", "must contain 1 to 1000 characters"}
+	if utf8.RuneCountInString(reason) > 1000 {
+		return &RuleError{"reason", "must contain at most 1000 characters"}
 	}
 	return nil
 }

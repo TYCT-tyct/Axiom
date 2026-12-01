@@ -147,7 +147,7 @@ function setExchange({ body, state }: Ctx<"/api/admin/v1/pricing/exchange-rates"
     version: body.expected_version + 1,
     source: "manual",
     kind: body.kind,
-    reason: body.reason,
+    reason: body.reason ?? "",
     created_by: "operator",
     created_at: at,
   };

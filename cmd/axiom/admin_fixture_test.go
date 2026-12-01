@@ -139,7 +139,7 @@ func startAdminNodeWithSignals(c commandLine, clock *testClock, exit *egress.Cli
 	remount := func(change func(*adminAPI)) (http.Handler, http.Handler) {
 		api := api
 		change(&api)
-		return adminRoutes(api, &guard{contract: contract, accounts: svc, logger: logger, admin: true}, testFrontend(c.t), logger),
+		return adminRoutes(api, &guard{contract: contract, accounts: svc, logger: logger, admin: true, reasonRequired: reasonRequired(c.db)}, testFrontend(c.t), logger),
 			operationsRoutes(operationsAPI{admin: api, db: c.db}, &agentGuard{contract: opsContract, accounts: svc, db: c.db, logger: logger}, logger)
 	}
 	mount := func(routes *gateway.RouteDeps) (http.Handler, http.Handler) {

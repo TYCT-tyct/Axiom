@@ -25,7 +25,7 @@ test.describe("operations credentials", () => {
     await create.locator("input[name=name]").fill("triage-agent");
     await create.locator('input[name="perm:operations.write"]').check();
     await create.locator("input[name=proposer_vendors]").fill("deepseek, openai");
-    await create.getByLabel(words("change.reason")).fill("issue agent credential for triage");
+    await create.getByLabel(words("change.reasonRequired")).fill("issue agent credential for triage");
     await create.locator("button[type=submit]").click();
 
     const secret = page.getByRole("dialog", { name: zhText("operations.secret.createdTitle") });
@@ -41,7 +41,7 @@ test.describe("operations credentials", () => {
     await page.getByRole("button", { name: "轮换凭证 triage-agent" }).click();
     const rotate = page.getByRole("dialog");
     await rotate.locator("input[name=overlap_hours]").fill("12");
-    await rotate.getByLabel(words("change.reason")).fill("scheduled monthly rotation");
+    await rotate.getByLabel(words("change.reasonRequired")).fill("scheduled monthly rotation");
     await rotate.locator("button[type=submit]").click();
 
     const rotated = page.getByRole("dialog", { name: zhText("operations.secret.rotatedTitle") });
@@ -55,7 +55,7 @@ test.describe("operations credentials", () => {
     // Revoke requires typing the credential's name.
     await page.getByRole("button", { name: "撤销凭证 triage-agent" }).click();
     const revoke = page.getByRole("dialog");
-    await revoke.getByLabel(words("change.reason")).fill("decommission triage agent");
+    await revoke.getByLabel(words("change.reasonRequired")).fill("decommission triage agent");
     await revoke.locator("input[name=confirm]").fill("triage-agent");
     await revoke.locator("button[type=submit]").click();
     await expect(revoke.getByText(/已撤销凭证/)).toBeVisible();
@@ -92,7 +92,7 @@ test.describe("operations limits and emergency stop", () => {
     // Repair paused refund cap counters.
     await page.getByRole("button", { name: /修复计数 .* 订单退款/ }).click();
     const repair = page.getByRole("dialog");
-    await repair.getByLabel(words("change.reason")).fill("reconcile counters after ledger check");
+    await repair.getByLabel(words("change.reasonRequired")).fill("reconcile counters after ledger check");
     await repair.locator("button[type=submit]").click();
     await expect(repair.getByText(/已重新核对/)).toBeVisible();
     await repair
@@ -112,14 +112,14 @@ test.describe("operations limits and emergency stop", () => {
     topUp.limits.single_max = "60000000000";
 
     await capEdit.locator("input[name=single_max]").fill("75");
-    await capEdit.getByLabel(words("change.reason")).fill("raise autonomous single top-up");
+    await capEdit.getByLabel(words("change.reasonRequired")).fill("raise autonomous single top-up");
     await capEdit.locator("button[type=submit]").click();
     await expect(capEdit.getByRole("alert")).toContainText(zhText("change.stale"));
 
     await capEdit.getByRole("button", { name: zhText("change.reload") }).click();
     await expect(capEdit.locator("input[name=single_max]")).toHaveValue("60");
     await capEdit.locator("input[name=single_max]").fill("75");
-    await capEdit.getByLabel(words("change.reason")).fill("raise single top-up after reload");
+    await capEdit.getByLabel(words("change.reasonRequired")).fill("raise single top-up after reload");
     await capEdit.locator("button[type=submit]").click();
     await expect(capEdit.getByText(/已保存 平台/)).toBeVisible();
     await capEdit
@@ -142,7 +142,7 @@ test.describe("operations limits and emergency stop", () => {
     // Emergency stop requires typed confirmation "STOP".
     await page.getByRole("button", { name: zhText("operations.limits.stop.open") }).click();
     const stop = page.getByRole("dialog");
-    await stop.getByLabel(words("change.reason")).fill("suspected runaway agent");
+    await stop.getByLabel(words("change.reasonRequired")).fill("suspected runaway agent");
     await stop.locator("button[type=submit]").click();
     await expect(stop.getByRole("alert").getByText(zhText("change.confirmMismatch"))).toBeVisible();
 

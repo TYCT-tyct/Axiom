@@ -86,7 +86,8 @@ export const initial = {
   list: { noMatch: { title: "No record matches", body: "Try another word, or clear the filter." } },
   filter: { apply: "Filter", reset: "Clear" },
   change: {
-    reason: "Reason",
+    reasonOptional: "Reason (optional)",
+    reasonRequired: "Reason (required)",
     reasonHint: "Why you are doing this. It goes to the audit log and can be looked up later.",
     reasonMissing: "Enter a reason.",
     reasonPlaceholder: "For whoever reads the audit log later",
@@ -101,6 +102,7 @@ export const initial = {
     replayedToast: "Already in effect; nothing was done twice",
     undo: "Undo",
     undoReason: "Undo: {{reason}}",
+    undoBare: "Undo",
     undone: "Undone",
     undoRefused: "Not undone: {{message}}",
     undoUnknown: "It isn’t known whether the undo took effect. Check the result on the page before undoing again.",

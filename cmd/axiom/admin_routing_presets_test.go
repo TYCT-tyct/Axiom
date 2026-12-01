@@ -104,7 +104,7 @@ func TestAdminRoutingPresetRefusals(t *testing.T) {
 			"the platform's slug again", http.MethodPost, "/routing-presets",
 			`{"slug":"open","name":"Again","rules":{"default":{}},"reason":"r"}`, http.StatusConflict, codeNameTaken,
 		},
-		{"no reason", http.MethodPost, "/routing-presets", `{"slug":"why","name":"Why","rules":{"default":{}}}`, http.StatusBadRequest, codeInvalidRequest},
+		{"a reason of 1001 characters", http.MethodPost, "/routing-presets", `{"slug":"why","name":"Why","rules":{"default":{}},"reason":"` + strings.Repeat("r", 1001) + `"}`, http.StatusBadRequest, codeInvalidRequest},
 		{
 			"an unknown site", http.MethodPost, "/sites/site_00000000000000000000000000/routing-presets",
 			`{"slug":"x","name":"X","rules":{"default":{}},"reason":"r"}`, http.StatusNotFound, codeNotFound,
@@ -314,7 +314,6 @@ func TestAdminRoutingPresetSuspension(t *testing.T) {
 	if got := read(); got.Suspended || got.Since != nil {
 		t.Fatalf("presets start suspended: %+v", got)
 	}
-	expectAdmin(t, "suspend without a reason", f.change(s, http.MethodPut, path, `{"suspended":true}`, newKey()), http.StatusBadRequest, "")
 	key := newKey()
 	expectAdmin(t, "suspend", f.change(s, http.MethodPut, path, `{"suspended":true,"reason":"incident"}`, key), http.StatusOK, "")
 	if rec := f.change(s, http.MethodPut, path, `{"suspended":true,"reason":"incident"}`, key); rec.Header().Get("Idempotency-Replayed") != "true" {

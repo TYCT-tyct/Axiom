@@ -99,8 +99,6 @@ func checkRefundRequest(req SubscriptionRefundRequest) error {
 		return &PlanError{"refund needs credits above zero"}
 	case req.SiteCurrency == (platform.Currency{}):
 		return &PlanError{"refund names no site currency"}
-	case req.Reason == "":
-		return &PlanError{"refund needs a reason"}
 	}
 	return nil
 }

@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
+	"sync/atomic"
+	"time"
 	"uuid"
 
 	"github.com/riverqueue/river"
@@ -21,6 +24,9 @@ const (
 	// 16 seconds, then 81, 256 and 625, so five tries span about sixteen minutes; a job discarded after them is
 	// reported by the queue's scan, which is the failure signal an operator acts on.
 	maxAttempts = 5
+	// idleWait is how long a job waits on a node that has no sender: about the interval other nodes take to pick up a
+	// configuration that was just saved.
+	idleWait = 30 * time.Second
 
 	// The stable event names of the delivery log. The success line carries the recipient and Message-ID so it can be
 	// matched against the provider's log; neither body, subject nor credential is ever logged.
@@ -43,36 +49,42 @@ var (
 
 // Mailer queues the delivery of one message per call and works those jobs. Registration happens for every node, so a
 // flow can call Enqueue wherever it runs; a node without SMTP settings says so once at startup and refuses at
-// enqueue time.
+// enqueue time, until Use gives it some. The SMTP configuration is not fixed at startup: the sender in force is read
+// through one atomic holder, so a saved change takes effect without a restart (Use, Follow).
 type Mailer struct {
 	db     *pg.DB
 	queue  *pg.Queue
-	sender *sender // nil when email is disabled
 	logger *slog.Logger
+	// current is the sender in force, nil when email is disabled. Each operation loads it once and keeps what it got:
+	// a message being sent when the sender is replaced finishes on the sender it started with.
+	current atomic.Pointer[sender]
+	// throttle is the recipients' cooldown, shared by every sender this mailer ever has: replacing the configuration
+	// must not let a recipient be messaged again inside the minute.
+	throttle *throttle
+	// mu serializes Use, so the comparison with the sender in force and the replacement are one step.
+	mu sync.Mutex
+	// tune adjusts each new sender; tests use it to point the sender at a fake server.
+	tune func(*sender)
 	// Receipt is installed before queue.Start for tracked messages; true means SMTP accepted.
 	Receipt func(context.Context, uuid.UUID, bool) error
 }
 
-// Register registers the send worker on the queue, which must not have started yet, and returns the mailer the flows
-// enqueue through. With no SMTP settings it logs that email is disabled and returns a mailer whose Enqueue fails with
+// Register registers the send workers on the queue, which must not have started yet, and returns the mailer the flows
+// enqueue through. The workers are registered whether or not SMTP is configured, because configuration can arrive
+// later (Use). With no SMTP settings it logs that email is disabled and returns a mailer whose Enqueue fails with
 // ErrNotConfigured: email costs no configuration for a node that never sends it. With a shared store the recipient
 // cooldowns live there; master is the snapshot their subjects' HMAC key is derived from, and is unused without one.
 func Register(ctx context.Context, db *pg.DB, queue *pg.Queue, cfg Config, cache *kv.Client, master *secret.MasterKeys,
 	logger *slog.Logger,
 ) (*Mailer, error) {
-	m := &Mailer{db: db, queue: queue, logger: logger}
-	if !cfg.Configured() {
-		logger.InfoContext(ctx, disabledEvent)
-		return m, nil
-	}
-	m.sender = newSender(cfg)
+	m := &Mailer{db: db, queue: queue, logger: logger, throttle: newThrottle()}
 	if cache != nil && cache.Enabled() {
 		key, err := deriveMailKey(master)
 		if err != nil {
 			return nil, err
 		}
-		m.sender.throttle.cache = cache
-		m.sender.throttle.key = key
+		m.throttle.cache = cache
+		m.throttle.key = key
 	}
 	if err := river.AddWorkerSafely(queue.Workers(), river.WorkFunc(m.work)); err != nil {
 		return nil, fmt.Errorf("mail: register the send worker: %w", err)
@@ -82,8 +94,65 @@ func Register(ctx context.Context, db *pg.DB, queue *pg.Queue, cfg Config, cache
 	})); err != nil {
 		return nil, err
 	}
-	logger.InfoContext(ctx, enabledEvent, "host", cfg.Host, "port", cfg.Port, "tls", m.sender.mode)
+	if !cfg.Configured() {
+		logger.InfoContext(ctx, disabledEvent)
+	}
+	m.Use(cfg)
 	return m, nil
+}
+
+// Use makes cfg the configuration messages are sent with from now on; the zero Config disables email. Messages already
+// being sent finish on the sender they started with, and the next one takes the new one. A configuration equal to the
+// one in force changes nothing, so a node that follows the stored configuration (Follow) does not rebuild its sender
+// every interval.
+func (m *Mailer) Use(cfg Config) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	cur := m.current.Load()
+	switch {
+	case !cfg.Configured() && cur == nil:
+	case !cfg.Configured():
+		m.current.Store(nil)
+		m.logger.Info(disabledEvent)
+	case cur != nil && cur.cfg.same(cfg):
+	default:
+		s := newSender(cfg)
+		s.throttle = m.throttle
+		if m.tune != nil {
+			m.tune(s)
+		}
+		m.current.Store(s)
+		m.logger.Info(enabledEvent, "host", cfg.Host, "port", cfg.Port, "tls", s.mode)
+	}
+}
+
+// Follow reads the configuration every interval with load, and Uses it, until ctx ends: the other core nodes pick up
+// what a node saved within one interval, as they do the site snapshot (internal/accounts snapshot.go). A failed read
+// is logged and keeps the configuration in force. A read that began just before a save on this node can put the old
+// configuration back until the next interval; every node agrees on the stored one within two.
+func (m *Mailer) Follow(ctx context.Context, every time.Duration, load func(context.Context) (Config, error)) {
+	ticker := time.NewTicker(every)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := m.reload(ctx, load); err != nil && ctx.Err() == nil {
+				m.logger.Error("reload the SMTP configuration", "err", err)
+			}
+		}
+	}
+}
+
+// reload is one step of Follow.
+func (m *Mailer) reload(ctx context.Context, load func(context.Context) (Config, error)) error {
+	cfg, err := load(ctx)
+	if err != nil {
+		return err
+	}
+	m.Use(cfg)
+	return nil
 }
 
 // Enqueue queues one message for the tenant, in the transaction of the write that causes it, so the message exists if
@@ -99,7 +168,7 @@ func (m *Mailer) Enqueue(ctx context.Context, tx pg.Tx, tenant Tenant, msg Messa
 
 // EnqueueTracked links a message to a caller-owned durable receipt without putting content in River.
 func (m *Mailer) EnqueueTracked(ctx context.Context, tx pg.Tx, tenant Tenant, msg Message, receipt uuid.UUID) error {
-	if m.sender == nil {
+	if m.current.Load() == nil {
 		return ErrNotConfigured
 	}
 	to, err := msg.validate()
@@ -147,6 +216,17 @@ func (sendArgs) InsertOpts() river.InsertOpts {
 // recipient snoozes the job instead of failing it: snoozing spends no attempt, and River's first retry would come back
 // inside the same interval.
 func (m *Mailer) work(ctx context.Context, job *river.Job[sendArgs]) error {
+	send := m.current.Load() // taken once: a configuration saved while this job runs applies to the next one
+	if send == nil {
+		// Email is off on this node, now or not yet: the message waits for a node that sends, or for this one to be
+		// configured, and the wait spends no attempt.
+		return river.JobSnooze(idleWait)
+	}
+	return m.deliver(ctx, job, send)
+}
+
+// deliver reads the queued message and sends it with send, the sender the job started with.
+func (m *Mailer) deliver(ctx context.Context, job *river.Job[sendArgs], send *sender) error {
 	msg, found, err := m.queued(ctx, job.Args.ID)
 	if err != nil {
 		// The database's error can name the row it failed on, so it stays in the log and River is told only that the
@@ -161,7 +241,7 @@ func (m *Mailer) work(ctx context.Context, job *river.Job[sendArgs]) error {
 		m.logger.InfoContext(ctx, goneEvent, "job_id", job.ID, "attempt", job.Attempt)
 		return nil
 	}
-	id, err := m.sender.Send(ctx, msg)
+	id, err := send.Send(ctx, msg)
 	if errors.Is(err, ErrRateLimited) {
 		return river.JobSnooze(rateInterval)
 	}
@@ -214,7 +294,7 @@ func (m *Mailer) forget(ctx context.Context, job *river.Job[sendArgs], to string
 }
 
 // Configured reports whether this node can enqueue mail, without sending a message.
-func (m *Mailer) Configured() bool { return m.sender != nil }
+func (m *Mailer) Configured() bool { return m.current.Load() != nil }
 
 func (m *Mailer) recordReceipt(ctx context.Context, job *river.Job[sendArgs], delivered bool) error {
 	if job.Args.Receipt == uuid.Nil() {

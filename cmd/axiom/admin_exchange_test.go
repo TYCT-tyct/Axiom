@@ -63,7 +63,6 @@ func TestAdminExchangeInvalidFields(t *testing.T) {
 		{`"71"`, `"99999999"`, ""}, // the ratio is out of range: no one field breaks it
 		{`"10"`, `"-1"`, "/denominator"},
 		{`"initial"`, `"unknown"`, "/kind"},
-		{`"verified direction"`, `" "`, "/reason"},
 	} {
 		rec := f.change(f.s, http.MethodPost, "/pricing/exchange-rates", strings.Replace(initialExchange, tc.old, tc.new, 1), newKey())
 		expectAdmin(t, "setExchangeRate", rec, http.StatusUnprocessableEntity, codeUnprocessable)

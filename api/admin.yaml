@@ -16,9 +16,10 @@ info:
     Every operation that changes data needs the `Origin` of the admin domain, `Content-Type: application/json` and the
     session's `X-CSRF-Token`. Operations outside the Session tag that change data also take an `Idempotency-Key` (a
     UUID chosen by the caller for one intended change; sending it again returns the first result with the header
-    `Idempotency-Replayed: true`, and using it for another kind of change is `idempotency_key_reused`) and a
-    `reason` of 1 to 1000 characters, which goes to the audit log. A `rev` in a request is the revision the caller
-    read; a changed resource is refused with `stale_revision` instead of overwritten. A POST marked
+    `Idempotency-Replayed: true`, and using it for another kind of change is `idempotency_key_reused`) and an
+    optional `reason` of up to 1000 characters, which goes to the audit log. With the platform setting `reason_required` on (`getAdminActionSettings`; the session tells the
+    page too) a request without a reason is refused with 422 and a field error on `reason`. A `rev` in a request is
+    the revision the caller read; a changed resource is refused with `stale_revision` instead of overwritten. A POST marked
     `x-axiom-safe: true` changes nothing and takes neither. Every response carries `X-Request-ID` and
     `Cache-Control: no-store`.
 tags:
@@ -847,10 +848,11 @@ paths:
       operationId: setMailSettings
       tags:
       - Site
-      summary: Save an encrypted SMTP override. Restart nodes to apply. Omitted password retains the saved password;
-        a destination change requires reentry.
-      description: Save an encrypted SMTP override. Restart nodes to apply. Omitted password retains the saved password;
-        a destination change requires reentry.
+      summary: Save an encrypted SMTP override, in effect at once. Omitted password retains the saved password; a
+        destination change requires reentry.
+      description: Save an encrypted SMTP override. It takes effect for the next message on the node that saved it and
+        within 30 seconds on the other core nodes, with no restart; the messages already queued are sent with it.
+        Omitted password retains the saved password; a destination change requires reentry.
       security:
       - session: []
         csrf: []
@@ -928,6 +930,75 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/admin/v1/settings/admin-actions:
+    get:
+      operationId: getAdminActionSettings
+      tags:
+      - Site
+      summary: The platform-wide setting of admin operations, whether they must carry a reason.
+      description: The platform-wide setting of admin operations, whether they must carry a reason (#1006). Off until
+        an administrator turns it on.
+      security:
+      - session: []
+      x-axiom-level: mfa
+      x-axiom-permission: sites.manage
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminActionSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Failure'
+    put:
+      operationId: setAdminActionSettings
+      tags:
+      - Site
+      summary: Turn on or off the requirement that admin operations carry a reason. Takes effect for the next request.
+      description: Turn on or off the requirement that admin operations carry a reason. Takes effect for the next
+        request on every node. The change is audited with the value it replaced.
+      security:
+      - session: []
+        csrf: []
+      x-axiom-level: mfa
+      x-axiom-permission: sites.manage
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionSettingsUpdate'
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminActionSettings'
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         default:
           $ref: '#/components/responses/Failure'
   /api/admin/v1/settings/search:
@@ -2225,7 +2296,6 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [reason]
               properties:
                 requests: {type: integer, nullable: true, minimum: 0, maximum: 1000000000, description: "Absent/null inherits; zero is unlimited. Default rate window is one minute."}
                 reason: {$ref: "#/components/schemas/Reason"}
@@ -7916,7 +7986,6 @@ components:
       additionalProperties: false
       required:
       - brand_color
-      - reason
       properties:
         brand_color:
           type: string
@@ -7949,7 +8018,6 @@ components:
           $ref: '#/components/schemas/Reason'
       required:
       - settings
-      - reason
     PaymentSettings:
       type: object
       additionalProperties: false
@@ -7992,7 +8060,6 @@ components:
           $ref: '#/components/schemas/Reason'
       required:
       - settings
-      - reason
     MailSettings:
       type: object
       additionalProperties: false
@@ -8008,11 +8075,27 @@ components:
           type: boolean
         restart_required:
           type: boolean
+          description: >-
+            Always false, since a saved SMTP configuration is in effect at once on the node that saved it and within 30
+            seconds on the others (#1006). Kept so a page built before that still reads it.
         source:
           type: string
           enum:
           - environment
           - database
+    AdminActionSettings:
+      type: object
+      additionalProperties: false
+      required: [reason_required]
+      properties:
+        reason_required: {type: boolean, description: "Whether an admin operation must carry a reason. Off by default."}
+    AdminActionSettingsUpdate:
+      type: object
+      additionalProperties: false
+      required: [reason_required]
+      properties:
+        reason_required: {type: boolean}
+        reason: {$ref: "#/components/schemas/Reason"}
     MailSettingsUpdate:
       type: object
       additionalProperties: false
@@ -8047,7 +8130,6 @@ components:
           $ref: '#/components/schemas/Reason'
       required:
       - settings
-      - reason
     ConfigTestResult:
       type: object
       additionalProperties: false
@@ -8217,8 +8299,6 @@ components:
               maxLength: 4096
         reason:
           $ref: '#/components/schemas/Reason'
-      required:
-      - reason
     SearchConfigTest:
       type: object
       additionalProperties: false
@@ -8230,8 +8310,6 @@ components:
           - $ref: '#/components/schemas/SearchEngineInput'
         reason:
           $ref: '#/components/schemas/Reason'
-      required:
-      - reason
     FileParserSettings:
       type: object
       additionalProperties: false
@@ -8262,15 +8340,12 @@ components:
           $ref: '#/components/schemas/Reason'
       required:
       - settings
-      - reason
     FileParserConfigTest:
       type: object
       additionalProperties: false
       properties:
         reason:
           $ref: '#/components/schemas/Reason'
-      required:
-      - reason
     MailConfigTest:
       type: object
       additionalProperties: false
@@ -8283,7 +8358,6 @@ components:
           $ref: '#/components/schemas/Reason'
       required:
       - to
-      - reason
     RateLimitView:
       type: object
       properties:
@@ -8304,14 +8378,14 @@ components:
     AnnouncementRequest:
       type: object
       additionalProperties: false
-      required: [site_id, title, body, starts_at, ends_at, reason]
+      required: [site_id, title, body, starts_at, ends_at]
       properties:
         site_id: {$ref: "#/components/schemas/SiteId"}
         title: {type: string, minLength: 1, maxLength: 200}
         body: {type: string, minLength: 1, maxLength: 20000}
         starts_at: {type: string, format: date-time}
         ends_at: {type: string, format: date-time}
-        reason: {type: string, minLength: 1, maxLength: 1000}
+        reason: {type: string, maxLength: 1000, x-go-type-skip-optional-pointer: true}
     AnnouncementResult:
       type: object
       additionalProperties: false
@@ -8560,7 +8634,7 @@ components:
     MerchantCreate:
       type: object
       additionalProperties: false
-      required: [site_id, merchant, reason]
+      required: [site_id, merchant]
       properties:
         site_id: {$ref: "#/components/schemas/SiteId"}
         merchant: {$ref: "#/components/schemas/MerchantInput"}
@@ -8568,7 +8642,7 @@ components:
     MerchantUpdate:
       type: object
       additionalProperties: false
-      required: [merchant, reason]
+      required: [merchant]
       properties:
         merchant: {$ref: "#/components/schemas/MerchantInput"}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -8687,7 +8761,7 @@ components:
         hot_days: {type: integer, minimum: 0, maximum: 3650, description: "Whole months older than this leave PostgreSQL for the object store. 0 keeps every partition."}
     RetentionRequest:
       type: object
-      required: [hot_days, reason]
+      required: [hot_days]
       additionalProperties: false
       properties:
         hot_days: {type: integer, minimum: 0, maximum: 3650}
@@ -8715,14 +8789,14 @@ components:
         telegram_chat_id: {type: string, maxLength: 33, description: "The Telegram chat a bot posts to: a numeric ID or a public @username. The bot's token is set with the channel secret before use. Exactly one destination member is set; configure only after all nodes support bots."}
     AlertWebhookSecretRequest:
       type: object
-      required: [rev, secret, reason]
+      required: [rev, secret]
       properties:
         rev: {type: integer, format: int64, minimum: 1}
         secret: {type: string, minLength: 1, maxLength: 512, writeOnly: true, description: "A webhook's signing secret, 32 to 512 UTF-8 bytes shared with the receiver: rotation retains the old key for one hour, and another rotation during that hour returns conflict. A Feishu bot's signing secret or a Telegram bot's token, which replace the old one at once. Never returned."}
         reason: {$ref: "#/components/schemas/Reason"}
     AlertConfigurationRequest:
       type: object
-      required: [rev, rules, channels, reason]
+      required: [rev, rules, channels]
       properties:
         rev: {type: integer, format: int64, minimum: 1}
         rules: {type: array, maxItems: 64, items: {allOf: [{$ref: "#/components/schemas/AlertRule"}], required: [id, kind, minimum_severity, threshold, duration_seconds, channel, quiet_start, quiet_end, repeat_seconds]}}
@@ -8751,7 +8825,7 @@ components:
           description: A non-negative exact decimal in text.
     AlertTestRequest:
       type: object
-      required: [channel, reason]
+      required: [channel]
       properties:
         channel: {type: string, minLength: 1, maxLength: 64}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -8788,7 +8862,7 @@ components:
     ExchangeRateInput:
       type: object
       additionalProperties: false
-      required: [base, quote, numerator, denominator, expected_version, kind, reason]
+      required: [base, quote, numerator, denominator, expected_version, kind]
       properties:
         base: {type: string, maxLength: 3}
         quote: {type: string, maxLength: 3}
@@ -8796,7 +8870,7 @@ components:
         denominator: {type: string, maxLength: 19, description: Positive integer at most 10^18}
         expected_version: {type: integer, format: int64}
         kind: {type: string}
-        reason: {type: string, maxLength: 1000}
+        reason: {type: string, maxLength: 1000, x-go-type-skip-optional-pointer: true}
     ExchangeRate:
       type: object
       additionalProperties: false
@@ -9011,7 +9085,7 @@ components:
     OperationsTargetsUpdate:
       type: object
       additionalProperties: false
-      required: [reason, rev]
+      required: [rev]
       description: >-
         The whole set of targets for one month: leaving a target out clears it. `rev` is the value read from the
         matching GET; if it has moved, the write is refused with 409 `stale_revision`. Money is in the site's
@@ -9266,6 +9340,12 @@ components:
             the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the
             admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an
             older node.
+        reason_required:
+          type: boolean
+          description: >-
+            Whether the platform requires a reason on every admin operation (`getAdminActionSettings`), so a form can
+            say "required" or "optional" before it is sent. Absent on an older node, which a page reads as optional;
+            the server decides again on every request.
         latest_announcement_at:
           type: string
           format: date-time
@@ -9400,9 +9480,12 @@ components:
         most 15 decimals and at most 1000 per unit.
     Reason:
       type: string
-      minLength: 1
       maxLength: 1000
-      description: Why the person is doing this. It goes to the audit log.
+      x-go-type-skip-optional-pointer: true
+      description: >-
+        Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as
+        empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with
+        a field error on `reason` (422).
     OperationsCredentialId: {type: string, pattern: '^opcred_[0-9a-hjkmnp-tv-z]{26}$', description: "An operations credential's ID (TypeID)."}
     OperationsCredential:
       type: object
@@ -9504,7 +9587,7 @@ components:
     OperationsAgentLimitsUpdate:
       type: object
       additionalProperties: false
-      required: [alerts_per_hour, rev, reason]
+      required: [alerts_per_hour, rev]
       description: A limit left out keeps what it is.
       properties:
         requests_per_minute: {type: integer, minimum: 1, maximum: 600}
@@ -9512,16 +9595,16 @@ components:
         money_writes_per_hour: {type: integer, minimum: 1, maximum: 300}
         alerts_per_hour: {type: integer, minimum: 1, maximum: 60}
         rev: {type: integer, format: int64, minimum: 0, description: "The revision read; 0 when the limits were never set."}
-        reason: {type: string, minLength: 1, maxLength: 1000}
+        reason: {type: string, maxLength: 1000, x-go-type-skip-optional-pointer: true}
     OperationsCapPolicyUpdate:
       type: object
       additionalProperties: false
-      required: [currency, limits, rev, reason]
+      required: [currency, limits, rev]
       properties:
         currency: {type: string, pattern: '^[A-Z]{3}$', description: "Fixed when the policy is made."}
         limits: {$ref: "#/components/schemas/OperationsCapLimits"}
         rev: {type: integer, format: int64, minimum: 0, description: "The revision read; 0 makes the policy."}
-        reason: {type: string, minLength: 1, maxLength: 1000}
+        reason: {type: string, maxLength: 1000, x-go-type-skip-optional-pointer: true}
     OperationsPriceEnvelope:
       type: object
       additionalProperties: false
@@ -9554,11 +9637,11 @@ components:
     OperationsPriceEnvelopeUpdate:
       type: object
       additionalProperties: false
-      required: [limits, rev, reason]
+      required: [limits, rev]
       properties:
         limits: {$ref: "#/components/schemas/OperationsPriceEnvelope"}
         rev: {type: integer, format: int64, minimum: 0, description: "The revision read; 0 makes the envelope."}
-        reason: {type: string, minLength: 1, maxLength: 1000}
+        reason: {type: string, maxLength: 1000, x-go-type-skip-optional-pointer: true}
     OperationsCredentialList:
       type: object
       additionalProperties: false
@@ -9569,7 +9652,7 @@ components:
     OperationsCredentialCreate:
       type: object
       additionalProperties: false
-      required: [name, permissions, platform, proposer_vendors, expires_at, reason]
+      required: [name, permissions, platform, proposer_vendors, expires_at]
       properties:
         name: {type: string, minLength: 1, maxLength: 100}
         permissions:
@@ -9595,7 +9678,6 @@ components:
     OperationsCredentialRotate:
       type: object
       additionalProperties: false
-      required: [reason]
       properties:
         overlap_hours: {type: integer, minimum: 0, maximum: 24, default: 24}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -9932,7 +10014,6 @@ components:
       description: Who must decide; only the owner, in the admin, for now.
     ReasonRequest:
       type: object
-      required: [reason]
       properties:
         reason: {$ref: "#/components/schemas/Reason"}
     TierRef:
@@ -9946,7 +10027,7 @@ components:
     TierCreate:
       type: object
       additionalProperties: false
-      required: [name, reason]
+      required: [name]
       properties:
         site_id:
           description: "The tier's site. Absent: the main site."
@@ -9956,7 +10037,6 @@ components:
     TierUpdate:
       type: object
       additionalProperties: false
-      required: [reason]
       properties:
         name: {type: string, minLength: 1, maxLength: 100, description: "Trimmed; 1 to 100 characters. Absent keeps it."}
         disabled: {type: boolean, description: "Absent keeps it."}
@@ -9964,7 +10044,6 @@ components:
     TierDefault:
       type: object
       additionalProperties: false
-      required: [reason]
       properties:
         reason: {$ref: "#/components/schemas/Reason"}
     TierList:
@@ -9999,19 +10078,19 @@ components:
     SiteSignInUpdate:
       type: object
       additionalProperties: false
-      required: [passkeys, reason]
+      required: [passkeys]
       properties:
         login_domain: {type: string, maxLength: 253, description: "One of the site's enabled console domains; empty clears it."}
         passkeys: {type: boolean}
-        reason: {type: string, minLength: 1, maxLength: 500}
+        reason: {type: string, maxLength: 500, x-go-type-skip-optional-pointer: true}
     SiteOAuthProviderUpdate:
       type: object
       additionalProperties: false
-      required: [client_id, client_secret, reason]
+      required: [client_id, client_secret]
       properties:
         client_id: {type: string, minLength: 1, maxLength: 200}
         client_secret: {type: string, minLength: 1, maxLength: 500, description: "Sealed at rest; never returned."}
-        reason: {type: string, minLength: 1, maxLength: 500}
+        reason: {type: string, maxLength: 500, x-go-type-skip-optional-pointer: true}
     SiteSettings:
       type: object
       description: >-
@@ -10062,7 +10141,7 @@ components:
     SubscriptionRefundInput:
       type: object
       additionalProperties: false
-      required: [credits, reason]
+      required: [credits]
       properties:
         credits: {$ref: "#/components/schemas/CreditAmount"}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -10081,7 +10160,6 @@ components:
     SubscriptionRefundApprovalInput:
       type: object
       additionalProperties: false
-      required: [reason]
       properties:
         reason: {$ref: "#/components/schemas/Reason"}
     SubscriptionRefund:
@@ -10121,9 +10199,8 @@ components:
             a node of the release before this field.
     SiteLogoUpdate:
       type: object
-      required: [reason]
       properties:
-        reason: {type: string, minLength: 1, maxLength: 500}
+        reason: {type: string, maxLength: 500, x-go-type-skip-optional-pointer: true}
         logo:
           allOf: [{$ref: "#/components/schemas/SiteLogoUpload"}]
           description: The new logo; left out clears the site's logo.
@@ -10179,7 +10256,7 @@ components:
       description: >-
         Publish one version of a kind in one locale, with the body and a reason. `locale` is optional while old admin
         clients remain: when absent, the publication is Chinese (`zh`) and takes the next version of the kind.
-      required: [kind, body, reason]
+      required: [kind, body]
       properties:
         kind: {$ref: "#/components/schemas/LegalDocumentKind"}
         locale: {$ref: "#/components/schemas/LegalDocumentLocale"}
@@ -10195,7 +10272,7 @@ components:
           allOf: [{$ref: "#/components/schemas/SiteSettings"}]
     SiteSettingsUpdate:
       type: object
-      required: [settings, reason]
+      required: [settings]
       properties:
         settings: {$ref: "#/components/schemas/SiteSettings"}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -10218,7 +10295,7 @@ components:
           allOf: [{$ref: "#/components/schemas/SegmentSettings"}]
     SegmentSettingsUpdate:
       type: object
-      required: [settings, reason]
+      required: [settings]
       properties:
         settings: {$ref: "#/components/schemas/SegmentSettings"}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -10275,7 +10352,7 @@ components:
     SourceClassCreate:
       type: object
       additionalProperties: false
-      required: [slug, name, rules, reason]
+      required: [slug, name, rules]
       properties:
         slug:
           type: string
@@ -10290,7 +10367,7 @@ components:
     SourceClassUpdate:
       type: object
       additionalProperties: false
-      required: [rev, reason]
+      required: [rev]
       properties:
         name: {type: string, maxLength: 100}
         name_zh: {type: string, maxLength: 100}
@@ -10302,7 +10379,7 @@ components:
     SourceClassDelete:
       type: object
       additionalProperties: false
-      required: [rev, reason]
+      required: [rev]
       properties:
         rev: {type: integer, format: int64, minimum: 1}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -10505,7 +10582,7 @@ components:
     LayerRoutingPresetCreate:
       type: object
       additionalProperties: false
-      required: [slug, name, rules, reason]
+      required: [slug, name, rules]
       properties:
         slug: {type: string, pattern: '^[a-z0-9][a-z0-9-]{0,63}$', description: "Unique among the layer's live presets; it cannot be changed."}
         name: {type: string, minLength: 1, maxLength: 100}
@@ -10515,7 +10592,7 @@ components:
     LayerRoutingPresetUpdate:
       type: object
       additionalProperties: false
-      required: [name, rules, revision, reason]
+      required: [name, rules, revision]
       properties:
         name: {type: string, minLength: 1, maxLength: 100}
         currency: {type: string, pattern: '^[A-Z]{3}$', description: "As on creation; left out, the preset limits no price in any currency."}
@@ -10525,14 +10602,14 @@ components:
     LayerRoutingPresetDisable:
       type: object
       additionalProperties: false
-      required: [revision, reason]
+      required: [revision]
       properties:
         revision: {type: integer, format: int64, minimum: 1}
         reason: {$ref: "#/components/schemas/Reason"}
     LayerRoutingDefaultUpdate:
       type: object
       additionalProperties: false
-      required: [preset_id, version, reason]
+      required: [preset_id, version]
       properties:
         preset_id: {type: string, format: uuid, nullable: true, description: "null clears the layer's default."}
         version: {type: integer, format: int64, minimum: 0}
@@ -10575,7 +10652,7 @@ components:
     RoutingPresetLimitsUpdate:
       type: object
       additionalProperties: false
-      required: [limits, rev, reason]
+      required: [limits, rev]
       properties:
         limits: {$ref: "#/components/schemas/RoutingPresetLimits"}
         rev: {type: integer, format: int64, minimum: 0}
@@ -10589,7 +10666,7 @@ components:
     RoutingPresetSuspensionUpdate:
       type: object
       additionalProperties: false
-      required: [suspended, reason]
+      required: [suspended]
       properties:
         suspended: {type: boolean}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -10615,7 +10692,7 @@ components:
           allOf: [{$ref: "#/components/schemas/ProbeSettings"}]
     ProbeSettingsUpdate:
       type: object
-      required: [settings, reason]
+      required: [settings]
       properties:
         settings: {$ref: "#/components/schemas/ProbeSettings"}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -10635,7 +10712,7 @@ components:
         defaults: {$ref: "#/components/schemas/LoginLimits"}
     LoginLimitsUpdate:
       type: object
-      required: [limits, reason]
+      required: [limits]
       properties:
         limits: {$ref: "#/components/schemas/LoginLimits"}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -10670,31 +10747,31 @@ components:
           allOf: [{$ref: "#/components/schemas/RegistrationPolicy"}]
     RegistrationPolicyUpdate:
       type: object
-      required: [policy, reason]
+      required: [policy]
       properties:
         policy: {$ref: "#/components/schemas/RegistrationPolicy"}
         reason: {$ref: "#/components/schemas/Reason"}
     AccountSuspension:
       type: object
-      required: [suspended, reason]
+      required: [suspended]
       properties:
         suspended: {type: boolean}
         reason: {$ref: "#/components/schemas/Reason"}
     AccountTierChange:
       type: object
-      required: [tier_id, reason]
+      required: [tier_id]
       properties:
         tier_id: {$ref: "#/components/schemas/TierId"}
         reason: {$ref: "#/components/schemas/Reason"}
     UserSignIn:
       type: object
-      required: [disabled, reason]
+      required: [disabled]
       properties:
         disabled: {type: boolean}
         reason: {$ref: "#/components/schemas/Reason"}
     PlatformGrantChange:
       type: object
-      required: [revoked, reason]
+      required: [revoked]
       properties:
         revoked: {type: boolean}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -10753,7 +10830,6 @@ components:
           allOf: [{$ref: "#/components/schemas/WorkspaceLimit"}]
     WorkspaceLimitUpdate:
       type: object
-      required: [reason]
       properties:
         max_workspaces:
           description: The limit to set at this level; absent clears it, so the level above applies.
@@ -10761,7 +10837,7 @@ components:
         reason: {$ref: "#/components/schemas/Reason"}
     KeyLimitsUpdate:
       type: object
-      required: [limits, reason]
+      required: [limits]
       properties:
         limits: {$ref: "#/components/schemas/KeyLimits"}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -10845,7 +10921,6 @@ components:
         timeout_seconds: {type: integer, description: "How long an attempt waits for its upstream to begin answering; absent is the gateway's own limit."}
     CreditGrantRequest:
       type: object
-      required: [reason]
       properties:
         source: {$ref: "#/components/schemas/CreditSource"}
         amount: {$ref: "#/components/schemas/Money"}
@@ -10875,7 +10950,7 @@ components:
     RedeemCodeBatchRequest:
       type: object
       additionalProperties: false
-      required: [site_id, amount, count, reason]
+      required: [site_id, amount, count]
       properties:
         site_id: {$ref: "#/components/schemas/SiteId"}
         amount: {$ref: "#/components/schemas/Money"}
@@ -10919,7 +10994,7 @@ components:
     SubscriptionPlanInput:
       type: object
       additionalProperties: false
-      required: [name, price, quota, window_seconds, term_seconds, reason]
+      required: [name, price, quota, window_seconds, term_seconds]
       properties:
         name: {type: string, minLength: 1, maxLength: 200}
         price: {$ref: "#/components/schemas/Money"}
@@ -10932,7 +11007,7 @@ components:
     SubscriptionPlanUpdate:
       type: object
       additionalProperties: false
-      required: [name, price, quota, window_seconds, term_seconds, rev, reason]
+      required: [name, price, quota, window_seconds, term_seconds, rev]
       properties:
         name: {type: string, minLength: 1, maxLength: 200}
         price: {$ref: "#/components/schemas/Money"}
@@ -10968,7 +11043,7 @@ components:
     SubscriptionGrantInput:
       type: object
       additionalProperties: false
-      required: [plan_id, reason]
+      required: [plan_id]
       properties:
         plan_id: {$ref: "#/components/schemas/Uuid"}
         source: {$ref: "#/components/schemas/SubscriptionSource"}
@@ -11048,7 +11123,7 @@ components:
         native_unit: {type: string, enum: [quota, usd], description: "The unit the supplier counts its balance in."}
         settlement_currency: {type: string, pattern: '^[A-Z]{3}$'}
         status: {$ref: "#/components/schemas/SupplierStatus"}
-        status_reason: {type: string, minLength: 1, maxLength: 200}
+        status_reason: {type: string, maxLength: 200}
         balance_native: {$ref: "#/components/schemas/Decimal"}
         balance_observed_at: {type: string, format: date-time}
         low_balance_threshold: {$ref: "#/components/schemas/Decimal"}
@@ -11114,7 +11189,7 @@ components:
           items: {$ref: "#/components/schemas/LoginField"}
     SupplierCreate:
       type: object
-      required: [name, kind, origin, upstream_account, settlement_currency, login, reason]
+      required: [name, kind, origin, upstream_account, settlement_currency, login]
       properties:
         name: {type: string, minLength: 1, maxLength: 200}
         kind: {type: string, pattern: '^[a-z][a-z0-9]*$'}
@@ -11132,19 +11207,19 @@ components:
         reason: {$ref: "#/components/schemas/Reason"}
     SupplierLoginUpdate:
       type: object
-      required: [login, reason]
+      required: [login]
       properties:
         login: {$ref: "#/components/schemas/SupplierLogin"}
         reason: {$ref: "#/components/schemas/Reason"}
     SupplierStatusUpdate:
       type: object
-      required: [status, reason]
+      required: [status]
       properties:
         status: {type: string, enum: [active, paused]}
         reason: {$ref: "#/components/schemas/Reason"}
     UnitValueUpdate:
       type: object
-      required: [value, reason]
+      required: [value]
       properties:
         value:
           description: >-
@@ -11216,7 +11291,7 @@ components:
         observed_at: {type: string, format: date-time, description: "When these numbers were recorded."}
     GroupSelection:
       type: object
-      required: [selected, reason]
+      required: [selected]
       properties:
         selected: {type: boolean}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -11264,7 +11339,7 @@ components:
           description: The egress proxy its calls and checks go through; absent is direct.
     CredentialLimits:
       type: object
-      required: [max_concurrency, reason]
+      required: [max_concurrency]
       properties:
         max_concurrency:
           type: integer
@@ -11323,7 +11398,7 @@ components:
         charging more than the plan estimated and took the endpoint down until its price changes.
     EndpointQuantizationUpdate:
       type: object
-      required: [quantization, reason]
+      required: [quantization]
       properties:
         quantization:
           type: string
@@ -11333,7 +11408,7 @@ components:
         reason: {$ref: "#/components/schemas/Reason"}
     EndpointEnabledUpdate:
       type: object
-      required: [enabled, reason]
+      required: [enabled]
       properties:
         enabled: {type: boolean, description: "Whether the endpoint may be routed to."}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -11361,7 +11436,7 @@ components:
         model_counts: {$ref: "#/components/schemas/SupplierModelCounts"}
     BindKey:
       type: object
-      required: [group_id, upstream_key_ref, reason]
+      required: [group_id, upstream_key_ref]
       properties:
         group_id: {$ref: "#/components/schemas/Uuid"}
         upstream_key_ref: {type: string, minLength: 1, maxLength: 200}
@@ -11375,7 +11450,7 @@ components:
       enum: [messages, responses, chat]
     EndpointTestRequest:
       type: object
-      required: [endpoint_id, format, reason]
+      required: [endpoint_id, format]
       properties:
         endpoint_id: {$ref: "#/components/schemas/Uuid"}
         format:
@@ -11470,7 +11545,7 @@ components:
         next_cursor: {type: string, nullable: true, description: "Null on the last page."}
     ModelMappingRequest:
       type: object
-      required: [upstream_name, model_id, reason]
+      required: [upstream_name, model_id]
       properties:
         rev:
           type: integer
@@ -11529,7 +11604,7 @@ components:
           items: {$ref: "#/components/schemas/Author"}
     AuthorSave:
       type: object
-      required: [name, reason]
+      required: [name]
       properties:
         name: {type: string, minLength: 1, maxLength: 100}
         reason: {$ref: "#/components/schemas/Reason"}
@@ -11718,7 +11793,7 @@ components:
           items: {$ref: "#/components/schemas/BillingUnit"}
     ModelCreate:
       type: object
-      required: [slug, version_basis, price_source, spec, reason]
+      required: [slug, version_basis, price_source, spec]
       properties:
         slug: {$ref: "#/components/schemas/ModelSlug"}
         version_basis: {$ref: "#/components/schemas/VersionBasis"}
@@ -11727,21 +11802,21 @@ components:
         reason: {$ref: "#/components/schemas/Reason"}
     SpecUpdate:
       type: object
-      required: [rev, spec, reason]
+      required: [rev, spec]
       properties:
         rev: {type: integer, format: int64, minimum: 0}
         spec: {$ref: "#/components/schemas/ModelSpec"}
         reason: {$ref: "#/components/schemas/Reason"}
     NameAdd:
       type: object
-      required: [name, visibility, reason]
+      required: [name, visibility]
       properties:
         name: {type: string, minLength: 1, maxLength: 200}
         visibility: {type: string, enum: [public, internal]}
         reason: {$ref: "#/components/schemas/Reason"}
     ModelStatusUpdate:
       type: object
-      required: [status, rev, reason]
+      required: [status, rev]
       properties:
         status: {type: string, enum: [listed, retired]}
         rev: {type: integer, format: int64, minimum: 0}
@@ -11778,7 +11853,7 @@ components:
       description: Evidence for a source other than `official`, in the words of the person who publishes the price; the server checks only that it is a non-empty object.
     PricePublish:
       type: object
-      required: [source, schedule, evidence, reason]
+      required: [source, schedule, evidence]
       properties:
         base:
           description: The ID of the row that was current in the schedule's currency. Absent when the currency has no history.
@@ -11796,7 +11871,7 @@ components:
         evidence: {$ref: "#/components/schemas/Evidence"}
     PriceSourceSelect:
       type: object
-      required: [rev, source, bases, prices, reason]
+      required: [rev, source, bases, prices]
       properties:
         rev: {type: integer, format: int64, minimum: 0}
         source: {type: string, enum: [official, manual]}
@@ -11886,7 +11961,7 @@ components:
     PricePolicyInput:
       type: object
       additionalProperties: false
-      required: [rev, floor_multiplier, change_ratio, max_increase_ratio, reason]
+      required: [rev, floor_multiplier, change_ratio, max_increase_ratio]
       properties:
         rev: {type: integer, format: int64, minimum: 0}
         floor_multiplier: {type: string, maxLength: 34}
@@ -11933,7 +12008,7 @@ components:
     PricePublishInput:
       type: object
       additionalProperties: false
-      required: [candidate_id, confirmed, override_floor, reason]
+      required: [candidate_id, confirmed, override_floor]
       properties:
         candidate_id: {$ref: "#/components/schemas/Uuid"}
         current_id: {$ref: "#/components/schemas/Uuid"}
@@ -11970,13 +12045,13 @@ components:
           items: {$ref: "#/components/schemas/PricingRule"}
     PricingRuleCreate:
       type: object
-      required: [rule, reason]
+      required: [rule]
       properties:
         rule: {$ref: "#/components/schemas/PricingRuleInput"}
         reason: {$ref: "#/components/schemas/Reason"}
     PricingRuleUpdate:
       type: object
-      required: [rev, rule, reason]
+      required: [rev, rule]
       properties:
         rev: {type: integer, format: int64, minimum: 0}
         rule: {$ref: "#/components/schemas/PricingRuleInput"}
@@ -12153,7 +12228,7 @@ components:
         max_length: {type: integer, minimum: 1}
     TypedSupplierCreate:
       type: object
-      required: [name, max_concurrency, reason]
+      required: [name, max_concurrency]
       properties:
         name: {type: string, minLength: 1, maxLength: 200}
         entry:
@@ -12225,7 +12300,7 @@ components:
         reason: {$ref: "#/components/schemas/Reason"}
     SupplierCostRatioUpdate:
       type: object
-      required: [ratio, reason]
+      required: [ratio]
       properties:
         ratio:
           description: Above 0 and at most 10, with at most 6 decimals.
@@ -12250,7 +12325,6 @@ components:
           description: The model it deploys, as OpenAI names it, such as gpt-4o; absent is the deployment's name.
     CloudCredentialReplace:
       type: object
-      required: [reason]
       properties:
         form: {type: string, maxLength: 40, description: "The new credential's form; absent for the type's first."}
         fields:
@@ -12336,7 +12410,7 @@ components:
         picks until a check passes; `disabled` a person stopped it.
     GroupConnection:
       type: object
-      required: [key_source, reason]
+      required: [key_source]
       properties:
         key_source:
           type: string
@@ -12375,7 +12449,7 @@ components:
           description: The credential Axiom already stores for this key, if any.
     SupplierKeysAdd:
       type: object
-      required: [keys, max_concurrency, reason]
+      required: [keys, max_concurrency]
       properties:
         group_id:
           allOf: [{$ref: "#/components/schemas/Uuid"}]
@@ -12434,7 +12508,7 @@ components:
           description: Sealed on arrival and never returned; absent for none.
     EgressProxyCreate:
       type: object
-      required: [id, name, scheme, host, port, reason]
+      required: [id, name, scheme, host, port]
       properties:
         id: {$ref: "#/components/schemas/EgressProxyId"}
         name: {type: string, minLength: 1, maxLength: 200}
@@ -12450,7 +12524,7 @@ components:
         reason: {$ref: "#/components/schemas/Reason"}
     EgressProxyUpdate:
       type: object
-      required: [name, status, reason]
+      required: [name, status]
       properties:
         name: {type: string, minLength: 1, maxLength: 200}
         status: {type: string, enum: [active, disabled]}
@@ -12462,7 +12536,6 @@ components:
         reason: {$ref: "#/components/schemas/Reason"}
     CredentialEgressUpdate:
       type: object
-      required: [reason]
       properties:
         egress_id:
           allOf: [{$ref: "#/components/schemas/EgressProxyId"}]
@@ -12471,13 +12544,12 @@ components:
         reason: {$ref: "#/components/schemas/Reason"}
     CredentialEnabledUpdate:
       type: object
-      required: [enabled, reason]
+      required: [enabled]
       properties:
         enabled: {type: boolean}
         reason: {$ref: "#/components/schemas/Reason"}
     CredentialTestsRequest:
       type: object
-      required: [reason]
       properties:
         supplier_id:
           allOf: [{$ref: "#/components/schemas/Uuid"}]
@@ -12485,7 +12557,7 @@ components:
         reason: {$ref: "#/components/schemas/Reason"}
     InvalidCredentialsRemoval:
       type: object
-      required: [credential_ids, reason]
+      required: [credential_ids]
       properties:
         credential_ids:
           type: array
@@ -12730,7 +12802,7 @@ components:
           description: The revision a change must be decided against; 0 is the default rule `listed`, never written.
     SupplierIntakeRuleUpdate:
       type: object
-      required: [mode, rev, reason]
+      required: [mode, rev]
       properties:
         mode: {$ref: "#/components/schemas/SupplierIntakeMode"}
         include:
@@ -12909,7 +12981,7 @@ components:
         upstream_name: {type: string, minLength: 1, maxLength: 200}
     BasePriceConfirmation:
       type: object
-      required: [items, reason]
+      required: [items]
       properties:
         items:
           type: array
@@ -12931,7 +13003,7 @@ components:
         reason: {$ref: "#/components/schemas/Reason"}
     BasePriceRemoval:
       type: object
-      required: [items, reason]
+      required: [items]
       properties:
         items:
           type: array
@@ -12963,7 +13035,7 @@ components:
       enum: [token, image, second, character, request, use, page]
     ModelFamilyUpdate:
       type: object
-      required: [family, rev, reason]
+      required: [family, rev]
       properties:
         family:
           allOf: [{$ref: "#/components/schemas/ModelFamily"}]
@@ -12973,7 +13045,7 @@ components:
         reason: {$ref: "#/components/schemas/Reason"}
     ModelListingRequest:
       type: object
-      required: [models, reason]
+      required: [models]
       properties:
         models:
           type: array
@@ -13003,7 +13075,7 @@ components:
                 description: The model as listed; present with `listed`.
     ModelImportRequest:
       type: object
-      required: [source, reason]
+      required: [source]
       properties:
         source:
           type: string

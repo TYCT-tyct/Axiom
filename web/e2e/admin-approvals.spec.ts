@@ -58,7 +58,7 @@ test.describe("operations approvals", () => {
     const state = await open(page, "/approvals");
     const gift = page.getByRole("region", { name: /Northwind/ });
     await gift.getByRole("button", { name: zhText("approvals.approve") }).click();
-    await dialog(page).getByLabel(words("change.reason")).fill("checked the incident and the account");
+    await dialog(page).getByLabel(words("change.reasonRequired")).fill("checked the incident and the account");
     await dialog(page).locator("button[type=submit]").click();
     await expect(page.getByText(zhText("approvals.done.gift"))).toBeVisible();
     await expect(gift).toHaveCount(0);

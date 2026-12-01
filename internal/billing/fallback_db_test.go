@@ -391,7 +391,7 @@ func (b *bank) holdFor(a Admitted, q Quotable, text int64) (h *Hold) {
 	return h
 }
 
-// checkClearing: a clearing needs a reason, is audited, and finds nothing the second time.
+// checkClearing: a clearing takes an optional reason, is audited, and finds nothing the second time.
 func (b *bank) checkClearing(model catalog.ModelID, field string) {
 	b.t.Helper()
 	clear := func(reason string) error {
@@ -399,10 +399,7 @@ func (b *bank) checkClearing(model catalog.ModelID, field string) {
 		r.SetActor(audit.System("billing.test"))
 		return b.app.Tx(b.t.Context(), b.platform, func(tx pg.Tx) error { return ClearUnknownItem(b.t.Context(), tx, r) })
 	}
-	if err := clear(" "); err == nil {
-		b.t.Error("a clearing without a reason went through")
-	}
-	if err := clear("priced"); err != nil {
+	if err := clear(""); err != nil {
 		b.t.Fatal(err)
 	}
 	if err := clear("again"); !errors.Is(err, ErrNotFound) {

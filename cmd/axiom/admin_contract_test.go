@@ -23,7 +23,7 @@ func TestAdminContractValidation(t *testing.T) {
 		{"no key", "POST /api/admin/v1/accounts/{account_id}/credit-grants", "/x", grant, nil, []string{"Idempotency-Key"}},
 		{"a key that is no UUID", "POST /api/admin/v1/accounts/{account_id}/credit-grants", "/x", grant, map[string]string{"Idempotency-Key": "planted-secret-value"}, []string{"Idempotency-Key"}},
 		{"a key in upper case", "POST /api/admin/v1/accounts/{account_id}/credit-grants", "/x", grant, map[string]string{"Idempotency-Key": strings.ToUpper(key)}, []string{"Idempotency-Key"}},
-		{"a key and no reason", "POST /api/admin/v1/accounts/{account_id}/credit-grants", "/x", `{"amount":{"amount":"1","currency":"USD"}}`, map[string]string{"Idempotency-Key": key}, []string{"/reason"}},
+		{"a key and a reason of 1001 characters", "POST /api/admin/v1/accounts/{account_id}/credit-grants", "/x", `{"amount":{"amount":"1","currency":"USD"},"reason":"` + strings.Repeat("r", 1001) + `"}`, map[string]string{"Idempotency-Key": key}, []string{"/reason"}},
 		{"a limit of 201", "GET /api/admin/v1/users", "/x?limit=201", "", nil, []string{"limit"}},
 	}
 	for _, tc := range cases {

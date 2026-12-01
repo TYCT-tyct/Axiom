@@ -12,6 +12,7 @@ import (
 
 	"axiom/internal/accounts"
 	"axiom/internal/operations"
+	"axiom/internal/platform/adminsettings"
 	"axiom/internal/platform/clientip"
 	"axiom/internal/platform/jsonx"
 	"axiom/internal/platform/pg"
@@ -54,6 +55,9 @@ type guard struct {
 	// admin makes this the admin listener's guard: the host must be an admin domain, and the permission an operation
 	// names is asked of the platform (accounts.PlatformTarget) instead of the session's own account.
 	admin bool
+	// reasonRequired reads the platform setting that makes an admin operation's reason mandatory; nil, as in a guard
+	// that is not the admin's, is off.
+	reasonRequired func(context.Context) (bool, error)
 }
 
 // surface is the kind of domain this guard serves.
@@ -135,7 +139,44 @@ func (g *guard) serve(w http.ResponseWriter, r *http.Request, pattern string, ro
 		})
 		return
 	}
+	if err := g.checkReason(ctx, r, rl); err != nil {
+		respond(w, r, g.logger, err)
+		return
+	}
 	routes.ServeHTTP(w, r.WithContext(context.WithValue(ctx, callKey{}, c)))
+}
+
+// checkReason is the one place the platform's reason setting is applied to the admin's operations: the contract leaves
+// `reason` optional, and with the setting on a body whose reason is empty after trimming is refused here, before any
+// handler or module looks at it (adminsettings.CheckReason). With it off, whatever was sent goes through as sent.
+func (g *guard) checkReason(ctx context.Context, r *http.Request, rl *rules) error {
+	if !rl.reason || g.reasonRequired == nil {
+		return nil
+	}
+	required, err := g.reasonRequired(ctx)
+	if err != nil || !required {
+		return err
+	}
+	body, err := r.GetBody()
+	if err != nil {
+		return err
+	}
+	data, err := io.ReadAll(body)
+	if err != nil {
+		return err
+	}
+	var said struct {
+		Reason string `json:"reason"`
+	}
+	if len(data) > 0 {
+		if err := jsonx.Unmarshal(data, &said); err != nil {
+			return err
+		}
+	}
+	if adminsettings.CheckReason(true, said.Reason) != nil {
+		return unprocessableFields("/reason", "a reason is required: the platform asks for one on every admin operation")
+	}
+	return nil
 }
 
 // notJSON is a body the project's JSON policy refuses (internal/platform/jsonx): not UTF-8, a member name twice, or

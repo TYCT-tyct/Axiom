@@ -14,29 +14,15 @@ import (
 	"axiom/internal/observability"
 	"axiom/internal/platform/egress"
 	"axiom/internal/platform/iplocation"
-	"axiom/internal/platform/kv"
 	"axiom/internal/platform/mail"
 	"axiom/internal/platform/pg"
 	"axiom/internal/platform/secret"
 )
 
 // Consumers and delivery-receipt callbacks must share the mailer and be registered before the queue starts.
-func registerNotifications(ctx context.Context, db *pg.DB, queue *pg.Queue, smtp mail.Config,
-	cache *kv.Client, master *secret.MasterKeys, keys *secret.Keyring, exit *egress.Client, places *iplocation.Resolver, logger *slog.Logger,
+func registerNotifications(db *pg.DB, queue *pg.Queue, mailer *mail.Mailer,
+	keys *secret.Keyring, exit *egress.Client, places *iplocation.Resolver, logger *slog.Logger,
 ) (*accounts.PasswordRecovery, *accounts.Registration, error) {
-	if err := db.ReadTx(ctx, pg.PlatformScope(), func(tx pg.Tx) error {
-		stored, found, err := mail.StoredConfig(ctx, tx, keys)
-		if found {
-			smtp = stored
-		}
-		return err
-	}); err != nil {
-		return nil, nil, err
-	}
-	mailer, err := mail.Register(ctx, db, queue, smtp, cache, master, logger)
-	if err != nil {
-		return nil, nil, err
-	}
 	recovery, err := accounts.RegisterPasswordRecovery(db, queue, mailer, pg.PlatformScope(), logger)
 	if err != nil {
 		return nil, nil, err

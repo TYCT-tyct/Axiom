@@ -178,8 +178,7 @@ func TestSiteSettingsRefusals(t *testing.T) {
 		{"a limit over a million units", `{"settings":{"new_key_daily_limit":{"amount":"1000000000000001","currency":"USD"}},"reason":"r"}`, "/settings/new_key_daily_limit"},
 		{"a negative limit", `{"settings":{"new_key_daily_limit":{"amount":"-1","currency":"USD"}},"reason":"r"}`, "/settings/new_key_daily_limit"},
 		{"an amount past 64 bits", `{"settings":{"new_key_daily_limit":{"amount":"9999999999999999999","currency":"USD"}},"reason":"r"}`, "/settings/new_key_daily_limit/amount"},
-		{"no reason", `{"settings":{}}`, "/reason"},
-		{"an empty reason", `{"settings":{},"reason":""}`, "/reason"},
+		{"a reason of 1001 characters", `{"settings":{},"reason":"` + strings.Repeat("r", 1001) + `"}`, "/reason"},
 	} {
 		rec := f.change(s, http.MethodPut, "/sites/"+site+"/settings", c.body, key)
 		expectAdmin(t, c.name, rec, http.StatusBadRequest, codeInvalidRequest)

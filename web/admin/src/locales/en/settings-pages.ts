@@ -8,6 +8,8 @@ export default {
     brandLede: "How people see the site on the sign-in page, in the console and in emails",
     billing: "Billing and display",
     help: "Help links",
+    actions: "Admin changes",
+    actionsLede: "Whether the changes administrators make leave a reason, for the whole platform",
     helpLede: "Where the console's help menu and the website footer lead",
     about: "About",
     id: "Site ID",

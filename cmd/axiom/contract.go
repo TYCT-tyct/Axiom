@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 
@@ -53,6 +54,9 @@ type rules struct {
 	// params are the query and header parameters; a path parameter is not checked (a malformed ID is a 404).
 	params []*openapi3.Parameter
 	body   *openapi3.RequestBody
+	// reason is whether the request body has a `reason`, which the platform setting require_admin_reason makes
+	// mandatory (adminsettings); the contract itself leaves it optional.
+	reason bool
 	// agent is what an operation of the operations API needs of its credential; nil for a session's operations.
 	agent *agentRules
 }
@@ -106,8 +110,25 @@ func rulesOf(method string, op *openapi3.Operation, pathParameters openapi3.Para
 	}
 	if op.RequestBody != nil {
 		r.body = op.RequestBody.Value
+		r.reason = bodyHasReason(r.body)
 	}
 	return r, nil
+}
+
+// bodyHasReason reports whether a JSON request body declares a `reason` member, directly or through allOf.
+func bodyHasReason(body *openapi3.RequestBody) bool {
+	media := body.Content.Get("application/json")
+	return media != nil && media.Schema != nil && schemaHasReason(media.Schema.Value)
+}
+
+func schemaHasReason(schema *openapi3.Schema) bool {
+	if schema == nil {
+		return false
+	}
+	if _, ok := schema.Properties["reason"]; ok {
+		return true
+	}
+	return slices.ContainsFunc(schema.AllOf, func(part *openapi3.SchemaRef) bool { return schemaHasReason(part.Value) })
 }
 
 // schemes reports which of the session, the CSRF token and the operations credential the requirements name.

@@ -387,6 +387,11 @@ export const mailSettingsQuery = queryOptions({
   queryFn: ({ signal }) => unwrap(adminApi.GET(`${base}/settings/mail`, { signal })),
 });
 
+export const adminActionSettingsQuery = queryOptions({
+  queryKey: [accountKey, "admin-action-settings"],
+  queryFn: ({ signal }) => unwrap(adminApi.GET(`${base}/settings/admin-actions`, { signal })),
+});
+
 export const searchSettingsQuery = queryOptions({
   queryKey: [accountKey, "search-settings"],
   queryFn: ({ signal }) => unwrap(adminApi.GET(`${base}/settings/search`, { signal })),

@@ -301,10 +301,9 @@ func TestUserNoticesWaitForMailConfiguration(t *testing.T) {
 	if got := texts(t, db, platform, "SELECT dispatched::text FROM accounts.user_notices"); len(got) != 1 || got[0] != "false" {
 		t.Fatalf("mail disabled lost notice: %v", got)
 	}
-	enabled, err := axmail.Register(t.Context(), db, q, axmail.Config{Host: "localhost", Port: 1, From: mail.Address{Address: "notices@example.com"}}, nil, nil, logger)
-	if err != nil {
-		t.Fatal(err)
-	}
+	// The configuration arrives on the running node, as a save in the admin gives it (Mailer.Use).
+	disabled.Use(axmail.Config{Host: "localhost", Port: 1, From: mail.Address{Address: "notices@example.com"}})
+	enabled := disabled
 	if _, err = exec(t, db, platform, `INSERT INTO river.river_queue(name,paused_at) VALUES('notifications',now())`); err != nil {
 		t.Fatal(err)
 	}

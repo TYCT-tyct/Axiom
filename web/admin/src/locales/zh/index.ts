@@ -85,7 +85,8 @@ export const initial = {
   list: { noMatch: { title: "没有符合条件的记录", body: "换一个关键词，或者清除筛选。" } },
   filter: { apply: "筛选", reset: "清除" },
   change: {
-    reason: "理由",
+    reasonOptional: "理由（选填）",
+    reasonRequired: "理由（必填）",
     reasonHint: "为什么做这件事。会写进审计日志，之后可以查到。",
     reasonMissing: "请填写理由。",
     reasonPlaceholder: "写给以后查操作日志的人看",
@@ -94,6 +95,7 @@ export const initial = {
     replayedToast: "已经生效，没有重复执行",
     undo: "撤销",
     undoReason: "撤销：{{reason}}",
+    undoBare: "撤销",
     undone: "已撤销",
     undoRefused: "没有撤销：{{message}}",
     undoUnknown: "不确定撤销有没有生效。先看一下页面上的结果，不要再撤销一次。",

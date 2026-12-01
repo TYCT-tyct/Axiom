@@ -67,6 +67,8 @@ var adminOperations = []adminOperation{
 	{"getMailSettings", http.MethodGet, "/settings/mail", "", "sites.manage", false},
 	{"setMailSettings", http.MethodPut, "/settings/mail", `{"settings":{"enabled":false},"reason":"r"}`, "sites.manage", true},
 	{"testMailSettings", http.MethodPost, "/settings/mail/tests", `{"to":"test@example.com","reason":"r"}`, "sites.manage", true},
+	{"getAdminActionSettings", http.MethodGet, "/settings/admin-actions", "", "sites.manage", false},
+	{"setAdminActionSettings", http.MethodPut, "/settings/admin-actions", `{"reason_required":false,"reason":"r"}`, "sites.manage", true},
 	{"getSearchSettings", http.MethodGet, "/settings/search", "", "sites.manage", false},
 	{"setSearchSettings", http.MethodPut, "/settings/search", `{"settings":{"url":"https://search.example.com"},"reason":"r"}`, "sites.manage", true},
 	{"testSearchSettings", http.MethodPost, "/settings/search/tests", `{"reason":"r"}`, "sites.manage", true},

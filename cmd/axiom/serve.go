@@ -18,6 +18,7 @@ import (
 	"axiom/internal/platform/egress"
 	"axiom/internal/platform/iplocation"
 	"axiom/internal/platform/kv"
+	"axiom/internal/platform/mail"
 	"axiom/internal/platform/objectstore"
 	"axiom/internal/platform/pg"
 	"axiom/internal/platform/secret"
@@ -104,6 +105,7 @@ type consoleParts struct {
 	alerts             alert.Sink
 	paymentSignals     *payments.SignalState
 	datasets           *catalog.Fetcher // the price job's reader of the public price lists, which importModels reads too; nil without it
+	mailer             *mail.Mailer     // set once the queue's workers are registered; the admin's mail settings swap its sender
 
 	sessionCursorKey [32]byte // derived from the master snapshot under its own cursor label
 }

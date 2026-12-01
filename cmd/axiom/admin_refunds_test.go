@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 	"uuid"
@@ -285,8 +286,8 @@ func assertFrozenRefundShown(t *testing.T, shown adminapi.PaymentRefund, f admin
 func assertRefundApproval(t *testing.T, f adminFixture, s session, refund uuid.UUID) {
 	t.Helper()
 	path := "/payments/refunds/" + payments.RefundID(refund).TypeID() + "/approve"
-	expectAdmin(t, "an empty reason", f.change(s, http.MethodPost, path, `{"reason":"  "}`, newKey()),
-		http.StatusUnprocessableEntity, "")
+	expectAdmin(t, "a reason over 1000 characters", f.change(s, http.MethodPost, path, `{"reason":"`+strings.Repeat("r", 1001)+`"}`, newKey()),
+		http.StatusBadRequest, "")
 	key := newKey()
 	rec := f.change(s, http.MethodPost, path, `{"reason":"checked the receipt"}`, key)
 	expectAdmin(t, "approvePaymentRefund", rec, http.StatusOK, "")

@@ -79,7 +79,13 @@ func (r RefundRequest) requester() audit.Actor {
 }
 
 func validReason(s string, maxLen int) bool {
-	return strings.TrimSpace(s) != "" && len(s) <= maxLen && !invalidPaymentText(s)
+	return strings.TrimSpace(s) != "" && validNote(s, maxLen)
+}
+
+// validNote is validReason without the demand that something be said: an administrator's reason for a decision is
+// optional unless the platform asks for it (api/admin.yaml, `reason_required`).
+func validNote(s string, maxLen int) bool {
+	return len(s) <= maxLen && !invalidPaymentText(s)
 }
 
 // paymentAccess checks the caller's scope before using the platform scope required by billing and audit. Tenant IDs
