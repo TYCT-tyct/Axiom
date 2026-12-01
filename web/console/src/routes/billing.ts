@@ -1,5 +1,6 @@
 import { siteQuery } from "@axiom/login";
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { browserTimeZone, statementDailyQuery } from "../pages/bill-data";
 import { balanceQuery, ordersQuery, redemptionsQuery, statementQuery } from "../queries";
 import { asking } from "../warm";
 import { app } from "./shell";
@@ -10,7 +11,7 @@ export const billingRoutes = [
     getParentRoute: () => app,
     path: "/balance",
     // the plans (#plans) and a top-up under way (its order, kept in the tab) ask for more of their own
-    loader: asking(balanceQuery),
+    loader: asking(balanceQuery, statementDailyQuery(browserTimeZone())),
     component: lazyRouteComponent(() => import("../pages/balance")),
   }),
   createRoute({

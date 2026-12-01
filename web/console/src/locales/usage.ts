@@ -69,7 +69,7 @@ export const zh = {
   pickEnd: "{{date}}，再选结束日期",
   pickedSpan: "{{span}}（UTC），共 {{days}} 天",
   rangeLimitHour: "已选 {{days}} 天（UTC），按小时统计上限为 7 天，请缩短范围或改用按天查看。",
-  rangeLimitDays: "已选 {{days}} 天（UTC），按天或按周统计上限为 90 天，请缩短范围后再试。",
+  rangeLimitDays: "已选 {{days}} 天（UTC），按天或按周统计上限为 366 天，请缩短范围后再试。",
   rangeInvalidOrder: "结束时间必须晚于开始时间。",
   rangeWholeHour: "起止时间必须对齐整点 UTC 小时。",
   limitBannerHour: "按小时统计最多查询 7 天，当前范围共 {{days}} 天（UTC），未发送请求。",
@@ -183,7 +183,7 @@ export const en: Messages<typeof zh> = {
   pickedSpan: "{{span}} (UTC), {{days}} days",
   rangeLimitHour:
     "Selected {{days}} days (UTC); hourly statistics allow at most 7 days. Shorten the range or switch to daily.",
-  rangeLimitDays: "Selected {{days}} days (UTC); daily and weekly statistics allow at most 90 days.",
+  rangeLimitDays: "Selected {{days}} days (UTC); daily and weekly statistics allow at most 366 days.",
   rangeInvalidOrder: "End time must be after start time.",
   rangeWholeHour: "Custom range bounds must be whole UTC hours.",
   limitBannerHour:
