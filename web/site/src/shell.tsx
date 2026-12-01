@@ -2,7 +2,10 @@ import { consoleApi, isTransient, type Registration, registrationOf, type Schema
 import { useBrandStyle } from "@axiom/ui";
 import { useEffect, useState } from "react";
 
-export type Brand = Pick<Schemas["Site"], "logo_url" | "api_base_url" | "brand_color"> & {
+export type Brand = Pick<
+  Schemas["Site"],
+  "logo_url" | "api_base_url" | "brand_color" | "status_url" | "contact_url"
+> & {
   name?: string;
   registration: Registration;
 };
@@ -46,6 +49,8 @@ const brandOf = (site: Schemas["Site"]): Brand => ({
   api_base_url: site.api_base_url,
   registration: registrationOf(site),
   brand_color: site.brand_color,
+  status_url: site.status_url,
+  contact_url: site.contact_url,
 });
 
 // useSiteState asks for the site's name, logo, API address and how it takes new users, from the same public call the

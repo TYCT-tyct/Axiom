@@ -7584,8 +7584,11 @@ type Session struct {
 	CallsPaused *bool `json:"calls_paused,omitempty"`
 
 	// Consent What the page must show before the session may do anything else. Optional so a page built before this field reads an older node that does not send it.
-	Consent   *SessionConsent `json:"consent,omitempty"`
-	CsrfToken string          `json:"csrf_token"`
+	Consent *SessionConsent `json:"consent,omitempty"`
+
+	// ConsoleUrl The origin of the site's user console: its enabled HTTPS console domain, the login domain when it has one, the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an older node.
+	ConsoleUrl *string `json:"console_url,omitempty"`
+	CsrfToken  string  `json:"csrf_token"`
 
 	// ExpiresAt When the session ends if it is not used again; the idle timeout moves it.
 	ExpiresAt time.Time `json:"expires_at"`
@@ -7655,6 +7658,13 @@ type SiteBrandUpdate struct {
 
 	// Reason Why the person is doing this. It goes to the audit log.
 	Reason Reason `json:"reason"`
+}
+
+// SiteHelpLinks Where the console's help menu sends the site's users. A link is an https:// or mailto: address of at most 500 characters; an absent or empty link is not set (the console then opens the site's own `/docs` for the docs and shows no entry for the other two). A write that leaves `help_links` out keeps the stored links; one that sends it replaces all three.
+type SiteHelpLinks struct {
+	ContactUrl *string `json:"contact_url,omitempty"`
+	DocsUrl    *string `json:"docs_url,omitempty"`
+	StatusUrl  *string `json:"status_url,omitempty"`
 }
 
 // SiteId A site's ID (TypeID).
@@ -7733,6 +7743,9 @@ type SiteSettings struct {
 	BillingPreference         *BillingPreferenceName `json:"billing_preference,omitempty"`
 	ConsoleIdleTimeoutSeconds *int                   `json:"console_idle_timeout_seconds,omitempty"`
 	ConsoleMaxAgeSeconds      *int                   `json:"console_max_age_seconds,omitempty"`
+
+	// HelpLinks Where the console's help menu sends the site's users. A link is an https:// or mailto: address of at most 500 characters; an absent or empty link is not set (the console then opens the site's own `/docs` for the docs and shows no entry for the other two). A write that leaves `help_links` out keeps the stored links; one that sends it replaces all three.
+	HelpLinks *SiteHelpLinks `json:"help_links,omitempty"`
 
 	// ModelPricesPublic Whether visitors who are not signed in see the site's model prices; absent is `true`. When false, the anonymous models endpoint leaves every model's and endpoint's price out, and a signed-in member still sees the account's prices. A page built before this field leaves it out, and the server keeps the stored value rather than clearing it. Turning it off while a gateway node of a previous release is live is a 400 naming this field; until every live node supports it, the anonymous list keeps prices public.
 	ModelPricesPublic *bool `json:"model_prices_public,omitempty"`

@@ -4507,6 +4507,14 @@ components:
             is lifted, while signing in, keys and payments still work (docs/domains/billing.md「风控状态」). The reason is
             the staff's audit note and is not shown. Sent by the console once every factor passed; absent on a
             `pending_mfa` session, on the admin and on an older node.
+        console_url:
+          type: string
+          format: uri
+          description: >-
+            The origin of the site's user console: its enabled HTTPS console domain, the login domain when it has one,
+            the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the
+            admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an
+            older node.
         latest_announcement_at:
           type: string
           format: date-time
@@ -4835,6 +4843,20 @@ components:
           type: string
           format: uri
           description: "The registered origin of `login_domain`. Absent with it, or when that domain is disabled."
+        docs_url:
+          type: string
+          maxLength: 500
+          description: >-
+            Where the help menu's docs entry goes, an https:// or mailto: address the site's operator set. Absent when
+            not set; the console then opens the site's own `/docs` page.
+        status_url:
+          type: string
+          maxLength: 500
+          description: "Where the help menu's service status entry goes (https:// or mailto:). Absent when not set; the console then shows no such entry."
+        contact_url:
+          type: string
+          maxLength: 500
+          description: "Where the help menu's contact entry goes (https:// or mailto:). Absent when not set; the console then shows no such entry."
         passkeys:
           type: boolean
           description: "Whether the site offers passkeys. False on an older node that does not know the field."

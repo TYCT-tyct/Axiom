@@ -12,6 +12,8 @@ homeHref: "#",
 modelsHref: "#",
 pricingHref: "#",
 docsHref: "#",
+statusHref: "#",
+contactHref: "#",
 footDocsHref: "#",
 termsHref: "#",
 privacyHref: "#"}, brand: "Axiom", });

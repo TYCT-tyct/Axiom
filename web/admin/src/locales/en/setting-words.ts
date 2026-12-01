@@ -13,6 +13,15 @@ export default {
       pricesPublicDetail: "People who are not signed in can open the price page",
       billing: "Billing order",
       billingDetail: "Which to use first when an account has both a plan and a balance",
+      docsUrl: "Docs address",
+      docsUrlDetail:
+        "The console help menu's Docs. An address starting with https:// or mailto:; empty opens the site's own /docs page",
+      statusUrl: "Service status address",
+      statusUrlDetail:
+        "Service status in the console help menu and the website footer. An address starting with https:// or mailto:; empty leaves the entry out",
+      contactUrl: "Contact us",
+      contactUrlDetail:
+        "Contact us in the console help menu and the website footer. An https:// address or mailto:email; empty leaves the entry out",
     },
     signin: {
       domain: "Sign-in domain",

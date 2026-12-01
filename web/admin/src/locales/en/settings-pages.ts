@@ -7,6 +7,8 @@ export default {
     brand: "Brand",
     brandLede: "How people see the site on the sign-in page, in the console and in emails",
     billing: "Billing and display",
+    help: "Help links",
+    helpLede: "Where the console's help menu and the website footer lead",
     about: "About",
     id: "Site ID",
     idDetail: "Needed when you contact support or connect an operations agent",

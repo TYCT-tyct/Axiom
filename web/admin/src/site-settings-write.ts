@@ -18,6 +18,11 @@ export function nameEditable(view: AdminSchemas["SystemSettings"]): boolean {
   return view.name_editable === true;
 }
 
+// helpLinkValid is a help link the server takes: empty, or an https:// or mailto: address of at most 500 characters
+// with no space in it (the server checks it again).
+export const helpLinkValid = (link: string) =>
+  link === "" || (link.length <= 500 && /^(https:\/\/|mailto:)\S+$/.test(link));
+
 // writeSiteSettings sends a site's own values, which the operation replaces whole (updateSiteSettings). Three pages
 // edit them (the site, the sessions, the keys), so each carries the values it does not edit as they are in the view it
 // read, and changes only what its own drafts changed: one page's submit never clears another page's setting. A value

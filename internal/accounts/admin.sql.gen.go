@@ -386,7 +386,8 @@ SELECT coalesce(extract(epoch FROM t.console_idle_timeout)::bigint, 0)::bigint A
     coalesce(extract(epoch FROM t.console_max_age)::bigint, 0)::bigint AS console_max_age_seconds,
     coalesce(extract(epoch FROM t.admin_idle_timeout)::bigint, 0)::bigint AS admin_idle_seconds,
     coalesce(extract(epoch FROM t.admin_max_age)::bigint, 0)::bigint AS admin_max_age_seconds,
-    t.new_key_daily_limit, t.model_prices_public, p.preference AS billing_preference
+    t.new_key_daily_limit, t.model_prices_public, p.preference AS billing_preference,
+    t.docs_url, t.status_url, t.contact_url
 FROM accounts.sites s
 LEFT JOIN accounts.site_settings t ON t.site_id = s.id
 LEFT JOIN accounts.site_billing_preferences p ON p.site_id = s.id
@@ -401,6 +402,9 @@ type ReadSiteSettingsRow struct {
 	NewKeyDailyLimit     *int64
 	ModelPricesPublic    *bool
 	BillingPreference    *string
+	DocsUrl              *string
+	StatusUrl            *string
+	ContactUrl           *string
 }
 
 // A site with no settings row has none of its own; a site that does not exist has no row at all. A length of 0 is unset:
@@ -422,6 +426,9 @@ func (q *Queries) ReadSiteSettings(ctx context.Context, db DBTX, siteID uuid.UUI
 			&i.NewKeyDailyLimit,
 			&i.ModelPricesPublic,
 			&i.BillingPreference,
+			&i.DocsUrl,
+			&i.StatusUrl,
+			&i.ContactUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -568,16 +575,18 @@ func (q *Queries) WriteSiteRegistrationSettings(ctx context.Context, db DBTX, ar
 
 const writeSiteSettings = `-- name: WriteSiteSettings :exec
 INSERT INTO accounts.site_settings (site_id, console_idle_timeout, console_max_age, admin_idle_timeout, admin_max_age,
-    new_key_daily_limit, model_prices_public)
+    new_key_daily_limit, model_prices_public, docs_url, status_url, contact_url)
 VALUES ($1, make_interval(secs => $2::bigint),
     make_interval(secs => $3::bigint),
     make_interval(secs => $4::bigint),
     make_interval(secs => $5::bigint), $6::bigint,
-    $7::boolean)
+    $7::boolean, $8::text, $9::text,
+    $10::text)
 ON CONFLICT (site_id) DO UPDATE SET console_idle_timeout = excluded.console_idle_timeout,
     console_max_age = excluded.console_max_age, admin_idle_timeout = excluded.admin_idle_timeout,
     admin_max_age = excluded.admin_max_age, new_key_daily_limit = excluded.new_key_daily_limit,
-    model_prices_public = excluded.model_prices_public
+    model_prices_public = excluded.model_prices_public, docs_url = excluded.docs_url,
+    status_url = excluded.status_url, contact_url = excluded.contact_url
 `
 
 type WriteSiteSettingsParams struct {
@@ -588,6 +597,9 @@ type WriteSiteSettingsParams struct {
 	AdminMaxAgeSeconds   *int64
 	NewKeyDailyLimit     *int64
 	ModelPricesPublic    *bool
+	DocsUrl              *string
+	StatusUrl            *string
+	ContactUrl           *string
 }
 
 // Replaces the site's own values; a NULL is a value left out, which falls back to the default in code. The attempt
@@ -601,6 +613,9 @@ func (q *Queries) WriteSiteSettings(ctx context.Context, db DBTX, arg WriteSiteS
 		arg.AdminMaxAgeSeconds,
 		arg.NewKeyDailyLimit,
 		arg.ModelPricesPublic,
+		arg.DocsUrl,
+		arg.StatusUrl,
+		arg.ContactUrl,
 	)
 	return err
 }

@@ -13,6 +13,12 @@ export default {
       pricesPublicDetail: "没有登录的人也能打开价格页",
       billing: "扣费顺序",
       billingDetail: "账户同时有套餐和余额时先用哪个",
+      docsUrl: "文档地址",
+      docsUrlDetail: "控制台帮助菜单里的“文档”。写 https:// 或 mailto: 开头的地址；留空打开本站自己的 /docs 页面",
+      statusUrl: "服务状态地址",
+      statusUrlDetail: "控制台帮助菜单和网站页脚里的“服务状态”。写 https:// 或 mailto: 开头的地址；留空就不显示这一项",
+      contactUrl: "联系我们",
+      contactUrlDetail: "控制台帮助菜单和网站页脚里的“联系我们”。写 https:// 地址或 mailto:邮箱；留空就不显示这一项",
     },
     signin: {
       domain: "登录域名",

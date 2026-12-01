@@ -179,7 +179,8 @@ const faq = (board: string): Region => {
 };
 
 // The board's own footer is the page's: the site's name and mark stay, the links whose pages do not exist yet (docs, API
-// reference, changelog, status, tickets, contact, terms, privacy) stay as reserved entries (#816), the board's
+// reference, changelog, tickets) stay as reserved entries (#816), the status and contact entries lead where the site
+// sets them (and stay reserved until it does), the board's
 // placeholder ICP numbers are left out, and the credit for the Chinese font stays in the legal line
 // (docs/frontend.md「字体」).
 const bed = (board: string): Region => ({
@@ -204,6 +205,8 @@ const bed = (board: string): Region => ({
     modelsHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(1) > a:nth-of-type(1)", attribute: "href" },
     pricingHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(1) > a:nth-of-type(2)", attribute: "href" },
     docsHref: { selector: ".hfm6 .cta .btn.outline", attribute: "href" },
+    statusHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(1) > a:nth-of-type(3)", attribute: "href" },
+    contactHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(3) > a:nth-of-type(2)", attribute: "href" },
     footDocsHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(2) > a:nth-of-type(1)", attribute: "href" },
     termsHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(4) > a:nth-of-type(1)", attribute: "href" },
     privacyHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(4) > a:nth-of-type(2)", attribute: "href" },
