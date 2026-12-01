@@ -177,7 +177,7 @@ retire 先提交墓碑后删文件，中断可重复；启动、check、在线�
 | 代理信任 | Caddy 第一跳忽略客户端 X-Forwarded-* 并按对端重写；`AXIOM_TRUSTED_PROXIES` 只信 `${AXIOM_EDGE_PROXY_ADDRESS:-172.28.0.10}/32`，宿主发布端口来源不可信 |
 | 流 | 不设 flush_interval、不加 encode，SSE/未知长度逐写下发，断开取消；负 flush_interval 会继续调用，不能用 |
 | 期限 | read_header=10s，read_body=2m，write_idle=1h，无总写期限，单次调用由程序限时 |
-| 来源 | 后台 API 在两个公开域名一律 404；admin 来源由程序 AXIOM_ADMIN_SOURCES（逗号分隔、默认本机）按可信代理重写地址判断；旧 AXIOM_EDGE_ADMIN_ALLOW_CIDRS 无效。console 页/API 可用 AXIOM_EDGE_CONSOLE_ALLOW_CIDRS（空格分隔）限来源，默认全开；API 域名不限来源 |
+| 来源 | 后台 API 在两个公开域名一律 404；admin 来源由程序 AXIOM_ADMIN_SOURCES（逗号分隔、默认不限，填了即为白名单）按可信代理重写地址判断；旧 AXIOM_EDGE_ADMIN_ALLOW_CIDRS 无效。console 页/API 可用 AXIOM_EDGE_CONSOLE_ALLOW_CIDRS（空格分隔）限来源，默认全开；API 域名不限来源 |
 | 前置 CDN | 配 trusted_proxies 的 CDN 网段与 trusted_proxies_strict，443 仅 CDN 可达，防伪造地址 |
 
 ## 决策与代价

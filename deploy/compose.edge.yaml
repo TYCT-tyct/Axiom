@@ -17,10 +17,10 @@ services:
       # ports arrive from another network and are not trusted.
       AXIOM_TRUSTED_PROXIES: ${AXIOM_EDGE_PROXY_ADDRESS:-172.28.0.10}/32
       # The admin listener's source restriction is the program's (deploy/ingress/Caddyfile forwards every admin request).
-      # This must sit on the axiom service, not on caddy: the base file's default is every source because Docker rewrites
-      # a published port's peer address, and this override is what closes the admin site to the edge's clients unless
-      # the operator names their ranges. The comma-separated syntax is the program's.
-      AXIOM_ADMIN_SOURCES: ${AXIOM_ADMIN_SOURCES:-127.0.0.1/32,::1/128}
+      # It is every source by default: the admin site already answers only on its own domain and only to a session with
+      # two-step verification (docs/security.md). An operator who wants an allowlist names their ranges here; it sits on
+      # the axiom service, not on caddy, because the program reads the client address the edge forwards.
+      AXIOM_ADMIN_SOURCES: ${AXIOM_ADMIN_SOURCES:-0.0.0.0/0,::/0}
 
   caddy:
     image: caddy:2.11.7-alpine
