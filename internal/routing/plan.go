@@ -28,6 +28,9 @@ type need struct {
 	tiers      catalog.ServiceTierSet // the tiers it may be charged at, as billing takes them: its own and standard
 	now        time.Time
 	noFallback bool // the account forbade fallback for the model being ranked
+	// lineOnly is the account's failover turned off, which the request did not reopen: each model keeps its first line,
+	// whatever the request's order says, and a model with the account's own key keeps the platform's lines out.
+	lineOnly bool
 }
 
 // attempts is how many endpoints a plan may try: the preset's or the router's default, and one for a file reference,
@@ -112,9 +115,13 @@ func (r *Router) Plan(in Input) (Plan, *Wait, error) {
 	if unavailable != nil {
 		return Plan{}, nil, unavailable
 	}
+	// The account's failover setting closes the fallbacks unless the request's own allow_fallbacks reopens them
+	// (docs/domains/routing.md「账户的失败换线路」).
+	failover := snap.failover[in.Admission.Account]
 	n := &need{
 		in: &in, req: in.Req, preset: preset, rule: preset.def, over: &in.Override, auto: in.Auto, free: in.Free, now: now,
 		tokens: inputTokens(in.Req), demand: DemandOf(in.Req), tiers: in.Req.ServiceTiers,
+		lineOnly: failover.Off && !in.Override.FallbacksAllowed,
 	}
 	if r.cfg.Segments != nil {
 		n.segments = r.cfg.Segments.Load()
@@ -140,7 +147,7 @@ func (r *Router) Plan(in Input) (Plan, *Wait, error) {
 	return Plan{
 		Entries: entries, Segments: n.segments, MaxAttempts: attempts,
 		StartBy: now.Add(cmp.Or(preset.AttemptWindow, r.cfg.AttemptWindow)), StickyTTL: preset.StickyTTL, Record: rec,
-		tally: preset.tally,
+		HeaderWait: failover.Timeout, tally: preset.tally,
 	}, nil, nil
 }
 
@@ -221,7 +228,7 @@ func (r *Router) nothing(rec *Record) (*Wait, error) {
 // retry budget is used up is left out, as the budget is for.
 func (r *Router) entries(order []ranked, n *need, rec *Record) []Entry {
 	entries := make([]Entry, 0, MaxEntries)
-	singleSupplier := n.over.NoFallbacks && len(n.over.OrderNames) == 0
+	singleSupplier := n.lineOnly || n.over.NoFallbacks && len(n.over.OrderNames) == 0
 	for _, c := range order {
 		if len(entries) == MaxEntries {
 			break

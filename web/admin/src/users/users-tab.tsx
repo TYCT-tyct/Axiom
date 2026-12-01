@@ -13,13 +13,14 @@ import { State } from "../parts";
 import { PlatformGrants } from "../platform-grants";
 import { accountQuery } from "../queries";
 import { RowDrawer } from "../row-drawer";
-import { accountColumn, createdColumn, personColumn, tierColumn } from "./user-columns";
+import { accountColumn, createdColumn, personColumn, tierColumn, userStatusColumn } from "./user-columns";
 import type { User } from "./user-list";
 import { UserTable } from "./user-table";
 
 function userColumns(t: TFunction, format: Format): Columns<User> {
   return [
-    personColumn(t, t("users.col.user"), true),
+    personColumn(t("users.col.user")),
+    userStatusColumn(t, format),
     accountColumn(t),
     tierColumn(t),
     {
@@ -66,6 +67,35 @@ export function UsersTab() {
   );
 }
 
+// Deactivated, or active or stopped.
+function UserStatus({ user }: { user: User }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  if (user.deactivated_at) {
+    return (
+      <State tone="warn">{t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}</State>
+    );
+  }
+  return (
+    <State tone={user.status === "active" ? "good" : "warn"}>
+      {t(user.status === "active" ? "users.active" : "users.disabled")}
+    </State>
+  );
+}
+
+// Whether the user may sign in; a node that does not say leaves it unknown.
+function SignInStatus({ user }: { user: User }) {
+  const { t } = useTranslation();
+  if (user.sign_in_disabled === undefined) {
+    return <>{t("users.account.unavailable")}</>;
+  }
+  return (
+    <State tone={user.sign_in_disabled ? "warn" : "good"}>
+      {t(user.sign_in_disabled ? "users.account.signInDisabled" : "users.account.signInActive")}
+    </State>
+  );
+}
+
 function UserBody({ user }: { user: User }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -82,22 +112,8 @@ function UserBody({ user }: { user: User }) {
               </Link>
             </TextLink>,
           ],
-          [
-            t("users.col.status"),
-            <State key="status" tone={user.status === "active" ? "good" : "warn"}>
-              {t(user.status === "active" ? "users.active" : "users.disabled")}
-            </State>,
-          ],
-          [
-            t("users.account.signIn"),
-            user.sign_in_disabled === undefined ? (
-              t("users.account.unavailable")
-            ) : (
-              <State key="sign-in" tone={user.sign_in_disabled ? "warn" : "good"}>
-                {t(user.sign_in_disabled ? "users.account.signInDisabled" : "users.account.signInActive")}
-              </State>
-            ),
-          ],
+          [t("users.col.status"), <UserStatus key="status" user={user} />],
+          [t("users.account.signIn"), <SignInStatus key="sign-in" user={user} />],
           [t("users.col.tier"), user.tier.name],
           [
             t("users.col.mfa"),
@@ -108,6 +124,7 @@ function UserBody({ user }: { user: User }) {
           [t("users.col.created"), format.dateTime(new Date(user.created_at))],
         ]}
       />
+      {user.deactivated_at ? <p>{t("users.deactivatedNote")}</p> : null}
       {can(session, "platform_grants.manage") ? (
         <DrawerSection title={t("users.tabs.roles")}>
           <PlatformGrants owner={{ id: user.id, email: user.email }} />
@@ -135,7 +152,7 @@ function UserActions({ user }: { user: User }) {
   const account = useQuery(accountQuery(user.account_id));
   return (
     <>
-      {manage && user.sign_in_disabled !== undefined ? (
+      {manage && user.sign_in_disabled !== undefined && !user.deactivated_at ? (
         <ActionButton variant="gho" onClick={() => setSignIn(true)}>
           {t(user.sign_in_disabled ? "users.account.enableSignIn" : "users.account.disableSignIn")}
         </ActionButton>

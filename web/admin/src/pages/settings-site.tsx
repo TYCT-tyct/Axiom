@@ -9,12 +9,21 @@ import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings
 import { BrandPreviewRow, brandValid } from "../site-brand";
 import { SiteContentPage } from "../site-content-page";
 import { LogoRow } from "../site-logo";
-import { nameEditable, siteSettingsInput, writeSiteSettings } from "../site-settings-write";
+import { helpLinkValid, nameEditable, siteSettingsInput, writeSiteSettings } from "../site-settings-write";
 import { say } from "../toasts";
 
 type SiteId = AdminSchemas["SiteId"];
 type Billing = NonNullable<AdminSchemas["SiteSettings"]["billing_preference"]>;
-type Key = "site.name" | "site.color" | "site.pricesPublic" | "site.billing";
+type Key = "site.name" | "site.color" | "site.pricesPublic" | "site.billing" | HelpKey;
+
+// The help links, by the draft that edits each and the field of the contract that stores it.
+const helpFields = {
+  "site.docsUrl": "docs_url",
+  "site.statusUrl": "status_url",
+  "site.contactUrl": "contact_url",
+} as const;
+type HelpKey = keyof typeof helpFields;
+const helpKeys = Object.keys(helpFields) as HelpKey[];
 
 const billings: readonly Billing[] = ["subscription_first", "wallet_first", "subscription_only", "wallet_only"];
 
@@ -63,6 +72,9 @@ function savedOf({ system, settings, brand }: RowsProps): Record<Key, SettingVal
     "site.color": brand ?? "",
     "site.pricesPublic": own.model_prices_public ?? defaults.model_prices_public ?? true,
     "site.billing": own.billing_preference ?? defaults.billing_preference ?? "subscription_first",
+    "site.docsUrl": own.help_links?.docs_url ?? "",
+    "site.statusUrl": own.help_links?.status_url ?? "",
+    "site.contactUrl": own.help_links?.contact_url ?? "",
   };
 }
 
@@ -73,13 +85,14 @@ function useSiteDrafts(props: RowsProps) {
   return useSettingDrafts<Key>({
     scope: `settings:site:${siteId}`,
     saved,
-    check: (key, value) =>
-      key === "site.name"
-        ? typeof value === "string" && value.trim() !== "" && value.trim().length <= 100
-        : key !== "site.color" || brandValid(String(value)),
+    check: (key, value) => {
+      if (key === "site.name") return typeof value === "string" && value.trim() !== "" && value.trim().length <= 100;
+      if (key in helpFields) return helpLinkValid(String(value).trim());
+      return key !== "site.color" || brandValid(String(value));
+    },
     show: (key, value) => {
       if (key === "site.billing") return t(`settings.billing.values.${value as Billing}`);
-      return key === "site.color" && value === "" ? t("drafts.default") : undefined;
+      return (key === "site.color" || key in helpFields) && value === "" ? t("drafts.default") : undefined;
     },
     writes: {
       setSystemSettings: (values, { reason, key }) =>
@@ -103,6 +116,10 @@ function useSiteDrafts(props: RowsProps) {
         }
         if (values["site.billing"] !== saved["site.billing"]) {
           patch.billing_preference = values["site.billing"] as Billing;
+        }
+        if (helpKeys.some((key) => values[key] !== saved[key])) {
+          // All three go together: the server replaces the links whole, and an empty one is not set.
+          patch.help_links = Object.fromEntries(helpKeys.map((key) => [helpFields[key], String(values[key]).trim()]));
         }
         const sent = await writeSiteSettings(siteId, settings, patch, context);
         // A node of the release before drops the switch and answers 200 without it: the row then shows what is stored,
@@ -143,6 +160,19 @@ function Rows(props: RowsProps) {
           setting="site.billing"
           options={billings.map((value) => ({ value, label: t(`settings.billing.values.${value}`) }))}
         />
+      </SettingsCard>
+      <SettingsCard scope="site" title={t("settings.pages.site.help")} lede={t("settings.pages.site.helpLede")}>
+        {helpKeys.map((key) => (
+          <TextSetting
+            key={key}
+            drafts={drafts}
+            setting={key}
+            width={360}
+            mono
+            maxLength={500}
+            placeholder="https://"
+          />
+        ))}
       </SettingsCard>
       <SettingsCard scope="site" title={t("settings.pages.site.about")}>
         <SettingRow title={t("settings.pages.site.id")} detail={t("settings.pages.site.idDetail")}>

@@ -47,6 +47,7 @@ const codes = {
   presets_suspended: "平台暂停了路由预设，现在不能改预设、默认值或 key 的预设，恢复后再试。",
   code_reused: "这个验证码已经用过，请用验证器显示的下一个。",
   email_unavailable: "本站没有配置邮件，这一步要发邮件到你的邮箱，暂时不能完成。请联系站点管理员。",
+  account_deactivated: "这个账号已经注销，不能再登录，也不能恢复。",
 } satisfies Record<ErrorCode, string>;
 
 // Messages the shared components show, in Chinese: the source every other language follows.
@@ -56,7 +57,22 @@ export default {
     theme: "外观",
     themes: { system: "跟随系统", light: "浅色", dark: "深色" },
     language: "语言",
+    // the languages as this language names them, beside each one's own name in the language list
+    languageNames: { zh: "简体中文", en: "英语" },
+    chooseLanguage: "选择语言，现在是{{name}}",
+    searchLanguages: "搜索语言",
+    suggested: "建议",
+    allLanguages: "全部语言",
+    noLanguage: "没有找到「{{query}}」",
+    askLanguage: "没有你要的语言？告诉我们",
+    back: "返回",
+    switched: "已切换到 {{name}}",
+    undo: "撤销",
+    toDark: "切换到深色",
+    toLight: "切换到浅色",
+    followingSystem: "跟随系统",
   },
+  account: { menu: "我的账号", console: "控制台", signOut: "退出登录", models: "模型", docs: "文档" },
   shell: {
     navigation: "主导航",
     skipToContent: "跳到正文",

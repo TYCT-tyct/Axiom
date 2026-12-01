@@ -6,6 +6,7 @@ import {
   providerKeysQuery,
   requestPresetsQuery,
   routingDefaultQuery,
+  routingFailoverQuery,
   routingPresetsQuery,
   workspacesQuery,
 } from "../queries";
@@ -38,7 +39,7 @@ export const keysRoutes = [
   createRoute({
     getParentRoute: () => app,
     path: "/routing-presets",
-    loader: askingWith("api_keys.view", routingPresetsQuery, routingDefaultQuery),
+    loader: askingWith("api_keys.view", routingPresetsQuery, routingDefaultQuery, routingFailoverQuery),
     component: lazyRouteComponent(() => import("../pages/routing-presets")),
   }),
   createRoute({

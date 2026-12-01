@@ -36,12 +36,16 @@ type SiteSettings struct {
 	// BillingPreference is the funding order an account gets until it chooses its own (docs/domains/billing.md
 	// 「资金来源」); empty is unset, which means subscription_first.
 	BillingPreference string
+	// Help is where the console's help menu sends the site's users (HelpLinks); an empty link is not set.
+	Help HelpLinks
 	// KeepModelPricesPublic preserves the stored value when an older page omits the field. It is decided under the
 	// site lock, not by a read before it, so a concurrent change cannot be overwritten.
 	KeepModelPricesPublic bool
 	// KeepBillingPreference preserves the stored value when an older client omits the field. It is decided under the
 	// site lock, not by a read before it, so a concurrent change cannot be overwritten.
 	KeepBillingPreference bool
+	// KeepHelp preserves the stored links when an older page omits them, decided under the site lock like the others.
+	KeepHelp bool
 }
 
 // DefaultSiteSettings are the values that apply where a site sets none.
@@ -91,7 +95,7 @@ func (v SiteSettings) Check() error {
 	if v.BillingPreference != "" && !ValidBillingPreference(v.BillingPreference) {
 		return &SettingError{"billing_preference", "must be subscription_first, wallet_first, subscription_only or wallet_only"}
 	}
-	return nil
+	return v.Help.Check()
 }
 
 func (v SiteSettings) detail() map[string]any {
@@ -106,6 +110,7 @@ func (v SiteSettings) detail() map[string]any {
 		"admin_idle_timeout_seconds": seconds(v.AdminIdle), "admin_max_age_seconds": seconds(v.AdminMaxAge),
 		"new_key_daily_limit": v.NewKeyDailyLimit, "model_prices_public": v.ModelPricesPublic,
 		"billing_preference": v.BillingPreference,
+		"docs_url":           v.Help.Docs, "status_url": v.Help.Status, "contact_url": v.Help.Contact,
 	}
 }
 
@@ -144,6 +149,7 @@ func (s *Service) SiteSettings(ctx context.Context, tx pg.Tx, site SiteID) (Site
 		AdminIdle: time.Duration(r.AdminIdleSeconds) * time.Second, AdminMaxAge: time.Duration(r.AdminMaxAgeSeconds) * time.Second,
 		NewKeyDailyLimit: r.NewKeyDailyLimit, ModelPricesPublic: r.ModelPricesPublic,
 		BillingPreference: derefString(r.BillingPreference),
+		Help:              HelpLinks{Docs: derefString(r.DocsUrl), Status: derefString(r.StatusUrl), Contact: derefString(r.ContactUrl)},
 	}, nil
 }
 
@@ -165,14 +171,9 @@ func (s *Service) SetSiteSettings(ctx context.Context, tx pg.Tx, actor audit.Act
 	if err != nil {
 		return err
 	}
-	if set.KeepModelPricesPublic {
-		set.ModelPricesPublic = before.ModelPricesPublic
-	}
+	set = set.keepingStored(before)
 	if err := requireModelPricesPublicReady(ctx, tx, before, set); err != nil {
 		return err
-	}
-	if set.KeepBillingPreference {
-		set.BillingPreference = before.BillingPreference
 	}
 	if err := s.writeBillingPreference(ctx, tx, site, set.BillingPreference, !set.KeepBillingPreference); err != nil {
 		return err
@@ -181,6 +182,7 @@ func (s *Service) SetSiteSettings(ctx context.Context, tx pg.Tx, actor audit.Act
 		SiteID: uuid.UUID(site), ConsoleIdleSeconds: seconds64(set.ConsoleIdle), ConsoleMaxAgeSeconds: seconds64(set.ConsoleMaxAge),
 		AdminIdleSeconds: seconds64(set.AdminIdle), AdminMaxAgeSeconds: seconds64(set.AdminMaxAge), NewKeyDailyLimit: set.NewKeyDailyLimit,
 		ModelPricesPublic: set.ModelPricesPublic,
+		DocsUrl:           textOrNil(set.Help.Docs), StatusUrl: textOrNil(set.Help.Status), ContactUrl: textOrNil(set.Help.Contact),
 	}); err != nil {
 		return fmt.Errorf("write the site's settings: %w", err)
 	}
@@ -200,6 +202,20 @@ func (s *Service) SetSiteSettings(ctx context.Context, tx pg.Tx, actor audit.Act
 		Target: audit.Target{Module: "accounts", Kind: "site", ID: site.TypeID(), Site: uuid.UUID(site)},
 		Detail: map[string]any{"before": before.detail(), "after": set.detail()},
 	})
+}
+
+// keepingStored is set with the stored value in place of each setting the request marked to keep.
+func (v SiteSettings) keepingStored(before SiteSettings) SiteSettings {
+	if v.KeepModelPricesPublic {
+		v.ModelPricesPublic = before.ModelPricesPublic
+	}
+	if v.KeepBillingPreference {
+		v.BillingPreference = before.BillingPreference
+	}
+	if v.KeepHelp {
+		v.Help = before.Help
+	}
+	return v
 }
 
 // requireModelPricesPublicReady refuses to hide prices while a node of the previous release, which returns them
@@ -271,10 +287,11 @@ func (s *Service) Tiers(ctx context.Context, tx pg.Tx, site SiteID) ([]Tier, err
 
 // UserQuery chooses the users to list, newest first. A nil Site is every site; EmailPrefix is matched literally
 // against the start of the lower-cased email; After is the last user of the page before, and the zero UserID the first
-// page.
+// page. Status is empty for every user, or active, disabled (by an administrator) or deactivated (by the user).
 type UserQuery struct {
 	Site        *SiteID
 	EmailPrefix string
+	Status      string
 	After       UserID
 	PageSize    int
 }
@@ -289,6 +306,8 @@ type UserSummary struct {
 	Tier      Tier
 	MFA       bool
 	CreatedAt time.Time
+	// DeactivatedAt is when the user deactivated their account, nil while they have not.
+	DeactivatedAt *time.Time
 }
 
 // likeEscaper makes a prefix a literal LIKE pattern (backslash is LIKE's default escape).
@@ -304,6 +323,9 @@ func (s *Service) Users(ctx context.Context, tx pg.Tx, q UserQuery) (users []Use
 	if q.EmailPrefix != "" {
 		prefix := likeEscaper.Replace(strings.ToLower(q.EmailPrefix))
 		params.EmailPrefix = &prefix
+	}
+	if q.Status != "" {
+		params.Status = &q.Status
 	}
 	if q.After != (UserID{}) {
 		after := uuid.UUID(q.After)
@@ -321,6 +343,7 @@ func (s *Service) Users(ctx context.Context, tx pg.Tx, q UserQuery) (users []Use
 		users[i] = UserSummary{
 			ID: UserID(r.ID), Account: AccountID(r.AccountID), Site: SiteID(r.SiteID), Email: r.Email, Status: r.Status,
 			Tier: Tier{ID: TierID(r.TierID), Name: r.TierName}, MFA: r.Mfa, CreatedAt: r.CreatedAt.Time,
+			DeactivatedAt: r.DeactivatedAt,
 		}
 	}
 	return users, more, nil
@@ -339,6 +362,8 @@ type AccountDetail struct {
 		SignInDisabled bool
 	}
 	CreatedAt time.Time
+	// DeactivatedAt is when the owner deactivated the account, nil while they have not.
+	DeactivatedAt *time.Time
 }
 
 // Account reads one account; ErrNotFound when there is none.
@@ -353,7 +378,7 @@ func (s *Service) Account(ctx context.Context, tx pg.Tx, id AccountID) (AccountD
 	r := rows[0]
 	a := AccountDetail{
 		ID: AccountID(r.ID), Site: SiteID(r.SiteID), Name: r.Name, Kind: r.Kind, Status: r.Status,
-		Tier: Tier{ID: TierID(r.TierID), Name: r.TierName}, CreatedAt: r.CreatedAt.Time,
+		Tier: Tier{ID: TierID(r.TierID), Name: r.TierName}, CreatedAt: r.CreatedAt.Time, DeactivatedAt: r.DeactivatedAt,
 	}
 	a.Owner.ID, a.Owner.Email, a.Owner.SignInDisabled = UserID(r.OwnerID), r.OwnerEmail, r.OwnerStatus == "disabled"
 	return a, nil
@@ -495,6 +520,14 @@ func (s *Service) SetSiteRegistration(ctx context.Context, tx pg.Tx, actor audit
 }
 
 // derefString reads an optional text setting, empty when unset.
+// textOrNil is s as a nullable column: an empty text is not set.
+func textOrNil(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
 func derefString(s *string) string {
 	if s == nil {
 		return ""

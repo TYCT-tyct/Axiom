@@ -41,6 +41,7 @@ type Call struct {
 	cache         cachePlan                 // the response cache this call may read or write, zero when it did not ask
 	presetCache   *bool                     // the preset's cache_enabled, nil when it does not decide the switch
 	presetTTL     int64                     // the preset's cache_ttl_seconds, 0 when absent
+	presetSlug    string                    // the named request preset expanded into the body
 	Session       routing.SessionKey
 	Admission     accounts.Admission
 	Admitted      billing.Admitted

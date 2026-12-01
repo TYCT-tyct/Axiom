@@ -5,11 +5,15 @@ import (
 	"errors"
 	"log/slog"
 	"net/mail"
+	"net/netip"
+	"strings"
 	"testing"
 	"time"
 	"uuid"
 
 	"axiom/internal/accounts"
+	"axiom/internal/platform/iplocation"
+	"axiom/internal/platform/iplocationtest"
 	axmail "axiom/internal/platform/mail"
 	"axiom/internal/platform/page"
 	"axiom/internal/platform/pg"
@@ -36,7 +40,7 @@ func TestUserNoticeCrossingsPreferencesAndDedupe(t *testing.T) {
 	}
 	prefs.Threshold = 100
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, &prefs.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, accounts.OptionalSwitches{SpendAnomaly: &prefs.SpendAnomaly})
 	})
 	same := uuid.NewV7()
 	for _, n := range []struct {
@@ -55,13 +59,14 @@ func TestUserNoticeCrossingsPreferencesAndDedupe(t *testing.T) {
 	}
 	prefs.LowBalance, prefs.TopUp = false, false
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, &prefs.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, accounts.OptionalSwitches{SpendAnomaly: &prefs.SpendAnomaly})
 	})
 	noticeTx(t, db, func(tx pg.Tx) error {
 		return accounts.RecordBalanceNotices(t.Context(), tx, []accounts.BalanceNotice{{ID: uuid.NewV7(), Site: s1, Account: a1, Previous: 200, Balance: 0, TopUp: 5}})
 	})
-	if got := texts(t, db, platform, "SELECT count(*)::text FROM accounts.user_notices"); got[0] != "3" {
-		t.Fatalf("disabled: %v", got)
+	// The email switches are read when a notice is dispatched, so switching them off does not stop a notice being written.
+	if got := texts(t, db, platform, "SELECT count(*)::text FROM accounts.user_notices"); got[0] != "5" {
+		t.Fatalf("email switches off: %v, want both new notices written", got)
 	}
 }
 
@@ -113,10 +118,51 @@ func TestFactorNoticeAtomicForEveryWriterAndMailDedupe(t *testing.T) {
 	}
 	defer q.Stop(t.Context()) //nolint:errcheck // Fixture queue is paused; only insertion is used.
 	for range 2 {
-		noticeTx(t, x.db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, m); return err })
+		noticeTx(t, x.db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, m, nil); return err })
 	}
 	if got := texts(t, x.db, platform, "SELECT count(*)::text FROM platform.mail_outbox WHERE account_id='"+uuid.UUID(p.AccountID()).String()+"'"); got[0] != "3" {
 		t.Fatalf("one mail per factor version, password not duplicated: %v", got)
+	}
+}
+
+// TestNewLocationNoticeNamesThePlace: a sign-in from a network the user has not used is mailed with where the node's
+// database puts that network, and the same notice on a node without a database says it is unknown.
+func TestNewLocationNoticeNamesThePlace(t *testing.T) {
+	t.Parallel()
+	known := iplocationtest.Open(t, []iplocationtest.Record{{Prefix: "198.51.100.0/24", Place: iplocationtest.Place{
+		Code: "CN", Country: iplocationtest.Names{EN: "China", ZH: "中国"}, City: iplocationtest.Names{EN: "Shenzhen", ZH: "深圳"},
+	}}})
+	for name, tc := range map[string]struct {
+		places *iplocation.Resolver
+		want   string
+	}{
+		"a database that knows the network": {known, "Location: Shenzhen"},
+		"no database":                       {nil, "Location: Unknown"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			x := newTestSite(t)
+			signInWith(t, x, console, x.email, netip.MustParseAddr("203.0.113.7"), "curl/8.5.0")
+			signInWith(t, x, console, x.email, netip.MustParseAddr("198.51.100.9"), "curl/8.5.0")
+			logger := slog.New(slog.DiscardHandler)
+			q := x.db.NewQueue(logger, platform, nil)
+			m, err := axmail.Register(t.Context(), x.db, q, axmail.Config{Host: "localhost", Port: 1, From: mail.Address{Address: "notices@example.com"}}, nil, nil, logger)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = q.Start(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			defer q.Stop(t.Context()) //nolint:errcheck // The fixture queue only inserts.
+			noticeTx(t, x.db, func(tx pg.Tx) error {
+				_, err := accounts.DispatchUserNotices(t.Context(), tx, q, m, tc.places)
+				return err
+			})
+			got := texts(t, x.db, platform, "SELECT text_body FROM platform.mail_outbox WHERE subject LIKE '%new location%'")
+			if len(got) != 1 || !strings.Contains(got[0], tc.want) || strings.Contains(got[0], "198.51.100") || strings.Contains(got[0], "Network") {
+				t.Fatalf("want one mail with %q and no network or address: %q", tc.want, got)
+			}
+		})
 	}
 }
 
@@ -134,7 +180,7 @@ func TestAnnouncementsWindowWithdrawalAndTenantScope(t *testing.T) {
 		noticeTx(t, db, func(tx pg.Tx) error { return accounts.PublishAnnouncement(t.Context(), tx, a) })
 	}
 	noticeTx(t, db, func(tx pg.Tx) error {
-		rows, err := accounts.ActiveAnnouncements(t.Context(), tx, s1, now)
+		rows, err := accounts.ActiveAnnouncements(t.Context(), tx, s1, u1, now)
 		if err == nil && (len(rows) != 1 || rows[0].ID != active) {
 			t.Fatalf("active: %+v", rows)
 		}
@@ -142,7 +188,7 @@ func TestAnnouncementsWindowWithdrawalAndTenantScope(t *testing.T) {
 	})
 	scope := pg.NewScope(false, nil, []uuid.UUID{a2})
 	if err := db.ReadTx(t.Context(), scope, func(tx pg.Tx) error {
-		rows, err := accounts.ActiveAnnouncements(t.Context(), tx, s1, now)
+		rows, err := accounts.ActiveAnnouncements(t.Context(), tx, s1, u1, now)
 		if len(rows) != 0 {
 			t.Fatal("cross-site announcement visible")
 		}
@@ -164,7 +210,7 @@ func TestNotificationPreferencesStayInTheirTenant(t *testing.T) {
 	db, _ := open(t)
 	p := accounts.NotificationPreferences{LowBalance: false, TopUp: false, FactorChanged: false, Threshold: 123, Language: "zh"}
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, p, &p.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, p, accounts.OptionalSwitches{SpendAnomaly: &p.SpendAnomaly})
 	})
 	other := pg.NewScope(false, nil, []uuid.UUID{a2})
 	if err := db.ReadTx(t.Context(), other, func(tx pg.Tx) error {
@@ -177,7 +223,7 @@ func TestNotificationPreferencesStayInTheirTenant(t *testing.T) {
 		t.Fatal(err)
 	}
 	err := db.Tx(t.Context(), other, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, p, &p.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, p, accounts.OptionalSwitches{SpendAnomaly: &p.SpendAnomaly})
 	})
 	if state(err) != "42501" {
 		t.Fatalf("other tenant wrote preferences: %v", err)
@@ -219,7 +265,7 @@ func TestPasswordSecurityMailCannotBeDisabled(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
-		if _, err = x.s.UpdateNotificationPreferences(t.Context(), p, accounts.NotificationPreferences{Language: "en"}, nil); err != nil {
+		if _, err = x.s.UpdateNotificationPreferences(t.Context(), p, accounts.NotificationPreferences{Language: "en"}, accounts.OptionalSwitches{}); err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
 		if tc.name == "reset" {
@@ -248,7 +294,10 @@ func TestUserNoticesWaitForMailConfiguration(t *testing.T) {
 	if _, err = exec(t, db, platform, ids.Replace(`UPDATE accounts.users SET factor_version=factor_version+1 WHERE id=:u1`)); err != nil {
 		t.Fatal(err)
 	}
-	noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, disabled); return err })
+	noticeTx(t, db, func(tx pg.Tx) error {
+		_, err := accounts.DispatchUserNotices(t.Context(), tx, q, disabled, nil)
+		return err
+	})
 	if got := texts(t, db, platform, "SELECT dispatched::text FROM accounts.user_notices"); len(got) != 1 || got[0] != "false" {
 		t.Fatalf("mail disabled lost notice: %v", got)
 	}
@@ -269,14 +318,20 @@ func TestUserNoticesWaitForMailConfiguration(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, enabled); return err })
+	noticeTx(t, db, func(tx pg.Tx) error {
+		_, err := accounts.DispatchUserNotices(t.Context(), tx, q, enabled, nil)
+		return err
+	})
 	if got := texts(t, db, platform, "SELECT count(*)::text FROM platform.mail_outbox"); got[0] != "1" {
 		t.Fatalf("configured node did not enqueue: %v", got)
 	}
 	if err = pgtest.Run(t.Context(), database.Superuser, ids.Replace(`UPDATE accounts.users SET email='first,last@x.com',factor_version=factor_version+1 WHERE id=:u1`)); err != nil {
 		t.Fatal(err)
 	}
-	noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, enabled); return err })
+	noticeTx(t, db, func(tx pg.Tx) error {
+		_, err := accounts.DispatchUserNotices(t.Context(), tx, q, enabled, nil)
+		return err
+	})
 	if got := texts(t, db, platform, "SELECT count(*)::text FROM accounts.user_notices WHERE dispatched AND email_failed"); got[0] != "1" {
 		t.Fatalf("invalid legacy mailbox was not isolated: %v", got)
 	}
@@ -286,7 +341,7 @@ func TestBalanceNoticeBatchResolvesEachTenantAndDefaults(t *testing.T) {
 	t.Parallel()
 	db, _ := open(t)
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, accounts.NotificationPreferences{Language: "zh"}, nil)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, accounts.NotificationPreferences{Language: "zh"}, accounts.OptionalSwitches{})
 	})
 	var notices []accounts.BalanceNotice
 	for range 1200 {
@@ -299,11 +354,13 @@ func TestBalanceNoticeBatchResolvesEachTenantAndDefaults(t *testing.T) {
 		noticeTx(t, db, func(tx pg.Tx) error { return accounts.RecordBalanceNotices(t.Context(), tx, notices) })
 	}
 	got := texts(t, db, platform, "SELECT kind||':'||count(*) FROM accounts.user_notices GROUP BY kind ORDER BY kind")
-	if len(got) != 2 || got[0] != "low_balance:1200" || got[1] != "top_up:1200" {
-		t.Fatalf("bulk preferences/defaults/dedupe: %v", got)
+	if len(got) != 2 || got[0] != "low_balance:1200" || got[1] != "top_up:2400" {
+		t.Fatalf("bulk tenants/defaults/dedupe: %v", got)
 	}
-	if got := texts(t, db, pg.AccountScope(a1), "SELECT count(*)::text FROM accounts.user_notices"); got[0] != "0" {
-		t.Fatalf("disabled tenant got notices: %v", got)
+	// a1's user switched both email switches off above: the top-ups are still written, for the inbox. Its low-balance
+	// threshold is 0, which a balance of 1 does not cross.
+	if got := texts(t, db, pg.AccountScope(a1), "SELECT count(*)::text FROM accounts.user_notices"); got[0] != "1200" {
+		t.Fatalf("a tenant with its email switches off: %v, want every top-up written", got)
 	}
 }
 
@@ -311,7 +368,7 @@ func TestNotificationPreferencesCannotStoreNullValues(t *testing.T) {
 	t.Parallel()
 	db, _ := open(t)
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, accounts.NotificationPreferences{Language: "en"}, nil)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, accounts.NotificationPreferences{Language: "en"}, accounts.OptionalSwitches{})
 	})
 	for _, column := range []string{"low_balance", "top_up", "factor_changed", "spend_anomaly", "threshold"} {
 		_, err := exec(t, db, platform, "UPDATE accounts.notification_preferences SET "+column+"=NULL")
@@ -337,12 +394,12 @@ func TestOmittedSpendPreferenceDoesNotUndoAConcurrentChange(t *testing.T) {
 	off := stale
 	off.SpendAnomaly = false
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, off, &off.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, off, accounts.OptionalSwitches{SpendAnomaly: &off.SpendAnomaly})
 	})
 
 	stale.Threshold = 1
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, stale, nil)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, stale, accounts.OptionalSwitches{})
 	})
 	var kept accounts.NotificationPreferences
 	noticeTx(t, db, func(tx pg.Tx) (err error) {
@@ -357,9 +414,10 @@ func TestOmittedSpendPreferenceDoesNotUndoAConcurrentChange(t *testing.T) {
 	}
 }
 
-// TestSpendAnomalyNoticeHonoursPreferenceAndDeduplicates: the reminder is on by default, one incident produces one row
-// per user, and turning the preference off suppresses later incidents.
-func TestSpendAnomalyNoticeHonoursPreferenceAndDeduplicates(t *testing.T) {
+// TestSpendAnomalyNoticeIgnoresTheEmailSwitchAndDeduplicates: the reminder is on by default, one incident produces one
+// row per user, and switching the email switch off does not stop later incidents being written (it only stops the mail,
+// which the dispatcher decides).
+func TestSpendAnomalyNoticeIgnoresTheEmailSwitchAndDeduplicates(t *testing.T) {
 	db, _ := open(t)
 	record := func(source string) {
 		noticeTx(t, db, func(tx pg.Tx) error {
@@ -381,19 +439,19 @@ func TestSpendAnomalyNoticeHonoursPreferenceAndDeduplicates(t *testing.T) {
 	}
 	prefs.SpendAnomaly = false
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, &prefs.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, accounts.OptionalSwitches{SpendAnomaly: &prefs.SpendAnomaly})
 	})
 	record("incident-2")
-	if got := texts(t, db, platform, `SELECT count(*)::text FROM accounts.user_notices WHERE kind='spend_anomaly'`); got[0] != "1" {
-		t.Fatalf("disabled reminder wrote a notice: %v", got)
+	if got := texts(t, db, platform, `SELECT count(*)::text FROM accounts.user_notices WHERE kind='spend_anomaly'`); got[0] != "2" {
+		t.Fatalf("email switch off: %v, want the incident written for the inbox", got)
 	}
 	prefs.SpendAnomaly = true
 	noticeTx(t, db, func(tx pg.Tx) error {
-		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, &prefs.SpendAnomaly)
+		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, prefs, accounts.OptionalSwitches{SpendAnomaly: &prefs.SpendAnomaly})
 	})
 	record("incident-3")
-	if got := texts(t, db, platform, `SELECT count(*)::text FROM accounts.user_notices WHERE kind='spend_anomaly'`); got[0] != "2" {
-		t.Fatalf("enabled reminder: %v", got)
+	if got := texts(t, db, platform, `SELECT count(*)::text FROM accounts.user_notices WHERE kind='spend_anomaly'`); got[0] != "3" {
+		t.Fatalf("email switch on again: %v", got)
 	}
 }
 

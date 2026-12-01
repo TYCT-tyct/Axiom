@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "./confirm-dialog";
 import { routingDefaultQuery, routingPresetsQuery, sourceClassesQuery } from "./queries";
 import { Actions } from "./workspace-dialogs";
+import "./locales/lazy/routing";
 
 type Preset = Schemas["RoutingPreset"];
 export type PresetEdit = { kind: "create" } | { kind: "copy"; preset: Preset } | { kind: "edit"; preset: Preset };

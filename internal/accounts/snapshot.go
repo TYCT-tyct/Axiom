@@ -61,6 +61,12 @@ type Site struct {
 	// LoginDomain is the one domain passkeys bind to and providers redirect back to. LoginOrigin is that domain's
 	// registered origin, empty when the domain is not enabled: no ceremony can run then.
 	LoginDomain, LoginOrigin string
+	// ConsoleBase is the origin of the site's console: an enabled HTTPS console domain, the login domain's when it has
+	// one. It is where the admin's "open the user console" goes, never built from a request's Host; empty when the site
+	// has none.
+	ConsoleBase string
+	// Help is where the console's help menu sends the site's users.
+	Help HelpLinks
 	// Passkeys is whether the site turned passkeys on. OAuth is the providers it configured, by name, with the public
 	// client ID; a provider absent from the map is off.
 	Passkeys bool
@@ -241,6 +247,7 @@ func readSite(r ListSitesRow) (Site, error) {
 	site.KeyCreationsPerHour = setting(r.KeyCreationsPerHour, defaultKeyCreationsPerHour)
 	site.MaxWorkspacesPerAccount = setting(r.MaxWorkspacesPerAccount, defaultMaxWorkspaces)
 	site.ModelPricesPublic = r.ModelPricesPublic
+	site.Help = HelpLinks{Docs: derefString(r.DocsUrl), Status: derefString(r.StatusUrl), Contact: derefString(r.ContactUrl)}
 	site.ModelPricesPublicReady = r.ModelPricesPublicReady
 	site.RegistrationHumanCheck = boolSetting(r.RegistrationHumanCheck, defaultHumanCheck)
 	site.RegistrationHumanCheckBits = setting(r.RegistrationHumanCheckBits, defaultHumanCheckBits)
@@ -299,7 +306,25 @@ func readDomains(next *snapshot, domains []ListSiteDomainsRow) {
 			site.LoginOrigin = r.Origin
 			next.sites[site.ID] = site
 		}
+		if site, ok := next.sites[SiteID(r.SiteID)]; ok && Surface(r.Surface) == Console &&
+			r.Origin == "https://"+r.Domain && preferConsoleDomain(r.Domain, site) {
+			site.ConsoleBase = r.Origin
+			next.sites[site.ID] = site
+		}
 	}
+}
+
+// preferConsoleDomain is whether a console domain beats the one the site's base is on now: the login domain wins, then
+// the lowest name, so the unordered query cannot change the address between reloads.
+func preferConsoleDomain(candidate string, site Site) bool {
+	current := strings.TrimPrefix(site.ConsoleBase, "https://")
+	switch current {
+	case "":
+		return true
+	case site.LoginDomain:
+		return false
+	}
+	return candidate == site.LoginDomain || candidate < current
 }
 
 func preferAPIOrigin(candidate, current string) bool {

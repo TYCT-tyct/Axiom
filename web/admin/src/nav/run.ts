@@ -10,5 +10,12 @@ export const run: readonly NavEntry[] = [
     pending: "alerts",
     also: [{ to: "/alert-events", label: "alerts" }],
   },
-  { key: "approvals", to: "/approvals", icon: "privacy", permission: "operations.approve", pending: "approvals" },
+  {
+    key: "approvals",
+    to: "/approvals",
+    icon: "privacy",
+    permission: "operations.approve",
+    pending: "approvals",
+    also: [{ to: "/approvals/$approvalId" }],
+  },
 ];

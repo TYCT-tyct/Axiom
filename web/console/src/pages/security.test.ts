@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import {
   buildAuthRows,
+  buildSessionRows,
   flattenInvitees,
   passkeyRegistrationAvailability,
   sortSessions,
@@ -130,5 +131,31 @@ describe("passkey registration availability", () => {
         true,
       ),
     ).toBe("ready");
+  });
+});
+
+describe("password row and device rows", () => {
+  const t = ((key: string, options?: Record<string, string>) =>
+    options ? `${key} ${JSON.stringify(options)}` : key) as TFunction;
+  const formatDateTime = (date: Date) => date.toISOString().slice(0, 10);
+
+  it("tells when the password was last set, or that no date is recorded yet", () => {
+    const hint = (changedAt?: string) => buildAuthRows(t, "off", { changedAt, formatDateTime })[0]?.f3;
+    expect(hint("2026-11-30T08:00:00Z")).toContain('security.password.changedAt {"date":"2026-11-30"}');
+    expect(hint(undefined)).toContain("security.password.changedUnknown");
+    expect(buildAuthRows(t, "off")[0]?.f3).toContain("security.password.changedUnknown");
+  });
+
+  it("shows where a device is in the active language, and that it is unknown when the node cannot tell", () => {
+    const sessions = [
+      { id: "s1", client: "Chrome", ip_group: "203.0.113.7", location: { zh: "深圳", en: "Shenzhen" } },
+      { id: "s2", client: "curl", ip_group: "10.0.0.5" },
+    ];
+    const rowsIn = (language: string) =>
+      buildSessionRows(t, formatDateTime, language, { status: "ready", data: { available: true, sessions } });
+    expect(rowsIn("zh-CN")[0]?.f2).toContain('"city":"深圳"');
+    expect(rowsIn("en")[0]?.f2).toContain('"city":"Shenzhen"');
+    expect(rowsIn("en")[1]?.f2).toContain('"city":"security.sessions.unknownPlace"');
+    expect(rowsIn("zh-CN")[1]?.f2).toContain('"city":"security.sessions.unknownPlace"');
   });
 });

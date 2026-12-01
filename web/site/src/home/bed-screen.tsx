@@ -4,6 +4,7 @@ import wideZh from "@axiom/boards/Site/regions/Bed.zh";
 import Narrow from "@axiom/boards/SitePhone/regions/Bed";
 import narrowEn from "@axiom/boards/SitePhone/regions/Bed.en";
 import narrowZh from "@axiom/boards/SitePhone/regions/Bed.zh";
+import { languageNames } from "@axiom/ui";
 import { useContext, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useApiAddress } from "./api-address";
@@ -23,8 +24,24 @@ const vars = screenVars(
   "--artTile: light-dark(var(--n8), var(--n7))",
 );
 
-const zh = { ...wideZh, ...narrowZh };
-const en = { ...wideEn, ...narrowEn };
+// The footer's language switch names Chinese as the rest of the product does (简体中文), not as the board draws it.
+const zh = { ...wideZh, ...narrowZh, m72726d8818: languageNames.zh };
+const en = { ...wideEn, ...narrowEn, m72726d8818: languageNames.zh };
+
+// Which language and which appearance are chosen, as the class the board marks them with and as pressed.
+function choiceValues(english: boolean, scheme: "light" | "dark") {
+  const on = (yes: boolean) => (yes ? "on" : "");
+  return {
+    m6_zhOn: on(!english),
+    m6_enOn: on(english),
+    m6_sunOn: on(scheme === "light"),
+    m6_moonOn: on(scheme === "dark"),
+    m6_zhP: !english,
+    m6_enP: english,
+    m6_sunP: scheme === "light",
+    m6_moonP: scheme === "dark",
+  };
+}
 
 // The sea bed (Site.dc.html M6): the page's closing words over a dune of glyphs, and the page's footer under them. The
 // footer's language and appearance switches are the header's, from down here (switches.ts); the screen only shows which
@@ -57,20 +74,12 @@ export function BedScreen({ wide }: { wide: boolean }) {
   }, [script, floor]);
   // a site that takes nobody new, or has not said yet, is entered by signing in
   const way = join === "open" || join === "invite" ? join : "signIn";
-  const on = (yes: boolean) => (yes ? "on" : "");
   const v = {
     ...values,
     m6_vars: vars,
     m6_setStage: setStage,
     m6_in: entered ? "in" : "",
-    m6_zhOn: on(!english),
-    m6_enOn: on(english),
-    m6_sunOn: on(scheme === "light"),
-    m6_moonOn: on(scheme === "dark"),
-    m6_zhP: !english,
-    m6_enP: english,
-    m6_sunP: scheme === "light",
-    m6_moonP: scheme === "dark",
+    ...choiceValues(english, scheme),
   };
   const Region = wide ? Wide : Narrow;
   // the board's footer, amended where its narrow layout would cut the site's words (bed-screen.module.css)
@@ -89,6 +98,12 @@ export function BedScreen({ wide }: { wide: boolean }) {
           homeHref: links.home,
           modelsHref: links.models,
           pricingHref: pricesHref(prices),
+          docsHref: links.docs,
+          footDocsHref: links.docs,
+          statusHref: brand?.status_url ?? "#",
+          contactHref: brand?.contact_url ?? "#",
+          termsHref: links.terms,
+          privacyHref: links.privacy,
         }}
         // the footer's brand is the site's own, as the header's is (brand.tsx)
         brand={<Brand logoUrl={brand?.logo_url} name={name} />}

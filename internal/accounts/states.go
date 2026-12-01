@@ -11,15 +11,20 @@ import (
 	"axiom/internal/platform/pg"
 )
 
-// SetAccountSuspended pauses calls without preventing the owner from signing in.
+// SetAccountSuspended pauses calls without preventing the owner from signing in. A deactivated account cannot be
+// resumed: ErrAccountDeactivated.
 func (*Service) SetAccountSuspended(ctx context.Context, tx pg.Tx, actor audit.Actor, id AccountID, suspended bool, reason string) error {
 	var site uuid.UUID
 	var before string
-	if err := tx.QueryRow(ctx, `SELECT site_id,status FROM accounts.accounts WHERE id=$1 FOR NO KEY UPDATE`, uuid.UUID(id)).Scan(&site, &before); err != nil {
+	var deactivated bool
+	if err := tx.QueryRow(ctx, `SELECT site_id,status,deactivated_at IS NOT NULL FROM accounts.accounts WHERE id=$1 FOR NO KEY UPDATE`, uuid.UUID(id)).Scan(&site, &before, &deactivated); err != nil {
 		if errors.Is(err, pg.ErrNoRows) {
 			return ErrNotFound
 		}
 		return fmt.Errorf("lock account status: %w", err)
+	}
+	if deactivated && !suspended {
+		return ErrAccountDeactivated
 	}
 	after := "active"
 	if suspended {
@@ -86,15 +91,19 @@ func (*Service) SetAccountTier(ctx context.Context, tx pg.Tx, actor audit.Actor,
 }
 
 // SetUserSignInDisabled revokes all sessions under the same user lock as session issuance.
-// Restoring sign-in preserves factors and never restores a revoked session.
+// Restoring sign-in preserves factors and never restores a revoked session; a deactivated user's cannot be restored.
 func (*Service) SetUserSignInDisabled(ctx context.Context, tx pg.Tx, actor audit.Actor, id UserID, disabled bool, reason string) error {
 	var site, account uuid.UUID
 	var before string
-	if err := tx.QueryRow(ctx, `SELECT site_id,account_id,status FROM accounts.users WHERE id=$1 FOR UPDATE`, uuid.UUID(id)).Scan(&site, &account, &before); err != nil {
+	var deactivated bool
+	if err := tx.QueryRow(ctx, `SELECT site_id,account_id,status,deactivated_at IS NOT NULL FROM accounts.users WHERE id=$1 FOR UPDATE`, uuid.UUID(id)).Scan(&site, &account, &before, &deactivated); err != nil {
 		if errors.Is(err, pg.ErrNoRows) {
 			return ErrNotFound
 		}
 		return fmt.Errorf("lock user status: %w", err)
+	}
+	if deactivated && !disabled {
+		return ErrAccountDeactivated
 	}
 	after := "active"
 	if disabled {

@@ -5,9 +5,22 @@ import { useFormat } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useCallback, useEffect, useState } from "react";
-import { balanceQuery, callAggregateQuery, keysQuery, recentErrorsQuery, usageStatisticsQuery } from "../queries";
+import {
+  balanceQuery,
+  callAggregateQuery,
+  keysQuery,
+  lastHourCallsQuery,
+  recentCallsQuery,
+  recentErrorsQuery,
+  usageStatisticsQuery,
+} from "../queries";
 import { ask, type Warm } from "../warm";
+import { monthForecast } from "./month-forecast";
 import { chartOf, spendChart, statisticsWindows } from "./overview-chart";
+import { HELD, liveOf, recentRowsOf, ttftOf } from "./overview-extras";
+import { keyAlertOf } from "./overview-key-alert";
+import { liveWindows } from "./overview-live";
+import { yearDays, yearWindow } from "./overview-year";
 import { seriesColor } from "./usage-model";
 
 // Everything the overview shows that is not a piece of markup: the month the figures cover, the board's rows and texts
@@ -66,13 +79,10 @@ function useLocalMidnight() {
 
 type DesktopProps = Parameters<typeof DesktopOverview>[0];
 type ModelRow = DesktopProps["rows"]["models0"][number];
-type RequestRow = DesktopProps["rows"]["requests0"][number];
 type Aggregate = Schemas["CallAggregate"];
-type ApiKey = Schemas["Key"];
 type Call = Schemas["Call"];
 type Format = Pick<ReturnType<typeof useFormat>, "money" | "number" | "hour" | "monthLabel" | "monthName" | "dateTime">;
 type Totals = { calls: bigint; amount: bigint };
-type KeysState = "pending" | "error" | "ok";
 
 export function sumTotals(rows: Aggregate[] | undefined, currency: string | undefined): Totals | undefined {
   if (!rows || !currency) {
@@ -137,7 +147,7 @@ function spendOf(
   change: { value: string | undefined; lastMonth: number },
 ) {
   if (!balance) {
-    return { spendWhole: "—", spendFraction: "", spendNote: "" };
+    return { spendWhole: "—", spendFraction: "", spendNote: HELD };
   }
   const [whole, fraction] = splitMoney(format.money(balance.spent_this_month));
   const note = change.value
@@ -152,7 +162,7 @@ function spendOf(
 
 function requestsOf(totals: Totals | undefined, currency: string | undefined, format: Format, t: TFunction) {
   if (!totals) {
-    return { requestTotal: "—", requestAverage: "" };
+    return { requestTotal: "—", requestAverage: HELD };
   }
   const average =
     totals.calls > 0n && currency ? format.money({ amount: (totals.amount / totals.calls).toString(), currency }) : "";
@@ -166,19 +176,6 @@ function balanceOf(balance: Schemas["Balance"] | undefined, format: Format, t: T
   return {
     balance: balance ? format.money(balance.available) : "—",
     balanceNote: t("overview.balanceNote"),
-  };
-}
-
-function keysOf(keys: ApiKey[], state: KeysState, more: boolean, format: Format, t: TFunction) {
-  if (state !== "ok") {
-    return { keyCount: "—", keyNote: t(state === "pending" ? "overview.loadingKeys" : "overview.keysFailed") };
-  }
-  const active = keys.filter(
-    (key) => !key.disabled && !(key.expires_at && Date.parse(key.expires_at) <= Date.now()),
-  ).length;
-  return {
-    keyCount: `${format.number(keys.length)}${more ? "+" : ""}`,
-    keyNote: t("overview.keysNote", { enabled: active, disabled: keys.length - active }),
   };
 }
 
@@ -199,6 +196,9 @@ export function rankedModels(rows: Aggregate[] | undefined, currency: string | u
     });
 }
 
+// The rows a model card holds open while its answer comes: the board's own four.
+const HELD_MODELS = 4;
+
 // modelRowsOf keeps the models with calls even when their calls cost nothing: a free or failed call is still a call, and
 // the card shows its zero spend rather than saying the month is empty.
 export function modelRowsOf(
@@ -212,7 +212,8 @@ export function modelRowsOf(
     return [placeholderModel(note)];
   }
   if (!called || !currency) {
-    return [];
+    // the card keeps the room of its rows while they come, so they fill it instead of pushing what follows down
+    return Array.from({ length: HELD_MODELS }, (_, i) => ({ ...placeholderModel(HELD), key: `held${i}` }));
   }
   if (called.length === 0) {
     return [placeholderModel(t("overview.chartEmpty"))];
@@ -253,74 +254,12 @@ function placeholderModel(note: string): ModelRow {
   };
 }
 
-// requestRowsOf writes the reason into the model cell: the slice hides the status column below 1100px, and the reason
-// is the one thing a narrow reader must still see. The time and status columns are the board's narrow ones (64px and
-// 76px), so they hold the time of an error today or the date of an older one, and the word for a failed call; the full
-// time and reason are in the error list below the slice.
-export function requestRowsOf(
-  errors: Call[] | undefined,
-  note: string,
-  keys: Map<string, string>,
-  format: Format,
-  t: TFunction,
-  now = new Date(),
-): RequestRow[] {
-  if (note) {
-    return [placeholderRequest(note)];
-  }
-  return (errors ?? []).map((call) => {
-    const at = new Date(call.at);
-    const reason = call.error_kind || t("calls.failed");
-    const today = at.toDateString() === now.toDateString();
-    return {
-      key: call.id,
-      kind: "0" as const,
-      f0: "qrq",
-      f1: "num mut",
-      f2: today ? format.hour(at) : `${at.getMonth() + 1}/${at.getDate()}`,
-      f3: "qmn",
-      f4: "qmd",
-      f5: "background: var(--bad);",
-      f6: "mono",
-      f7: `${reason} · ${call.model}`,
-      f8: "mono mut",
-      f9: keys.get(call.key_id) ?? "—",
-      f10: "",
-      f11: t("calls.failed"),
-      f12: "num r",
-      f13: format.money(call.price),
-    };
-  });
-}
-
-function placeholderRequest(note: string): RequestRow {
-  return {
-    key: "empty",
-    kind: "0",
-    f0: "qrq",
-    f1: "num mut",
-    f2: "",
-    f3: "qmn",
-    f4: "qmd",
-    f5: "",
-    f6: "mono",
-    f7: note,
-    f8: "mono mut",
-    f9: "",
-    f10: "",
-    f11: "",
-    f12: "num r",
-    f13: "",
-  };
-}
-
 // notesOf names what a card says when its own query gave nothing: a failure says so, an account without calls says the
 // month is empty, and an account whose calls cost nothing says there is no spending, without dropping the calls.
 function notesOf(
   t: TFunction,
   days: { isError: boolean; isSuccess: boolean },
   models: { isError: boolean; isSuccess: boolean },
-  errors: { isError: boolean; isSuccess: boolean; data?: { status_filter?: string; data: Call[] } },
   totals: Totals | undefined,
   modelCalls: bigint,
 ) {
@@ -338,30 +277,15 @@ function notesOf(
     : models.isSuccess && modelCalls === 0n
       ? t("overview.chartEmpty")
       : "";
-  return { dayNote, modelNote, errorNote: errorNoteOf(t, errors) };
+  return { dayNote, modelNote };
 }
 
-function errorNoteOf(
-  t: TFunction,
-  errors: { isError: boolean; isSuccess: boolean; data?: { status_filter?: string; data: Call[] } },
-) {
-  if (errors.isError) {
-    return t("overview.callsFailed");
+// recentNoteOf says what the recent list says when it has no rows: its own failure, or that nothing has been called.
+function recentNoteOf(t: TFunction, recent: { isError: boolean; isSuccess: boolean; data?: { data: Call[] } }) {
+  if (recent.isError) {
+    return t("overview.recentFailed");
   }
-  if (!errors.isSuccess) {
-    return "";
-  }
-  if (errors.data?.status_filter !== "error") {
-    return t("overview.errorsUnavailable");
-  }
-  return errors.data.data.length === 0 ? t("overview.noErrors") : "";
-}
-
-function keyStateOf(keys: { isPending: boolean; isError: boolean }): KeysState {
-  if (keys.isPending) {
-    return "pending";
-  }
-  return keys.isError ? "error" : "ok";
+  return recent.isSuccess && recent.data?.data.length === 0 ? t("overview.noCalls") : "";
 }
 
 function errorCallsOf(data: { status_filter?: string; data: Call[] } | undefined): Call[] {
@@ -382,7 +306,7 @@ function dayTableOf(rows: DayRow[] | undefined, period: MonthWindow, currency: s
 function errorListOf(calls: Call[], format: Format, t: TFunction) {
   return calls.map((call) => ({
     id: call.id,
-    label: `${format.dateTime(new Date(call.at))} · ${call.model} · ${call.error_kind || t("calls.failed")} · ${format.money(call.price)}`,
+    label: `${format.dateTime(new Date(call.at))} · ${call.model} · ${call.error_kind || t("overview.callStatus.fail")} · ${format.money(call.price)}`,
   }));
 }
 
@@ -412,77 +336,163 @@ const answer = <T>(query: { isSuccess: boolean; data?: T }) => (query.isSuccess 
 // The board's queries for a month window: its hook reads them, and its route's loader asks for them ahead (warm.ts).
 function boardQueries(period: MonthWindow) {
   const windows = statisticsWindows(period);
+  const live = liveWindows(new Date(period.until));
+  const year = yearWindow(new Date(period.until));
   return {
     keys: keysQuery(),
     errors: recentErrorsQuery,
     days: callAggregateQuery(windows.month, "day"),
     models: callAggregateQuery(windows.month, "model"),
     // Only the chart's split by model and the spend's comparison wait on these, in parallel with the rest.
-    byModel: usageStatisticsQuery({ ...windows.month, granularity: "day", group_by: "model" }),
+    byModel: usageStatisticsQuery({ ...windows.month, granularity: "day", group_by: "model", first_token: true }),
     // the same query as byModel unless last month is the shorter and cuts this month's side
     month: usageStatisticsQuery({ ...windows.comparison.month, granularity: "day", group_by: "model" }),
     lastMonth: usageStatisticsQuery({ ...windows.comparison.lastMonth, granularity: "week" }),
     balance: balanceQuery,
     site: siteQuery,
+    recent: recentCallsQuery,
+    lastHour: lastHourCallsQuery,
+    liveDay: usageStatisticsQuery(live.day),
+    liveWeek: usageStatisticsQuery(live.week),
+    year: usageStatisticsQuery({ since: year.since, until: year.until, granularity: "day" }),
   };
 }
 
 export const warmOverview: Warm = (client) => ask(client, Object.values(boardQueries(monthWindow())));
 
+// useBoardQueries reads every query of the board's frame.
+function useBoardQueries(period: MonthWindow) {
+  const q = boardQueries(period);
+  return {
+    keys: useInfiniteQuery(q.keys),
+    errors: useQuery(q.errors),
+    days: useQuery(q.days),
+    models: useQuery(q.models),
+    byModel: useQuery(q.byModel),
+    month: useQuery(q.month),
+    lastMonth: useQuery(q.lastMonth),
+    balance: useQuery(q.balance),
+    site: useQuery(q.site),
+    recent: useQuery(q.recent),
+    lastHour: useQuery(q.lastHour),
+    liveDay: useQuery(q.liveDay),
+    liveWeek: useQuery(q.liveWeek),
+    yearStatistics: useQuery(q.year),
+  };
+}
+
+const forecastAmount = (forecast: { projected: bigint }, currency: string, format: Format) =>
+  format.money({ amount: forecast.projected.toString(), currency });
+
+type Results = ReturnType<typeof useBoardQueries>;
+type Context = {
+  period: MonthWindow;
+  advance: ReturnType<typeof useMonthWindow>["advance"];
+  format: Format;
+  t: TFunction;
+};
+
+// monthChartOf is the month's spend as the board draws it: the days, the models ranked by spend, the forecast and the
+// chart that carries them.
+function monthChartOf(r: Results, currency: string | undefined, period: MonthWindow) {
+  const daily = dailyTotals(answer(r.days)?.data, currency);
+  const ranked = answer(r.models) && rankedModels(answer(r.models)?.data, currency);
+  const forecast = monthForecast(daily, new Date(period.until).getUTCDate(), period.days);
+  const chart = spendChart(
+    daily,
+    { byModel: answer(r.byModel), month: answer(r.month), lastMonth: answer(r.lastMonth) },
+    answer(r.balance)?.spent_this_month,
+    currency,
+    ranked,
+    period.days,
+    forecast,
+  );
+  return { daily, ranked, forecast, chart };
+}
+
 export function useBoardData(t: TFunction) {
   const format = useFormat();
   const { period, advance } = useMonthWindow();
   useLocalMidnight();
-  const windows = statisticsWindows(period);
-  const q = boardQueries(period);
-  const keys = useInfiniteQuery(q.keys);
-  const errors = useQuery(q.errors);
-  const days = useQuery(q.days);
-  const models = useQuery(q.models);
-  const byModel = useQuery(q.byModel);
-  const month = useQuery(q.month);
-  const lastMonth = useQuery(q.lastMonth);
-  const balance = useQuery(q.balance);
-  const site = useQuery(q.site);
-  const currency = balance.data?.balance.currency ?? site.data?.currency;
-  const keyList = keys.data?.pages[0]?.data ?? [];
-  const keyState = keyStateOf(keys);
-  const dayRowsData = answer(days)?.data;
-  const totals = sumTotals(dayRowsData, currency);
-  const modelTotals = sumTotals(answer(models)?.data, currency);
-  const daily = dailyTotals(dayRowsData, currency);
-  const ranked = answer(models) && rankedModels(answer(models)?.data, currency);
-  const chart = spendChart(
-    daily,
-    { byModel: answer(byModel), month: answer(month), lastMonth: answer(lastMonth) },
-    answer(balance)?.spent_this_month,
-    currency,
-    ranked,
-    period.days,
+  return boardOf(useBoardQueries(period), { period, advance, format, t });
+}
+
+function boardOf(r: Results, { period, advance, format, t }: Context) {
+  const currency = r.balance.data?.balance.currency ?? r.site.data?.currency;
+  const keyList = r.keys.data?.pages[0]?.data ?? [];
+  const month = monthChartOf(r, currency, period);
+  const live = liveOf(
+    { day: answer(r.liveDay), week: answer(r.liveWeek), hour: { data: answer(r.lastHour) }, currency },
+    format,
+    t,
   );
-  const { dayNote, modelNote, errorNote } = notesOf(t, days, models, errors, totals, modelTotals?.calls ?? 0n);
-  const errorCalls = errorCallsOf(errors.data);
+  const year = yearWindow(new Date(period.until));
+  const { forecast } = month;
   return {
-    balance,
-    apiBase: site.data?.api_base_url,
-    siteError: site.isError,
+    balance: r.balance,
+    apiBase: r.site.data?.api_base_url,
+    siteError: r.site.isError,
     period,
-    keys,
-    errors,
-    aggregate: aggregateFailure(days, models, advance),
+    keys: r.keys,
+    errors: r.errors,
+    recent: r.recent,
+    liveDay: r.liveDay,
+    keyAlert: keyAlertOf(keyList),
+    forecast: forecast && currency ? { ...forecast, amount: forecastAmount(forecast, currency, format) } : undefined,
+    liveMidStyle: live.liveMidStyle,
+    year: {
+      days: yearDays(answer(r.yearStatistics), currency, year.start),
+      start: year.start,
+      currency,
+      query: r.yearStatistics,
+    },
+    aggregate: aggregateFailure(r.days, r.models, advance),
+    ...textAndRows(r, { currency, keyList, month, live }, { period, format, t }),
+    dayTable: dayTableOf(dailyRows(answer(r.days)?.data, currency), period, currency, format),
+    errorList: errorListOf(errorCallsOf(r.errors.data), format, t),
+  };
+}
+
+// textAndRows are the board's words and rows from the answers.
+function textAndRows(
+  r: Results,
+  figures: {
+    currency: string | undefined;
+    keyList: Schemas["Key"][];
+    month: ReturnType<typeof monthChartOf>;
+    live: ReturnType<typeof liveOf>;
+  },
+  { period, format, t }: Omit<Context, "advance">,
+) {
+  const { currency, keyList, month, live } = figures;
+  const dayRowsData = answer(r.days)?.data;
+  const totals = sumTotals(dayRowsData, currency);
+  const modelTotals = sumTotals(answer(r.models)?.data, currency);
+  const { dayNote, modelNote } = notesOf(t, r.days, r.models, totals, modelTotals?.calls ?? 0n);
+  return {
     text: {
-      ...spendOf(balance.data, format, t, period.month, { value: chart.change, lastMonth: windows.lastMonthNumber }),
+      ...spendOf(r.balance.data, format, t, period.month, {
+        value: month.chart.change,
+        lastMonth: statisticsWindows(period).lastMonthNumber,
+      }),
       ...requestsOf(totals, currency, format, t),
-      ...balanceOf(balance.data, format, t),
-      ...keysOf(keyList, keyState, keys.hasNextPage, format, t),
-      ...chartOf(daily, dayNote, period),
+      ...balanceOf(r.balance.data, format, t),
+      ...ttftOf(answer(r.byModel), t),
+      ...live.text,
+      ...chartOf(month.daily, dayNote, period),
     },
     rows: {
-      models0: modelRowsOf(ranked, currency, modelNote, format, t),
-      requests0: requestRowsOf(errorCalls, errorNote, new Map(keyList.map((key) => [key.id, key.name])), format, t),
-      bars0: chart.bars,
+      models0: modelRowsOf(month.ranked, currency, modelNote, format, t),
+      requests0: recentRowsOf(
+        answer(r.recent)?.data,
+        recentNoteOf(t, r.recent),
+        new Map(keyList.map((key) => [key.id, key.name])),
+        format,
+        t,
+      ),
+      bars0: month.chart.bars,
+      forecast0: month.chart.forecast,
+      liveBars0: live.liveBars0,
     },
-    dayTable: dayTableOf(dailyRows(dayRowsData, currency), period, currency, format),
-    errorList: errorListOf(errorCalls, format, t),
   };
 }

@@ -138,13 +138,14 @@ test.describe("security page extended flows (#747 C6)", () => {
 });
 
 test.describe("notifications page (#747 C6)", () => {
-  test("toggles email notifications without in-app column and saves preferences", async ({ page }) => {
+  test("toggles the email and in-app columns separately and saves preferences", async ({ page }) => {
     const state = await mockConsole(page);
     signedInAs(state);
     await page.goto("/console/notifications");
 
-    await expect(page.getByText("站内")).toHaveCount(0);
-    await page.getByRole("button", { name: /账户异常活动/ }).click();
+    await expect(page.locator(".qnt.hd")).toContainText("站内");
+    await page.getByRole("button", { name: /^账户异常活动 已开启$/ }).click();
+    await page.getByRole("button", { name: /^账户异常活动 站内 已开启$/ }).click();
     await page.getByLabel("阈值").fill("12.5");
     await page.getByLabel("Webhook 地址").fill("https://hooks.example.com/alerts");
     await page.locator(".qses", { hasText: "English" }).getByRole("button", { name: "选择" }).click();
@@ -153,6 +154,7 @@ test.describe("notifications page (#747 C6)", () => {
     await expect(page.getByText("偏好已保存。")).toBeVisible();
     expect(state.notifications).toMatchObject({
       spend_anomaly: false,
+      inbox_off: ["spend_anomaly"],
       threshold: "12500000000",
       webhook_url: "https://hooks.example.com/alerts",
       language: "en",

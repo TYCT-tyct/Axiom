@@ -8,6 +8,7 @@ import { callQuery, keysQuery } from "../queries";
 import { StandaloneCallDetail } from "./calls-detail";
 import { armCallsReturnScroll, getCallsReturnState } from "./calls-scroll";
 import { CallsPageShell, usePhoneWidth } from "./calls-states";
+import "../locales/lazy/calls";
 
 export default function CallDetail() {
   const { t } = useTranslation();

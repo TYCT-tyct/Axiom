@@ -1,6 +1,7 @@
 package accounts
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -41,6 +42,31 @@ type WorkspaceInfo struct {
 	Default  bool
 	Disabled bool
 	Budget   Budget
+	Look
+}
+
+// changed is the look with the parts of set that are not nil replaced.
+func (l Look) changed(set LookChange) Look {
+	return Look{Description: *cmp.Or(set.Description, &l.Description), Icon: *cmp.Or(set.Icon, &l.Icon), Color: *cmp.Or(set.Color, &l.Color)}
+}
+
+// WorkspaceChange is what an update of a workspace sets: its name, whether it is disabled and its look.
+type WorkspaceChange struct {
+	Name     string
+	Disabled bool
+	Look     LookChange
+}
+
+// LookChange is the parts of a workspace's look an update sets; nil keeps the stored one.
+type LookChange struct {
+	Description, Icon, Color *string
+}
+
+// Look is how a workspace is drawn in the console: a description, an icon name from the console's icon set and a
+// #rrggbb colour, each empty when not set. Nothing but the console's display reads it; the contract and the table's
+// checks bound what they hold.
+type Look struct {
+	Description, Icon, Color string
 }
 
 // Budget is a workspace's budget, which all its keys share: the most they may spend together in a window, in
@@ -61,7 +87,7 @@ func budgetOf(amount *int64, reset *string) Budget {
 
 func workspaceOf[R ListWorkspacesRow | GetWorkspaceRow](row R) WorkspaceInfo {
 	r := GetWorkspaceRow(row)
-	return WorkspaceInfo{ID: WorkspaceID(r.ID), Name: r.Name, Default: r.IsDefault, Disabled: r.Status == "disabled", Budget: budgetOf(r.Budget, r.BudgetReset)}
+	return WorkspaceInfo{ID: WorkspaceID(r.ID), Name: r.Name, Default: r.IsDefault, Disabled: r.Status == "disabled", Budget: budgetOf(r.Budget, r.BudgetReset), Look: Look{r.Description, r.Icon, r.Color}}
 }
 
 // Workspace is the account's workspace id when it is not deleted, and the account's default workspace, where the
@@ -169,11 +195,12 @@ func (s *Service) CreateWorkspace(ctx context.Context, tx pg.Tx, actor audit.Act
 	return WorkspaceInfo{ID: id, Name: name}, nil
 }
 
-// UpdateWorkspace replaces the name of the account's workspace id and whether it is disabled, and records what
+// UpdateWorkspace replaces the name of the account's workspace id, whether it is disabled and its look, and records what
 // changed in the audit log in the same transaction, in the shape a key's change has; a change that changes nothing is
 // not recorded. Disabling refuses the next call of each of its keys on every node, because admission reads the
 // workspace's state; the default workspace cannot be disabled (ErrDefaultWorkspace).
-func (s *Service) UpdateWorkspace(ctx context.Context, tx pg.Tx, actor audit.Actor, account AccountID, id WorkspaceID, name string, disabled bool) (WorkspaceInfo, error) {
+func (s *Service) UpdateWorkspace(ctx context.Context, tx pg.Tx, actor audit.Actor, account AccountID, id WorkspaceID, set WorkspaceChange) (WorkspaceInfo, error) {
+	name, disabled := set.Name, set.Disabled
 	rows, err := s.queries.LockWorkspace(ctx, tx, LockWorkspaceParams{AccountID: uuid.UUID(account), ID: uuid.UUID(id)})
 	switch {
 	case err != nil:
@@ -183,7 +210,7 @@ func (s *Service) UpdateWorkspace(ctx context.Context, tx pg.Tx, actor audit.Act
 	}
 	before := rows[0]
 	after := lockedWorkspace(id, before)
-	after.Name, after.Disabled = name, disabled
+	after.Name, after.Disabled, after.Look = name, disabled, after.changed(set.Look)
 	if disabled && before.IsDefault {
 		return WorkspaceInfo{}, ErrDefaultWorkspace
 	}
@@ -194,6 +221,7 @@ func (s *Service) UpdateWorkspace(ctx context.Context, tx pg.Tx, actor audit.Act
 	if wasDisabled := before.Status == "disabled"; disabled != wasDisabled {
 		c.note("disabled", wasDisabled, disabled)
 	}
+	c.noteLook(lockedWorkspace(id, before).Look, after.Look)
 	if c.none() {
 		return after, nil
 	}
@@ -201,7 +229,7 @@ func (s *Service) UpdateWorkspace(ctx context.Context, tx pg.Tx, actor audit.Act
 	if disabled {
 		status = "disabled"
 	}
-	if err := s.queries.UpdateWorkspace(ctx, tx, UpdateWorkspaceParams{ID: uuid.UUID(id), Name: name, Status: status}); err != nil {
+	if err := s.queries.UpdateWorkspace(ctx, tx, UpdateWorkspaceParams{ID: uuid.UUID(id), Name: name, Status: status, Description: after.Description, Icon: after.Icon, Color: after.Color}); err != nil {
 		return WorkspaceInfo{}, fmt.Errorf("change a workspace: %w", workspaceErr(err))
 	}
 	if err := recordWorkspace(ctx, tx, actor, "workspace.update", id, before.SiteID, account, c.detail()); err != nil {
@@ -246,7 +274,7 @@ func (s *Service) SetWorkspaceBudget(ctx context.Context, tx pg.Tx, actor audit.
 }
 
 func lockedWorkspace(id WorkspaceID, r LockWorkspaceRow) WorkspaceInfo {
-	return WorkspaceInfo{ID: id, Name: r.Name, Default: r.IsDefault, Disabled: r.Status == "disabled", Budget: budgetOf(r.Budget, r.BudgetReset)}
+	return WorkspaceInfo{ID: id, Name: r.Name, Default: r.IsDefault, Disabled: r.Status == "disabled", Budget: budgetOf(r.Budget, r.BudgetReset), Look: Look{r.Description, r.Icon, r.Color}}
 }
 
 // change is what a change to a workspace replaced, as its audit entry records it: the names of the settings that
@@ -263,6 +291,17 @@ func newChange() *change {
 func (c *change) note(name string, was, now any) {
 	c.changed = append(c.changed, name)
 	c.before[name], c.after[name] = was, now
+}
+
+// noteLook notes each part of the look that differs.
+func (c *change) noteLook(was, now Look) {
+	for _, f := range []struct{ name, was, now string }{
+		{"description", was.Description, now.Description}, {"icon", was.Icon, now.Icon}, {"color", was.Color, now.Color},
+	} {
+		if f.was != f.now {
+			c.note(f.name, f.was, f.now)
+		}
+	}
 }
 
 func (c *change) none() bool { return len(c.changed) == 0 }

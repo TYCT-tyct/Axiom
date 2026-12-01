@@ -56,6 +56,24 @@ export const settingsRegistry = {
     label: "setting.site.billing",
     detail: "setting.site.billingDetail",
   },
+  "site.docsUrl": {
+    page: "site",
+    operation: "updateSiteSettings",
+    label: "setting.site.docsUrl",
+    detail: "setting.site.docsUrlDetail",
+  },
+  "site.statusUrl": {
+    page: "site",
+    operation: "updateSiteSettings",
+    label: "setting.site.statusUrl",
+    detail: "setting.site.statusUrlDetail",
+  },
+  "site.contactUrl": {
+    page: "site",
+    operation: "updateSiteSettings",
+    label: "setting.site.contactUrl",
+    detail: "setting.site.contactUrlDetail",
+  },
   "signin.domain": {
     page: "signin",
     operation: "updateSiteSignIn",

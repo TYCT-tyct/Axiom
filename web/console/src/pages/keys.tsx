@@ -26,6 +26,7 @@ import { type KeyFilters, keyFiltersOf, keysQuery } from "../queries";
 import { keyRow, today } from "./keys-data";
 import { KeyDetailDialog } from "./keys-detail";
 import { hasFilters, KeyFiltersDialog, noFilters } from "./keys-filters";
+import "../locales/lazy/keys";
 
 type Key = Schemas["Key"];
 type Page = { data: Key[]; next_cursor?: string | null; filters?: Schemas["KeyFilterEcho"] };

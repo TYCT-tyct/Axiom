@@ -67,6 +67,11 @@ type Failure struct {
 	Scope     Scope
 	Cause     Cause
 	Rejection *protocol.Rejection
+	// Waited is the caller's own wait for the response headers running out (Call.HeaderWait): the cause is Transport
+	// at the endpoint's scope, so the call moves to its next line, but it is the caller's choice, not the supplier's
+	// fault, and nothing shared (a credential's rest, an endpoint's health) may count it. Only the shared call code
+	// sets it.
+	Waited bool
 }
 
 // Cause is what went wrong. The variants are closed: adding one makes every switch on Cause fail to compile or lint

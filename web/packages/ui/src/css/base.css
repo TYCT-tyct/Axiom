@@ -242,3 +242,49 @@
 @view-transition {
   navigation: auto;
 }
+
+/* The website's bar and the console's change in place (the topbar board): the mark and the avatar stay where they are,
+   the rest of the page cross-fades, and only the console's sidebar moves, in from the left as the console opens and
+   out to it as the console is left. About 300 ms. */
+::view-transition-group(root) {
+  animation-duration: 300ms;
+}
+::view-transition-new(ax-side):only-child {
+  animation: ax-side-in 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+::view-transition-old(ax-side):only-child {
+  animation: ax-side-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes ax-side-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes ax-side-out {
+  to {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+/* The tide (packages/ui/src/tide.ts): the two looks are cut by the water line, never blended, and nothing on the page
+   travels by itself but the crest and the sea icon, which is drawn live above the cut. */
+:root[data-tide] :not([data-tide-keep]) {
+  /* biome-ignore lint/complexity/noImportantStyles: the parts named for the page change (the avatar, the sidebar) name
+     themselves in their own rules, which a rule here would not otherwise outrank. */
+  view-transition-name: none !important;
+}
+:root[data-tide]::view-transition-group(*),
+:root[data-tide]::view-transition-old(*),
+:root[data-tide]::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root[data-tide]::view-transition-old(tide-icon) {
+  display: none;
+}
+/* the new look is whole at once: a control's own colour transition would show a grey between the two under the water */
+:root[data-tide] :not([data-sea-icon], [data-sea-icon] *) {
+  /* biome-ignore lint/complexity/noImportantStyles: components set their own transitions, which this must outrank. */
+  transition-duration: 0s !important;
+}

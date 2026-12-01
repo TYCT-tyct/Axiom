@@ -7,6 +7,7 @@ package accounts
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"uuid"
@@ -90,42 +91,51 @@ func (q *Queries) ListTiers(ctx context.Context, db DBTX, siteID uuid.UUID) ([]L
 
 const listUsers = `-- name: ListUsers :many
 SELECT u.id, u.account_id, u.site_id, u.email, u.status, (u.mfa_enabled_at IS NOT NULL)::boolean AS mfa,
-    a.tier_id, t.name AS tier_name, uuid_extract_timestamp(u.id)::timestamptz AS created_at
+    a.tier_id, t.name AS tier_name, uuid_extract_timestamp(u.id)::timestamptz AS created_at, u.deactivated_at
 FROM accounts.users u
 JOIN accounts.accounts a ON a.site_id = u.site_id AND a.id = u.account_id
 JOIN accounts.tiers t ON t.site_id = a.site_id AND t.id = a.tier_id
 WHERE ($1::uuid IS NULL OR u.site_id = $1)
     AND ($2::text IS NULL OR u.email LIKE $2 || '%')
-    AND ($3::uuid IS NULL OR u.id < $3)
+    AND ($3::text IS NULL
+        OR ($3::text = 'active' AND u.status = 'active')
+        OR ($3::text = 'disabled' AND u.status = 'disabled' AND u.deactivated_at IS NULL)
+        OR ($3::text = 'deactivated' AND u.deactivated_at IS NOT NULL))
+    AND ($4::uuid IS NULL OR u.id < $4)
 ORDER BY u.id DESC
-LIMIT $4::int
+LIMIT $5::int
 `
 
 type ListUsersParams struct {
 	SiteID      *uuid.UUID
 	EmailPrefix *string
+	Status      *string
 	After       *uuid.UUID
 	PageSize    int32
 }
 
 type ListUsersRow struct {
-	ID        uuid.UUID
-	AccountID uuid.UUID
-	SiteID    uuid.UUID
-	Email     string
-	Status    string
-	Mfa       bool
-	TierID    uuid.UUID
-	TierName  string
-	CreatedAt pgtype.Timestamptz
+	ID            uuid.UUID
+	AccountID     uuid.UUID
+	SiteID        uuid.UUID
+	Email         string
+	Status        string
+	Mfa           bool
+	TierID        uuid.UUID
+	TierName      string
+	CreatedAt     pgtype.Timestamptz
+	DeactivatedAt *time.Time
 }
 
 // Newest first: an ID is a UUIDv7, so its order is the order of making, and a page starts after the last ID of the one
-// before. The prefix is matched literally (its % and _ are escaped by the caller) against the lower-cased email.
+// before. The prefix is matched literally (its % and _ are escaped by the caller) against the lower-cased email. A user
+// who deactivated is also disabled, so the three states are told apart by deactivated_at: active, disabled (by an
+// administrator, not deactivated) and deactivated.
 func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]ListUsersRow, error) {
 	rows, err := db.Query(ctx, listUsers,
 		arg.SiteID,
 		arg.EmailPrefix,
+		arg.Status,
 		arg.After,
 		arg.PageSize,
 	)
@@ -146,6 +156,7 @@ func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) (
 			&i.TierID,
 			&i.TierName,
 			&i.CreatedAt,
+			&i.DeactivatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -189,7 +200,7 @@ func (q *Queries) LockSite(ctx context.Context, db DBTX, id uuid.UUID) ([]uuid.U
 const readAccount = `-- name: ReadAccount :many
 SELECT a.id, a.site_id, a.name, a.kind, a.status, a.tier_id, t.name AS tier_name,
     uuid_extract_timestamp(a.id)::timestamptz AS created_at, o.id AS owner_id, o.email AS owner_email,
-    o.status AS owner_status
+    o.status AS owner_status, a.deactivated_at
 FROM accounts.accounts a
 JOIN accounts.tiers t ON t.site_id = a.site_id AND t.id = a.tier_id
 JOIN LATERAL (
@@ -203,17 +214,18 @@ WHERE a.id = $1
 `
 
 type ReadAccountRow struct {
-	ID          uuid.UUID
-	SiteID      uuid.UUID
-	Name        string
-	Kind        string
-	Status      string
-	TierID      uuid.UUID
-	TierName    string
-	CreatedAt   pgtype.Timestamptz
-	OwnerID     uuid.UUID
-	OwnerEmail  string
-	OwnerStatus string
+	ID            uuid.UUID
+	SiteID        uuid.UUID
+	Name          string
+	Kind          string
+	Status        string
+	TierID        uuid.UUID
+	TierName      string
+	CreatedAt     pgtype.Timestamptz
+	OwnerID       uuid.UUID
+	OwnerEmail    string
+	OwnerStatus   string
+	DeactivatedAt *time.Time
 }
 
 // The account with its tier and its owner: in M1 an account is a person's own, so the owner is its one member. The
@@ -239,6 +251,7 @@ func (q *Queries) ReadAccount(ctx context.Context, db DBTX, id uuid.UUID) ([]Rea
 			&i.OwnerID,
 			&i.OwnerEmail,
 			&i.OwnerStatus,
+			&i.DeactivatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -373,7 +386,8 @@ SELECT coalesce(extract(epoch FROM t.console_idle_timeout)::bigint, 0)::bigint A
     coalesce(extract(epoch FROM t.console_max_age)::bigint, 0)::bigint AS console_max_age_seconds,
     coalesce(extract(epoch FROM t.admin_idle_timeout)::bigint, 0)::bigint AS admin_idle_seconds,
     coalesce(extract(epoch FROM t.admin_max_age)::bigint, 0)::bigint AS admin_max_age_seconds,
-    t.new_key_daily_limit, t.model_prices_public, p.preference AS billing_preference
+    t.new_key_daily_limit, t.model_prices_public, p.preference AS billing_preference,
+    t.docs_url, t.status_url, t.contact_url
 FROM accounts.sites s
 LEFT JOIN accounts.site_settings t ON t.site_id = s.id
 LEFT JOIN accounts.site_billing_preferences p ON p.site_id = s.id
@@ -388,6 +402,9 @@ type ReadSiteSettingsRow struct {
 	NewKeyDailyLimit     *int64
 	ModelPricesPublic    *bool
 	BillingPreference    *string
+	DocsUrl              *string
+	StatusUrl            *string
+	ContactUrl           *string
 }
 
 // A site with no settings row has none of its own; a site that does not exist has no row at all. A length of 0 is unset:
@@ -409,6 +426,9 @@ func (q *Queries) ReadSiteSettings(ctx context.Context, db DBTX, siteID uuid.UUI
 			&i.NewKeyDailyLimit,
 			&i.ModelPricesPublic,
 			&i.BillingPreference,
+			&i.DocsUrl,
+			&i.StatusUrl,
+			&i.ContactUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -555,16 +575,18 @@ func (q *Queries) WriteSiteRegistrationSettings(ctx context.Context, db DBTX, ar
 
 const writeSiteSettings = `-- name: WriteSiteSettings :exec
 INSERT INTO accounts.site_settings (site_id, console_idle_timeout, console_max_age, admin_idle_timeout, admin_max_age,
-    new_key_daily_limit, model_prices_public)
+    new_key_daily_limit, model_prices_public, docs_url, status_url, contact_url)
 VALUES ($1, make_interval(secs => $2::bigint),
     make_interval(secs => $3::bigint),
     make_interval(secs => $4::bigint),
     make_interval(secs => $5::bigint), $6::bigint,
-    $7::boolean)
+    $7::boolean, $8::text, $9::text,
+    $10::text)
 ON CONFLICT (site_id) DO UPDATE SET console_idle_timeout = excluded.console_idle_timeout,
     console_max_age = excluded.console_max_age, admin_idle_timeout = excluded.admin_idle_timeout,
     admin_max_age = excluded.admin_max_age, new_key_daily_limit = excluded.new_key_daily_limit,
-    model_prices_public = excluded.model_prices_public
+    model_prices_public = excluded.model_prices_public, docs_url = excluded.docs_url,
+    status_url = excluded.status_url, contact_url = excluded.contact_url
 `
 
 type WriteSiteSettingsParams struct {
@@ -575,6 +597,9 @@ type WriteSiteSettingsParams struct {
 	AdminMaxAgeSeconds   *int64
 	NewKeyDailyLimit     *int64
 	ModelPricesPublic    *bool
+	DocsUrl              *string
+	StatusUrl            *string
+	ContactUrl           *string
 }
 
 // Replaces the site's own values; a NULL is a value left out, which falls back to the default in code. The attempt
@@ -588,6 +613,9 @@ func (q *Queries) WriteSiteSettings(ctx context.Context, db DBTX, arg WriteSiteS
 		arg.AdminMaxAgeSeconds,
 		arg.NewKeyDailyLimit,
 		arg.ModelPricesPublic,
+		arg.DocsUrl,
+		arg.StatusUrl,
+		arg.ContactUrl,
 	)
 	return err
 }

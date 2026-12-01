@@ -4,8 +4,21 @@ import type { Region } from "../regions.ts";
 // holes the page fills: a region rendered with the drawing's own values is the drawing (boards.spec), and the console
 // supplies the document scroll, its fonts, and leaves out what is not built (#816), as values.
 const account = ["profile", "security", "notify"];
-const pages = ["ov", "usage", "logs", "keys", "route", "presets", "byok", "bill", ...account];
-const unbuiltPages = ["plugins", "budget", "observe", "mkeys", "prefs"];
+const pages = [
+  "ov",
+  "usage",
+  "logs",
+  "keys",
+  "route",
+  "presets",
+  "plugins",
+  "byok",
+  "observe",
+  "bill",
+  "mkeys",
+  ...account,
+];
+const unbuiltPages = ["budget", "prefs"];
 const link = (selector: string, pg: string) => ({
   [selector]: { tag: "link", set: { href: `{{to_${pg}}}`, hidden: `{{hide_${pg}}}` } },
 });
@@ -72,23 +85,23 @@ const frame = (app: string) => ({
   ".gbar": styled("barStyle"),
   "main.scr": styled("mainStyle", { id: "main", tabindex: "-1" }),
   ".qpages": styled("pagesStyle"),
-  // Of the help menu only the models page is built.
-  ".qhlp > :not([onclick*=soonM])": unbuilt,
   [unbuiltPages.map((pg) => `:is(.qnav, .otabs a, .qmi)[data-pg=${pg}]`).join(", ")]: unbuilt,
 });
 
 // The bar's menus, the same on both boards.
+// The mark leads to the website, as the topbar board's does: the bar changes in place between the two.
 const menus = {
-  ".glogo": { tag: "link", set: { href: "{{to_ov}}", "aria-label": "{{home}}" } },
+  ".glogo": { set: { href: "{{to_site}}", "aria-label": "{{home}}" } },
   ".ghlp": { set: expanded("helpOpen") },
   ".qhlp > [onclick*=soonM]": { tag: "link", set: { href: "{{to_models}}" } },
+  // The help entries the site configures (docs, status, contact) are links, left out while it sets none; reporting a
+  // problem is not built (#816): drawn, named 待定 by the page, and not pressable.
+  ".qhlp > [onclick*=rpOpen]": { set: { "aria-disabled": "{{reportUnbuilt}}" } },
+  ".qhlp > [onclick*=soonD]": { tag: "link", set: { href: "{{to_docs}}", hidden: "{{hide_docs}}" } },
+  ".qhlp > [onclick*=fnContact]": { tag: "link", set: { href: "{{to_contact}}", hidden: "{{hide_contact}}" } },
+  ".qhlp > [onclick*=soonS]": { tag: "link", set: { href: "{{to_status}}", hidden: "{{hide_status}}" } },
+  ".qhlp > .pmd:nth-of-type(2)": { unless: "hide_status" },
   ".qgav": { set: expanded("meOpen") },
-  ".qme [data-pg=prefs]": { set: { ...button, lang: "{{languageTag}}" } },
-  ".qme .pmi.mut2": { set: button },
-  ".tseg > button:nth-of-type(1)": { set: { "aria-pressed": "{{themeSystem}}" } },
-  ".tseg > button:nth-of-type(2)": { set: { "aria-pressed": "{{themeLight}}" } },
-  ".tseg > button:nth-of-type(3)": { set: { "aria-pressed": "{{themeDark}}" } },
-  ...links(".qme .pmi", account),
 };
 
 const wide = {
@@ -96,10 +109,13 @@ const wide = {
   ".pm": { set: { "data-shell": "popover" } },
   ".qbc": { set: { "aria-label": "{{path}}" } },
   ".qnv": { set: { "aria-label": "{{navigation}}" } },
-  // The space switch (O1: no team spaces) and what the balance popover estimates and tops up automatically.
-  ".gbar .qbc > .pw:first-child, .bp .bpt, .bp .rwb, .bp .rwl, .bp .pmd, .bp .bpr": unbuilt,
-  // The command palette is not built; its place in the bar's grid stays.
-  ".gsr": placeholder,
+  // The balance popover's automatic top-up is not built; its runway and timeline need a spend history.
+  ".bp .pmd, .bp .bpr": unbuilt,
+  ".bp .bpt, .bp .rwb, .bp .rwl": { unless: "noRunway" },
+  // The space switch lists the personal space; the team spaces are drawn and named 待定 (O1).
+  ".gbar .qbc > .pw:first-child .qbcb": { set: { ...expanded("spsOpen"), "aria-haspopup": "menu" } },
+  ".qspm .tmon, .qspm .mut2": { set: { "aria-disabled": "true" } },
+  ".qspm .qspi:not(.tmon)": { set: { "aria-current": "true" } },
   ".gsr .mono": styled("monoStyle"),
   ".abody": styled("bodyStyle", { "data-shell": "body" }),
   ".sbar": styled("sidebarStyle"),
@@ -113,8 +129,8 @@ const wide = {
 const phone = {
   ...frame("phone"),
   ".pm": styled("sheetStyle", { "data-shell": "popover" }),
-  // The space switch and the command palette; the bar keeps their places, as it lays out the buttons after them.
-  ".gbar > .qbcp, .gsi": placeholder,
+  // The space switch is not built here; the bar keeps its place, as it lays out the buttons after it.
+  ".gbar > .qbcp": placeholder,
   ".otabs": styled("tabsStyle", { "aria-label": "{{navigation}}", "data-shell": "tabs" }),
   ".otabs > a:not([data-pg])": { set: { ...button, ...expanded("moreOpen") } },
   ...links(".otabs > a", ["ov", "usage", "logs", "keys"]),
@@ -133,6 +149,23 @@ const phoneTabs: NonNullable<Region["css"]> = {
   ".ov .otabs a.on .ic .o": "opacity:0",
 };
 
+// What is drawn but not built reads as such: dimmed, and not answering the pointer.
+const disabled: NonNullable<Region["css"]> = {
+  ".ov .pmi[aria-disabled=true], .ov .pmi[aria-disabled=true]:hover": "opacity:.55;cursor:default;background:none",
+};
+
+// The inbox's bell, which the page adds to the bar: the count on the button and the width of its dropdown.
+const bell: NonNullable<Region["css"]> = {
+  ".ov .qbell": "position:relative",
+  ".ov .qbell .qbdg":
+    "position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--warn);color:#fff;font-size:11px;font-weight:600;line-height:16px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--page)",
+  ".ov .qinbox": "width:min(360px,calc(100vw - 24px));max-height:min(480px,70dvh);overflow:auto",
+};
+
+// Going between the website and the console, the avatar stays where it is and the sidebar slides in or out
+// (css/base.css); the website's bar gives its avatar the same name (site/src/home/topbar.module.css).
+const stays: NonNullable<Region["css"]> = { ".ov .qgav": "view-transition-name:ax-avatar" };
+
 const shell = (board: string): Region => ({
   board,
   name: "Shell",
@@ -146,7 +179,6 @@ const shell = (board: string): Region => ({
     ".tst",
     ".pnS",
     ".pnW",
-    ".qspm",
     ".gbar .qbc > .onW",
     ".gbal .sxT",
     ".bp > .sxT",
@@ -156,18 +188,27 @@ const shell = (board: string): Region => ({
     ".otabs.onS2",
   ],
   children: ".qpages",
-  // The site's logo, or its initial where the board draws an A.
-  slots: { mark: ".glogo .bm" },
+  // The inbox's bell, which the drawing leaves out: the page puts it in the bar, before the help entry; on the wide board
+  // the website's models and docs come before the balance (the topbar board's .tbql).
+  before: { bell: ".pw:has(> .ghlp)", ...(board === "AxApp" ? { quick: ".g11r > .pw:first-child" } : {}) },
+  // The site's logo, or its initial where the board draws an A; the account menu, which the topbar board redrew and
+  // the website shares (AccountMenu in @axiom/ui).
+  slots: { mark: ".glogo .bm", menu: ".qme" },
   english: shellEnglish,
   text: {
-    // The language entry names the language it switches to.
-    language: ".qme [data-pg=prefs] > span",
     ...(board === "AxApp"
       ? {
           balance: ".gbal .sxP",
           balanceCurrency: ".bp > .sxP .bpv .cy",
           balanceWhole: ".bp > .sxP .bpv",
           balanceFraction: ".bp > .sxP .bpv .ct",
+          keyHint: ".gsr .mono",
+          spUser: ".qspm .qspi:not(.tmon) .pmt > span",
+          spBalance: ".qspm .qspi:not(.tmon) .qspb",
+          teamName: ".qspm .tmon .pmt > b",
+          teamNote: ".qspm .tmon .pmt > span",
+          teamBalance: ".qspm .tmon .qspb",
+          newTeam: ".qspm .mut2 > span",
         }
       : {}),
   },
@@ -176,9 +217,24 @@ const shell = (board: string): Region => ({
   attributes: {
     lang: { selector: ".board", attribute: "lang" },
     frameStyle: { selector: ".frame", attribute: "style" },
+    // The balance popover's runway bar and its two marks: the drawing's own values until the page computes its own.
+    ...(board === "AxApp"
+      ? {
+          runFill: { selector: ".bp > .sxP .rwb > i", attribute: "style" },
+          runMark: { selector: ".bp > .sxP .rwb > em", attribute: "style" },
+        }
+      : {}),
   },
   elements: { ...menus, ...(board === "AxApp" ? wide : phone) },
-  ...(board === "AxApp" ? {} : { css: phoneTabs }),
+  css: {
+    ...disabled,
+    ...bell,
+    ...stays,
+    // on a phone the account menu is a sheet across the window, as the topbar board's is
+    ...(board === "AxApp"
+      ? { ".ov .sbar": "view-transition-name:ax-side" }
+      : { ...phoneTabs, ".ov .phn .qme": "width:auto" }),
+  },
 });
 
 /** @public loaded by regions.ts from the directory listing */

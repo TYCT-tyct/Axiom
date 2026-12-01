@@ -10,9 +10,11 @@ import {
   Grid,
   moneyInput,
   parseMoney,
+  SelectField,
   Stack,
   SubmitButton,
   Text,
+  TextAreaField,
   TextField,
   useFormat,
 } from "@axiom/ui";
@@ -21,6 +23,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ResetField, useCurrency } from "./key-form";
 import { workspaceBudgetQuery } from "./queries";
+import { workspaceColors, workspaceIcons } from "./workspace-look";
+import "./locales/lazy/keys";
+import "./locales/lazy/workspaces";
 
 type Workspace = Schemas["Workspace"];
 
@@ -43,8 +48,9 @@ export function Actions({ pending, submit, onCancel }: { pending: boolean; submi
   );
 }
 
-// WorkspaceForm is a workspace's name and, for one that is not the default, whether it is disabled. The server checks
-// the name is free; the form only refuses an empty one.
+// WorkspaceForm is a workspace's name and, for one that is not the default, whether it is disabled; an existing one also
+// has its description, icon and colour, which only the console's display reads. The server checks the name is free;
+// the form only refuses an empty one.
 function WorkspaceForm({
   workspace,
   pending,
@@ -70,7 +76,11 @@ function WorkspaceForm({
         const name = (values.name ?? "").trim();
         setMissing(!name);
         if (name && !pending) {
-          onSubmit({ name, disabled: values.disabled === "on" });
+          onSubmit({
+            name,
+            disabled: values.disabled === "on",
+            ...(workspace ? changedLook(workspace, values) : {}),
+          });
         }
       }}
     >
@@ -84,6 +94,7 @@ function WorkspaceForm({
           autoComplete="off"
           error={missing ? t("workspaces.form.nameMissing") : errors.field(error, "name")}
         />
+        {workspace ? <LookFields workspace={workspace} error={error} /> : null}
         {workspace?.is_default ? (
           <Text size="sm" tone="faint">
             {t("workspaces.form.defaultHint")}
@@ -104,6 +115,63 @@ function WorkspaceForm({
         />
       </Stack>
     </form>
+  );
+}
+
+// changedLook is the parts of the look the form changed: a part left as it was is left out of the request, so the
+// server keeps what is stored and a save does not undo another tab's change to it.
+function changedLook(workspace: Workspace, values: Record<string, string>) {
+  const look = { description: workspace.description ?? "", icon: workspace.icon ?? "", color: workspace.color ?? "" };
+  return Object.fromEntries(
+    Object.entries(look)
+      .filter(([part, stored]) => (values[part] ?? "") !== stored)
+      .map(([part]) => [part, values[part] ?? ""]),
+  );
+}
+
+function LookFields({ workspace, error }: { workspace: Workspace; error: unknown }) {
+  const { t } = useTranslation();
+  const errors = useErrors();
+  return (
+    <>
+      <TextAreaField
+        label={t("workspaces.form.description")}
+        hint={t("workspaces.form.descriptionHint")}
+        name="description"
+        maxLength={500}
+        rows={2}
+        defaultValue={workspace.description}
+        error={errors.field(error, "description")}
+      />
+      <Grid columns={2}>
+        <SelectField
+          label={t("workspaces.form.icon")}
+          name="icon"
+          defaultValue={workspace.icon ?? ""}
+          error={errors.field(error, "icon")}
+        >
+          <option value="">{t("workspaces.look.none")}</option>
+          {workspaceIcons.map((icon) => (
+            <option key={icon} value={icon}>
+              {t(`workspaces.look.icons.${icon}`)}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          label={t("workspaces.form.color")}
+          name="color"
+          defaultValue={workspace.color ?? ""}
+          error={errors.field(error, "color")}
+        >
+          <option value="">{t("workspaces.look.none")}</option>
+          {workspaceColors.map((color) => (
+            <option key={color.value} value={color.value}>
+              {t(`workspaces.look.colors.${color.name}`)}
+            </option>
+          ))}
+        </SelectField>
+      </Grid>
+    </>
   );
 }
 

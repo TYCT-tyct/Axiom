@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -92,6 +93,9 @@ func (s *session) mayStart(maxAttempts int) (ended, bool) {
 // is left is a request no endpoint can express.
 func (s *session) exhausted() ended {
 	switch {
+	case len(s.ends) > 0 && s.lineCut:
+		return ended{err: protocol.Error{Type: protocol.Timeout, Message: fmt.Sprintf(
+			"The upstream did not begin answering within %d seconds, the account's routing timeout.", int(s.c.Plan.HeaderWait/time.Second))}}
 	case len(s.ends) > 0:
 		return ended{err: protocol.Error{Type: protocol.UpstreamFailed}}
 	case s.skips.noEndpoint:
@@ -363,6 +367,9 @@ func (s *session) attempt(ctx context.Context, i int, entry routing.Entry, conn 
 	resp, fail := a.send(ctx, up, held)
 	if fail != nil {
 		a.obs.Failure, a.obs.Cut, a.obs.Ended = fail, cutOf(ctx), time.Now()
+		if fail.Waited { // the account's own wait: no endpoint's fault (I3)
+			a.obs.Cut = quality.Ours
+		}
 		return s.failed(a, fail)
 	}
 	defer resp.Body.Close()     //nolint:errcheck // the stream is over or abandoned; nothing to learn from the close
@@ -383,12 +390,24 @@ func (a *attempt) send(ctx context.Context, up protocol.Upstream, held int64) (*
 	defer s.x.Memory.Refund(held)
 	waitFor := s.x.Limits.cfg.HeaderWait
 	call := suppliers.Call{Format: a.entry.Target.Format, Body: up.Body, Header: a.upstreamHeader()}
-	if s.c.Compact {
+	switch {
+	case s.c.Compact:
 		waitFor, call.Compact = s.x.Limits.cfg.CompactHeaderWait, true
+	case s.c.Format.Direct():
+	case s.c.Plan.HeaderWait > 0 && s.c.Plan.HeaderWait <= waitFor:
+		// The account's own timeout bounds the streamed calls (docs/domains/routing.md「账户的失败换线路」), in place of the
+		// gateway's: the supplier times the headers alone, after the request is signed and until they come, and says
+		// when it ran out. A whole reply that comes only when it is done, compact's and the direct formats', keeps the
+		// gateway's wait.
+		call.HeaderWait = s.c.Plan.HeaderWait
+		resp, fail := a.conn.Send(ctx, call)
+		s.lineCut = fail != nil && fail.Waited
+		return resp, fail
 	}
 	wait := time.AfterFunc(waitFor, func() { a.cancel(errHeaderWait) })
 	resp, fail := a.conn.Send(ctx, call)
 	wait.Stop() // at once: a late firing would cancel the stream the headers began
+	s.lineCut = false
 	return resp, fail
 }
 
@@ -400,7 +419,10 @@ func (a *attempt) send(ctx context.Context, up protocol.Upstream, held int64) (*
 func (s *session) failed(a *attempt, f *suppliers.Failure) (step, ended) {
 	s.failAttempt(a, f.Cause.String())
 	s.ends[a.i].Result = billing.Unknown
-	if s.isGone() { // the client left while the request was out: the failure is the cancel's, and cancelling is never free
+	// The client left while the request was out: the failure is the cancel's, and cancelling is never free; but a cut by
+	// the account's own timeout came first and ended the attempt unanswered, so it stays free whatever the client does
+	// after (I1).
+	if s.isGone() && !f.Waited {
 		s.ends[a.i].Finish = billing.FinishCancelled
 	}
 	if f.Executed == suppliers.NotExecuted {

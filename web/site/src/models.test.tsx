@@ -43,6 +43,9 @@ function ok(data: unknown) {
   return { data, response: new Response() };
 }
 
+// nobody is signed in: the bar shows the ways in
+const guest = { data: undefined, response: new Response(null, { status: 401 }) };
+
 let host: HTMLElement;
 let root: Root;
 
@@ -56,7 +59,9 @@ beforeEach(() => {
   localStorage.setItem("axiom.language", "en");
   startI18n("site", { en, zh });
   catalogue.mockResolvedValue(ok({ data: [model] }));
-  request.mockImplementation(async (path: string) => (path.endsWith("/models") ? catalogue() : ok({})));
+  request.mockImplementation(async (path: string) =>
+    path.endsWith("/models") ? catalogue() : path.endsWith("/session") ? guest : ok({}),
+  );
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);

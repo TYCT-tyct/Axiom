@@ -15,6 +15,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"axiom/internal/platform/egress"
+	"axiom/internal/platform/iplocation"
 	"axiom/internal/platform/kv"
 	"axiom/internal/platform/pg"
 	"axiom/internal/platform/secret"
@@ -62,6 +63,9 @@ type Config struct {
 	// Egress makes the provider requests of third-party sign-in; nil uses the production exit. Tests pass a client
 	// that reaches their fake provider.
 	Egress *egress.Client
+	// Places names where a session's recorded address is, for the device list; nil, or one opened without a database,
+	// leaves every place unknown.
+	Places *iplocation.Resolver
 }
 
 // Service is the module. One per node; several share a database.
@@ -102,6 +106,7 @@ type Service struct {
 	// cache is where the attempts before sign-in are counted, and loginKey the HMAC key of their subjects.
 	cache    *kv.Client
 	loginKey secret.LoginKey
+	places   *iplocation.Resolver
 }
 
 // keyHash is a key on a site, by its hash under the current version.
@@ -150,7 +155,7 @@ func NewService(db *pg.DB, cfg Config) (*Service, error) {
 		agentMoney: newAgentCounter(), agentMoneyHours: newAgentCounter(), agentAlerts: newAgentCounter(),
 		keyUses: make(chan keyUse, 4096),
 		guards:  newGuards(cfg.HashConcurrency, cfg.HashWait), queries: New(),
-		cache: cfg.Cache, loginKey: cfg.LoginKey,
+		cache: cfg.Cache, loginKey: cfg.LoginKey, places: cfg.Places,
 	}, nil
 }
 

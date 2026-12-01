@@ -5,6 +5,8 @@ const english = {
   md666f38b72: "Temperature 0.4, Max 2,000 tokens",
   mab5d9c5402: "Outline the topic in five sections with a sentence per section.",
   m1f87913ac5: "Temperature 0.6, Max 600 tokens",
+  m518be6adb0: "1,516 this month",
+  m5cc482617f: "388 this month",
   m3187029f2b: "Save a model, system prompt, and parameters under one name. Use ",
   m98472d23f3: "@preset/name",
   m181bcfdf83: " in code and update the request preset here.",
@@ -33,7 +35,7 @@ function list(board: string): Region {
     english,
     page: "presets",
     roots: [".qpages:has(> .p-presets)"],
-    omit: [".qpages > :not(.p-presets)", ".wv.w0", ".wv.w1", ".ppcnt"],
+    omit: [".qpages > :not(.p-presets)", ".wv.w0", ".wv.w1"],
     repeats: { presets: ".wv.w2 .qpre" },
     text: { title: ".qptl h1", create: ".qpa button > span", example: ".qcode2 > span:nth-of-type(2)" },
     elements: {
@@ -51,6 +53,7 @@ function list(board: string): Region {
         },
       },
       ".qhow": { unless: "noExample" },
+      ".ppcnt": { unless: "hideCounts" },
     },
     classes: { loadingClass: ["pstL"] },
   };

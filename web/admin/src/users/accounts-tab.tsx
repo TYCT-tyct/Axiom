@@ -9,7 +9,7 @@ import { UserTable } from "./user-table";
 
 function accountColumns(t: TFunction, format: Format): Columns<User> {
   return [
-    personColumn(t, t("users.col.owner")),
+    personColumn(t("users.col.owner")),
     accountColumn(t),
     tierColumn(t),
     standingColumn(t),

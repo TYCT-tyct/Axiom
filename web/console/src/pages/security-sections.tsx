@@ -26,6 +26,7 @@ import {
   usePasskeyActions,
 } from "./security-data";
 import { AddPasskeyDialog } from "./security-dialogs";
+import "../locales/lazy/security";
 
 function PasskeyPasswordCard({
   wide,

@@ -6,6 +6,8 @@ export const zh = {
   password: {
     title: "密码",
     hint: "至少 12 位，改后其他设备退出",
+    changedAt: "上次修改于 {{date}}",
+    changedUnknown: "上次修改时间还没有记录，下次修改后显示",
     change: "修改密码",
     dialogTitle: "修改密码",
     dialogBody: "请输入当前密码并设置新密码。修改后，除当前设备外的其他登录会话都会退出。",
@@ -94,7 +96,8 @@ export const zh = {
     unavailable: "已登录设备列表暂不可用（当前节点尚未提供此接口）。",
     unknownClient: "未知设备或浏览器",
     unknownNetwork: "未知网络",
-    meta: "{{network}} · 最近活跃 {{lastSeen}} · 登录于 {{created}}",
+    unknownPlace: "位置未知",
+    meta: "{{network}} · {{city}} · 最近活跃 {{lastSeen}} · 登录于 {{created}}",
   },
   invitations: {
     title: "邀请与注册记录",
@@ -133,6 +136,8 @@ export const en: Messages<typeof zh> = {
   password: {
     title: "Password",
     hint: "At least 12 characters. Changing it signs out your other devices.",
+    changedAt: "Last changed {{date}}",
+    changedUnknown: "Last change not recorded yet; it shows after the next change",
     change: "Change password",
     dialogTitle: "Change password",
     dialogBody: "Enter your current password and choose a new one. Your other signed-in devices will be signed out.",
@@ -223,7 +228,8 @@ export const en: Messages<typeof zh> = {
     unavailable: "Signed-in devices are not available on this node yet.",
     unknownClient: "Unknown device or browser",
     unknownNetwork: "Unknown network",
-    meta: "{{network}} · Last seen {{lastSeen}} · Signed in {{created}}",
+    unknownPlace: "Location unknown",
+    meta: "{{network}} · {{city}} · Last seen {{lastSeen}} · Signed in {{created}}",
   },
   invitations: {
     title: "Invitations",

@@ -31,6 +31,9 @@ func (a adminAPI) ListUsers(ctx context.Context, request adminapi.ListUsersReque
 	if p.EmailPrefix != nil {
 		q.EmailPrefix = *p.EmailPrefix
 	}
+	if p.Status != nil {
+		q.Status = string(*p.Status)
+	}
 	if p.Cursor != nil {
 		after, err := accounts.ParseUserID(*p.Cursor)
 		if err != nil {
@@ -51,6 +54,7 @@ func (a adminAPI) ListUsers(ctx context.Context, request adminapi.ListUsersReque
 		list.Data[i] = adminapi.UserSummary{
 			Id: u.ID.TypeID(), AccountId: u.Account.TypeID(), SiteId: u.Site.TypeID(), Email: u.Email,
 			SignInDisabled: new(u.Status == "disabled"), Status: adminapi.UserSummaryStatus(u.Status), Tier: tierRef(u.Tier), MfaEnabled: u.MFA, CreatedAt: u.CreatedAt,
+			DeactivatedAt: u.DeactivatedAt,
 		}
 	}
 	if more {
@@ -134,6 +138,7 @@ func (a adminAPI) GetAccount(ctx context.Context, request adminapi.GetAccountReq
 		Status: adminapi.AccountDetailStatus(account.Status), Tier: tierRef(account.Tier), Balance: balanceBody(balance, currency),
 		CallsSuspended: new(account.Status == "disabled"), SignInDisabled: new(account.Owner.SignInDisabled),
 		KeyLimits: limits, WorkspaceLimit: new(workspaceLimitBody(workspaces)), CreatedAt: account.CreatedAt,
+		DeactivatedAt: account.DeactivatedAt,
 	}
 	body.Owner.Id, body.Owner.Email = account.Owner.ID.TypeID(), account.Owner.Email
 	return adminapi.GetAccount200JSONResponse(body), nil

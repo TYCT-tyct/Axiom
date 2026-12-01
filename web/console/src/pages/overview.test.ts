@@ -1,6 +1,7 @@
 import type { Schemas } from "@axiom/api";
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
+import { monthForecast } from "./month-forecast";
 import {
   barRows,
   chartLabels,
@@ -8,18 +9,11 @@ import {
   dayStacks,
   modelStacks,
   spendChange,
+  spendChart,
   statisticsWindows,
 } from "./overview-chart";
-import {
-  dailyRows,
-  dailyTotals,
-  modelRowsOf,
-  monthWindow,
-  rankedModels,
-  requestRowsOf,
-  splitMoney,
-  sumTotals,
-} from "./overview-data";
+import { dailyRows, dailyTotals, modelRowsOf, monthWindow, rankedModels, splitMoney, sumTotals } from "./overview-data";
+import { liveOf, recentRowsOf } from "./overview-extras";
 
 type Money = Schemas["Money"];
 type Call = Schemas["Call"];
@@ -125,7 +119,7 @@ describe("the figures", () => {
     expect(models[0]).toMatchObject({ f3: "2026-10-01", f5: "0%", f7: "$0" });
   });
 
-  it("writes an error's reason where a narrow row can still read it, and its time or date in the board's column", () => {
+  it("writes a failed request's reason where a narrow row can still read it, and its time or date in the board's column", () => {
     const at = new Date(2026, 9, 24, 8, 23);
     const call = {
       id: "call-1",
@@ -133,18 +127,75 @@ describe("the figures", () => {
       model: "deepseek/x",
       key_id: "key-1",
       error_kind: "upstream_timeout",
+      finish_reason: "",
       price: money("0"),
     } as Call;
-    const [row] = requestRowsOf([call], "", new Map(), format, t, new Date(2026, 9, 24, 23, 59));
+    const [row] = recentRowsOf([call], "", new Map(), format, t, new Date(2026, 9, 24, 23, 59));
     expect(row).toMatchObject({
       f2: "08:23",
       f7: "upstream_timeout · deepseek/x",
       f9: "—",
-      f10: "",
-      f11: "calls.failed",
+      f10: "qsd fail",
+      f11: "overview.callStatus.fail",
     });
-    const [older] = requestRowsOf([call], "", new Map(), format, t, new Date(2026, 9, 25, 0, 1));
+    const [older] = recentRowsOf([call], "", new Map(), format, t, new Date(2026, 9, 25, 0, 1));
     expect(older).toMatchObject({ f2: "10/24" });
+  });
+
+  it("names a request that moved to another route and one that went through", () => {
+    const base = {
+      at: new Date(2026, 9, 24, 8, 23).toISOString(),
+      model: "m",
+      key_id: "k",
+      error_kind: "",
+      finish_reason: "stop",
+      price: money("5"),
+    };
+    const rows = recentRowsOf(
+      [
+        { ...base, id: "a", attempt_count: 2 },
+        { ...base, id: "b", attempt_count: 1 },
+      ] as Call[],
+      "",
+      new Map([["k", "writer"]]),
+      format,
+      t,
+      new Date(2026, 9, 24, 12),
+    );
+    expect(rows.map((row) => [row.f9, row.f10, row.f11])).toEqual([
+      ["writer", "qsd retry", "overview.callStatus.retry"],
+      ["writer", "qsd ok", "overview.callStatus.ok"],
+    ]);
+  });
+
+  // The frame is drawn at its final size before the answers come, so they fill it instead of pushing the page down.
+  it("holds the recent list's rows and the live bar's lines open until their answers come", () => {
+    const pending = recentRowsOf(undefined, "", new Map(), format, t);
+    expect(pending).toHaveLength(5);
+    expect(pending.every((row) => row.f2 === "\u00a0" && row.f7 === "\u00a0")).toBe(true);
+    // a failed or empty list says so in one row instead
+    expect(recentRowsOf(undefined, "none", new Map(), format, t)).toHaveLength(1);
+    expect(modelRowsOf(undefined, "USD", "", format, t)).toHaveLength(4);
+    const { text } = liveOf(
+      { day: undefined, week: undefined, hour: { data: undefined }, currency: undefined },
+      format as never,
+      t,
+    );
+    expect([text.liveNote, text.liveAxis0, text.liveAxis1, text.liveAxis2]).toEqual([
+      "\u00a0",
+      "\u00a0",
+      "\u00a0",
+      "\u00a0",
+    ]);
+  });
+
+  // A last-hour query that failed (or has not answered) is not a quiet hour: the bar must not say normal.
+  it("says the status is unknown while the last hour has no answer, and normal only on an answered quiet hour", () => {
+    const state = (data: { data: Call[]; next_cursor: string | null } | undefined) =>
+      liveOf({ day: undefined, week: undefined, hour: { data }, currency: undefined }, format as never, t).text
+        .liveState;
+    expect(state(undefined)).toBe("overview.liveUnknown");
+    expect(state({ data: [], next_cursor: null })).toBe("overview.liveNormal");
   });
 
   it("splits the currency and integer digits from the fraction the board sets smaller", () => {
@@ -167,6 +218,23 @@ describe("the figures", () => {
     expect(rows[0]).toMatchObject({ key: "1-0", f0: "6.5", f1: "24.8", f3: "164.0", f5: "fill: var(--c0);" });
     expect(rows[1]).toMatchObject({ key: "2-0", f0: "38.7", f1: "107.4", f3: "81.4" });
     expect(barRows(dayStacks(new Map([[1, 0n]])), 31)).toEqual([]);
+  });
+
+  it("draws the days to come as dashed bars as high as the forecast's average, on the chart's own scale", () => {
+    const daily = new Map([
+      [1, 10n],
+      [2, 20n],
+      [3, 30n],
+    ]);
+    // today is day 3: the complete days' mean is 15, and 3 days of a 6-day month are still to come
+    const forecast = monthForecast(daily, 3, 6);
+    const chart = spendChart(daily, {}, undefined, "USD", undefined, 6, forecast);
+    expect(chart.forecast.map((row) => row.key)).toEqual(["forecast-4", "forecast-5", "forecast-6"]);
+    const height = (row: { f2: string; f4: string }) => Number(row.f2) + Number(row.f4);
+    // a dashed bar stands on the same baseline as a spent one, and is half as high as the day that spent 30 (15 / 30)
+    expect(height(chart.forecast[0] as never)).toBeCloseTo(190, 0);
+    expect(Number(chart.forecast[0]?.f4) / (Number(chart.bars[2]?.f3) + 1.2)).toBeCloseTo(0.5, 1);
+    expect(spendChart(daily, {}, undefined, "USD", undefined, 6).forecast).toEqual([]);
   });
 
   it("stacks a day's models from the bottom in the model card's order and colours, a gap apart", () => {

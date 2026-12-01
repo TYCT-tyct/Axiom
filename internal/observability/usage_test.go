@@ -26,7 +26,9 @@ func TestUsageWindow(t *testing.T) {
 		valid             bool
 	}{
 		{"90 days", "day", at, at.Add(90 * 24 * time.Hour), true},
-		{"91 days", "day", at, at.Add(91 * 24 * time.Hour), false},
+		{"366 days", "day", at, at.Add(366 * 24 * time.Hour), true},
+		{"367 days", "day", at, at.Add(367 * 24 * time.Hour), false},
+		{"366 days weekly", "week", at, at.Add(366 * 24 * time.Hour), true},
 		{"7 days hourly", "hour", at, at.Add(7 * 24 * time.Hour), true},
 		{"8 days hourly", "hour", at, at.Add(8 * 24 * time.Hour), false},
 		{"empty", "day", at, at, false},

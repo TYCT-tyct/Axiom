@@ -206,11 +206,15 @@ func resumedLevel(p Principal) string {
 }
 
 // lockUser is the first statement of a transaction that issues a session or spends or changes a factor: it locks the
-// user's row and refuses a disabled user or factors changed since version.
+// user's row and refuses a disabled user or factors changed since version. A deactivated user is told so: every caller
+// runs after the user proved a credential, so saying it reveals nothing a guesser could not already see.
 func (s *Service) lockUser(ctx context.Context, tx pg.Tx, user uuid.UUID, version int64) (LockUserRow, error) {
 	rows, err := s.queries.LockUser(ctx, tx, user)
 	if err != nil {
 		return LockUserRow{}, err
+	}
+	if len(rows) == 1 && rows[0].Deactivated {
+		return LockUserRow{}, ErrAccountDeactivated
 	}
 	if len(rows) == 0 || !rows[0].Active || rows[0].FactorVersion != version {
 		return LockUserRow{}, ErrBadCredentials
@@ -241,6 +245,9 @@ func (s *Service) issue(ctx context.Context, tx pg.Tx, n newSession) (Issued, er
 		ip = n.ip.String()
 	}
 	session := uuid.NewV7()
+	if err := recordNewLocation(ctx, tx, n, session); err != nil {
+		return Issued{}, err
+	}
 	if err := s.queries.InsertSession(ctx, tx, InsertSessionParams{
 		ID: session, SiteID: uuid.UUID(n.site.ID), AccountID: n.account, UserID: n.user, Surface: string(n.surface),
 		TokenHash: hash[:], CsrfToken: csrf, Level: n.level, FactorVersion: n.factorVersion,

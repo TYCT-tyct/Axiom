@@ -27,6 +27,8 @@ import { useTranslation } from "react-i18next";
 import { ListStates, pressKey, useWide } from "../board";
 import { AddProviderKeyDialog } from "../provider-key-dialog";
 import { providerKeysQuery } from "../queries";
+import "../locales/lazy/keys";
+import "../locales/lazy/provider-keys";
 
 type ProviderKey = Schemas["ProviderKey"];
 type Props = Parameters<typeof Wide>[0];

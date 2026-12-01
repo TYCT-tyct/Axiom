@@ -46,6 +46,25 @@ func TestNotificationPreferencesAPIIsolationAndValidation(t *testing.T) {
 	if p.SpendAnomaly == nil || *p.SpendAnomaly {
 		t.Fatalf("older client re-enabled the reminder: %s", r.Body)
 	}
+	// The two switches are on by default, a body that leaves them out keeps them, and one that sends them changes them.
+	if p.NewLocation == nil || !*p.NewLocation || p.KeyLeak == nil || !*p.KeyLeak || p.KeyExpiring == nil || !*p.KeyExpiring {
+		t.Fatalf("new_location, key_leak and key_expiring default on: %s", r.Body)
+	}
+	body = `{"low_balance":false,"top_up":false,"factor_changed":false,"new_location":false,"threshold":"0","webhook_url":"","language":"zh"}`
+	expect(t, "switch off", f.do(http.MethodPut, "/notification-preferences", body, as(s)), http.StatusOK, "")
+	body = `{"low_balance":false,"top_up":false,"factor_changed":false,"threshold":"0","webhook_url":"","language":"zh"}`
+	expect(t, "omitted", f.do(http.MethodPut, "/notification-preferences", body, as(s)), http.StatusOK, "")
+	r = f.do(http.MethodGet, "/notification-preferences", "", as(s))
+	decode(t, r, &p)
+	if p.NewLocation == nil || *p.NewLocation || p.KeyLeak == nil || !*p.KeyLeak || p.KeyExpiring == nil || !*p.KeyExpiring {
+		t.Fatalf("new_location off, key_leak and key_expiring untouched: %s", r.Body)
+	}
+	body = `{"low_balance":false,"top_up":false,"factor_changed":false,"key_expiring":false,"threshold":"0","webhook_url":"","language":"zh"}`
+	expect(t, "key expiring off", f.do(http.MethodPut, "/notification-preferences", body, as(s)), http.StatusOK, "")
+	decode(t, f.do(http.MethodGet, "/notification-preferences", "", as(s)), &p)
+	if p.KeyExpiring == nil || *p.KeyExpiring || p.NewLocation == nil || *p.NewLocation {
+		t.Fatalf("key_expiring off, the others untouched: %+v", p)
+	}
 	for _, url := range []string{"http://example.com/", "https://127.0.0.1/", "https://user:password@example.com/"} {
 		input := fmt.Sprintf(`{"low_balance":true,"top_up":true,"factor_changed":true,"threshold":"0","webhook_url":%q,"language":"en"}`, url)
 		expect(t, "invalid destination", f.do(http.MethodPut, "/notification-preferences", input, as(s)), http.StatusUnprocessableEntity, consoleapi.ErrorCodeUnprocessable)

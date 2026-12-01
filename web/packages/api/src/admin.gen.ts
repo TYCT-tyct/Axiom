@@ -1839,6 +1839,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/accounts/{account_id}/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An account's keys, read-only
+         * @description The account's keys that are not deleted, newest first, with what a support page needs and no secret: the key's text is never kept, only its first characters and last four. A key past its expiry is listed as it is.
+         */
+        get: operations["listAccountKeys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/accounts/{account_id}/failover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An account's failover setting, read-only
+         * @description What the account chose for a failed attempt (docs/domains/routing.md「账户的失败换线路」). An account that never chose has the default: failover on and the gateway's own wait.
+         */
+        get: operations["getAccountFailover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/accounts/{account_id}/key-limits": {
         parameters: {
             query?: never;
@@ -4470,7 +4510,7 @@ export interface components {
          * @description The closed list of failure codes. A code is added in a contract change, so a client that translates every code fails to compile until it knows the new one.
          * @enum {string}
          */
-        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable";
+        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable" | "account_deactivated";
         OperationsOverview: {
             site_id?: components["schemas"]["SiteId"];
             /** Format: date-time */
@@ -4716,6 +4756,11 @@ export interface components {
             consent?: components["schemas"]["SessionConsent"];
             /** @description Whether an administrator or a chargeback paused the account's calls: every key is refused with 403 until it is lifted, while signing in, keys and payments still work (docs/domains/billing.md「风控状态」). The reason is the staff's audit note and is not shown. Sent by the console once every factor passed; absent on a `pending_mfa` session, on the admin and on an older node. */
             calls_paused?: boolean;
+            /**
+             * Format: uri
+             * @description The origin of the site's user console: its enabled HTTPS console domain, the login domain when it has one, the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an older node.
+             */
+            console_url?: string;
             /**
              * Format: date-time
              * @description When the newest announcement live on the account's site began, so the console can mark announcements it has not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an older node.
@@ -5326,6 +5371,13 @@ export interface components {
             model_prices_public?: boolean;
             /** @description The funding order an account gets until it chooses its own; absent is `subscription_first`. A page built before this field leaves it out, and the server keeps the stored value rather than clearing it. */
             billing_preference?: components["schemas"]["BillingPreferenceName"];
+            help_links?: components["schemas"]["SiteHelpLinks"];
+        };
+        /** @description Where the console's help menu sends the site's users. A link is an https:// or mailto: address of at most 500 characters; an absent or empty link is not set (the console then opens the site's own `/docs` for the docs and shows no entry for the other two). A write that leaves `help_links` out keeps the stored links; one that sends it replaces all three. */
+        SiteHelpLinks: {
+            docs_url?: string;
+            status_url?: string;
+            contact_url?: string;
         };
         /**
          * @description Which source a call uses first. `subscription_first` uses the plan and falls back to the wallet; `wallet_first` the reverse; `subscription_only` and `wallet_only` do not fall back (docs/domains/billing.md「资金来源」).
@@ -5850,6 +5902,11 @@ export interface components {
             sign_in_disabled?: boolean;
             /** Format: date-time */
             created_at: string;
+            /**
+             * Format: date-time
+             * @description When the user deactivated their account; absent while they have not. Irreversible.
+             */
+            deactivated_at?: string;
         };
         UserList: {
             data: components["schemas"]["UserSummary"][];
@@ -5857,6 +5914,11 @@ export interface components {
             next_cursor: string | null;
         };
         AccountDetail: {
+            /**
+             * Format: date-time
+             * @description When the owner deactivated the account; absent while they have not. Irreversible.
+             */
+            deactivated_at?: string;
             calls_suspended?: boolean;
             /** @description Whether the owner cannot sign in. Absent on a node of the previous release, whose page then shows the sign-in part as unavailable. */
             sign_in_disabled?: boolean;
@@ -5878,6 +5940,41 @@ export interface components {
             workspace_limit?: components["schemas"]["WorkspaceLimitView"];
             /** Format: date-time */
             created_at: string;
+        };
+        AccountKey: {
+            /** @description The key's ID (TypeID). */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "call" | "management";
+            /** @description The key text's fixed start, such as `sk-ax-v1-`. */
+            prefix: string;
+            /** @description The last four characters of the key text. */
+            last4: string;
+            disabled: boolean;
+            /**
+             * Format: date-time
+             * @description Absent for a key that does not expire.
+             */
+            expires_at?: string;
+            /**
+             * Format: date-time
+             * @description Absent for a key never used; it trails real use by a short while.
+             */
+            last_used_at?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AccountKeyList: {
+            data: components["schemas"]["AccountKey"][];
+            /** @description Null on the last page. */
+            next_cursor: string | null;
+        };
+        AccountFailover: {
+            /** @description Whether another line is tried after a failed attempt. */
+            fallbacks: boolean;
+            /** @description How long an attempt waits for its upstream to begin answering; absent is the gateway's own limit. */
+            timeout_seconds?: number;
         };
         /** @description A gift needs `amount`, in the site's currency; an offline payment needs `payment` instead. */
         CreditGrantRequest: {
@@ -11503,6 +11600,8 @@ export interface operations {
             query?: {
                 site_id?: components["schemas"]["SiteId"];
                 email_prefix?: string;
+                /** @description Only users in this state: `active`; `disabled`, whose sign-in an administrator switched off; `deactivated`, who closed their own account. Absent: every user. */
+                status?: "active" | "disabled" | "deactivated";
                 /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
                 cursor?: components["parameters"]["Cursor"];
                 /** @description How many items a page holds at most. */
@@ -11547,6 +11646,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listAccountKeys: {
+        parameters: {
+            query?: {
+                /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description How many items a page holds at most. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                account_id: components["schemas"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the account's keys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountKeyList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getAccountFailover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: components["schemas"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The setting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountFailover"];
                 };
             };
             401: components["responses"]["Unauthenticated"];

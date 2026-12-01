@@ -44,8 +44,10 @@ export type AdminShellText = {
   alertRules: string;
   help: string;
   shortcuts: string;
+  reportProblem: string;
   account: string;
   myLogin: string;
+  openConsole: string;
   appearance: string;
   themes: Record<Theme, string>;
   signOut: string;
@@ -68,9 +70,12 @@ export type AdminShellProps = {
   // The bell; absent when the session may not see alerts.
   alerts?: { items: readonly ShellAlert[]; count: number; allHref: string; rulesHref?: string };
   // href is the page of the person's own sign-in (我的登录), first in the avatar's menu.
-  account: { name: string; email: string; href?: string };
+  // consoleHref is the user console, which is on another address (adA_toconsole); absent when it is not known.
+  account: { name: string; email: string; href?: string; consoleHref?: string };
   shortcuts: readonly Shortcut[];
   onSearch: () => void;
+  // 报告问题 in the help menu (adA_report); the app draws the dialog.
+  onReport?: () => void;
   onSignOut: () => void;
   link: ShellLink;
   text: AdminShellText;
@@ -151,7 +156,7 @@ function TopBar(props: AdminShellProps & { phone: boolean }) {
           </button>
         ) : null}
         {props.alerts ? <Bell {...props} alerts={props.alerts} /> : null}
-        <Help text={text} shortcuts={props.shortcuts} />
+        <Help text={text} shortcuts={props.shortcuts} onReport={props.onReport} />
         <Account {...props} />
       </div>
     </header>
@@ -205,7 +210,15 @@ function Bell({ alerts, link: Link, text }: AdminShellProps & { alerts: NonNulla
 }
 
 // Help holds the keyboard shortcuts, in a dialog of their own (adA_keys).
-function Help({ text, shortcuts }: { text: AdminShellText; shortcuts: readonly Shortcut[] }) {
+function Help({
+  text,
+  shortcuts,
+  onReport,
+}: {
+  text: AdminShellText;
+  shortcuts: readonly Shortcut[];
+  onReport?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -231,6 +244,19 @@ function Help({ text, shortcuts }: { text: AdminShellText; shortcuts: readonly S
               <Glyph name="search" />
               {text.shortcuts}
             </button>
+            {onReport ? (
+              <button
+                type="button"
+                className={s.item}
+                onClick={() => {
+                  close();
+                  onReport();
+                }}
+              >
+                <Glyph name="report" />
+                {text.reportProblem}
+              </button>
+            ) : null}
           </div>
         )}
       </Popover>
@@ -240,6 +266,19 @@ function Help({ text, shortcuts }: { text: AdminShellText; shortcuts: readonly S
         </Dialog>
       ) : null}
     </>
+  );
+}
+
+// Who is signed in, at the head of the account menu.
+function Who({ account }: { account: AdminShellProps["account"] }) {
+  return (
+    <div className={s.who}>
+      <Avatar name={account.name} size="lg" />
+      <span className={s.alertText}>
+        <b>{account.name}</b>
+        <span>{account.email}</span>
+      </span>
+    </div>
   );
 }
 
@@ -257,19 +296,19 @@ function Account({ account, text, onSignOut, link: Link }: AdminShellProps) {
     >
       {(close) => (
         <div className={s.menu} data-wide="">
-          <div className={s.who}>
-            <Avatar name={account.name} size="lg" />
-            <span className={s.alertText}>
-              <b>{account.name}</b>
-              <span>{account.email}</span>
-            </span>
-          </div>
+          <Who account={account} />
           <i className={s.rule} />
           {account.href ? (
             <Link href={account.href} className={s.item} onClick={close}>
               <Glyph name="security" />
               {text.myLogin}
             </Link>
+          ) : null}
+          {account.consoleHref ? (
+            <a href={account.consoleHref} className={s.item} target="_blank" rel="noopener" onClick={close}>
+              <Glyph name="link" />
+              {text.openConsole}
+            </a>
           ) : null}
           <button type="button" className={s.item} lang={preferences.other.locale} onClick={preferences.other.choose}>
             <Glyph name="link" />

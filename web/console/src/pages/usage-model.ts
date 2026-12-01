@@ -10,8 +10,8 @@ const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
 const MAX_RANGE_HOURS: Record<UsageGranularity, number> = {
   hour: 7 * 24,
-  day: 90 * 24,
-  week: 90 * 24,
+  day: 366 * 24,
+  week: 366 * 24,
 };
 
 // Board palette order for stacked series and breakdown rows.

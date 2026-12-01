@@ -6,6 +6,7 @@ import {
   type AdminShellText,
   BoardShell,
   CommandPalette,
+  paletteText,
   type ShellEntry,
   type ShellGroup,
   type ShellLink,
@@ -15,9 +16,12 @@ import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAdminBrand } from "./brand";
+import { useConsoleHref } from "./console-link";
 import { groups, type NavEntry, phoneTabs, settingsEntry, settingsGroups } from "./nav";
 import { usePaletteSections } from "./palette";
 import { useBell, usePending } from "./pending";
+import { RouteGuard } from "./routes/route-guard";
+import { StateActionsHost, useReportProblem } from "./state-actions";
 
 // The router's link where the shell draws one. An address may carry a query (the bell's alert), which the router takes
 // apart. The shell marks the current page itself, so the router's own mark is only ever on an exact match.
@@ -59,18 +63,23 @@ function useNavigation() {
       return entries.length ? [{ label: group.label, entries }] : [];
     });
   const main = visible(groups.map((group) => ({ ...group, label: t(`shell.groups.${group.key}`) })));
-  const settings = can(session, settingsEntry.permission)
-    ? {
-        entry: entry(settingsEntry),
-        groups: visible(settingsGroups.map((group) => ({ ...group, label: t(`shell.settingsGroups.${group.key}`) }))),
-      }
-    : undefined;
+  const settings = visible(
+    settingsGroups.map((group) => ({ ...group, label: t(`shell.settingsGroups.${group.key}`) })),
+  );
+  const firstSetting = settings[0]?.entries[0];
   const all = groups.flatMap((group) => group.entries);
   const tabs = phoneTabs
     .flatMap((key) => all.filter((item) => item.key === key && can(session, item.permission)))
     .slice(0, 4)
     .map((item) => ({ ...entry(item), label: t(`shell.tabs.${item.key as (typeof phoneTabs)[number]}`) }));
-  return { pathname, main, settings, tabs };
+  return {
+    pathname,
+    main,
+    settings: firstSetting
+      ? { entry: { ...entry(settingsEntry), href: firstSetting.href }, groups: settings }
+      : undefined,
+    tabs,
+  };
 }
 
 // The page the settings' 返回 goes back to: the last one outside the settings, or the first page.
@@ -98,8 +107,10 @@ function useShellText(): AdminShellText {
     alertRules: t("shell.alertRules"),
     help: t("shell.help"),
     shortcuts: t("shell.shortcuts"),
+    reportProblem: t("shell.reportProblem"),
     account: t("shell.account"),
     myLogin: t("shell.myLogin"),
+    openConsole: t("shell.openConsole"),
     appearance: t("shell.appearance"),
     themes: { system: t("shell.themes.system"), light: t("shell.themes.light"), dark: t("shell.themes.dark") },
     signOut: t("shell.signOut"),
@@ -127,9 +138,13 @@ export function Layout() {
         forbiddenHint={t("forbiddenHint")}
         waiting={waiting}
       >
-        <Shell signOut={() => signOut.isPending || signOut.mutate()}>
-          <Outlet />
-        </Shell>
+        <StateActionsHost>
+          <Shell signOut={() => signOut.isPending || signOut.mutate()}>
+            <RouteGuard>
+              <Outlet />
+            </RouteGuard>
+          </Shell>
+        </StateActionsHost>
       </BoardShell>
     </Gate>
   );
@@ -148,6 +163,8 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
   const bell = useBell((id) => `/alert-events?event=${encodeURIComponent(id)}`);
   const sections = usePaletteSections(nav, signOut, searching);
   const email = session.user.email;
+  const consoleHref = useConsoleHref();
+  const report = useReportProblem();
   return (
     <AdminShell
       brand={{ name: brand.name, logoUrl: brand.logo_url }}
@@ -160,7 +177,7 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
           ? { ...bell, allHref: "/alert-events", rulesHref: "/alert-configuration" }
           : undefined
       }
-      account={{ name: email.split("@")[0] ?? email, email, href: "/me" }}
+      account={{ name: email.split("@")[0] ?? email, email, href: "/me", consoleHref }}
       shortcuts={[
         { keys: searchKeys(), label: t("shell.keys.palette") },
         { keys: "↑ ↓", label: t("shell.keys.move") },
@@ -168,24 +185,13 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
         { keys: "esc", label: t("shell.keys.close") },
       ]}
       onSearch={() => setSearching(true)}
+      onReport={() => report(null)}
       onSignOut={signOut}
       link={RouterLink}
       text={text}
     >
       {children}
-      <CommandPalette
-        open={searching}
-        onOpenChange={setSearching}
-        sections={sections}
-        text={{
-          label: t("shell.palette.label"),
-          placeholder: t("shell.palette.placeholder"),
-          empty: (query) => t("shell.palette.empty", { query }),
-          move: t("shell.palette.move"),
-          open: t("shell.palette.open"),
-          close: t("shell.palette.close"),
-        }}
-      />
+      <CommandPalette open={searching} onOpenChange={setSearching} sections={sections} text={paletteText(t)} />
     </AdminShell>
   );
 }

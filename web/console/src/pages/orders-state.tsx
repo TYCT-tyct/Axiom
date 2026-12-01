@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useOrderActions } from "../order-actions";
 import { receiptState } from "../receipt";
+import "../locales/lazy/balance";
 
 export type Order = Schemas["Order"];
 type OrderRefund = NonNullable<Order["refunds"]>[number];

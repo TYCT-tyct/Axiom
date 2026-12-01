@@ -15,7 +15,8 @@
 | 安全：威胁模型、安全基线、租户隔离、防滥用、账户安全、密钥管理、安全开发流程 | [security.md](security.md) | 改动鉴权、计费、出站请求或任何安全相关的代码之前 |
 | 前端与设计：页面清单、验收门槛、可用性任务、前端性能指标、设计原则、主题与自由度、视觉方向 | [frontend.md](frontend.md) | 做任何页面、组件、主题或站点外观配置之前；调整前端性能预算之前 |
 | 前端接口指南：只靠 HTTP 接口做客户端——主机与路径、登录与会话、CSRF、错误与请求 ID、分页、幂等键、金额与时间、版本提示、限流、页面必须取自接口的数据、本机开发 | [frontend-api.md](frontend-api.md) | 做或替换任何前端（官网、控制台、管理后台）之前；对接接口的约定之前 |
-| 账户与租户：登录、账户、工作区、授权、API key、等级、站点配置、给用户的邮件、配置链 | [domains/accounts.md](domains/accounts.md) | 改动 `accounts` 模块或涉及登录、权限、key 之前 |
+| 账户与租户：登录、账户、工作区、授权、API key、等级、站点配置、站内信箱、配置链 | [domains/accounts.md](domains/accounts.md) | 改动 `accounts` 模块或涉及登录、权限、key 之前 |
+| 用户通知：给用户的邮件、用户提醒（偏好、来源、派发、Webhook）、站内公告 | [domains/user-notifications.md](domains/user-notifications.md) | 改动用户提醒、给用户的邮件模板或站内公告之前 |
 | 计费：钱的表示、汇率、资金来源、额度批次、供应商成本、定价与售价、预留与结算、用量来源与暂估、免单、账本 | [domains/billing.md](domains/billing.md) | 改动 `billing` 模块或任何涉及钱的逻辑之前 |
 | 计费在调用路径上的代码接口：预留、计量、追加、结算、持有者与截止时间、预留的状态、写入的数据 | [internal/billing/README.md](../internal/billing/README.md) | 实现或调用 `billing` 的预留与结算之前 |
 | 模型目录：标准 ID、公开与内部名字、名字解析、生命周期、规格与参考价的来源、价目表结构 | [domains/catalog.md](domains/catalog.md) | 改动 `catalog` 模块或涉及模型名字、官方价格之前 |
@@ -29,6 +30,7 @@
 | 出站 HTTP：地址策略、期限、代理、测试放行 | [internal/platform/egress/README.md](../internal/platform/egress/README.md) | 改动出站请求或加新的出站调用方之前 |
 | PostgreSQL：连接池、行级安全的范围表达式、策略迁移、行数估计与分页计划的实测、迁移执行与校验 | [internal/platform/pg/README.md](../internal/platform/pg/README.md) | 改写行级安全策略或排查范围过滤与查询计划之前 |
 | 对象存储：S3 客户端、配置、期限与重试、SeaweedFS 测试 | [internal/platform/objectstore/README.md](../internal/platform/objectstore/README.md) | 写归档、备份副本或对话正文之前 |
+| IP 归属地：本机城市库、署名、部署与更新、中文名的限制 | [internal/platform/iplocation/README.md](../internal/platform/iplocation/README.md) | 改动设备列表或新地点提醒，或部署城市库之前 |
 | 多个核心节点共用的计数与粘性：Valkey 里放什么、客户端与连接、键、期限与熔断、每种用途的兜底与恢复、部署、测试、PR 拆分 | [internal/platform/kv/README.md](../internal/platform/kv/README.md) | 改动限流、登录防爆破、会话粘性，或部署 Valkey 之前 |
 | 前端工程：目录、开发命令、共享包、性能预算、测试 | [web/README.md](../web/README.md) | 改动 `web/` 之前 |
 | 供应商：适配器、接入流程、管理操作、调用面、供应商别名与待映射、凭证、出口代理、同步、接入规则、待处理队列、对账 | [domains/suppliers.md](domains/suppliers.md) | 改动 `suppliers` 模块或接入新的供应商、中转系统之前 |

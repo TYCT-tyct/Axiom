@@ -10,3 +10,6 @@ func (r *Router) StickyLen() (n int) {
 	}
 	return n
 }
+
+// Names are the request members the overrides name, as the call record writes them.
+func (s Overrides) Names() []string { return s.names() }

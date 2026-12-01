@@ -1,6 +1,6 @@
 import { DataState, EmptyState } from "@axiom/ui";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
+import { type ComponentType, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { wideWidth } from "./board-interaction";
 
@@ -13,6 +13,31 @@ export { pressBoardButton as pressKey } from "@axiom/ui";
 // itself as the wide board for a moment and the focus lands on a heading that is then replaced.
 export function useWide() {
   return useSyncExternalStore(wideWidth.subscribe, wideWidth.matches, () => true);
+}
+
+// One board slice in its two forms, with the words each has in both languages.
+type Words = Record<string, string>;
+export type BoardSlice = {
+  wide: { Region: ComponentType<never>; en: Words; zh: Words };
+  phone: { Region: ComponentType<never>; en: Words; zh: Words };
+};
+
+// DrawnSlice draws the form the window is wide enough for, worded in the page's language; props are what the slice's
+// holes take beyond its words.
+export function DrawnSlice({
+  slice,
+  wide,
+  english,
+  props,
+}: {
+  slice: BoardSlice;
+  wide: boolean;
+  english: boolean;
+  props: object;
+}) {
+  const { Region, en, zh } = wide ? slice.wide : slice.phone;
+  const Draw = Region as ComponentType<{ t: (key: string) => string }>;
+  return <Draw t={(key) => (english ? en : zh)[key] as string} {...props} />;
 }
 
 // ListStates is a list's four states in the page's own words: loading, no permission to read it, a failed read with its

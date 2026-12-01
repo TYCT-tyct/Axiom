@@ -4,8 +4,9 @@ import { useTranslation } from "react-i18next";
 import { board } from "../board-classes";
 import { useBrandStyle } from "../brand";
 import { classes } from "../classes";
-import { chooseLanguage, type Language, languageNames, languages, locales } from "../i18n";
-import { chooseTheme, currentTheme, subscribeTheme, themes } from "../preferences";
+import { type Language, languageNames, languages, locales } from "../i18n";
+import { switchLanguage } from "../language";
+import { currentTheme, subscribeTheme, switchTheme, themes } from "../preferences";
 import styles from "./board-shell.module.css";
 import { ForbiddenHint } from "./states";
 
@@ -120,9 +121,9 @@ export function usePreferences() {
   return {
     theme,
     themes,
-    chooseTheme,
+    chooseTheme: switchTheme,
     dark: theme === "dark" || (theme === "system" && systemDark),
     locale: locales[language],
-    other: { name: languageNames[other], locale: locales[other], choose: () => chooseLanguage(other) },
+    other: { name: languageNames[other], locale: locales[other], choose: () => switchLanguage(other, language) },
   };
 }

@@ -9,6 +9,7 @@ import type { TFunction } from "i18next";
 import type { CallGroupBy } from "../queries";
 import { buildAggregateRows, buildSessionRows, buildSummaryItems } from "./calls-rows";
 import { CallsAlertBanner, CallsCardNotice, CallsQueryState, PlainBoardCell, segClickIndex } from "./calls-states";
+import "../locales/lazy/calls";
 
 const groupOptions: readonly CallGroupBy[] = ["day", "model", "key"];
 

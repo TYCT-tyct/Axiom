@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ChangeDialog, isProblem, type Problem } from "../change";
 import { Code } from "../parts";
 import { Checks, KeysField, LimitFields, readKeys, readLimits } from "./key-fields";
+import { KeyIdentification } from "./key-identification";
 import { supplierTypesQuery } from "./queries";
 import { formLabel, formOf, readFields, type SupplierType } from "./supplier-types";
 import { TypeFields } from "./type-fields";
@@ -22,10 +23,12 @@ const key = (k: string) => ({ "Idempotency-Key": k });
 export function ConnectGroupDialog({
   supplier,
   group,
+  groups,
   onClose,
 }: {
   supplier: Supplier;
   group: Group;
+  groups: Group[];
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -41,7 +44,9 @@ export function ConnectGroupDialog({
         </p>
       }
       action={t("upstream.connectGroup.action")}
-      fields={(error) => <TokenFields supplier={supplier} source={source} onSource={setSource} error={error} />}
+      fields={(error) => (
+        <TokenFields supplier={supplier} groups={groups} source={source} onSource={setSource} error={error} />
+      )}
       read={(values): Omit<AdminSchemas["GroupConnection"], "reason"> | Problem => {
         if (source === "make") return { key_source: "make" };
         const typed = (values.key ?? "").trim();
@@ -67,17 +72,18 @@ export function ConnectGroupDialog({
 // A group's token: one the system makes, or one pasted, which the supplier must list under the group.
 function TokenFields({
   supplier,
+  groups,
   source,
   onSource,
   error,
 }: {
   supplier: Supplier;
+  groups: Group[];
   source: "make" | "paste";
   onSource: (source: "make" | "paste") => void;
   error: unknown;
 }) {
   const { t } = useTranslation();
-  const errors = useErrors();
   return (
     <>
       <SegmentedControl
@@ -94,17 +100,29 @@ function TokenFields({
           ? t("upstream.connectGroup.makeHint", { name: supplier.name })
           : t("upstream.connectGroup.pasteHint")}
       </Text>
-      {source === "paste" ? (
-        <Field
-          label={t("upstream.connectGroup.key")}
-          name="key"
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={4096}
-          error={errors.field(error, "key")}
-        />
-      ) : null}
+      {source === "paste" ? <PastedToken supplier={supplier} groups={groups} error={error} /> : null}
+    </>
+  );
+}
+
+function PastedToken({ supplier, groups, error }: { supplier: Supplier; groups: Group[]; error: unknown }) {
+  const { t } = useTranslation();
+  const errors = useErrors();
+  const [typed, setTyped] = useState("");
+  return (
+    <>
+      <Field
+        label={t("upstream.connectGroup.key")}
+        name="key"
+        type="password"
+        autoComplete="off"
+        spellCheck={false}
+        maxLength={4096}
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+        error={errors.field(error, "key")}
+      />
+      <KeyIdentification supplierId={supplier.id} groups={groups} keys={[typed.trim()]} />
     </>
   );
 }
@@ -196,14 +214,21 @@ export function AddKeysDialog({
           {relay ? (
             <Select label={t("upstream.addDialog.group")} name="group_id" defaultValue="">
               <option value="">{t("upstream.addDialog.problems.group")}</option>
-              {groups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
+              {groups
+                .filter((group) => group.selected)
+                .map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                  </option>
+                ))}
             </Select>
           ) : null}
-          <KeysField error={error} />
+          <KeysField
+            error={error}
+            after={
+              relay ? (keys) => <KeyIdentification supplierId={supplier.id} groups={groups} keys={keys} /> : undefined
+            }
+          />
           <LimitFields error={error} />
         </>
       )}

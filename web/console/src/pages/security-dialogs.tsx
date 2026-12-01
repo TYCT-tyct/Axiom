@@ -14,6 +14,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { sessionsQuery, validatePasswordChange, validateTotpReplace } from "./security-data";
+import { displayNameQuery } from "./settings-data";
+import "../locales/lazy/security";
 
 const passwordErrorKeys = {
   currentMissing: "security.password.currentMissing",
@@ -42,6 +44,7 @@ function useChangePassword(onSaved: () => void, onClose: () => void) {
       await start(csrf_token ?? "").catch(() => {});
       if (!holdsIdentity(client, answer.claim.identity)) return;
       await client.invalidateQueries({ queryKey: sessionsQuery.queryKey });
+      await client.invalidateQueries({ queryKey: displayNameQuery.queryKey });
       onSaved();
       onClose();
     },

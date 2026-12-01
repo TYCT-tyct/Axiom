@@ -14,6 +14,7 @@ import (
 	"axiom/internal/fileparse"
 	"axiom/internal/platform/config"
 	"axiom/internal/platform/httpserver"
+	"axiom/internal/platform/iplocation"
 	"axiom/internal/platform/kv"
 	"axiom/internal/platform/mail"
 	"axiom/internal/platform/nodetls"
@@ -56,10 +57,12 @@ type nodeSettings struct {
 	hashConcurrency                 int
 	hashWait                        time.Duration
 	trustedProxies                  []netip.Prefix
+	githubToken                     string // authenticates the fetch of GitHub's secret scanning keys; empty fetches anonymously
 	valkey                          kv.Config
 	smtp                            mail.Config
 	search                          websearch.Config
 	fileParser                      fileparse.Config
+	ipLocation                      iplocation.Config
 	objectstore                     objectstore.Config
 	auditReplica                    objectstore.Config
 	retentionURL                    string
@@ -149,7 +152,8 @@ func readCoreSettings(env *config.Env, s *nodeSettings) []error {
 	// GOMAXPROCS and 2 seconds).
 	s.hashConcurrency = env.Int(hashConcurrencyVar, 0, 1)
 	s.hashWait = env.Duration(hashWaitVar, 0)
-	s.trustedProxies = env.Prefixes(trustedProxiesVar)
+	s.trustedProxies, s.githubToken = env.Prefixes(trustedProxiesVar), env.String(githubTokenVar, "")
+	s.ipLocation = iplocation.ReadConfig(env)
 	// The shared cache: without a URL the three uses stay in this process, as before the cache existed. The password
 	// is read from its file by kv, which reports on it (internal/platform/kv/README.md「配置与启动」).
 	s.valkey = kv.Config{

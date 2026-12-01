@@ -26,6 +26,8 @@ import {
 } from "../billing-preference";
 import { balanceQuery, billingPreferenceQuery } from "../queries";
 import { type AccountSubscription, accountSubscriptionsQuery } from "./bill-data";
+import "../locales/lazy/settings";
+import "../locales/lazy/statement";
 
 function PlanNameCell({ sub }: { sub: AccountSubscription }) {
   const { t } = useTranslation();

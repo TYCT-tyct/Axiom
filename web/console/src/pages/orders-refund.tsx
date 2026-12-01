@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { clearAttempt, readAttempt, unanswered, writeAttempt } from "../attempt-store";
 import { balanceQuery, ordersQuery } from "../queries";
 import type { Order } from "./orders-state";
+import "../locales/lazy/balance";
 
 export type RefundRequest = Schemas["RefundRequest"];
 

@@ -46,6 +46,7 @@ export const usageRoutes = [
       status: callStatus(search.status),
       fell_back:
         search.fell_back === true || search.fell_back === "true" || search.fell_back === "1" ? true : undefined,
+      slower_than_ms: slowThreshold(search.slower_than_ms),
       request_id: text(search.request_id),
       group_by: callGroupBy(search.group_by),
       tab: search.tab === "sessions" ? ("sessions" as const) : undefined,
@@ -65,6 +66,12 @@ export const usageRoutes = [
 // A result or grouping from the address is one the API knows; anything else is no filter, not a request it would refuse.
 function callStatus(value: unknown): CallFilters["status"] {
   return value === "success" || value === "error" ? value : undefined;
+}
+
+// A threshold from the address is a whole number of milliseconds the API takes (1 to an hour), or no filter.
+function slowThreshold(value: unknown): number | undefined {
+  const ms = Number(value);
+  return Number.isInteger(ms) && ms >= 1 && ms <= 3_600_000 ? ms : undefined;
 }
 
 function callGroupBy(value: unknown): CallGroupBy | undefined {

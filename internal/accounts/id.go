@@ -12,6 +12,7 @@ import (
 
 var (
 	announcementPrefix = typeid.MustPrefix("ann")
+	noticePrefix       = typeid.MustPrefix("ntc")
 	sitePrefix         = typeid.MustPrefix("site")
 	tierPrefix         = typeid.MustPrefix("tier")
 	accountPrefix      = typeid.MustPrefix("acct")
@@ -129,6 +130,18 @@ func (id AnnouncementID) TypeID() string { return announcementPrefix.Encode(uuid
 func ParseAnnouncementID(s string) (AnnouncementID, error) {
 	id, err := announcementPrefix.Decode(s)
 	return AnnouncementID(id), err
+}
+
+// NoticeID is a user notice's ID.
+type NoticeID uuid.UUID
+
+// TypeID writes the ID as the API shows it.
+func (id NoticeID) TypeID() string { return noticePrefix.Encode(uuid.UUID(id)) }
+
+// ParseNoticeID reads only notice TypeIDs.
+func ParseNoticeID(s string) (NoticeID, error) {
+	id, err := noticePrefix.Decode(s)
+	return NoticeID(id), err
 }
 
 // AgentID is an operations credential's ID.

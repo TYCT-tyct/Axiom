@@ -50,12 +50,17 @@ type CallPolicy = adapter.CallPolicy
 // the format's compaction endpoint instead of its own path, the one call that is not a generation. Count sends it to the
 // format's token-count endpoint, which a relay may not have: its failure rests nothing, and a cloud platform's endpoint
 // refuses it unsent.
+//
+// HeaderWait, when set, bounds the wait for the response headers alone: it starts once the request is signed (a token
+// exchange is not the line's answer) and stops when the headers come, before an error body is read. Running out is a
+// Failure that is Waited.
 type Call struct {
-	Format  protocol.Format
-	Compact bool
-	Count   bool
-	Body    []byte
-	Header  http.Header
+	Format     protocol.Format
+	Compact    bool
+	Count      bool
+	Body       []byte
+	Header     http.Header
+	HeaderWait time.Duration
 }
 
 // AttemptReceipt is what an attempt leaves for billing: which credential, endpoint and cost schedule it used, the unit
@@ -357,7 +362,11 @@ func (a *Attempt) send(ctx context.Context, call Call) (*http.Response, *Failure
 	}
 	var wrote atomic.Bool
 	trace := &httptrace.ClientTrace{WroteRequest: func(i httptrace.WroteRequestInfo) { wrote.Store(i.Err == nil) }}
+	ctx, waited := a.s.headerWait(ctx, call.HeaderWait)
 	resp, err := a.cred.exit.Do(req.WithContext(httptrace.WithClientTrace(ctx, trace)))
+	if waited() {
+		return nil, waitedFailure(resp, wrote.Load())
+	}
 	if err != nil {
 		return nil, transportFailure(wrote.Load(), a.cred.proxy != "")
 	}
@@ -369,7 +378,7 @@ func (a *Attempt) send(ctx context.Context, call Call) (*http.Response, *Failure
 		return resp, nil
 	}
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBody)) //nolint:errcheck // a body that fails to read is classified by what was read
-	_ = resp.Body.Close()                                          //nolint:errcheck // nothing more to learn
+	closeUnread(resp)
 	failure := a.ep.quirks.Classify(resp.StatusCode, resp.Header, body)
 	if failure.Scope == adapter.ScopeRequest {
 		failure.Rejection = rejectionOf(body, a.ep.origin, a.cred.key.Reveal())

@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AccountActions } from "../account-actions";
 import { AccountLimits } from "../account-limits";
+import { AccountFailover, AccountKeys } from "../account-reads";
 import { AccountSubscriptions } from "../account-subscriptions";
 import { GrantButton } from "../credit-dialog";
 import { State } from "../parts";
@@ -77,9 +78,15 @@ function AccountBody({ account }: { account: Account }) {
           ],
           [
             t("users.col.status"),
-            <State key="status" tone={account.status === "active" ? "good" : "warn"}>
-              {t(account.status === "active" ? "users.active" : "users.disabled")}
-            </State>,
+            account.deactivated_at ? (
+              <State key="status" tone="warn">
+                {t("users.deactivated", { date: format.dateTime(new Date(account.deactivated_at)) })}
+              </State>
+            ) : (
+              <State key="status" tone={account.status === "active" ? "good" : "warn"}>
+                {t(account.status === "active" ? "users.active" : "users.disabled")}
+              </State>
+            ),
           ],
           [t("users.account.calls"), <Calls key="calls" account={account} />],
           [t("users.account.signIn"), <SignIn key="sign-in" account={account} />],
@@ -88,6 +95,8 @@ function AccountBody({ account }: { account: Account }) {
       />
       <AccountLimits account={account} />
       <AccountSubscriptions account={account} />
+      <AccountKeys account={account} />
+      <AccountFailover account={account} />
     </>
   );
 }

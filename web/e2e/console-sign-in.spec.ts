@@ -327,7 +327,7 @@ test.describe("the sign-in steps", () => {
   test("the language switch keeps its place and focus, and the current language does nothing", async ({ page }) => {
     await mockConsole(page);
     await page.goto("/console/sign-in");
-    const chinese = page.getByRole("link", { name: "中文", exact: true });
+    const chinese = page.getByRole("link", { name: "简体中文", exact: true });
     await expect(chinese).toHaveAttribute("aria-current", "true");
     await chinese.focus();
     await page.keyboard.press("Enter");

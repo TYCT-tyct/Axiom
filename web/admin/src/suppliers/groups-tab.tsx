@@ -1,12 +1,25 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { Card, DataTable, EmptyState, LinkButton, MetricStrip, Note, Switch, Tag, Text, useFormat } from "@axiom/ui";
+import {
+  ActionButton,
+  Card,
+  DataTable,
+  EmptyState,
+  LinkButton,
+  MetricStrip,
+  Note,
+  Switch,
+  Tag,
+  Text,
+  useFormat,
+} from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLines } from "../lines";
 import { Code } from "../parts";
 import type { SupplierView } from "../queries";
+import { CostRatioDialog } from "./dialogs";
 import { NativeBalance, Rate, useTraffic } from "./parts";
 import { Setup } from "./setup";
 import { AddKeysDialog, ConnectGroupDialog, PauseGroupDialog } from "./supplier-dialogs";
@@ -137,11 +150,11 @@ function GroupDialogs({ detail, open, onClose }: { detail: SupplierView; open: O
   const { supplier, groups } = detail;
   switch (open?.kind) {
     case "connect":
-      return <ConnectGroupDialog supplier={supplier} group={open.group} onClose={onClose} />;
+      return <ConnectGroupDialog supplier={supplier} group={open.group} groups={groups} onClose={onClose} />;
     case "pause":
       return <PauseGroupDialog supplier={supplier} group={open.group} onClose={onClose} />;
     case "paste":
-      return <AddKeysDialog supplier={supplier} groups={groups.filter((g) => g.selected)} onClose={onClose} />;
+      return <AddKeysDialog supplier={supplier} groups={groups} onClose={onClose} />;
     default:
       return null;
   }
@@ -294,23 +307,35 @@ function GroupState({ group, rate }: { group: Group; rate: number | undefined })
 // 线路 for a direct API or a cloud platform: its one line, how it does, and the keys or regions it calls with.
 function LineTable({ detail }: { detail: SupplierView }) {
   const { t } = useTranslation();
+  const format = useFormat();
   const traffic = useTraffic();
   const { byGroup } = useLines();
-  const lines = detail.groups.filter((group) => group.selected);
+  const line = detail.groups.find((group) => group.selected);
   return (
-    <Card layout="flush" title={t("upstream.lines.title")} lede={t("upstream.lines.lede")}>
-      {lines.length === 0 ? (
+    <Card
+      layout="flush"
+      title={t("upstream.lines.title")}
+      lede={t("upstream.lines.lede")}
+      actions={line ? <EditCostRatio supplier={detail.supplier} ratio={line.ratio} /> : undefined}
+    >
+      {!line ? (
         <EmptyState compact title={t("upstream.lines.none")} />
       ) : (
         <DataTable
           label={t("upstream.lines.title")}
-          rows={lines}
+          rows={[line]}
           rowKey={(group) => group.id}
           columns={[
             {
               key: "line",
               header: t("upstream.lines.col.line"),
               cell: (group) => byGroup.get(group.id)?.name ?? detail.supplier.name,
+            },
+            {
+              key: "ratio",
+              header: t("upstream.costRatio.label"),
+              align: "end",
+              cell: (group) => format.decimal(group.ratio),
             },
             {
               key: "rate",
@@ -340,5 +365,20 @@ function LineTable({ detail }: { detail: SupplierView }) {
         />
       )}
     </Card>
+  );
+}
+
+function EditCostRatio({ supplier, ratio }: { supplier: AdminSchemas["Supplier"]; ratio: string }) {
+  const { t } = useTranslation();
+  const manage = can(useSession(), "suppliers.manage");
+  const [editing, setEditing] = useState(false);
+  if (!manage || supplier.status === "removed" || supplier.status === "removing") return null;
+  return (
+    <>
+      <ActionButton size="sm" onClick={() => setEditing(true)}>
+        {t("upstream.costRatio.edit")}
+      </ActionButton>
+      {editing ? <CostRatioDialog supplier={supplier} before={ratio} onClose={() => setEditing(false)} /> : null}
+    </>
   );
 }

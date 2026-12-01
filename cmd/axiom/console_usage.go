@@ -62,6 +62,7 @@ func usageQuery(account accounts.AccountID, p consoleapi.GetUsageStatisticsParam
 		q.GroupBy = string(*p.GroupBy)
 	}
 	q.Previous = p.Compare != nil
+	q.FirstToken = p.FirstToken != nil && *p.FirstToken
 	q.Until = time.Now().UTC().Truncate(time.Hour)
 	if p.Until != nil {
 		q.Until = *p.Until
@@ -95,6 +96,7 @@ func usageBody(result observability.UsageStatistics, q observability.UsageQuery)
 	body := consoleapi.UsageStatistics{
 		Since: &q.Since, Until: &q.Until, Granularity: &granularity,
 		Buckets: &buckets, Totals: &totals, BackfillComplete: &result.BackfillComplete,
+		FirstTokenMedianMs: result.FirstTokenMedian,
 	}
 	if q.GroupBy != "" {
 		by := consoleapi.UsageStatisticsGroupBy(q.GroupBy)

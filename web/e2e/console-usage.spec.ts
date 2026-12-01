@@ -36,11 +36,11 @@ test.describe("usage", () => {
     await expect(page.locator("table.ust tbody tr").first()).toBeVisible();
     expect(usageRequests(state.log)).toBeGreaterThan(0);
 
-    const beforeOver90 = usageRequests(state.log);
-    // 92 days (> 90-day daily/weekly limit): blocked before hitting API.
-    await page.goto(rangeUrl("2026-07-01T00:00:00Z", "2026-10-01T00:00:00Z", "&granularity=day"));
-    await expect(page.getByRole("alert")).toContainText("90 天");
-    expect(usageRequests(state.log)).toBe(beforeOver90);
+    const beforeOverYear = usageRequests(state.log);
+    // 395 days (> 366-day daily/weekly limit): blocked before hitting API.
+    await page.goto(rangeUrl("2025-09-01T00:00:00Z", "2026-10-01T00:00:00Z", "&granularity=day"));
+    await expect(page.getByRole("alert")).toContainText("366 天");
+    expect(usageRequests(state.log)).toBe(beforeOverYear);
 
     // Custom calendar also disables Apply and explains the limit when selecting > 7 days in hourly mode.
     await page.goto(rangeUrl("2026-10-10T00:00:00Z", "2026-10-15T00:00:00Z", "&granularity=hour"));

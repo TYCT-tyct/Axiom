@@ -20,6 +20,7 @@ export function FirstScreen() {
         lede: opened(words.lede),
         signIn: opened(words.signInForKey),
         signInHref: links.signIn,
+        docsHref: links.docs,
       }}
     >
       {first.zh ? <Headline t={opened} /> : opened(words.headline)}

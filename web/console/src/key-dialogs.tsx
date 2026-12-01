@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "./confirm-dialog";
 import { KeyForm } from "./key-form";
 import { useWorkspaces } from "./workspaces";
+import "./locales/lazy/keys";
+import "./locales/lazy/workspaces";
 
 type Key = Schemas["Key"];
 
@@ -14,6 +16,31 @@ type Key = Schemas["Key"];
 function useRefreshKeys() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: [accountKey, "keys"] });
+}
+
+// useCreateKey makes a key and hands it on once the lists of keys are read again.
+export function useCreateKey(onCreated: (created: Schemas["CreatedKey"], body: Schemas["KeyCreate"]) => void) {
+  const refresh = useRefreshKeys();
+  return useMutation({
+    mutationFn: (body: Schemas["KeyCreate"]) => unwrap(consoleApi.POST("/api/console/v1/keys", { body })),
+    onSuccess: async (created, body) => {
+      await refresh();
+      onCreated(created, body);
+    },
+  });
+}
+
+// useDeleteKey deletes a key for good, then closes the dialog once the lists of keys are read again.
+export function useDeleteKey(keyId: string, onClose: () => void) {
+  const refresh = useRefreshKeys();
+  return useMutation({
+    mutationFn: () =>
+      unwrapEmpty(consoleApi.DELETE("/api/console/v1/keys/{key_id}", { params: { path: { key_id: keyId } } })),
+    onSuccess: async () => {
+      await refresh();
+      onClose();
+    },
+  });
 }
 
 // CreateKeyDialog makes a key, in workspace unless the user picks another, and hands on the key with the workspace it
@@ -28,14 +55,7 @@ export function CreateKeyDialog({
   onCreated: (key: Schemas["CreatedKey"], asked: string | undefined) => void;
 }) {
   const { t } = useTranslation();
-  const refresh = useRefreshKeys();
-  const create = useMutation({
-    mutationFn: (body: Schemas["KeyCreate"]) => unwrap(consoleApi.POST("/api/console/v1/keys", { body })),
-    onSuccess: async (created, body) => {
-      await refresh();
-      onCreated(created, body.workspace_id);
-    },
-  });
+  const create = useCreateKey((created, body) => onCreated(created, body.workspace_id));
   return (
     <Dialog title={t("keys.create")} onClose={onClose}>
       <KeyForm
@@ -51,15 +71,7 @@ export function CreateKeyDialog({
 
 export function DeleteKeyDialog({ apiKey, onClose }: { apiKey: Key; onClose: () => void }) {
   const { t } = useTranslation();
-  const refresh = useRefreshKeys();
-  const remove = useMutation({
-    mutationFn: () =>
-      unwrapEmpty(consoleApi.DELETE("/api/console/v1/keys/{key_id}", { params: { path: { key_id: apiKey.id } } })),
-    onSuccess: async () => {
-      await refresh();
-      onClose();
-    },
-  });
+  const remove = useDeleteKey(apiKey.id, onClose);
   return (
     <ConfirmDialog
       title={t("keys.delete.title")}
@@ -153,14 +165,17 @@ function Moved({ apiKey, asked }: { apiKey: Key; asked: string | undefined }) {
 export function SecretDialog({
   created,
   asked,
+  guide = true,
   onClose,
 }: {
   created: Schemas["CreatedKey"];
   asked?: string;
+  // The guide is for calling models, which a management key cannot do.
+  guide?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const site = useQuery(siteQuery);
+  const site = useQuery({ ...siteQuery, enabled: guide });
   return (
     <Dialog title={t("keys.secret.title")} onClose={onClose} dismissible={false}>
       <Stack>
@@ -173,7 +188,7 @@ export function SecretDialog({
             {t("keys.secret.done")}
           </Button>
         </Cluster>
-        {site.isError ? (
+        {!guide ? null : site.isError ? (
           <Stack gap={8}>
             <FormError>{t("keys.guide.loadFailed")}</FormError>
             <Button disabled={site.isFetching} onClick={() => site.refetch()}>

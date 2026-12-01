@@ -59,7 +59,7 @@ var providerMembers = map[string]func(o *routing.Override, name string, value []
 		if err := jsonx.Unmarshal(v, &allow); err != nil {
 			return mismatch(name, "true or false")
 		}
-		o.NoFallbacks = !allow
+		o.NoFallbacks, o.FallbacksAllowed = !allow, allow
 		return nil
 	},
 	"require_parameters": readRequireParameters,

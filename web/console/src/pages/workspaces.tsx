@@ -20,7 +20,10 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BudgetDialog, CreateWorkspaceDialog, EditWorkspaceDialog } from "../workspace-dialogs";
+import { knownColor, knownIcon } from "../workspace-look";
 import { useWorkspaces } from "../workspaces";
+import "../locales/lazy/keys";
+import "../locales/lazy/workspaces";
 
 type Workspace = Schemas["Workspace"];
 type Dialog = { kind: "create" } | { kind: "edit"; workspace: Workspace } | { kind: "budget"; workspace: Workspace };
@@ -99,8 +102,13 @@ function WorkspaceTable({
         {workspaces.map((workspace) => (
           <tr key={workspace.id}>
             <Td main>
-              <Text>{workspace.name}</Text>
+              <WorkspaceName workspace={workspace} />
               {workspace.is_default ? <Badge>{t("workspaces.default")}</Badge> : null}
+              {workspace.description ? (
+                <Text size="sm" tone="faint">
+                  {workspace.description}
+                </Text>
+              ) : null}
             </Td>
             <Td>
               <Badge tone={workspace.disabled ? "warn" : "ok"} icon={workspace.disabled ? "alert" : "check"}>
@@ -114,6 +122,21 @@ function WorkspaceTable({
         ))}
       </tbody>
     </Table>
+  );
+}
+
+// The name with the icon and colour the workspace was given, for the ones the console knows; the colour is named, since
+// app code sets no colours of its own.
+function WorkspaceName({ workspace }: { workspace: Workspace }) {
+  const { t } = useTranslation();
+  const icon = knownIcon(workspace.icon);
+  const color = knownColor(workspace.color);
+  return (
+    <Cluster gap={8}>
+      {icon ? <Icon name={icon} /> : null}
+      <Text>{workspace.name}</Text>
+      {color ? <Badge>{t(`workspaces.look.colors.${color.name}`)}</Badge> : null}
+    </Cluster>
   );
 }
 

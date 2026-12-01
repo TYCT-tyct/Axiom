@@ -21,6 +21,7 @@ import (
 
 	"axiom/internal/platform/egress"
 	"axiom/internal/platform/egresstest"
+	"axiom/internal/platform/iplocationtest"
 )
 
 func TestUserWebhookPayloadRetryAndEgress(t *testing.T) {
@@ -207,5 +208,58 @@ func TestSitePaymentNoticeMail(t *testing.T) {
 	if !strings.Contains(m.Subject, "Child A") || !strings.Contains(m.Text, "站点：Child A") ||
 		!strings.Contains(m.Text, "收款配置已变更") || !strings.Contains(m.Text, "联系平台运营") || strings.Contains(m.Text, "CNY") {
 		t.Fatalf("Chinese: %q", m.Text)
+	}
+}
+
+// TestNewLocationNoticeMail: the mail shows no network and no amount, its subject carries no network, the advice
+// is about the password, and the notice follows its switch.
+func TestNewLocationNoticeMail(t *testing.T) {
+	t.Parallel()
+	n := userNotice{Kind: "new_location", Value: "0", Currency: "CNY", Detail: "198.51.100.0/24", language: "en", brand: "Site", email: "user@example.com"}
+	if noticeEnabled(n.Kind, NotificationPreferences{}) || !noticeEnabled(n.Kind, NotificationPreferences{NewLocation: true}) {
+		t.Fatal("the new-location notice does not follow its switch")
+	}
+	m := noticeMail(n)
+	if m.Subject != "Site — Sign-in from a new location" || !strings.Contains(m.Text, "change your password") || mentionsNetworkOrAmount(m.Text) {
+		t.Fatalf("English: %q", m.Text)
+	}
+	n.language = "zh"
+	m = noticeMail(n)
+	if !strings.Contains(m.Text, "新地点登录") || !strings.Contains(m.Text, "修改密码") || mentionsNetworkOrAmount(m.Text) {
+		t.Fatalf("Chinese: %q", m.Text)
+	}
+}
+
+// mentionsNetworkOrAmount: a new-location mail names the place only, never the network the sign-in came from, and has
+// no amount.
+func mentionsNetworkOrAmount(text string) bool {
+	for _, banned := range []string{"198.51.100", "Network", "网络", "CNY", "0.000000000"} {
+		if strings.Contains(text, banned) {
+			return true
+		}
+	}
+	return false
+}
+
+// TestNewLocationNoticeMailPlace: the mail says where the network is in the user's language, says it is unknown when
+// the node cannot tell, and never shows the network or an address.
+func TestNewLocationNoticeMailPlace(t *testing.T) {
+	t.Parallel()
+	places := iplocationtest.Open(t, []iplocationtest.Record{{Prefix: "198.51.100.0/24", Place: iplocationtest.Place{
+		Code: "CN", Country: iplocationtest.Names{EN: "China", ZH: "中国"}, City: iplocationtest.Names{EN: "Shenzhen", ZH: "深圳"},
+	}}})
+	for _, tc := range []struct {
+		name, language, network, want string
+	}{
+		{"English", "en", "198.51.100.0/24", "\nLocation: Shenzhen"},
+		{"Chinese", "zh", "198.51.100.0/24", "\n位置：深圳"},
+		{"an unknown network in English", "en", "192.0.2.0/24", "\nLocation: Unknown"},
+		{"an unknown network in Chinese", "zh", "192.0.2.0/24", "\n位置：未知"},
+	} {
+		n := userNotice{Kind: "new_location", Value: "0", Detail: tc.network, language: tc.language, brand: "Site", email: "user@example.com"}
+		n.place = places.LookupNetwork(n.Detail)
+		if m := noticeMail(n); !strings.Contains(m.Text, tc.want) || strings.Contains(m.Subject, "Shenzhen") {
+			t.Errorf("%s: subject %q text %q, want %q in the text only", tc.name, m.Subject, m.Text, tc.want)
+		}
 	}
 }

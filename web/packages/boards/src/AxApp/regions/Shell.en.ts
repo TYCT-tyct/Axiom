@@ -2,6 +2,7 @@
 /* jscpd:ignore-start */
 import type zh from "./Shell.zh.ts";
 export default {
+  "me4caeeb097": "",
   "m15dec50795": "Personal",
   "m5ce662ac8d": "Account settings",
   "md041c02e58": "Search pages and keys, or type a command",
@@ -21,14 +22,6 @@ export default {
   "m2687ccdbb1": "Docs",
   "m83db2e5d84": "Models and pricing",
   "me8a4f7c09d": "Service status",
-  "mb94d13a45e": "Profile",
-  "mdfe0487d70": "Sign-in and security",
-  "m4b6ded8a7f": "Notifications",
-  "m86a63f23a0": "Appearance",
-  "m217cfe7db1": "System",
-  "maa0819dfc4": "Light",
-  "ma6b75d0680": "Dark",
-  "m3ab8cc1593": "Sign out",
   "mfea405f9b0": "Overview",
   "m42723e8b49": "Usage",
   "m7dbac1c20f": "Logs",
@@ -41,7 +34,13 @@ export default {
   "mc15323851b": "Billing",
   "m650eb042f0": "Management keys",
   "m572cf45ba4": "Back",
+  "mb94d13a45e": "Profile",
+  "mdfe0487d70": "Sign-in and security",
+  "m4b6ded8a7f": "Notifications",
   "m81e531c3b1": "Appearance and language",
-  "m1bf1ab1035": "Collapse or expand the sidebar"
+  "m1bf1ab1035": "Collapse or expand the sidebar",
+  "m0d8f3231cc": "",
+  "m364ca15da1": "",
+  "me68cd1fada": ""
 } satisfies Record<keyof typeof zh, string>;
 /* jscpd:ignore-end */

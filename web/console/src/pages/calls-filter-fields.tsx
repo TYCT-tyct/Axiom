@@ -4,6 +4,7 @@ import filtersZh from "@axiom/boards/AxApp/regions/LogsFilters.zh";
 import type { TFunction } from "i18next";
 import type { CallFilters } from "../queries";
 import type { PresetChoice } from "./calls-data";
+import "../locales/lazy/calls";
 
 export type FilterPatch = Partial<CallFilters> & { preset?: PresetChoice };
 
@@ -21,6 +22,7 @@ export const clearSearch = {
   workspace_id: undefined,
   status: undefined,
   fell_back: undefined,
+  slower_than_ms: undefined,
   request_id: undefined,
   call: undefined,
 };

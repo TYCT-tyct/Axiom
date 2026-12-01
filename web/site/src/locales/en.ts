@@ -10,6 +10,7 @@ export default {
   navigation: "Main navigation",
   models: "Models & prices",
   signIn: "Sign in",
+  topbar: { models: "Models", pricing: "Pricing", docs: "Docs", signUp: "Sign up", console: "Console", menu: "Menu" },
   board: { ...wide, ...narrow, ...first, ...headline },
   language: "English",
   sections: {
@@ -105,8 +106,7 @@ export default {
       say: "{{model}}, route {{route}} chosen",
       unit: "Prices in {{unit}}, per million tokens",
       noPrice: "Sign in to see this site's prices",
-      sampleTokens: "4.2B",
-      sample: "sample data",
+      pending: "TBD",
       unavailable: "Unavailable",
       listLabel: "Models",
       noneInFilter: "No models from this developer yet",
@@ -175,6 +175,20 @@ export default {
     unknown: "{{command}}: no such command, try help",
     floor: "↑ Back to the surface",
     console: "axiom.dive()  dive to the floor    axiom.feed()  feed the fish    press / for the sea-floor terminal",
+  },
+  reserved: {
+    soon: "Coming soon",
+    home: "Back to home",
+    version: "Version {{version}}",
+    docs: { title: "Docs", body: "The integration docs are being written and will be here once published." },
+    terms: {
+      title: "Terms of service",
+      body: "This site has not published its terms of service yet. They will be here once published.",
+    },
+    privacy: {
+      title: "Privacy policy",
+      body: "This site has not published its privacy policy yet. It will be here once published.",
+    },
   },
   footer: "© Axiom · Chinese text uses the MiSans font",
 } satisfies Messages<typeof zh>;

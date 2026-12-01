@@ -15,6 +15,7 @@ CREATE_TABLE = re.compile(r"^create (?:unlogged )?table (?:if not exists )?" + N
 CREATE_INDEX = re.compile(r"^create (?:unique )?index (concurrently )?(?:if not exists )?(?:(?!on )[\w\"]+ )?on (only )?" + NAME)
 ALTER_TABLE = re.compile(r"^alter table (?:if exists )?(?:only )?" + NAME + r" (.*)")
 ADD_CONSTRAINT = re.compile(r"^add constraint ([\w\"]+) (?:foreign key|check)\b")
+ADD_COLUMN_CHECK = re.compile(r"^add column\b.*\b(?:check\s*\(|references\b)")
 VALIDATE = re.compile(r"^validate constraint ([\w\"]+)$")
 UPDATE = re.compile(r"^update (?:only )?" + NAME)
 INSERT_SELECT = re.compile(r"^insert into " + NAME + r".*\bselect\b.*\bfrom\b")
@@ -71,6 +72,8 @@ def problems(text):
                 added.add(c[1])
                 if not action.endswith("not valid"):
                     found.append(f"constraint {c[1]} on existing table {m[1]} without NOT VALID")
+            if ADD_COLUMN_CHECK.match(action):
+                found.append(f"column added to existing table {m[1]} with an inline CHECK or REFERENCES, which is validated under the lock: add the column bare, then the constraint NOT VALID, and validate it in a later migration")
             if transactional and (v := VALIDATE.match(action)) and v[1] in added:
                 found.append(f"constraint {v[1]} validated in the transaction that added it: validate it in a later migration")
     return found

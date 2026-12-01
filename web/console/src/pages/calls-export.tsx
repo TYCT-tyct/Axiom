@@ -9,6 +9,7 @@ import type { CallFilters } from "../queries";
 import { save } from "../statement";
 import { classifyExportError, type ExportErrorKind } from "./calls-data";
 import { CallsAlertBanner, CallsCardNotice } from "./calls-states";
+import "../locales/lazy/calls";
 
 type ExportFailure = { error: unknown; kind: ExportErrorKind };
 
@@ -92,7 +93,9 @@ export function ExportScopeNote({ t, filters }: { t: TFunction; filters: CallFil
           : t("callsBoard.export.scopeDefault");
   return (
     <>
-      {filters.fell_back ? <CallsCardNotice message={t("callsBoard.export.fallbackIgnored")} /> : null}
+      {filters.fell_back || filters.slower_than_ms ? (
+        <CallsCardNotice message={t("callsBoard.export.fallbackIgnored")} />
+      ) : null}
       <Logs
         t={(k) => logsZh[k]}
         values={{

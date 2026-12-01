@@ -11,6 +11,7 @@ import {
   type UsageLanguage,
   type UsageViewLabels,
 } from "./usage-chart-view";
+import { usageForecast } from "./usage-forecast";
 import type { CalState, resolveRange, UsageSearch, useUsageHandlers } from "./usage-handlers";
 import {
   type aggregateGroups,
@@ -73,6 +74,7 @@ export function getUsageLabels(language: UsageLanguage): UsageViewLabels & {
     cacheHitSummary: (rate, count) => txt("cacheHitSummary", { rate, count }),
     cacheHitZeroDenom: (count) => txt("cacheHitZeroDenom", { count }),
     cacheHitNone: txt("cacheHitNone"),
+    cacheSavingsPending: txt("cacheSavingsPending"),
     noMovers: txt("noMovers"),
     moversLoading: txt("moversLoading"),
     moversFailed: txt("moversFailed"),
@@ -243,12 +245,12 @@ const popScrollStyle = (count: number) => (count > 8 ? "max-height: 320px; overf
 
 function makeValues(
   p: UsagePropsParams,
-  extra: { presetIdx: number; chartAria: string; hoverTip: HoverTipData | null; tipStyle: string },
+  extra: { presetIdx: number; chartAria: string; hoverTip: HoverTipData | null; tipStyle: string; forecast: boolean },
 ): UsageProps["values"] {
   return {
     hideBody: p.unavailable,
     hideCharts: p.showState,
-    omitForecast: true,
+    omitForecast: !extra.forecast,
     omitSavings: true,
     filterBarRef: (el) => p.setFilterBarEl(el),
     keyPopRef: (el) => p.setKeyPopEl(el),
@@ -414,7 +416,9 @@ function buildRowsAndText(p: UsagePropsParams, labels: ReturnType<typeof getUsag
 export function buildUsageProps(p: UsagePropsParams) {
   const labels = getUsageLabels(p.language);
   const { presetIdx, chart, rows, text, moversStatusNote, moversError } = buildRowsAndText(p, labels);
+  const forecast = usageForecast(p);
   const values = makeValues(p, {
+    forecast: forecast !== undefined,
     presetIdx,
     chartAria: chart.chartAria,
     hoverTip: chart.hoverTip,
@@ -422,6 +426,7 @@ export function buildUsageProps(p: UsagePropsParams) {
   });
   return {
     hoverTip: chart.hoverTip,
+    forecastLabel: forecast && usageText(p.language, "forecast", { amount: forecast }),
     moversStatusNote,
     moversError,
     usageProps: { values, rows, text },

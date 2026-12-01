@@ -131,7 +131,7 @@ function rollupUsageWindow(
 function validHourWindow(sinceMs: number, untilMs: number, gran: string) {
   if (!Number.isFinite(sinceMs) || !Number.isFinite(untilMs) || sinceMs >= untilMs) return false;
   if (sinceMs % HOUR_MS !== 0 || untilMs % HOUR_MS !== 0) return false;
-  return untilMs - sinceMs <= (gran === "hour" ? 7 : 90) * DAY_MS;
+  return untilMs - sinceMs <= (gran === "hour" ? 7 : 366) * DAY_MS;
 }
 
 function parseUsageQuery(query: URLSearchParams) {

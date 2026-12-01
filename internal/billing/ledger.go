@@ -3,9 +3,12 @@ package billing
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strconv"
 	"time"
 	"uuid"
 
+	"axiom/internal/platform/alert"
 	"axiom/internal/platform/audit"
 	"axiom/internal/platform/pg"
 )
@@ -58,14 +61,64 @@ const lateRevision = -1
 // order they commit, which the allocation replays by and the unlocked replay bounds itself with (#361). Every event
 // takes the balance row lock before numbering, then writes its entries and balance change in the same statement.
 // Both writes depend on the newly inserted event, so an idempotency conflict changes neither.
+//
+// No money reaches a closed account's wallet (docs/domains/billing.md「账本」「注销作废」): an event that would credit
+// the user's balance after the forfeiture, such as a correction's refund or a won chargeback, is booked to the forfeit
+// income instead and reported. New credit is refused before this, in addBatch, so that payments can hold it for review.
 func post(ctx context.Context, tx pg.Tx, e event, entries ...line) (bool, error) {
 	params := ledgerParams(e, entries)
+	if params.UserDebit < 0 {
+		closed, err := closedAccount(ctx, tx, e.account)
+		if err != nil {
+			return false, wrapPost(e, err)
+		}
+		if closed {
+			return postForfeited(ctx, tx, e, entries)
+		}
+	}
 	n, err := queries.PostLedger(ctx, tx, params)
 	if err == nil && n == 0 {
 		// No event means either a duplicate or an account without a balance row to lock.
 		_, err = lockAccount(ctx, tx, e.account)
 	}
 	return n > 0, wrapPost(e, err)
+}
+
+// closedAccount locks the account's balance row and reports whether its balance was forfeited. The lock comes first so
+// that a forfeiture committing meanwhile is seen.
+func closedAccount(ctx context.Context, tx pg.Tx, account uuid.UUID) (bool, error) {
+	if _, err := lockAccount(ctx, tx, account); err != nil {
+		return false, err
+	}
+	closed, err := queries.AccountForfeited(ctx, tx, account)
+	if err != nil {
+		return false, fmt.Errorf("billing: read whether the account is closed: %w", err)
+	}
+	return closed, nil
+}
+
+// postForfeited posts e with its user-balance entries moved to the forfeit income, so the closed wallet stays as the
+// forfeiture left it while the books still balance, and raises a signal for a person to see what arrived.
+func postForfeited(ctx context.Context, tx pg.Tx, e event, entries []line) (bool, error) {
+	var moved int64
+	for _, x := range entries {
+		if x.book == bookUserBalance {
+			moved -= x.amount
+		}
+	}
+	n, err := queries.PostLedger(ctx, tx, ledgerParams(e, forfeitedLines(slices.Clone(entries))))
+	if err != nil || n == 0 {
+		return false, wrapPost(e, err)
+	}
+	return true, reportClosedCredit(ctx, tx, e, moved)
+}
+
+// reportClosedCredit raises the signal that money meant for a closed account's wallet was forfeited instead.
+func reportClosedCredit(ctx context.Context, tx pg.Tx, e event, amount int64) error {
+	return alert.Persist(ctx, tx, uuid.NewV7(), alert.Signal{
+		Kind: "billing.closed_account_credit", Key: e.request.String(), Severity: "warning",
+		Fields: map[string]string{"account": e.account.String(), "kind": e.kind, "amount": strconv.FormatInt(amount, 10)},
+	})
 }
 
 // ledgerParams validates one event's entries and builds the statement's parameters. It is apart from post so that a
@@ -169,13 +222,14 @@ func AddCredit(ctx context.Context, tx pg.Tx, c Credit) error {
 	return err
 }
 
-// addBatch is what every credit does under the account's balance row lock: the credit transaction, which the
+// addBatch is what every credit does under the account's balance row lock, refusing a closed account
+// (ErrAccountClosed): the credit transaction, which the
 // allocation opens the batch by, then the batch and the audit entry with detail. A batch ID posted before writes
 // nothing and reports false.
 func addBatch(ctx context.Context, tx pg.Tx, b InsertCreditBatchParams, lines []line, actor audit.Actor, reason string,
 	detail map[string]any,
 ) (bool, error) {
-	if _, err := lockAccount(ctx, tx, b.AccountID); err != nil {
+	if _, err := lockOpenAccount(ctx, tx, b.AccountID); err != nil {
 		return false, err
 	}
 	posted, err := post(ctx, tx, event{site: b.SiteID, account: b.AccountID, kind: "credit", request: b.ID}, lines...)

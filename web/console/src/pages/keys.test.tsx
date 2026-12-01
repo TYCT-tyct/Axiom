@@ -14,11 +14,14 @@ const api = vi.hoisted(() => ({
   filters: undefined as Schemas["KeyFilterEcho"] | undefined,
   asked: {} as Record<string, string | undefined>,
   sent: [] as Schemas["KeySettings"][],
+  // Whether the node refuses the request allowance sent with the settings.
+  rateRefusal: false,
   workspaces: [] as Schemas["Workspace"][],
   navigated: [] as { search: Record<string, string | undefined> }[],
   // What one key's own read answers: the server's truth, which the list may have missed, and whether that read works.
   single: undefined as Schemas["Key"] | undefined,
   readFails: false,
+  usage: { buckets: [] } as Schemas["UsageStatistics"],
 }));
 
 const aKey = (over: Partial<Schemas["Key"]> = {}): Schemas["Key"] => ({
@@ -33,6 +36,8 @@ const aKey = (over: Partial<Schemas["Key"]> = {}): Schemas["Key"] => ({
   spend_limit: { amount: "20000000000", currency: "USD" },
   limit_remaining: { amount: "15000000000", currency: "USD" },
   limit_reset: "monthly",
+  account_rate_requests: 6000,
+  effective_rate_requests: 6000,
   ...over,
 });
 
@@ -42,14 +47,22 @@ function apply(body: Schemas["KeySettings"], id: string) {
   return api.keys.find((key) => key.id === id);
 }
 
-// Every write the page makes is recorded and replaces the settings it sends, as the contract does.
+// Every write the page makes is recorded and replaces the settings it sends, as the contract does. The request allowance
+// travels in them as rate_limit and is saved with them: the node refuses one when told to, and then changes nothing.
 function write(
   _path: string,
   { params, body }: { params: { path: { key_id: string } }; body: Schemas["KeySettings"] },
 ) {
-  api.sent.push(body);
   api.single = undefined;
-  return answer(200, apply(body, params.path.key_id));
+  api.sent.push(body);
+  if (body.rate_limit && api.rateRefusal) {
+    return answer(400, {
+      error: { code: "invalid_request", message: "no", fields: [{ pointer: "/rate_limit/requests", message: "x" }] },
+    });
+  }
+  const { rate_limit: rate, ...settings } = body;
+  const own = rate ? { rate_requests: rate.requests ?? undefined, effective_rate_requests: rate.requests ?? 6000 } : {};
+  return answer(200, apply({ ...settings, ...own }, params.path.key_id));
 }
 
 // One key's own read, which the page makes before undoing a switch.
@@ -78,6 +91,8 @@ vi.mock("@axiom/api", async (importOriginal) => {
             return answer(200, { data: [] });
           case "/api/console/v1/routing-default":
             return answer(200, { version: 0 });
+          case "/api/console/v1/usage/statistics":
+            return answer(200, api.usage);
           case "/api/console/v1/balance":
             return answer(500, "internal");
           default:
@@ -112,8 +127,10 @@ beforeEach(() => {
   api.filters = undefined;
   api.asked = {};
   api.sent = [];
+  api.rateRefusal = false;
   api.single = undefined;
   api.readFails = false;
+  api.usage = { buckets: [] };
 });
 
 // Opens a key, flips its switch and saves, as a user does.
@@ -229,4 +246,134 @@ it("offers one workspace choice and keeps the one chosen", async () => {
   await choose(choices[0] as HTMLSelectElement, "ws_2");
   await submit(page.container.querySelector("form") as HTMLFormElement);
   expect(api.navigated.at(-1)).toMatchObject({ search: { workspace_id: "ws_2" } });
+});
+
+// Saves the open key's form after setting the expiry field (untouched when undefined) and the name, and returns what the
+// page sent.
+async function saveWith(container: HTMLElement, fields: { expires_at?: string; name?: string }) {
+  const detail = await openKey(container);
+  await act(async () => {
+    for (const [name, value] of Object.entries(fields)) {
+      (detail.querySelector(`input[name="${name}"]`) as HTMLInputElement).value = value;
+    }
+  });
+  await submit(detail.querySelector("form") as HTMLFormElement);
+  return api.sent.at(-1);
+}
+
+// The expiry is a setting like the others (the contract replaces them all): what the key has goes back as the API gave
+// it, so a key that has expired can be renamed without being given a new date; a new time is sent as an instant, and an
+// emptied field removes it.
+it("keeps the expiry the key has to the second, however the field rounds it", async () => {
+  api.keys = [aKey({ expires_at: "2026-10-02T03:04:05.678Z" })];
+  const sent = await saveWith(await open(), { name: "Renamed" });
+  expect(sent).toMatchObject({ name: "Renamed", expires_at: "2026-10-02T03:04:05.678Z" });
+});
+
+it("sends a new expiry as an instant and removes it when the field is emptied", async () => {
+  api.keys = [aKey({ expires_at: "2026-10-02T03:04:05Z" })];
+  const container = await open();
+  const moved = await saveWith(container, { expires_at: "2099-01-02T03:04" });
+  expect(moved?.expires_at).toBe(new Date("2099-01-02T03:04").toISOString());
+  const cleared = await saveWith(container, { expires_at: "" });
+  expect(cleared?.expires_at).toBeUndefined();
+});
+
+// A management key cannot lose its expiry: the form says so before it asks.
+it("keeps a management key from being saved without an expiry", async () => {
+  api.keys = [aKey({ kind: "management", expires_at: "2099-01-02T03:04:05Z" })];
+  const container = await open();
+  const sent = await saveWith(container, { expires_at: "" });
+  expect(sent).toBeUndefined();
+  expect(container.textContent).toContain("keys.form.expiresRequired");
+});
+
+// The detail says what it can of a call key's spending and rate limit from what the page has.
+it("shows the month's spending, the runway and the rate limit", async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  api.keys = [
+    aKey({
+      limit_reset: undefined,
+      limit_remaining: { amount: "1000000000", currency: "USD" },
+      daily_spend: [{ date: today, amount: { amount: "700000000", currency: "USD" } }],
+    }),
+  ];
+  api.usage = { buckets: [{ at: `${today}T00:00:00Z`, metrics: { spend: { amount: "700000000", currency: "USD" } } }] };
+  const container = await open();
+  const detail = await openKey(container);
+  const text = detail.textContent ?? "";
+  expect(text).toContain("keys.detail.runway");
+  expect(text).toContain("keys.detail.viewUsage");
+  expect(text).toContain("keys.detail.viewLogs");
+  expect(text).toContain("keys.detail.rate.perMinute");
+  expect(text).toContain("keys.detail.rate.account");
+  expect(detail.querySelector('[role="img"]')).not.toBeNull();
+});
+
+// The rate row says what applies and why: the account's when the key has none, the key's own, the account's again when
+// the key's own is looser (an administrator's setting), or no limit at all.
+it.each([
+  ["follows the account", {}, "keys.detail.rate.account"],
+  ["is the key's own", { rate_requests: 50, effective_rate_requests: 50 }, "keys.detail.rate.key"],
+  ["is held to the account's", { rate_requests: 9000, effective_rate_requests: 6000 }, "keys.detail.rate.held"],
+  ["is unlimited", { account_rate_requests: 0, effective_rate_requests: 0 }, "keys.detail.rate.unlimited"],
+  [
+    "cannot be read",
+    { effective_rate_requests: undefined, account_rate_requests: undefined },
+    "keys.detail.rate.unavailable",
+  ],
+] as const)("shows a rate limit that %s", async (_name, over, text) => {
+  api.keys = [aKey(over)];
+  const detail = await openKey(await open());
+  expect(detail.textContent).toContain(text);
+  expect(detail.textContent).toContain("keys.detail.rate.name");
+});
+
+// A management key has no request allowance: neither the row nor the field is there.
+it("offers no rate limit for a management key", async () => {
+  api.keys = [aKey({ kind: "management", expires_at: "2099-01-02T03:04:05Z", effective_rate_requests: undefined })];
+  const detail = await openKey(await open());
+  expect(detail.textContent).not.toContain("keys.detail.rate.name");
+  expect(detail.querySelector('input[name="rate_requests"]')).toBeNull();
+});
+
+async function saveRate(text: string) {
+  const detail = await openKey(await open());
+  await act(async () => {
+    (detail.querySelector('input[name="rate_requests"]') as HTMLInputElement).value = text;
+  });
+  await submit(detail.querySelector("form") as HTMLFormElement);
+  return detail;
+}
+
+// A changed allowance goes in the same write as the settings, a number as a number and an emptied field as the account's
+// again; a form that did not change it sends none, so saving another setting never touches what an administrator set.
+it("sends the request allowance with the settings, only when it changed", async () => {
+  await saveRate("50");
+  expect(api.sent.at(-1)).toMatchObject({ rate_limit: { requests: 50 } });
+
+  await saveRate("");
+  expect(api.sent.at(-1)).toMatchObject({ rate_limit: { requests: null } });
+
+  api.sent = [];
+  api.keys = [aKey({ rate_requests: 7, effective_rate_requests: 7 })];
+  await saveRate("7");
+  expect(api.sent).toHaveLength(1);
+  expect(api.sent[0]).not.toHaveProperty("rate_limit");
+});
+
+it("refuses an allowance that is not a whole number before asking", async () => {
+  const detail = await saveRate("1.5");
+  expect(api.sent).toEqual([]);
+  expect(detail.textContent).toContain("keys.form.rateInvalid");
+});
+
+// The node refuses an allowance above the account's: the one write is refused whole, so the key keeps its settings and
+// its allowance, and the form stays open.
+it("keeps the key as it was when the allowance is refused", async () => {
+  api.rateRefusal = true;
+  const detail = await saveRate("9000");
+  expect(api.sent).toHaveLength(1);
+  expect(api.keys[0]?.rate_requests).toBeUndefined();
+  expect(detail.isConnected).toBe(true);
 });

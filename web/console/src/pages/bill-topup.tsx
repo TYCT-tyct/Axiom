@@ -18,6 +18,7 @@ import {
   projectedBalanceAfter,
   useBoardKind,
 } from "./bill-data";
+import { projectRunway, runwayDate, useRunwaySpend } from "./bill-runway";
 import {
   type ActiveOrderState,
   type Order,
@@ -26,6 +27,8 @@ import {
   type useBillTopUpSession,
   useStepOneController,
 } from "./bill-topup-state";
+import "../locales/lazy/balance";
+import "../locales/lazy/statement";
 
 type TopUpSession = ReturnType<typeof useBillTopUpSession>;
 
@@ -101,15 +104,46 @@ function useFeeTotalText(c: ReturnType<typeof useStepOneController>) {
   return t("statement.bill.topUpModal.feeZero", { total: format.pay(c.selected.total) });
 }
 
+function useTopUpRunway(available: Money | undefined, credits: string | null) {
+  const { t } = useTranslation();
+  const format = useFormat("UTC");
+  const spend = useRunwaySpend(available);
+  const projected = projectedBalanceAfter(available, credits);
+  const runway = projectRunway(projected, spend);
+  if (!available || !projected || !spend || !runway) return undefined;
+  const currentDays = projectRunway(available, spend)?.days ?? 0;
+  const span = Math.max(45, runway.days / 0.86);
+  const before = (100 * currentDays) / span;
+  const end = (100 * runway.days) / span;
+  const added = Math.round(runway.days - currentDays);
+  const date = runwayDate(runway.date, spend.today, format);
+  return {
+    previewLabel2: t("statement.bill.topUpModal.runway"),
+    preview2Date: date,
+    preview2Extra: added
+      ? t(added === 1 ? "statement.bill.topUpModal.addedDay" : "statement.bill.topUpModal.addedDays", {
+          days: format.number(added),
+        })
+      : "",
+    previewToday: t("statement.bill.runway.today"),
+    previewEnd: date,
+    previewCurrentBar: `width: ${before}%`,
+    previewAddedBar: `left: ${before}%; width: ${end - before}%`,
+    previewEndStyle: `left: ${Math.max(34, end)}%`,
+  };
+}
+
 function useStepOneTexts(
   currency: string,
   currentBalance: Money | undefined,
+  availableBalance: Money | undefined,
   c: ReturnType<typeof useStepOneController>,
-): BillPayProps["text"] {
+) {
   const { t } = useTranslation();
   const format = useFormat();
   const feeTotalText = useFeeTotalText(c);
   const creditsForPreview = c.attempt.state === "unknown" ? c.attempt.request.credits.amount : c.activeCredits;
+  const runway = useTopUpRunway(availableBalance, creditsForPreview);
   const projected = projectedBalanceAfter(currentBalance, creditsForPreview);
   const preview1Value = !currentBalance ? t("orders.unavailable") : projected ? format.money(projected) : "—";
   const submitLabel = c.isUnknown
@@ -117,7 +151,7 @@ function useStepOneTexts(
     : c.selected
       ? t("statement.bill.topUpModal.paySubmit", { total: format.pay(c.selected.total) })
       : t("topup.submit");
-  return {
+  const text: BillPayProps["text"] = {
     title: t("statement.bill.topUpModal.title"),
     subtitle: t("statement.bill.topUpModal.subtitle"),
     currencyPrefix: currencyInputPrefix(currency),
@@ -126,10 +160,17 @@ function useStepOneTexts(
     previewLabel2: t("statement.bill.topUpModal.feeAndTotal"),
     preview2Date: feeTotalText,
     preview2Extra: "",
+    previewToday: "",
+    previewEnd: "",
+    previewCurrentBar: "",
+    previewAddedBar: "",
+    previewEndStyle: "",
+    ...runway,
     methodsLabel: t("statement.bill.topUpModal.methodLabel"),
     cancelLabel: t("orders.close"),
     submitLabel,
   };
+  return { text, feeTotalText, runway };
 }
 
 function clearInnerDialogRole(node: Element | null) {
@@ -160,7 +201,6 @@ function buildStepOneValues({
 }): BillPayProps["values"] {
   return {
     overlayOnly: true,
-    unbuilt: true,
     panelRef: clearInnerDialogRole,
     titleId,
     closeLabel,
@@ -205,6 +245,7 @@ function buildStepOneValues({
 function StepOneModal(props: {
   currency: string;
   currentBalance: Money | undefined;
+  availableBalance?: Money;
   initialUnits?: string;
   onClose: () => void;
   placement: TopUpSession["placement"];
@@ -216,7 +257,12 @@ function StepOneModal(props: {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const c = useStepOneController(props.currency, props.initialUnits, props.placement);
-  const text = useStepOneTexts(props.currency, props.currentBalance, c);
+  const { text, runway, feeTotalText } = useStepOneTexts(
+    props.currency,
+    props.currentBalance,
+    props.availableBalance,
+    c,
+  );
   const hasInvalidAmount = c.amountText.trim().length > 0 && parsePositiveCredits(c.amountText) === null;
   const canSubmit = !c.creating && (c.isUnknown || (!c.isBlocked && c.activeCredits !== null && Boolean(c.selected)));
   const BillPayRegion = boardKind === "phone" ? BillPayPhone : BillPayDesktop;
@@ -236,24 +282,31 @@ function StepOneModal(props: {
         }}
         text={text}
         error={
-          <AttemptFeedback
-            attempt={c.attempt}
-            failure={c.failure}
-            hasInvalidAmount={hasInvalidAmount}
-            creating={c.creating}
-            onReset={c.reset}
-          />
+          <>
+            {runway ? <span role="status">{feeTotalText}</span> : null}
+            <AttemptFeedback
+              attempt={c.attempt}
+              failure={c.failure}
+              hasInvalidAmount={hasInvalidAmount}
+              creating={c.creating}
+              onReset={c.reset}
+            />
+          </>
         }
-        values={buildStepOneValues({
-          c,
-          titleId,
-          hasInvalidAmount,
-          canSubmit,
-          onClose: requestClose,
-          closeLabel: t("orders.dismiss"),
-          amountLabel: t("statement.bill.topUpModal.amountLabel"),
-          amountPlaceholder: t("statement.bill.topUpModal.amountPlaceholder"),
-        })}
+        values={{
+          ...buildStepOneValues({
+            c,
+            titleId,
+            hasInvalidAmount,
+            canSubmit,
+            onClose: requestClose,
+            closeLabel: t("orders.dismiss"),
+            amountLabel: t("statement.bill.topUpModal.amountLabel"),
+            amountPlaceholder: t("statement.bill.topUpModal.amountPlaceholder"),
+          }),
+          hideRunway: !runway,
+          hideExtension: !runway?.preview2Extra,
+        }}
       />
     </BoardDialog>
   );
@@ -388,6 +441,7 @@ export function BillTopUpModal({
   currency,
   currencyQuery,
   currentBalance,
+  availableBalance,
   initialUnits,
   session,
   onClose,
@@ -396,6 +450,7 @@ export function BillTopUpModal({
   currency: string | undefined;
   currencyQuery?: UseQueryResult<unknown, unknown>;
   currentBalance: Money | undefined;
+  availableBalance?: Money;
   initialUnits?: string;
   session: TopUpSession;
   onClose: () => void;
@@ -428,6 +483,7 @@ export function BillTopUpModal({
     <StepOneModal
       currency={currency}
       currentBalance={currentBalance}
+      availableBalance={availableBalance}
       initialUnits={initialUnits}
       onClose={onClose}
       placement={placement}

@@ -15,8 +15,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { identitiesQuery, passkeysQuery } from "../queries";
 import { ask, type Warm } from "../warm";
+import "../locales/lazy/security";
 
-export type SessionsState = { available: boolean; sessions: Schemas["SessionDevice"][] };
+export type SessionsState = { available: boolean; sessions: Schemas["SessionDevice"][]; locationSource?: string };
 export type PasskeyRegistrationAvailability = "ready" | "unsupported" | "site_disabled" | "wrong_domain";
 export type InvitationsPage = {
   available: boolean;
@@ -31,7 +32,7 @@ export const sessionsQuery = queryOptions({
     try {
       const data = await unwrap(consoleApi.GET("/api/console/v1/sessions", { signal }));
       if (!data.sessions) return { available: false, sessions: [] };
-      return { available: true, sessions: sortSessions(data.sessions) };
+      return { available: true, sessions: sortSessions(data.sessions), locationSource: data.location_source };
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
         return { available: false, sessions: [] };
@@ -144,13 +145,22 @@ export function totpStatus(
   return passkeyCount === 0 ? "on" : "unknown";
 }
 
-export function buildAuthRows(t: TFunction, status: TotpStatus): AuthRows {
+// password is when the password was last set, which the profile read gives: absent for a password set before the node
+// recorded it, and for a node that does not give it at all.
+export function buildAuthRows(
+  t: TFunction,
+  status: TotpStatus,
+  password?: { changedAt?: string; formatDateTime: (date: Date) => string },
+): AuthRows {
   const title = t("security.twoStep.title");
+  const changed = password?.changedAt
+    ? t("security.password.changedAt", { date: password.formatDateTime(new Date(password.changedAt)) })
+    : t("security.password.changedUnknown");
   const rows = [
     {
       key: "password",
       title: t("security.password.title"),
-      hint: t("security.password.hint"),
+      hint: `${t("security.password.hint")} · ${changed}`,
       action: t("security.password.change"),
     },
   ];
@@ -198,6 +208,7 @@ export function buildAuthRows(t: TFunction, status: TotpStatus): AuthRows {
 export function buildSessionRows(
   t: TFunction,
   formatDateTime: (date: Date) => string,
+  language: string,
   state: { status: "pending" } | { status: "ready"; data: SessionsState },
 ): SessionRows {
   if (state.status === "pending") {
@@ -216,7 +227,9 @@ export function buildSessionRows(
     const lastSeen = device.last_seen_at ? formatDateTime(new Date(device.last_seen_at)) : "-";
     const created = device.created_at ? formatDateTime(new Date(device.created_at)) : "-";
     const title = device.client?.trim() || t("security.sessions.unknownClient");
-    const meta = t("security.sessions.meta", { network, lastSeen, created });
+    const city =
+      (language.startsWith("zh") ? device.location?.zh : device.location?.en) || t("security.sessions.unknownPlace");
+    const meta = t("security.sessions.meta", { network, city, lastSeen, created });
     if (device.current) {
       return {
         key: device.id ?? `current-${index}`,

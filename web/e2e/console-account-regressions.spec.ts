@@ -231,7 +231,7 @@ test.describe("cross-account isolation on delayed mutations", () => {
     });
 
     await page.goto("/console/notifications");
-    const lowBalanceSwitch = page.getByRole("button", { name: /余额不足/ });
+    const lowBalanceSwitch = page.getByRole("button", { name: /^余额不足 (已开启|已关闭)$/ });
     await expect(lowBalanceSwitch).toHaveAttribute("aria-label", /已关闭/);
     await page.getByRole("button", { name: "保存偏好", exact: true }).click();
     await inFlight.promise;
@@ -446,11 +446,11 @@ test.describe("profile drafts, OAuth unlink, loading/error states, passkeys, and
     });
 
     await page.goto("/console/notifications");
-    await expect(page.locator(".qnt.hd")).toContainText("接收提醒");
-    await expect(page.locator(".qnt.hd")).not.toContainText("邮件");
-    await expect(page.getByText(/邮件和 webhook/).first()).toBeVisible();
+    await expect(page.locator(".qnt.hd")).toContainText("邮件");
+    await expect(page.locator(".qnt.hd")).toContainText("站内");
+    await expect(page.getByText(/邮件列同时控制 webhook/)).toBeVisible();
 
-    const lowSwitch = page.getByRole("button", { name: /余额不足/ });
+    const lowSwitch = page.getByRole("button", { name: /^余额不足 (已开启|已关闭)$/ });
     const threshold = page.getByLabel("阈值");
     const langBtn = page.locator(".qses", { hasText: "English" }).getByRole("button", { name: "选择" });
     await page.getByRole("button", { name: "保存偏好", exact: true }).click();

@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { toInstant, toLocalInput } from "../parts";
 import type { KeyFilters } from "../queries";
 import { useWorkspaces } from "../workspaces";
+import "../locales/lazy/keys";
+import "../locales/lazy/workspaces";
 
 // What the account's key list is narrowed by. The board's list has no filters, but an account that has keys already
 // narrows them (L8 in /home/ai/axiom-ops/design/console-gap.md), so the page keeps them behind a button in the list's

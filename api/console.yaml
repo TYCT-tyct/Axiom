@@ -67,6 +67,14 @@ paths:
                 type: object
                 properties:
                   name: {type: string, description: "Optional so older nodes can be handled as unavailable."}
+                  registered_at:
+                    type: string
+                    format: date-time
+                    description: "When the user signed up, read from the time in the user's ID. Absent when the ID carries none."
+                  password_changed_at:
+                    type: string
+                    format: date-time
+                    description: "When the password was last set. Absent for a password set before the node recorded it; the next change records it."
         "401": {$ref: "#/components/responses/Unauthenticated"}
         "403": {$ref: "#/components/responses/Forbidden"}
         default: {$ref: "#/components/responses/Failure"}
@@ -167,6 +175,63 @@ paths:
                     type: array
                     items: {type: string}
                     description: Replacement codes, returned only when TOTP is enabled.
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/Unprocessable"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/account/deactivation:
+    get:
+      operationId: getDeactivation
+      tags: [Session]
+      summary: What deactivating the account would forfeit
+      description: >-
+        What the signed-in user's personal account holds that deactivation forfeits, read without a lock: the wallet
+        balance (a negative balance is a debt that stays owed) and what is left of the subscription in force. None of
+        it is refunded. `blockers` lists what must end first; while it is not empty the deactivation is refused.
+      security:
+        - session: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      responses:
+        "200":
+          description: The figures the confirmation must repeat, and what blocks it.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DeactivationPreview"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+    post:
+      operationId: deactivateAccount
+      tags: [Session]
+      summary: Deactivate the account for good
+      description: >-
+        Irreversible. Requires the account's email typed as confirmation, the current password, a current TOTP or
+        recovery code when TOTP is on (a session that passed a passkey when that is the only second factor), and the
+        `balance` and `plan_remaining` amounts the page showed. In one transaction: the remaining balance and plan are
+        forfeited by a ledger entry, provider keys are erased, every API and management key is disabled, the user and
+        the account are disabled, every session ends, and the audit log records it. Returns 409 `conflict` when the
+        amounts changed since they were shown or a blocker exists (read GET again), 422 `unprocessable` when the
+        confirmation is not the email, and 401 `invalid_credentials` or `invalid_code` for a wrong password or code.
+        Sign-in afterwards answers 403 `account_deactivated`.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DeactivationRequest"}
+      responses:
+        "204":
+          description: Deactivated; the session cookie is cleared.
+          headers:
+            Set-Cookie: {$ref: "#/components/headers/SetCookie"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthenticated"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -677,6 +742,57 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "409": {$ref: "#/components/responses/Conflict"}
         default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/routing-failover:
+    get:
+      operationId: getRoutingFailover
+      tags: [Keys]
+      summary: The account's failover setting
+      description: >-
+        Whether a call of the account's keys moves to another line when an attempt fails, and how long an attempt waits
+        for its upstream to begin answering (docs/domains/routing.md「账户的失败换线路」). An account that never set it
+        reads `fallbacks` true, no `timeout_seconds` (the platform's wait) and `version` 0.
+      security:
+        - session: []
+      x-axiom-level: signed_in
+      x-axiom-permission: api_keys.view
+      responses:
+        "200":
+          description: The account's setting.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RoutingFailover"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+    put:
+      operationId: setRoutingFailover
+      tags: [Keys]
+      summary: Set the account's failover setting
+      description: >-
+        Replaces the setting at the `version` the page read (409 `stale_revision` when it moved on). Calls follow it
+        within seconds, when each node next rebuilds its routing snapshot. A request's own
+        `provider.allow_fallbacks` still wins for that request.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: api_keys.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RoutingFailoverUpdate"}
+      responses:
+        "200":
+          description: The account's setting as set.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RoutingFailover"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        default: {$ref: "#/components/responses/Failure"}
   /api/console/v1/workspaces:
     get:
       operationId: listWorkspaces
@@ -761,7 +877,8 @@ paths:
       tags: [Keys]
       summary: Rename, disable or enable a workspace
       description: >-
-        Replaces the workspace's name and whether it is disabled. Disabling refuses the next call of every key of the
+        Replaces the workspace's name and whether it is disabled; `description`, `icon` and `color`, which only the
+        console's display reads, are replaced when sent and kept when omitted. Disabling refuses the next call of every key of the
         workspace on every node, and keys cannot be made in it; its keys stay listed and editable, and `disabled:
         false` makes them usable again. The default workspace cannot be disabled (409 `conflict`): it is where keys go
         when no workspace is named; disable the account instead. A name another live workspace of the account has,
@@ -1054,6 +1171,161 @@ paths:
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
         "422": {$ref: "#/components/responses/Unprocessable"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/announcements/read-all:
+    post:
+      operationId: markAllAnnouncementsRead
+      tags: [Session]
+      summary: Mark every announcement you can see as read
+      description: >-
+        Marks the site's active announcements as read by you, and says how many were unread. Another user's marks are
+        not touched, and the announcements are not copied.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      responses:
+        "200":
+          description: How many changed.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MarkedRead"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/announcements/{announcement_id}/read:
+    parameters:
+      - name: announcement_id
+        in: path
+        required: true
+        schema: {$ref: "#/components/schemas/AnnouncementId"}
+    post:
+      operationId: markAnnouncementRead
+      tags: [Session]
+      summary: Mark one announcement as read
+      description: >-
+        Marks an announcement your site shows now as read by you; marking it again changes nothing. Another site's, one
+        that has not started, has ended or was withdrawn, and one that does not exist are 404.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      responses:
+        "204": {description: Marked.}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/inbox:
+    get:
+      operationId: listInbox
+      tags: [Session]
+      summary: Your in-app notices
+      description: >-
+        Your own notices, newest first, `limit` per page, continued with `next_cursor`. Kinds you switched off in
+        `notification-preferences` (`inbox_off`) are left out. A kind is shown as stored, so a kind this version of the
+        console does not know still appears and a client shows it generically. Site announcements are listed by
+        `listAnnouncements`.
+      security:
+        - session: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: unread
+          in: query
+          required: false
+          description: "`true` lists only notices you have not read."
+          schema: {type: boolean}
+        - name: kind
+          in: query
+          required: false
+          description: Only notices of these kinds; repeat the parameter for several.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 32
+            items: {type: string, pattern: '^[a-z][a-z0-9_]{0,39}$'}
+      responses:
+        "200":
+          description: A page of your notices.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/InboxNoticeList"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/inbox/unread:
+    get:
+      operationId: getInboxUnread
+      tags: [Session]
+      summary: How many notices and announcements you have not read
+      description: >-
+        What the bell counts, each at most 100 (a client shows 99+): your unread notices of the kinds you keep in the
+        inbox, and the site's active announcements you have not read.
+      security:
+        - session: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      responses:
+        "200":
+          description: The unread counts.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/InboxUnread"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/inbox/read-all:
+    post:
+      operationId: markAllNoticesRead
+      tags: [Session]
+      summary: Mark every notice you can see as read
+      description: >-
+        Marks your unread notices of the kinds you keep in the inbox as read, and says how many changed. A kind you
+        switched off is not marked: it shows as unread if you switch it back on.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      responses:
+        "200":
+          description: How many changed.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MarkedRead"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/inbox/{notice_id}/read:
+    parameters:
+      - name: notice_id
+        in: path
+        required: true
+        schema: {$ref: "#/components/schemas/NoticeId"}
+    post:
+      operationId: markNoticeRead
+      tags: [Session]
+      summary: Mark one notice as read
+      description: >-
+        Marks one of your notices as read; marking it again keeps the first time. Another user's notice and one that
+        does not exist are 404.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      responses:
+        "204": {description: Marked.}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
         default: {$ref: "#/components/responses/Failure"}
   /api/console/v1/version:
     get:
@@ -2138,7 +2410,7 @@ paths:
       description: >-
         Every key of the session's account that is not deleted, disabled and expired ones included, newest first by
         making. `name` and `prefix` search part of a key's name or prefix, ignoring case; `status` keeps active,
-        disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys. A page reads the
+        disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys; `kind` keeps call or management keys. A page reads the
         keys in the index's order and applies the filters as it goes, so a later page starts after the last key read,
         whatever the filters match. The text of a key is never returned again after `createKey`.
       security:
@@ -2152,6 +2424,7 @@ paths:
         - $ref: "#/components/parameters/KeyCreatedAfter"
         - $ref: "#/components/parameters/KeyCreatedBefore"
         - $ref: "#/components/parameters/KeyWorkspace"
+        - $ref: "#/components/parameters/KeyKindFilter"
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
       responses:
@@ -2229,8 +2502,10 @@ paths:
       summary: Change an API key's settings
       description: >-
         Replaces every setting the user may change: what the request leaves out is unrestricted (no spend limit, any
-        model, any IP), so a page sends back all of the key's current settings with its edit. The routing preset is
-        the exception: left out, the key keeps its preset. The expiry cannot be changed after the key is made. Disabling takes effect on the next call on every node; `disabled: false`
+        model, any IP, no expiry), so a page sends back all of the key's current settings with its edit. The routing
+        preset is the exception: left out, the key keeps its preset. The expiry may be set, moved or left out to remove
+        it; a new one must be in the future, the one the key already has is always accepted, and a management key
+        must keep one (400). A key past its expiry is usable again once the expiry moves on. Disabling takes effect on the next call on every node; `disabled: false`
         enables the key again.
       security:
         - session: []
@@ -2265,6 +2540,43 @@ paths:
       x-axiom-permission: api_keys.manage
       responses:
         "204": {description: Deleted.}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/keys/{key_id}/rate-limit:
+    parameters:
+      - name: key_id
+        in: path
+        required: true
+        schema: {$ref: "#/components/schemas/KeyId"}
+    put:
+      operationId: setKeyRateLimit
+      tags: [Keys]
+      summary: Set a call key's own request rate limit
+      description: >-
+        Replaces the key's own allowance of requests per gateway window (one minute unless the platform says otherwise);
+        `requests: null` makes the key inherit the account's. The key and the account are both held to their
+        allowance, so a user can only tighten: a number above the account's effective allowance, and 0 (no limit) while the
+        account has one, are 400 naming `/requests`. A value the key already has is accepted whatever it is, since an
+        administrator may have set it. A management key has no allowance (400). `updateKey` leaves this setting alone.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: api_keys.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/KeyRateLimit"}
+      responses:
+        "200":
+          description: The key as changed
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Key"}
+        "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthenticated"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -2429,6 +2741,7 @@ paths:
       x-axiom-permission: calls.view
       parameters:
         - $ref: "#/components/parameters/CallFellBack"
+        - $ref: "#/components/parameters/CallSlowerThan"
         - $ref: "#/components/parameters/CallSince"
         - $ref: "#/components/parameters/CallUntil"
         - $ref: "#/components/parameters/CallModel"
@@ -2457,7 +2770,7 @@ paths:
       description: >-
         Account-scoped, eventually consistent statistics; never scans call detail. Defaults to the last 30 days
         ending at the latest closed UTC hour, or 7 days for hour granularity. Both bounds must be whole UTC hours;
-        partial hours, empty windows, ranges over 90 days (7 days for hour), and over 10000 result rows return 400
+        partial hours, empty windows, ranges over 366 days (7 days for hour), and over 10000 result rows return 400
         invalid_request. Day buckets start at UTC midnight; weeks start Monday UTC. Partial day/week edge buckets
         contain only hours inside [since,until). Missing buckets and groups are omitted, meaning zero requests and
         spend; empty totals arrays also mean zero. Currencies stay separate. Tokens sum only reported fields;
@@ -2491,6 +2804,12 @@ paths:
         - name: compare
           in: query
           schema: {type: string, enum: [previous]}
+        - name: first_token
+          in: query
+          description: >-
+            true adds first_token_median_ms, which reads one more rollup; leave it out for a long window that needs
+            only spend and requests.
+          schema: {type: boolean}
       responses:
         "200":
           description: Complete rollup result for the selected window, subject to asynchronous ingestion and backfill
@@ -2548,11 +2867,12 @@ paths:
     get:
       operationId: aggregateCalls
       tags: [Calls]
-      summary: Calls and user charges grouped by UTC day, model or key
+      summary: Calls and user charges grouped by UTC day, model, key or named preset
       description: >-
         All matching calls in the window, independent of list pagination. Defaults to the last 30 days ending now;
         at most 31 days and 1000 groups. A larger result is refused with 400; narrow the window or filters.
         Currencies are grouped separately. Charges are exact integer text in billionths, never supplier cost.
+        A preset bucket is the named request preset's slug. Calls without a recorded slug are omitted from preset groups.
         No conversation content, endpoint or routing data. Ten-second request deadline.
       security:
         - session: []
@@ -2570,7 +2890,7 @@ paths:
         - name: group_by
           in: query
           required: false
-          schema: {type: string, enum: [day, model, key], default: day}
+          schema: {type: string, enum: [day, model, key, preset], default: day}
       responses:
         "200":
           description: Complete totals for the selected window
@@ -3137,6 +3457,11 @@ components:
       in: query
       schema: {type: boolean}
       description: When true, only calls with attempt_count greater than one.
+    CallSlowerThan:
+      name: slower_than_ms
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 3600000}
+      description: Only calls whose latency_ms is greater than this. Listing only; aggregates and exports do not accept it.
     CallStatus:
       name: status
       in: query
@@ -3176,6 +3501,11 @@ components:
       in: query
       description: Keys of this workspace only; another account's workspace has none.
       schema: {$ref: "#/components/schemas/WorkspaceId"}
+    KeyKindFilter:
+      name: kind
+      in: query
+      description: Keys of this kind only. Omit for both.
+      schema: {type: string, enum: [call, management]}
     Cursor:
       name: cursor
       in: query
@@ -3500,6 +3830,25 @@ components:
       properties:
         preset_id: {type: string, format: uuid, nullable: true, description: "null clears the layer's default."}
         version: {type: integer, format: int64, minimum: 0}
+    RoutingFailover:
+      type: object
+      required: [fallbacks, version]
+      properties:
+        fallbacks: {type: boolean, description: "False when a failed attempt ends the call instead of moving to another line."}
+        timeout_seconds:
+          type: integer
+          minimum: 1
+          maximum: 60
+          description: "How long an attempt waits for its upstream to begin answering; absent is the platform's wait."
+        version: {type: integer, format: int64, minimum: 0, description: "0 when the account never set it; a change names the version it read."}
+    RoutingFailoverUpdate:
+      type: object
+      additionalProperties: false
+      required: [fallbacks, timeout_seconds, version]
+      properties:
+        fallbacks: {type: boolean}
+        timeout_seconds: {type: integer, minimum: 1, maximum: 60, nullable: true, description: "null is the platform's wait."}
+        version: {type: integer, format: int64, minimum: 0}
     SourceClassName:
       type: object
       required: [slug, name, name_zh]
@@ -3612,7 +3961,7 @@ components:
           items: {$ref: "#/components/schemas/CallAggregate"}
         since: {type: string, format: date-time}
         until: {type: string, format: date-time}
-        group_by: {type: string, enum: [day, model, key]}
+        group_by: {type: string, enum: [day, model, key, preset]}
     UsageStatistics:
       type: object
       additionalProperties: false
@@ -3622,6 +3971,13 @@ components:
         granularity: {type: string, enum: [hour, day, week]}
         group_by: {type: string, enum: [model, key, workspace]}
         backfill_complete: {type: boolean}
+        first_token_median_ms:
+          type: integer
+          format: int64
+          description: >-
+            Median time to first token of the window's calls that produced one, over the same filters, read from
+            latency bins (as exact as a bin is wide, at most a third of the value). Present only with first_token=true
+            and when such a call exists; calls before the rollup existed are not in it.
         buckets:
           type: array
           items: {$ref: "#/components/schemas/UsageBucket"}
@@ -3899,6 +4255,7 @@ components:
       enum: [token, use, piece, second, character]
     SiteId: {type: string, pattern: '^site_[0-9a-hjkmnp-tv-z]{26}$', description: "A site's ID (TypeID)."}
     AnnouncementId: {type: string, pattern: '^ann_[0-9a-hjkmnp-tv-z]{26}$', description: "A site announcement's ID (TypeID)."}
+    NoticeId: {type: string, pattern: '^ntc_[0-9a-hjkmnp-tv-z]{26}$', description: "A notice's ID (TypeID)."}
     BillingPreferenceName:
       type: string
       enum: [subscription_first, wallet_first, subscription_only, wallet_only]
@@ -3942,6 +4299,10 @@ components:
         top_up: {type: boolean}
         factor_changed: {type: boolean, description: "Controls background factor-change email and webhooks. Password-change security email is always sent."}
         spend_anomaly: {type: boolean, description: "Controls account spend-anomaly email and webhooks. Absent from a node that predates the preference; a client must then neither show the switch nor send the field."}
+        new_location: {type: boolean, description: "Controls the email and webhook for a sign-in from a network (an IPv4 /24 or IPv6 /48) the user has not signed in from before. Absent from a node that predates the preference."}
+        key_leak: {type: boolean, description: "Controls the email and webhook for a key of the user's account found in a public place (GitHub secret scanning). Absent from a node that predates the preference."}
+        key_expiring: {type: boolean, description: "Controls the email and webhook sent three days before an API key of the user's account expires. Absent from a node that predates the preference."}
+        inbox_off: {$ref: "#/components/schemas/InboxOff"}
         threshold: {type: string, pattern: '^[0-9]+$', maxLength: 19, description: "Billionths of site credits."}
         webhook_url: {type: string, maxLength: 2048}
         language: {type: string, enum: [en, zh]}
@@ -3954,9 +4315,79 @@ components:
         top_up: {type: boolean}
         factor_changed: {type: boolean, description: "Controls background factor-change email and webhooks. Password-change security email is always sent."}
         spend_anomaly: {type: boolean, description: "Controls account spend-anomaly email and webhooks. Omit to keep the stored value."}
+        new_location: {type: boolean, description: "Controls the email and webhook for a sign-in from a new network. Omit to keep the stored value."}
+        key_leak: {type: boolean, description: "Controls the email and webhook for a key found in a public place. Omit to keep the stored value."}
+        key_expiring: {type: boolean, description: "Controls the email and webhook sent three days before an API key expires. Omit to keep the stored value."}
+        inbox_off: {$ref: "#/components/schemas/InboxOff"}
         threshold: {type: string, pattern: '^[0-9]+$', maxLength: 19, description: "Billionths of site credits."}
         webhook_url: {type: string, maxLength: 2048}
         language: {type: string, enum: [en, zh]}
+    InboxOff:
+      type: array
+      maxItems: 32
+      items: {type: string, pattern: '^[a-z][a-z0-9_]{0,39}$'}
+      description: >-
+        The kinds of notice you keep out of the in-app inbox (the 站内 column). Empty shows every kind, including kinds
+        added later. It decides only what the inbox shows: whether a notice is written or mailed follows the email
+        switches. Sent, it replaces the whole set; omit it to keep the stored one. Absent from a node that predates the
+        inbox.
+    InboxNotice:
+      type: object
+      additionalProperties: false
+      required: [id, kind, source, value, at]
+      properties:
+        id: {$ref: "#/components/schemas/NoticeId"}
+        source: {type: string, maxLength: 200, description: "What the notice is about, as its writer recorded it. A key notice has the key's ID, then a colon and a date or time: `key_xxx:1767225600`; other kinds have an opaque reference."}
+        kind: {type: string, description: "As stored, for example `low_balance`, `top_up`, `factor_changed`, `spend_anomaly`, `new_location`, `site_payment_changed`. A client shows a kind it does not know generically."}
+        value: {type: string, pattern: '^-?[0-9]+$', description: "The kind's number: billionths of site credits for a balance notice, the factor version for a factor change, the expiry as Unix seconds for a key-expiring notice, 0 for a notice of a fact with no number."}
+        detail: {type: string, description: "The kind's one fact in words, such as the changed site's name; absent when there is none, and always absent on a new-location notice, which has `location` instead."}
+        location:
+          type: object
+          description: >-
+            Only on a new-location notice: where the sign-in came from, named from a database on the node, as the
+            session list's `location`, but always present: `未知` and `Unknown` when the place is unresolved. The network
+            or address the sign-in came from is never returned.
+          properties:
+            zh: {type: string, description: "The place in Chinese, such as `深圳`."}
+            en: {type: string, description: "The place in English, such as `Shenzhen`."}
+        at: {type: string, format: date-time}
+        read_at: {type: string, format: date-time, description: "When you read it; absent while unread."}
+    InboxNoticeList:
+      type: object
+      required: [data, next_cursor]
+      properties:
+        data: {type: array, items: {$ref: "#/components/schemas/InboxNotice"}}
+        next_cursor: {type: string, nullable: true, description: "Null on the last page."}
+        location_source:
+          type: string
+          description: >-
+            The credit the location database's licence asks to be shown beside the places, in the licence's own words.
+            Present only when a new-location notice in the list has a known place.
+    InboxUnread:
+      type: object
+      additionalProperties: false
+      required: [notices, announcements]
+      properties:
+        notices: {type: integer, minimum: 0, maximum: 100, description: "At most 100: show 99+ above 99."}
+        announcements: {type: integer, minimum: 0, maximum: 100, description: "At most 100: show 99+ above 99."}
+    MarkedRead:
+      type: object
+      additionalProperties: false
+      required: [changed]
+      properties:
+        changed: {type: integer, minimum: 0, description: "How many were unread and are now read."}
+    ReadableAnnouncement:
+      type: object
+      additionalProperties: false
+      description: An announcement with when you read it.
+      properties:
+        id: {$ref: "#/components/schemas/AnnouncementId"}
+        site_id: {$ref: "#/components/schemas/SiteId"}
+        title: {type: string, maxLength: 200}
+        body: {type: string, maxLength: 20000}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        read_at: {type: string, format: date-time, description: "When you read it; absent while unread. Absent from a node that predates read marks."}
     AnnouncementList:
       type: object
       additionalProperties: false
@@ -3964,7 +4395,7 @@ components:
         data:
           type: array
           maxItems: 100
-          items: {$ref: "#/components/schemas/Announcement"}
+          items: {$ref: "#/components/schemas/ReadableAnnouncement"}
     Error:
       type: object
       required: [error]
@@ -4040,6 +4471,7 @@ components:
         - presets_suspended
         - code_reused
         - email_unavailable
+        - account_deactivated
     SubscriptionCredit:
       type: string
       pattern: '^(0|[1-9][0-9]*)$'
@@ -4091,6 +4523,40 @@ components:
       properties:
         amount: {type: string, pattern: '^-?(0|[1-9][0-9]*)$', maxLength: 39, example: "1500000000"}
         currency: {type: string, pattern: '^[A-Z]{3}$', example: USD}
+    DeactivationBlocker:
+      type: string
+      enum: [owns_site, team, pending_orders, in_flight]
+      description: >-
+        `owns_site`: the account operates a site that is still enabled; `team`: the user belongs to a team account;
+        `pending_orders`: a top-up waits for payment (cancel it or let it expire); `in_flight`: a call is still being
+        charged or a refund is being processed.
+    DeactivationPreview:
+      type: object
+      required: [balance, plan_remaining, blockers]
+      properties:
+        balance: {$ref: "#/components/schemas/Money"}
+        plan_remaining: {$ref: "#/components/schemas/Money"}
+        blockers:
+          type: array
+          items: {$ref: "#/components/schemas/DeactivationBlocker"}
+    DeactivationRequest:
+      type: object
+      additionalProperties: false
+      required: [confirm_email, current_password, balance, plan_remaining]
+      properties:
+        confirm_email: {type: string, minLength: 1, maxLength: 254}
+        current_password: {type: string, minLength: 1, maxLength: 256}
+        code: {type: string, minLength: 1, maxLength: 64, description: "A TOTP or recovery code; required when TOTP is on."}
+        balance:
+          type: string
+          pattern: '^-?(0|[1-9][0-9]*)$'
+          maxLength: 20
+          description: The `balance.amount` the page showed, in billionths of a credit.
+        plan_remaining:
+          type: string
+          pattern: '^(0|[1-9][0-9]*)$'
+          maxLength: 20
+          description: The `plan_remaining.amount` the page showed.
     RedeemCodeRequest:
       type: object
       additionalProperties: false
@@ -4267,6 +4733,14 @@ components:
             is lifted, while signing in, keys and payments still work (docs/domains/billing.md「风控状态」). The reason is
             the staff's audit note and is not shown. Sent by the console once every factor passed; absent on a
             `pending_mfa` session, on the admin and on an older node.
+        console_url:
+          type: string
+          format: uri
+          description: >-
+            The origin of the site's user console: its enabled HTTPS console domain, the login domain when it has one,
+            the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the
+            admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an
+            older node.
         latest_announcement_at:
           type: string
           format: date-time
@@ -4281,6 +4755,11 @@ components:
           type: array
           description: Newest first, at most 100. A page that gets no `sessions` shows the list as unavailable.
           items: {$ref: "#/components/schemas/SessionDevice"}
+        location_source:
+          type: string
+          description: >-
+            The credit the location database's licence asks to be shown beside the places, in the licence's own words.
+            Present only when at least one device in the list has a `location`.
     SessionDevice:
       type: object
       description: >-
@@ -4296,6 +4775,16 @@ components:
           description: >-
             The network the session was signed in from, grouped as the sign-in limits count it: an IPv4 address as it
             is, an IPv6 allocation as its /64. Empty when no address was recorded.
+        location:
+          type: object
+          description: >-
+            Where that address is, named from a database on the node (no address is sent to a lookup service): the city,
+            else the province, else the country, with the country added outside mainland China. Absent when the place is
+            unknown (a private address, no database on the node, an older node), which the page shows as unknown. A name
+            the database has only in English is given in English under `zh` too.
+          properties:
+            zh: {type: string, description: "The place in Chinese, such as `深圳`."}
+            en: {type: string, description: "The place in English, such as `Shenzhen`."}
         client:
           type: string
           description: >-
@@ -4405,7 +4894,7 @@ components:
           description: "When what is left of the batch stops counting. Absent when it never expires."
     StatementKind:
       type: string
-      enum: [top_up, gift, redeem, spend, expiry, refund, reversal, freeze, unfreeze, chargeback, chargeback_reversal]
+      enum: [top_up, gift, redeem, spend, expiry, forfeiture, refund, reversal, freeze, unfreeze, chargeback, chargeback_reversal]
       description: >-
         What a statement row did to the account's credits: credit bought with a payment or an offline channel, credit
         given, credit a redeem code gave, a call's charge or reversal, expiry, cash refund (negative balance change),
@@ -4484,6 +4973,9 @@ components:
         name: {type: string, minLength: 1, maxLength: 100}
         is_default: {type: boolean}
         disabled: {type: boolean, description: "A disabled workspace's keys are refused on every call."}
+        description: {$ref: "#/components/schemas/WorkspaceDescription"}
+        icon: {$ref: "#/components/schemas/WorkspaceIcon"}
+        color: {$ref: "#/components/schemas/WorkspaceColor"}
     WorkspaceList:
       type: object
       required: [data]
@@ -4502,6 +4994,12 @@ components:
       properties:
         name: {type: string, minLength: 1, maxLength: 100, description: "Unique among the account's live workspaces, ignoring case."}
         disabled: {type: boolean}
+        description: {allOf: [{$ref: "#/components/schemas/WorkspaceDescription"}], description: "Omit to keep the stored value; an empty string clears it."}
+        icon: {allOf: [{$ref: "#/components/schemas/WorkspaceIcon"}], description: "Omit to keep the stored value; an empty string clears it."}
+        color: {allOf: [{$ref: "#/components/schemas/WorkspaceColor"}], description: "Omit to keep the stored value; an empty string clears it."}
+    WorkspaceDescription: {type: string, maxLength: 500, description: "Shown beside the workspace's name; display only. Absent when not set."}
+    WorkspaceIcon: {type: string, pattern: '^[a-z0-9-]{0,40}$', description: "A name from the console's icon set; display only. Absent when not set."}
+    WorkspaceColor: {type: string, pattern: '^(#[0-9a-f]{6})?$', description: "A #rrggbb colour in lower case; display only. Absent when not set."}
     WorkspaceBudget:
       type: object
       description: >-
@@ -4586,6 +5084,20 @@ components:
           type: string
           format: uri
           description: "The registered origin of `login_domain`. Absent with it, or when that domain is disabled."
+        docs_url:
+          type: string
+          maxLength: 500
+          description: >-
+            Where the help menu's docs entry goes, an https:// or mailto: address the site's operator set. Absent when
+            not set; the console then opens the site's own `/docs` page.
+        status_url:
+          type: string
+          maxLength: 500
+          description: "Where the help menu's service status entry goes (https:// or mailto:). Absent when not set; the console then shows no such entry."
+        contact_url:
+          type: string
+          maxLength: 500
+          description: "Where the help menu's contact entry goes (https:// or mailto:). Absent when not set; the console then shows no such entry."
         passkeys:
           type: boolean
           description: "Whether the site offers passkeys. False on an older node that does not know the field."
@@ -4803,6 +5315,24 @@ components:
             The routing preset a call key is routed by. Absent for a management key, for a call key made before keys
             were bound to presets, which the system preset routes, and from a node that predates the field.
         preset: {$ref: "#/components/schemas/RoutingPresetSummary"}
+        rate_requests:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+          description: >-
+            The key's own allowance of requests per gateway window, 0 for no limit. Absent: it inherits the account's.
+            Call keys only; absent from a node that predates the field.
+        account_rate_requests:
+          type: integer
+          minimum: 0
+          description: >-
+            The account's effective allowance, 0 for none, which is the most a user may give a key. Call keys only.
+        effective_rate_requests:
+          type: integer
+          minimum: 0
+          description: >-
+            What the key may make per window once its own and the account's allowances are both applied, 0 for no limit.
+            Call keys only.
     KeyStatus:
       type: string
       enum: [active, disabled, expired]
@@ -4824,6 +5354,10 @@ components:
         workspace_id:
           allOf: [{$ref: "#/components/schemas/WorkspaceId"}]
           description: The applied workspace filter. Absent from a node that predates it, which returned every workspace's keys.
+        kind:
+          type: string
+          enum: [call, management]
+          description: The applied kind filter. Absent from a node that predates it, which returned both kinds.
     LimitReset:
       type: string
       enum: [daily, weekly, monthly]
@@ -4842,7 +5376,7 @@ components:
             The enabled workspace of the account the key belongs to, for good; absent is the default workspace. Another
             account's or a deleted one is 400, a disabled one 409 `conflict`. A node that predates workspaces ignores
             it and makes the key in the default workspace, so a page compares the response's `workspace_id`.
-        expires_at: {type: string, format: date-time, description: "UTC, in the future. It cannot be set later."}
+        expires_at: {type: string, format: date-time, description: "UTC, in the future. Changed later by updateKey."}
         spend_limit: {$ref: "#/components/schemas/Money"}
         limit_reset: {$ref: "#/components/schemas/LimitReset"}
         models:
@@ -4853,6 +5387,14 @@ components:
           type: array
           maxItems: 64
           items: {type: string, maxLength: 64}
+        rate_requests:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+          description: >-
+            The key's own allowance of requests per gateway window; absent inherits the account's. A call key only,
+            and no higher than the account's effective allowance (400 naming `/rate_requests`); 0 (no limit) only under an
+            account that has none. Changed later by `setKeyRateLimit`.
         preset_id:
           type: string
           format: uuid
@@ -4883,6 +5425,29 @@ components:
             The routing preset a call key is routed by: a live preset of the platform, the site or the account. Absent,
             a new key takes its layers' default and a changed key keeps its preset. The system preset, a disabled one,
             another tenant's and any for a management key are 400 `preset_not_selectable`.
+        expires_at:
+          type: string
+          format: date-time
+          description: >-
+            When the key stops working, UTC. Left out, it never expires (400 for a management key). A value other than
+            the key's current one must be in the future.
+        rate_limit:
+          allOf: [{$ref: "#/components/schemas/KeyRateLimit"}]
+          description: >-
+            The key's own request allowance, saved in the same transaction as the other settings, so a refusal of either
+            changes neither (400 naming `/rate_limit/requests` for the allowance). Left out, the allowance is not
+            touched; `{"requests": null}` gives it back to the account. A management key takes none.
+    KeyRateLimit:
+      type: object
+      required: [requests]
+      properties:
+        requests:
+          type: integer
+          nullable: true
+          x-omitempty: false
+          minimum: 0
+          maximum: 1000000000
+          description: Requests per gateway window, 0 for no limit; null inherits the account's.
     CreatedKey:
       type: object
       required: [key, secret]
@@ -5067,7 +5632,7 @@ components:
         subagent_id: {type: string, description: "Empty: no call format carries a subagent identifier, so it is unknown."}
         request_class:
           type: string
-          description: "The kind of call, by the endpoint it came to: `chat`, `completions`, `embeddings`, `rerank` or `compact`."
+          description: "The kind of call, by the endpoint it came to: `chat`, `messages`, `responses`, `completions`, `embeddings`, `rerank` or `compact`."
         model: {type: string, description: The model name the client asked for.}
         usage:
           type: object
@@ -5131,6 +5696,7 @@ components:
       required: [data, next_cursor]
       properties:
         fell_back_filter: {type: boolean, description: Applied fell_back filter; absent on older nodes.}
+        slower_than_ms_filter: {type: integer, description: Applied slower_than_ms filter; absent when none was asked and on older nodes.}
         status_filter:
           description: Echoes an applied status filter. Missing on old nodes; recent errors are unavailable then.
           allOf:

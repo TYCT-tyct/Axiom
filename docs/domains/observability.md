@@ -27,7 +27,7 @@
 |---|---|
 | 谁 | 站点、账户、工作区、key、终端用户标识、IP |
 | 用什么 | 客户端应用、应用自己报的归因、会话和子 agent 编号、请求类别 |
-| 走了哪 | 模型、端点和来源类别、出口、每次尝试、路由过程 |
+| 走了哪 | 模型、展开的命名预设 slug、端点和来源类别、出口、每次尝试、路由过程 |
 | 结果 | 用量（含原生 token 与写入时能确定的物理输入）、售价和价格版本、成本、是否流式、是否缓存命中、延迟、首字时间、结束原因、错误类型、是否免单（只由三条免单规则决定） |
 | 权利 | 用户当时同意的协议版本；产出内容的模型是否允许用于训练 |
 
@@ -35,7 +35,7 @@
 
 - **终端用户标识**：来自请求自己的终端用户字段：OpenAI 各格式取 `user`，没有时取 `safety_identifier`；Messages 只取 `metadata.user_id`，顶层多出的 `user` 不算。空白或非字符串记为没有。保存的是 HMAC-SHA256，输入是账户和标识，密钥由节点身份密钥按这一用途派生（与发往上游替换标识的派生值不同）；同一标识在两个账户里是两个终端用户，身份密钥轮换后新旧哈希对不上。Claude Code 把设备和会话写进 `metadata.user_id`，所以它的「终端用户」实际按会话区分。
 - **会话**取客户端自己指名的会话：请求体 `session_id`（三种对话格式），没有时依次取 `X-Session-Id`、`X-Claude-Code-Session-Id`、Codex 的 `session_id` 请求头，空白的跳过；去掉控制字符，超过 128 字符截断（请求本身最多 256）。路由退而使用的提示缓存键和 `metadata.user_id` 不记成会话。**子 agent 编号**没有可靠来源，记空值。
-- **请求类别**按到达的端点：三种对话格式 `chat`，旧版补全 `completions`，向量 `embeddings`，重排 `rerank`，Responses 压缩端点 `compact`。
+- **请求类别**按到达的端点：Chat Completions `chat`，Messages `messages`，Responses `responses`，旧版补全 `completions`，向量 `embeddings`，重排 `rerank`，Responses 压缩端点 `compact`。
 - **客户端应用**从 `User-Agent` 识别：含 `claude-cli` 或 `Claude Code` 记 `claude-code`，含 `codex` 记 `codex`，其余为空。
 - **应用归因**：客户端在 `HTTP-Referer`、`X-OpenRouter-Title`（旧名 `X-Title` 也认）和 `X-OpenRouter-Categories` 里声明，与 OpenRouter 的[应用归因头](https://openrouter.ai/docs/app-attribution)同名；这些头不转发给上游（[接入与对外接口的「转发规则」](gateway.md#转发规则)）。值去掉控制字符、按列宽截断；`app_referer` 对绝对 URL 只留 scheme、host 和 path（userinfo、查询串和片段常带令牌）；类别规范成最多两个小写连字符名字；不合法的部分记空值。
 - **错误类型**：调用的是客户端收到的统一错误类型（[接入与对外接口的「错误」](gateway.md#错误)），流式中途出错的是流结尾那个；上游正常结束、整份回复已透传或客户端已离开（结束原因 `cancelled`）的为空；执行中崩溃的记 `internal_error`。每次尝试的：2xx 之前失败的记适配器给的原因（`rate_limited`、`credential_rejected`、`upstream_error`、`unknown`、`transport`，与熔断原因同名）；2xx 之后读流失败、空回复、续预留失败的记网关判定的统一类型；客户端在尝试结束前离开的记 `cancelled`；成功为空。服务端工具循环里这一轮本身无法继续的记在这次尝试上；网关自己执行的搜索失败算调用的错误。
@@ -117,13 +117,13 @@
 
 控制台的调用记录接口都要 `calls.view`，只读本账户可见的元数据，在账户范围里查询（行级安全只放行这个账户的行）。所有响应的新成员可选，旧节点缺失时页面显示不可用，不当成空值或 `false`。
 
-- **列表** `listCalls`：时间、模型、客户端应用、key、工作区、成功/报错、请求 ID 可组合筛选；成功表示 `error_kind` 为空，报错表示非空，不按 HTTP 状态或最后一次尝试推测。每页默认 50、最多 200 条，按 `(at, id)` 倒序键集翻页。`status_filter` 回显生效的状态筛选；最近报错由服务端按报错筛选取最新五条。带可选 `attempt_count`；`fell_back=true` 筛选尝试数大于 1 的调用（含模型侧循环），由 `fell_back_filter` 回显，只用于列表，聚合与导出不接受。
+- **列表** `listCalls`：时间、模型、客户端应用、key、工作区、成功/报错、请求 ID 可组合筛选；成功表示 `error_kind` 为空，报错表示非空，不按 HTTP 状态或最后一次尝试推测。每页默认 50、最多 200 条，按 `(at, id)` 倒序键集翻页。`status_filter` 回显生效的状态筛选；最近报错由服务端按报错筛选取最新五条。带可选 `attempt_count`；`fell_back=true` 筛选尝试数大于 1 的调用（含模型侧循环），由 `fell_back_filter` 回显，只用于列表，聚合与导出不接受。`slower_than_ms=N`（1 到 3600000）筛选 `latency_ms` 大于 N 的调用，由 `slower_than_ms_filter` 回显，同样只用于列表；控制台的「慢于 5 秒」固定取 5000，部分索引 `call_log_account_slow_at`（`latency_ms > 5000`）只服务不小于 5000 的阈值，更小的阈值退回账户的有序扫描。
 - **详情** `getCall`：可选 `attempts` 与 `route`。尝试按序号排列，只有公开端点代号、来源类别、起止时间、首字毫秒、结果、错误类型和可确定的收费标记，不含供应商真名、成本、出口或凭证；路由摘要只有预设 ID/版本、过滤原因计数、原样的 `excluded_more`、首选端点公开代号及 `fastest_unmeasured` / `preset_unavailable`，不重建被省略的候选。代号只从当前可路由快照解析，端点退休或快照不可用时省略。旧记录没有尝试时返回空数组，没有路由或形状不兼容时省略摘要。
 - **收费标记** `charged` 指用户实收，不是供应商成本：有账单明细时以校正后的实收为准，否则取调用记录；实收为零时所有尝试为 false；不同端点回退只有最终尝试为 true；重复最终端点可能属于合并结算的模型侧循环，这组尝试省略标记，页面显示未知。
-- **汇总** `aggregateCalls`（`GET /api/console/v1/calls/aggregate`）：按 UTC 日、模型或 key 汇总调用次数和用户实收，货币分开；是观测汇总，不是账本对账，尚未入库的调用不在其中。金额（十亿分之一单位）和次数是十进制整数文本，合计可以超过 int64，只有这个响应放宽 19 位限制。默认最近 30 天、最多 31 天，最多 1000 组，超出拒绝，不返回不完整的总计。
+- **汇总** `aggregateCalls`（`GET /api/console/v1/calls/aggregate`）：按 UTC 日、模型、key 或命名预设汇总调用次数和用户实收，货币分开。预设以账户内的 slug 归组，省略旧记录及未展开命名预设的调用；是观测汇总，不是账本对账，尚未入库的调用不在其中。金额（十亿分之一单位）和次数是十进制整数文本，合计可以超过 int64，只有这个响应放宽 19 位限制。默认最近 30 天、最多 31 天，最多 1000 组，超出拒绝，不返回不完整的总计。
 - **会话** `listCallSessions`（`GET /api/console/v1/calls/sessions`）：按客户端指名的非空 `session_id` 归组，沿用列表筛选，先过滤后归组。每个会话、币种一行：`calls`（精确整数文本）、`price`（十亿分之一单位金额文本与币种）、`main_model`（匹配调用最多的公开模型，同次数按模型名字节序）、`client_app`（最新匹配调用）、`first_at` / `last_at`。没有客户端会话的调用不出现，不用路由粘性的回退身份造会话，不读正文。默认最近 30 天，窗口非空、最多 31 天，含起点不含终点；匹配的已结算会话调用超过 100000 条时整页拒绝，不返回截断合计。每页默认 50、最多 200 行，按 `(last_at, 最新调用 UUID)` 倒序翻页，游标带签名，绑定账户、窗口和全部筛选，篡改或换筛选续用都答 400；后续请求原样带回返回的 `since` / `until`。翻页不是冻结快照。
 - **导出** `GET /api/console/v1/calls/export`：相同筛选下的调用元数据 CSV，没有正文、凭证、成本、端点和路由，不打开内容的受控导出权限。同一只读快照内先探测最多 10001 条，超过 10000 行答 400、不开始下载；未超限时每批 200 条边读边发。默认最近 30 天，最多 31 天；`X-Export-Since` / `X-Export-Until` 给出实际窗口。金额用九位小数的精确文本；每格首个非空白字符为 `= + - @` 时前加单引号。成功响应始终完整，不靠 trailer 表示截断；中途失败终止流。
-- **用量统计** `getUsageStatistics`（`GET /api/console/v1/usage/statistics`）：只查小时汇总表，不扫明细。可按模型、key、工作区筛选或分组。每个桶按货币返回用户实收、请求数、成功数与输入/输出/缓存读/缓存写 token；日和周由小时相加，周从 UTC 星期一开始。输入是 `input + audio_in + image_in`；输出是 `output + reasoning + audio_out + image_out`，与活动接口一致，Messages 已含思考的 `output` 不重复加；缓存写合并 5 分钟与 1 小时两项；不算首字百分位。范围 `[since, until)` 最多 90 天，`granularity=hour` 最多 7 天，另有 `day`（默认）、`week`；起止必须对齐 UTC 整点；默认到最近已结束的小时，向前 30 天（小时粒度 7 天）。边缘桶只含范围内的小时；空桶和没有调用的分组省略。`compare=previous` 返回前一段等长范围的合计，同一快照、同一筛选。范围不合法或结果超过 10000 行答 400，10 秒期限。
+- **用量统计** `getUsageStatistics`（`GET /api/console/v1/usage/statistics`）：只查小时汇总表，不扫明细。可按模型、key、工作区筛选或分组。每个桶按货币返回用户实收、请求数、成功数与输入/输出/缓存读/缓存写 token；日和周由小时相加，周从 UTC 星期一开始。输入是 `input + audio_in + image_in`；输出是 `output + reasoning + audio_out + image_out`，与活动接口一致，Messages 已含思考的 `output` 不重复加；缓存写合并 5 分钟与 1 小时两项；首字时间只在带 `first_token=true` 时读：`usage_first_token_hourly` 按同样的小时和分组存各延迟档（边界同[监控汇总](#监控汇总)的 `latencyBounds`）的调用数，只收产生了首字的调用，待定记录同样不收；读时先把窗口内、同一筛选下的档数相加再取中位数（`first_token_median_ms`），不是各小时中位数的平均，精度是一个延迟档的宽度（相邻边界至多差三分之一）；这张表建好之前的调用没有行，窗口里没有首字调用时省略该字段，也不对前一段做对比。范围 `[since, until)` 最多 366 天，`granularity=hour` 最多 7 天，另有 `day`（默认）、`week`；起止必须对齐 UTC 整点；默认到最近已结束的小时，向前 30 天（小时粒度 7 天）。边缘桶只含范围内的小时；空桶和没有调用的分组省略。`compare=previous` 返回前一段等长范围的合计，同一快照、同一筛选。范围不合法或结果超过 10000 行答 400，10 秒期限。
 - **token 与比率**：只加实际报告的字段，完全没报告的项省略。缓存命中率只用同时报告缓存读与物理输入的调用算 `sum(cache_read) / sum(physical_input)`，`cache_rate_requests` 给出参与请求数，分母为零时省略。成功率是 `successes / requests`。
 - **汇总的新鲜度**：调用入库的同一事务由触发器追加待汇总 journal（重复插入不触发），后台每分钟把 journal 累加进 UTC 小时行；迟到记录加回它自己的小时。迁移前已有的行一次性回填，只覆盖仍在 PostgreSQL 的调用；`backfill_complete=false` 时历史结果不完整。已结束小时在 journal 消费完后才与 `listCalls` 的价格和一致；调用日志归档不删汇总。
 
@@ -156,7 +156,7 @@
 
 运维监控（`getOperationsMonitor`）、插件统计（`getPluginStats`）和看板第八轮加的数（[运营的「运营看板」](operations.md#运营看板)）只读汇总表，不读调用记录，也不在调用路径上多做事。
 
-- **怎么维护**：`call_log` 的插入触发器把每条调用连同请求 ID 写进 `usage_journal`（待定记录也写，小时用量汇总不收它）；每分钟的用量任务删一批 journal，同一条语句加进 `usage_hourly`、`monitor_counts`、`monitor_latency`、`first_token_hourly` 和 `plugin_hourly`，所以每条调用在每张表里恰好算一次，迟到的记录加进它自己的桶。observability 00051 之前写进 journal 的行没有请求 ID，也没有尝试的端点（00050 之前连错误类型和耗时都没有，失败会读成成功），只进 `usage_hourly`。
+- **怎么维护**：`call_log` 的插入触发器把每条调用连同请求 ID 写进 `usage_journal`（待定记录也写，小时用量汇总不收它）；每分钟的用量任务删一批 journal，同一条语句加进 `usage_hourly`、`usage_first_token_hourly`、`monitor_counts`、`monitor_latency`、`first_token_hourly` 和 `plugin_hourly`，所以每条调用在每张表里恰好算一次，迟到的记录加进它自己的桶。observability 00051 之前写进 journal 的行没有请求 ID，也没有尝试的端点（00050 之前连错误类型和耗时都没有，失败会读成成功），只进 `usage_hourly`。
 - **运维监控**：`monitor_counts` 按桶宽（60 秒、3600 秒）、桶、最后一次尝试的端点和 `error_kind` 存调用数、换线数和 token。换线是尝试落在不止一个端点上的调用：用量任务按请求 ID 读这次调用的尝试，同一端点换 key 重试不算。token 是每次调用的提示一次（含缓存，按上游报的物理总量）加输出，与协议和计费同一规则（`catalog.Usage` 的 `InputTotal` 加 `OutputTotal`，SQL 函数 `observability.call_tokens`，`TestCallTokensFollowTheUsageRule`、`TestMonitorSwitchesAndTokens`）；缓存读写可以重叠，相加会重复计。看板按模型的 token 读 `usage_hourly.tokens`，同一规则，00051 之前的小时行没有它，按各类相加；`monitor_latency` 按同样的桶和端点存首字时间（有首字的调用）与完成耗时（成功的调用）的分箱计数。分钟行留 2 小时、小时行留 48 小时，更早的记录不进，任务每轮删过期行；00051 删掉了此前按旧口径写的两表行，监控从之后的调用重新累计。1 小时窗口是到当前这一分钟为止的 60 个分钟桶，24 小时窗口是到当前小时为止的 24 个小时桶；任务每分钟追一次，最近一两分钟不完整。
 - **分箱与分位数**：从 10 毫秒到 1000 秒，每十倍 10 个箱，边界取 1、1.2、1.5、2、2.5、3、4、5、6、8；分位数取最近秩所在的箱，按箱内均匀分布读值，误差小于箱宽（相邻边界最多差三分之一）。完成耗时分布的边界是 1、2、5、10、20、30、60、120 秒，最后一箱不封顶。
 - **线路与失败原因**：端点经 suppliers 换成供应商和分组，查不到的端点不列；没有尝试的调用只进总数。上游一侧的失败是 `upstream_error`、`timeout` 和 `no_endpoint`。
@@ -215,7 +215,7 @@
 
 ### 用户提醒与站内公告
 
-余额不足、到账、认证因素变化属于 accounts 的用户偏好与模板，不使用平台运维规则和接收地址，经 SMTP outbox 和可选的用户 HTTPS Webhook 异步投递。站内公告是本站一般信息，见[账户领域的「用户提醒与站内公告」](accounts.md#用户提醒与站内公告)，不等于必须送达的模型迁移通知。
+余额不足、到账、认证因素变化属于 accounts 的用户偏好与模板，不使用平台运维规则和接收地址，经 SMTP outbox 和可选的用户 HTTPS Webhook 异步投递。站内公告是本站一般信息，见[账户领域的「用户提醒与站内公告」](user-notifications.md#用户提醒与站内公告)，不等于必须送达的模型迁移通知。
 
 ### 给用户看的
 
@@ -232,6 +232,7 @@
 | 决策 | 理由 |
 |---|---|
 | WAL 归档告警读 `pg_stat_archiver`，由已有的每分钟告警任务发信号，带默认规则；失败看 `failed_count` 与 `archived_count` 的变化，停滞从首次看到该归档段起算，状态存告警位置表；规则上限 32 提到 64 | 桶不可达时 WAL 留在主库，主机丢失的数据窗口随中断变长，`archive_timeout` 只管切段不管上传。从旧段的归档时间起算会在空闲后的第一笔写入时误报，时间戳受时钟回拨影响、文件名在最近一次成功是 `.history` 时无法比较，故改用单调计数与首次看到的时间；不新增表，记忆丢失（主库切换）只推迟告警。迁移追加默认规则不能把配置推过上限，否则管理员连渠道都存不了，所以上限留出余量；默认规则不绑渠道，收件人由管理员定 |
+| 用量统计的首字中位数读按延迟档存的小时汇总，不放进 `usage_hourly` 的列；范围延长到 366 天（一年热力图），首字只按请求读 | 中位数不能由各小时的中位数合并，要加档数；一行一个档，分组、筛选和窗口都沿主键前缀读，不扫调用记录。366 天读的行数随账户自己的行增长，与 90 天同一块预算（`TestUsage366DayPlanReadsOnlyRollups`），不加索引；热力图不要首字，所以那一次不多读一张表。依据：[#816 的决定](https://github.com/TYCT-tyct/Axiom/issues/816#issuecomment-7284270110) |
 | 对话内容由平台统一决定是否保存，站点和账户不能关闭 | 产品需求：记录要全面完整，用于追溯和将来的训练 |
 | 任何人都不能通过产品查看对话内容，只经受控导出取用 | 产品需求：Axiom 是 API 调用平台，不提供查看对话的功能 |
 | 正文保持原样，不改写、不脱敏 | 产品需求要求信息完整，后续处理由负责人自行完成 |

@@ -57,6 +57,7 @@ const labels: UsageViewLabels = {
   cacheHitSummary: (r, c) => `Hit ${r} across ${c}`,
   cacheHitZeroDenom: (c) => `Eligible ${c}, 0 physical input`,
   cacheHitNone: "No cache calls",
+  cacheSavingsPending: "savings pending",
   noMovers: "No prior usage",
   moversLoading: "Loading movers",
   moversFailed: "Failed movers",
@@ -85,13 +86,13 @@ const mkBucket = (
 });
 
 describe("usage range limits", () => {
-  it("enforces 7-day limit for hour granularity and 90-day limit for day/week", () => {
+  it("enforces 7-day limit for hour granularity and 366-day limit for day/week", () => {
     const day0 = utcDayOf(new Date("2026-10-01T00:00:00Z"));
     expect(validateDaySpan(day0, day0 + 6, "hour")).toEqual({ ok: true, days: 7, limitDays: 7 });
     expect(validateDaySpan(day0, day0 + 7, "hour")).toEqual({ ok: false, days: 8, limitDays: 7 });
-    expect(validateDaySpan(day0, day0 + 89, "day")).toEqual({ ok: true, days: 90, limitDays: 90 });
-    expect(validateDaySpan(day0, day0 + 90, "day")).toEqual({ ok: false, days: 91, limitDays: 90 });
-    expect(validateDaySpan(day0, day0 + 90, "week")).toEqual({ ok: false, days: 91, limitDays: 90 });
+    expect(validateDaySpan(day0, day0 + 365, "day")).toEqual({ ok: true, days: 366, limitDays: 366 });
+    expect(validateDaySpan(day0, day0 + 366, "day")).toEqual({ ok: false, days: 367, limitDays: 366 });
+    expect(validateDaySpan(day0, day0 + 366, "week")).toEqual({ ok: false, days: 367, limitDays: 366 });
   });
 
   it("rejects non-whole-hour bounds, reversed ranges, and over-limit windows", () => {
@@ -352,7 +353,7 @@ describe("bucket slots, KPI rates, calendar limit guard, and CSV", () => {
 
     const tok = buildTokenView(totals, fmt, labels);
     expect(tok.tokens0[0]?.f4).toBe("—");
-    expect(tok.cacheHitNote).toBe("Eligible 2, 0 physical input");
+    expect(tok.cacheHitNote).toBe("Eligible 2, 0 physical input　savings pending");
 
     const groups = aggregateGroups([{ at: "2026-10-24T00:00:00Z", group: "m1", metrics: metrics[0] }], "USD", "day");
     const table = buildTableView({

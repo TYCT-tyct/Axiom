@@ -2,6 +2,7 @@
 /* jscpd:ignore-start */
 import type zh from "./Shell.zh.ts";
 export default {
+  "me4caeeb097": "",
   "m15dec50795": "Personal",
   "m1eaba8087e": "Production",
   "m7ea2dbe244": "Evaluation",
@@ -13,14 +14,6 @@ export default {
   "m83db2e5d84": "Models and pricing",
   "me8a4f7c09d": "Service status",
   "m5ce662ac8d": "Account settings",
-  "mb94d13a45e": "Profile",
-  "mdfe0487d70": "Sign-in and security",
-  "m4b6ded8a7f": "Notifications",
-  "m86a63f23a0": "Appearance",
-  "m217cfe7db1": "System",
-  "maa0819dfc4": "Light",
-  "ma6b75d0680": "Dark",
-  "m3ab8cc1593": "Sign out",
   "mfea405f9b0": "Overview",
   "m42723e8b49": "Usage",
   "m7dbac1c20f": "Logs",
@@ -32,7 +25,6 @@ export default {
   "mbf13911816": "Guardrails and budgets",
   "mba1902c7c9": "Observability",
   "mc15323851b": "Billing",
-  "m650eb042f0": "Management keys",
-  "m81e531c3b1": "Appearance and language"
+  "m650eb042f0": "Management keys"
 } satisfies Record<keyof typeof zh, string>;
 /* jscpd:ignore-end */

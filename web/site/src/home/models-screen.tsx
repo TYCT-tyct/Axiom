@@ -28,8 +28,6 @@ const vars = screenVars(
   "--failText: var(--badT)",
   "--pickRing: light-dark(rgba(0, 162, 199, 0.22), rgba(0, 162, 199, 0.32))",
 );
-// The columns the API cannot fill, whose figures are the board's kind of sample (models-script.ts): their headings say so.
-const sampled = ["mddab042697", "m51694b10eb", "m16ece33056"] as const;
 
 // The models-and-routes screen (Site.dc.html M2): the site's models and their routes from listPublicModels, and in
 // place of the list and the panel the state of that call until it has models to show. onWhale is the whale's easter
@@ -48,8 +46,7 @@ export function ModelsScreen({ wide, onWhale = () => {} }: { wide: boolean; onWh
     },
   );
   useLayoutEffect(() => script?.layout());
-  const note = ` · ${t("script.models.sample")}`;
-  const board = useBoardWords(zh, en, Object.fromEntries(sampled.map((key) => [key, note])));
+  const board = useBoardWords(zh, en);
   const v = {
     ...values,
     m2_vars: vars,

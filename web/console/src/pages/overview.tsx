@@ -4,7 +4,7 @@ import DesktopZH from "@axiom/boards/AxApp/regions/Overview.zh";
 import PhoneOverview from "@axiom/boards/AxAppPhone/regions/Overview";
 import PhoneEN from "@axiom/boards/AxAppPhone/regions/Overview.en";
 import PhoneZH from "@axiom/boards/AxAppPhone/regions/Overview.zh";
-import { DataState, Disclosure, PageFrame, useFormat, usePageTitle } from "@axiom/ui";
+import { DataState, Disclosure, Notice, PageFrame, useFormat, usePageTitle } from "@axiom/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
@@ -12,39 +12,70 @@ import { useTranslation } from "react-i18next";
 import { Announcements } from "../announcements";
 import { useWide } from "../board";
 import { useBoardData } from "./overview-data";
+import type { KeyAlert } from "./overview-key-alert";
+import { phoneYearOf, useYear } from "./overview-year-view";
 
 // the route's loader asks for the page's first screen with its code (warm.ts)
 export { warmOverview as warm } from "./overview-data";
 
 // The console's overview is the board's Overview slice (#747). The Shell slice that carries the board's frame and its
 // page padding lands in its own change; until then the page keeps the frame classes the slice's CSS scopes itself with.
-// When the shell replaces layout.tsx, the wrapper and the padding go with it.
+// When the shell replaces layout.tsx, the wrapper and the padding go with it. The year card is drawn by the slice from
+// the page's rows (overview-year-view.ts); the phone board has its own, smaller year card, which the console leaves out.
 export default function Overview() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const wide = useWide();
   const format = useFormat();
+  const utc = useFormat("UTC");
   const data = useBoardData(t);
   const { copy, copyBase } = useCopy(data.apiBase);
+  // a day of the heatmap opens that UTC day in the log
+  const year = useYear(
+    data.year.days,
+    data.year.start,
+    data.year.currency,
+    format,
+    utc.dayFull,
+    t,
+    (since) =>
+      void navigate({ to: "/calls", search: { since, until: new Date(Date.parse(since) + 86_400_000).toISOString() } }),
+  );
   const english = (i18n.resolvedLanguage ?? i18n.language).startsWith("en");
   usePageTitle(t("nav.overview"));
-  const labels = boardLabels(t, copy, data.apiBase, data.siteError);
+  const labels = boardLabels(t, copy, data.apiBase, data.siteError, data.forecast?.amount);
   const desktopT = (key: keyof typeof DesktopZH) => labels(key) ?? (english ? DesktopEN[key] : DesktopZH[key]);
   const phoneT = (key: keyof typeof PhoneZH) => labels(key) ?? (english ? PhoneEN[key] : PhoneZH[key]);
   const values = {
     copyBase,
     nkx: () => void navigate({ to: "/keys" }),
     go_usage: () => void navigate({ to: "/usage" }),
-    go_logs: () => void navigate({ to: "/calls", search: { status: "error" } }),
+    go_logs: () => void navigate({ to: "/calls" }),
+    hideForecast: data.forecast === undefined,
+    liveMidStyle: data.liveMidStyle,
   };
+  const text = { ...data.text, ...year.text };
+  const phoneYear = phoneYearOf(data.year.days, data.year.start, format, t);
   return (
     <PageFrame board>
+      <KeyAlertNotice alert={data.keyAlert} t={t} />
       <Failures data={data} />
       {copy === "failed" ? <CopyFailure apiBase={data.apiBase} t={t} /> : null}
       {wide ? (
-        <DesktopOverview t={desktopT} values={values} text={data.text} rows={data.rows} />
+        <DesktopOverview
+          t={desktopT}
+          values={{ ...values, ...year.values }}
+          text={text}
+          rows={{ ...data.rows, ...year.rows }}
+          yearTip={year.tip}
+        />
       ) : (
-        <PhoneOverview t={phoneT} values={values} text={data.text} rows={data.rows} />
+        <PhoneOverview
+          t={phoneT}
+          values={values}
+          text={{ ...data.text, ...phoneYear.text }}
+          rows={{ ...data.rows, ...phoneYear.rows }}
+        />
       )}
       <DailySpend rows={data.dayTable} month={format.monthLabel(data.period.month)} t={t} />
       <ErrorLinks list={data.errorList} t={t} />
@@ -76,12 +107,55 @@ function Failures({ data }: { data: BoardData }) {
           {() => null}
         </DataState>
       ) : null}
+      {data.recent.isError ? (
+        <DataState query={data.recent} compact>
+          {() => null}
+        </DataState>
+      ) : null}
+      {data.liveDay.isError ? (
+        <DataState query={data.liveDay} compact>
+          {() => null}
+        </DataState>
+      ) : null}
+      {data.year.query.isError ? (
+        <DataState query={data.year.query} compact>
+          {() => null}
+        </DataState>
+      ) : null}
       {data.aggregate ? (
         <DataState query={data.aggregate} compact>
           {() => null}
         </DataState>
       ) : null}
     </>
+  );
+}
+
+// KeyAlertNotice names the key closest to its spend limit, with a link to it.
+function KeyAlertNotice({ alert, t }: { alert: KeyAlert | undefined; t: TFunction }) {
+  const format = useFormat();
+  if (!alert) {
+    return null;
+  }
+  const { key, limit, remaining } = alert;
+  const used = BigInt(limit.amount) - BigInt(remaining.amount);
+  const money = (amount: bigint) => format.money({ amount: amount.toString(), currency: limit.currency });
+  return (
+    <Notice
+      action={
+        <Link to="/keys" search={{ name: key.name }}>
+          {t("overview.keyAlertAction")}
+        </Link>
+      }
+    >
+      {[
+        t("overview.keyAlertTitle", { name: key.name, percent: alert.percent }),
+        t("overview.keyAlertBody", { used: money(used), limit: money(BigInt(limit.amount)) }),
+        alert.runsOutOn ? t("overview.keyAlertRunsOut", { date: format.day(alert.runsOutOn) }) : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    </Notice>
   );
 }
 
@@ -162,19 +236,22 @@ function useCopy(apiBase: string | undefined) {
   return { copy, copyBase };
 }
 
-// The board's labels name the panels of its demo account. Two metrics it draws are not built here (a median first token
-// and a workspace budget, #816 G1/O23), so the page names the figures it does have in those slots; the recent list is of
-// the account's errors, which is what docs/frontend.md asks the overview for; and the copy button says how its last copy
-// went, since the slice has no place for a message of its own.
-function boardLabels(t: TFunction, copy: CopyState, apiBase: string | undefined, siteError: boolean) {
+// The board's labels name the panels of its demo account. The fourth figure is the board's budget, which waits for the
+// guardrails (#816 D2), so the page shows what the account can spend; the copy button says how its last copy went,
+// since the slice has no place for a message of its own; the forecast's legend names the sum.
+function boardLabels(
+  t: TFunction,
+  copy: CopyState,
+  apiBase: string | undefined,
+  siteError: boolean,
+  forecast: string | undefined,
+) {
   return (key: string): string | undefined => {
     switch (key) {
-      case "mfd198d22ce":
-        return t("balance.available");
       case "mbd8dbd5724":
-        return t("nav.keys");
-      case "m5de8778457":
-        return t("overview.recentErrors");
+        return t("overview.balanceAvailable");
+      case "mf339ee9ef2":
+        return forecast ? t("overview.forecastLegend", { amount: forecast }) : undefined;
       case "m569c43d6cc":
         if (copy === "copied") {
           return t("overview.copied");

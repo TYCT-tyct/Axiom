@@ -12,6 +12,53 @@ import (
 	"uuid"
 )
 
+const accountForfeited = `-- name: AccountForfeited :one
+SELECT EXISTS(SELECT 1 FROM billing.transactions
+    WHERE request_id = $1 AND attempt_seq = 0 AND kind = 'forfeit' AND revision = 0)::boolean
+`
+
+// Whether the account's balance was forfeited on its deactivation: the forfeit transaction is keyed by the account, so
+// this is one probe of the unique key.
+func (q *Queries) AccountForfeited(ctx context.Context, db DBTX, accountID uuid.UUID) (bool, error) {
+	row := db.QueryRow(ctx, accountForfeited, accountID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const accountInFlight = `-- name: AccountInFlight :one
+SELECT (EXISTS(SELECT 1 FROM billing.reservations r WHERE r.account_id = $1::uuid AND r.state = 'pending')
+    OR EXISTS(SELECT 1 FROM billing.balances b WHERE b.account_id = $1::uuid AND b.frozen > 0))::boolean
+`
+
+// Whether anything can still move the account's money: a pending reservation of any amount and any funding (a plan
+// window of an expired subscription included), or credit frozen for a refund. Pending reservations are few, the calls in
+// flight, so the partial index on them bounds the scan.
+func (q *Queries) AccountInFlight(ctx context.Context, db DBTX, accountID uuid.UUID) (bool, error) {
+	row := db.QueryRow(ctx, accountInFlight, accountID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const claimablePlan = `-- name: ClaimablePlan :one
+SELECT coalesce(sum(w.quota - w.used - w.reserved), 0)::bigint
+FROM billing.subscriptions s
+JOIN billing.subscription_windows w ON w.subscription_id = s.id
+WHERE s.account_id = $1::uuid AND s.state = 'active' AND w.voided_at IS NULL
+    AND w.ends_at > clock_timestamp() AND w.starts_at < s.ends_at
+`
+
+// What the account could still spend of its subscription in force, as the plan rules give it: the room left in each
+// window that has not ended by the database's clock (a window that ended lapsed, it does not carry over), voided windows
+// excluded. This is what a deactivation forfeits from the user's view.
+func (q *Queries) ClaimablePlan(ctx context.Context, db DBTX, accountID uuid.UUID) (int64, error) {
+	row := db.QueryRow(ctx, claimablePlan, accountID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const requestLedger = `-- name: RequestLedger :many
 SELECT t.id::text AS id, t.kind, t.attempt_seq, t.revision, t.created_at,
     coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('book', e.book, 'amount', e.amount, 'currency', e.currency))

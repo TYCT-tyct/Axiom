@@ -105,7 +105,8 @@ test("register, sign in with two steps, key, top-up, calls, their charges, and a
   expect((await paid.json()).state).toBe("paid");
 
   await page.goto(`${node.console}/console/balance`);
-  await expect(page.getByText("US$10.00", { exact: true }).first()).toBeVisible();
+  // the shell's balance popover also carries the figure, hidden until it is opened: the page's own is the one read
+  await expect(page.locator("#main").getByText("US$10.00", { exact: true }).first()).toBeVisible();
 
   const auth = { Authorization: `Bearer ${key}`, "anthropic-version": "2023-06-01" };
   for (const { path, body } of calls) {

@@ -32,6 +32,7 @@ import {
 import { CallsBoardList, InlineCallSplit } from "./calls-detail";
 import { ExportNotice, ExportScopeNote, useCallsExport } from "./calls-export";
 import { CallsFilterBar } from "./calls-filters";
+import { LiveToggle, useLiveCalls } from "./calls-live";
 import { buildCallListRows, callHeaders } from "./calls-rows";
 import { newCallsNavId, saveCallsNavigation, takeCallsScroll } from "./calls-scroll";
 import { SessionsSection, SummarySection } from "./calls-sections";
@@ -44,6 +45,7 @@ import {
   useNarrow600,
   usePhoneWidth,
 } from "./calls-states";
+import "../locales/lazy/calls";
 
 // the route's loader asks for the page's first screen with its code (warm.ts)
 export { warmCalls as warm } from "./calls-data";
@@ -249,7 +251,9 @@ function useCallsPageQueries(
   const keys = useInfiniteQuery(q.keys);
   const workspaces = useQuery(q.workspaces);
   const exported = useCallsExport(filters);
-  const callRows = useMemo(() => calls.data?.pages.flatMap((p) => p.data) ?? [], [calls.data]);
+  // Live mode reaches to now, so a window that ends earlier has none.
+  const live = useLiveCalls(filters, calls, !sessionsTab && !filters.until);
+  const callRows = live.rows;
   // The summary above the list is the page's largest text, and it and the rows come with the same answers: drawn in one
   // render, the summary waited for the 50 rows, about 370 ms of a phone's main thread at the budget's 4x CPU (#747). So
   // the rows follow in a render of their own, which React runs after the summary is drawn; until then the list says
@@ -300,6 +304,7 @@ function useCallsPageQueries(
     workspaces,
     exported,
     callRows,
+    live,
   };
 }
 
@@ -326,7 +331,11 @@ function CallsResults({
   const unsupported =
     !q.sessionsTab && !q.calls.isPlaceholderData && filtersUnsupported(q.filters, q.calls.data?.pages ?? []);
   const filtered = hasActiveCallFilters(q.filters);
-  const unsupportedName = q.filters.fell_back ? t("callsBoard.filter.statusFallback") : t("callsBoard.filter.status");
+  const unsupportedName = q.filters.slower_than_ms
+    ? t("callsBoard.filter.statusSlow")
+    : q.filters.fell_back
+      ? t("callsBoard.filter.statusFallback")
+      : t("callsBoard.filter.status");
   return (
     <>
       {!q.sessionsTab ? (
@@ -337,7 +346,7 @@ function CallsResults({
           loadedCalls={q.callRows}
           loadedReady={q.calls.isSuccess}
           groupBy={q.groupBy}
-          fellBackActive={Boolean(q.filters.fell_back)}
+          fellBackActive={Boolean(q.filters.fell_back || q.filters.slower_than_ms)}
           keyNames={q.keyNames}
           onGroupBy={(next) => setSearch({ group_by: next })}
         />
@@ -349,6 +358,9 @@ function CallsResults({
           actionLabel={t("callsBoard.filter.clear")}
           onAction={clearAll}
         />
+      ) : null}
+      {!q.sessionsTab && !q.filters.until ? (
+        <LiveToggle t={t} on={q.live.on} onToggle={() => q.live.setOn(!q.live.on)} />
       ) : null}
       {q.sessionsTab ? (
         <SessionsSection t={t} narrow={narrow} sessions={q.sessions} filtered={filtered} onClear={clearAll} />

@@ -21,6 +21,12 @@ var ErrKeyNotFound = errors.New("accounts: no such API key")
 // ErrKeyPreset is a routing preset chosen for a key that has none: a management key, which is never routed.
 var ErrKeyPreset = errors.New("accounts: a management key has no routing preset")
 
+// ErrKeyExpiryPast is an expiry that is not in the future.
+var ErrKeyExpiryPast = errors.New("accounts: a key's expiry must be in the future")
+
+// ErrKeyExpiryRequired is a management key left without an expiry.
+var ErrKeyExpiryRequired = errors.New("accounts: a management key must have an expiry")
+
 // ErrTooManyKeys is a key an account may not make now, over one of its site's two limits: the keys it holds that
 // are not deleted, which deleting a key lifts, and the keys it makes in an hour, which waiting lifts. A site that lowers
 // its limit leaves the keys already made usable.
@@ -102,6 +108,11 @@ type Key struct {
 	CreatedAt time.Time
 	UpdatedAt *time.Time
 	ExpiresAt *time.Time
+	// RateRequests is the key's own request allowance per gateway window: nil inherits the account's, 0 is unlimited. It
+	// is not a KeySettings field, because changing the settings must not erase one an administrator set (SetKeyRate).
+	// AccountRate is the account's effective allowance, the ceiling a user may set. Both come with the metadata.
+	RateRequests *int32
+	AccountRate  int
 	KeySettings
 }
 
@@ -113,7 +124,10 @@ type KeyRequest struct {
 	Account   AccountID
 	Workspace *WorkspaceID
 	CreatedBy UserID
-	ExpiresAt *time.Time // only set when the key is made
+	ExpiresAt *time.Time // changed after the key is made by SetKeyExpiry
+	// RateRequests is the key's own request allowance, nil to inherit the account's; a call key only, and no looser than
+	// the account's (KeyRateError). Changed after the key is made by SetKeyRate.
+	RateRequests *int32
 	KeySettings
 }
 
@@ -147,6 +161,9 @@ func (s *Service) createKey(ctx context.Context, tx pg.Tx, actor audit.Actor, r 
 	if err != nil {
 		return CreatedKey{}, fmt.Errorf("create an API key: %w", err)
 	}
+	if err := s.checkNewKeyRate(ctx, tx, r); err != nil {
+		return CreatedKey{}, err
+	}
 	limit, reset := r.SpendLimit, r.LimitReset
 	if limit == nil && defaults && r.Kind == CallKey {
 		limit, reset = &site.NewKeyDailyLimit, ResetDaily
@@ -160,6 +177,7 @@ func (s *Service) createKey(ctx context.Context, tx pg.Tx, actor audit.Actor, r 
 		WorkspaceID: uuid.UUID(workspace), Name: r.Name, Prefix: site.KeyPrefix, Last4: text[len(text)-4:],
 		SecretHash: hash[:], SecretVersion: int64(version), CreatedBy: uuid.UUID(r.CreatedBy),
 		ExpiresAt: r.ExpiresAt, SpendLimit: limit, LimitReset: nullable(reset), Models: nilIfEmpty(r.Models), IpAllow: nilIfEmpty(r.IPAllow),
+		RateRequests: r.RateRequests,
 	}
 	if err = s.insertKey(ctx, tx, &key, site.Currency, r.Preset); err != nil {
 		return CreatedKey{}, err
@@ -254,13 +272,14 @@ func nilIfEmpty[T any](v []T) []T {
 }
 
 // KeyQuery is one page of an account's keys, newest first. The zero After starts at the newest key. Empty filters do
-// not narrow; Status is one of the KeyStatus constants.
+// not narrow; Status is one of the KeyStatus constants and Kind one of the key kinds.
 type KeyQuery struct {
 	After         KeyID
 	Limit         int
 	Name          string
 	Prefix        string
 	Status        string
+	Kind          string // CallKey or ManagementKey
 	CreatedAfter  *time.Time
 	CreatedBefore *time.Time
 	Workspace     *WorkspaceID // nil: every workspace's keys
@@ -286,7 +305,7 @@ func (s *Service) ListKeys(ctx context.Context, tx pg.Tx, account AccountID, q K
 	}
 	rows, err := s.queries.ListKeys(ctx, tx, ListKeysParams{
 		AccountID: uuid.UUID(account), Before: before, PageSize: int32(q.Limit) + 1, // #nosec G115 -- limit is the contract's 1 to 200
-		Name: nullable(q.Name), Prefix: nullable(q.Prefix), Status: nullable(q.Status),
+		Name: nullable(q.Name), Prefix: nullable(q.Prefix), Status: nullable(q.Status), Kind: nullable(q.Kind),
 		CreatedAfter: q.CreatedAfter, CreatedBefore: q.CreatedBefore, Workspace: (*uuid.UUID)(q.Workspace),
 	})
 	if err != nil {
@@ -330,97 +349,6 @@ func (s *Service) PresetKeys(ctx context.Context, tx pg.Tx, account *AccountID, 
 		out[r.PresetID] = r.Keys
 	}
 	return out, nil
-}
-
-// UpdateKey replaces id's settings in tx, records what it changed, and returns the key as changed. Turning a disabled
-// key on again is a change of settings like any other. The old settings are read in the key's row's turn, in this
-// transaction, so the audit entry names what this change replaced and not what a change made at the same moment did.
-// The next call with the key meets the new settings on every node: Admit reads them from the database.
-func (s *Service) UpdateKey(ctx context.Context, tx pg.Tx, actor audit.Actor, id KeyID, k KeySettings) (Key, error) {
-	before, err := s.queries.LockKey(ctx, tx, uuid.UUID(id))
-	if errors.Is(err, pg.ErrNoRows) {
-		return Key{}, ErrKeyNotFound
-	}
-	if err != nil {
-		return Key{}, fmt.Errorf("update an API key: read it: %w", err)
-	}
-	status := "active"
-	if k.Disabled {
-		status = "disabled"
-	}
-	if k.Preset, err = s.rebind(ctx, tx, before, k.Preset); err != nil {
-		return Key{}, err
-	}
-	if err := s.queries.UpdateKey(ctx, tx, UpdateKeyParams{
-		ID: uuid.UUID(id), Name: k.Name, Status: status, SpendLimit: k.SpendLimit, LimitReset: nullable(k.LimitReset),
-		Models: nilIfEmpty(k.Models), IpAllow: nilIfEmpty(k.IPAllow), PresetID: k.Preset,
-	}); err != nil {
-		return Key{}, fmt.Errorf("update an API key: %w", err)
-	}
-	if err := recordKey(ctx, tx, actor, "api_key.update", id, before.SiteID, before.AccountID, keyChange(before, k)); err != nil {
-		return Key{}, err
-	}
-	return s.GetKey(ctx, tx, id)
-}
-
-// rebind is the routing preset a changed key is bound to: the one it has, when none is chosen or the chosen one is it,
-// and otherwise the chosen one, once Config.KeyPreset found that the key may use it.
-func (s *Service) rebind(ctx context.Context, tx pg.Tx, before LockKeyRow, chosen *uuid.UUID) (*uuid.UUID, error) {
-	if chosen == nil || sameOptional(chosen, before.PresetID) {
-		return before.PresetID, nil
-	}
-	if before.Kind != CallKey || s.keyPreset == nil {
-		return nil, ErrKeyPreset
-	}
-	site, ok := s.snapshot.Load().sites[SiteID(before.SiteID)]
-	if !ok {
-		return nil, fmt.Errorf("update an API key: site %s is not in the snapshot", SiteID(before.SiteID).TypeID())
-	}
-	preset, err := s.keyPreset(ctx, tx, before.SiteID, before.AccountID, before.WorkspaceID, site.Currency, chosen)
-	if err != nil {
-		return nil, fmt.Errorf("update an API key: its routing preset: %w", err)
-	}
-	return &preset, nil
-}
-
-// keyChange is what a change to a key replaced, as the audit entry records it: the names of the settings that changed,
-// and the values of those the log may hold, as they were and as they now are. A setting that did not change is in
-// neither. The two lists are named and no more: a model list is up to 256 names of 200 characters, more than an entry's
-// 8 KiB, and an address is personal data the log does not hold (platform/README.md「审计日志」).
-func keyChange(before LockKeyRow, now KeySettings) map[string]any {
-	changed := []string{}
-	was, after := map[string]any{}, map[string]any{}
-	disclose := func(name string, old, next any) {
-		changed = append(changed, name)
-		was[name], after[name] = old, next
-	}
-	if before.Name != now.Name {
-		disclose("name", before.Name, now.Name)
-	}
-	if disabled := before.Status == "disabled"; disabled != now.Disabled {
-		disclose("disabled", disabled, now.Disabled)
-	}
-	if !sameOptional(before.SpendLimit, now.SpendLimit) {
-		disclose("spend_limit", before.SpendLimit, now.SpendLimit)
-	}
-	if reset := nullable(now.LimitReset); !sameOptional(before.LimitReset, reset) {
-		disclose("limit_reset", before.LimitReset, reset)
-	}
-	if !slices.Equal(before.Models, nilIfEmpty(now.Models)) {
-		changed = append(changed, "models")
-	}
-	if !slices.Equal(before.IpAllow, nilIfEmpty(now.IPAllow)) {
-		changed = append(changed, "ip_allow")
-	}
-	if !sameOptional(before.PresetID, now.Preset) {
-		disclose("preset_id", before.PresetID, now.Preset)
-	}
-	return map[string]any{"changed": changed, "before": was, "after": after}
-}
-
-// sameOptional is whether two optional values are both unset or both the same.
-func sameOptional[T comparable](a, b *T) bool {
-	return a == nil && b == nil || a != nil && b != nil && *a == *b
 }
 
 // keyOf is a key row as a Key.

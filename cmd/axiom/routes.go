@@ -70,7 +70,7 @@ func (p consoleParts) routes(ctx context.Context, db *pg.DB, tel *telemetry.Tele
 		Platform: pg.PlatformScope(), Hashes: p.hashes, Keyring: p.master, HashConcurrency: p.cfg.hashConcurrency,
 		HashWait: p.cfg.hashWait, LookupSlot: limits.KeyLookupSlot, Meter: tel.Metrics.Meter("axiom/accounts"),
 		Recovery: recovery, Registration: registration, OnAccountOpened: openBalance, KeyPreset: keyPreset, Cache: cache, LoginKey: p.loginKey,
-		Egress: exit,
+		Egress: exit, Places: p.places,
 	})
 	if err != nil {
 		return nodeRoutes{}, err
@@ -128,6 +128,7 @@ func (p consoleParts) listen(calls callNode, service *accounts.Service, cat *cat
 		calls.handler)
 	public = withKeyManagement(public, managementAPI{accounts: service, proxies: p.cfg.trustedProxies, logger: logger, keyLookup: p.gate.KeyLookup})
 	public = withPaymentCallbacks(public, pay.Notify())
+	public = withSecretScanning(public, service.SecretScanning(logger, p.cfg.githubToken))
 	adminAPI := newAdminAPI(version(), service, cat, supplierAdmin, calls.upstreams, db, logger)
 	adminAPI.keys, adminAPI.exit, adminAPI.smtp, adminAPI.search = p.master, exit, p.cfg.smtp, p.cfg.search
 	adminAPI.alerts, adminAPI.instance, adminAPI.paymentSignals = p.alerts, p.cfg.valkey.NodeID, p.paymentSignals

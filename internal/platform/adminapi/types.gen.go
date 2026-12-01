@@ -49,6 +49,24 @@ func (e AccountDetailStatus) Valid() bool {
 	}
 }
 
+// Defines values for AccountKeyKind.
+const (
+	Call       AccountKeyKind = "call"
+	Management AccountKeyKind = "management"
+)
+
+// Valid indicates whether the value is a known member of the AccountKeyKind enum.
+func (e AccountKeyKind) Valid() bool {
+	switch e {
+	case Call:
+		return true
+	case Management:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AdminCallStatus.
 const (
 	AdminCallStatusError AdminCallStatus = "error"
@@ -1074,6 +1092,7 @@ func (e EndpointTestProblemScope) Valid() bool {
 
 // Defines values for ErrorCode.
 const (
+	ErrorCodeAccountDeactivated    ErrorCode = "account_deactivated"
 	ErrorCodeAccountNotLinked      ErrorCode = "account_not_linked"
 	ErrorCodeCapExceeded           ErrorCode = "cap_exceeded"
 	ErrorCodeCodeReused            ErrorCode = "code_reused"
@@ -1123,6 +1142,8 @@ const (
 // Valid indicates whether the value is a known member of the ErrorCode enum.
 func (e ErrorCode) Valid() bool {
 	switch e {
+	case ErrorCodeAccountDeactivated:
+		return true
 	case ErrorCodeAccountNotLinked:
 		return true
 	case ErrorCodeCapExceeded:
@@ -3412,12 +3433,36 @@ func (e ListPlatformSubscriptionsParamsSort) Valid() bool {
 	}
 }
 
+// Defines values for ListUsersParamsStatus.
+const (
+	ListUsersParamsStatusActive      ListUsersParamsStatus = "active"
+	ListUsersParamsStatusDeactivated ListUsersParamsStatus = "deactivated"
+	ListUsersParamsStatusDisabled    ListUsersParamsStatus = "disabled"
+)
+
+// Valid indicates whether the value is a known member of the ListUsersParamsStatus enum.
+func (e ListUsersParamsStatus) Valid() bool {
+	switch e {
+	case ListUsersParamsStatusActive:
+		return true
+	case ListUsersParamsStatusDeactivated:
+		return true
+	case ListUsersParamsStatusDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
 // AccountDetail defines model for AccountDetail.
 type AccountDetail struct {
 	// Balance An account's money in its site's accounting currency. `available` is `balance - reserved`; a call is admitted while `available - floor` covers its reservation, and `floor` is at most 0. `spent_this_month` is what calls settled for the current UTC calendar month.
 	Balance        Balance   `json:"balance"`
 	CallsSuspended *bool     `json:"calls_suspended,omitempty"`
 	CreatedAt      time.Time `json:"created_at"`
+
+	// DeactivatedAt When the owner deactivated the account; absent while they have not. Irreversible.
+	DeactivatedAt *time.Time `json:"deactivated_at,omitempty"`
 
 	// Id An account's ID (TypeID).
 	Id        AccountId         `json:"id"`
@@ -3449,8 +3494,51 @@ type AccountDetailKind string
 // AccountDetailStatus defines model for AccountDetail.Status.
 type AccountDetailStatus string
 
+// AccountFailover defines model for AccountFailover.
+type AccountFailover struct {
+	// Fallbacks Whether another line is tried after a failed attempt.
+	Fallbacks bool `json:"fallbacks"`
+
+	// TimeoutSeconds How long an attempt waits for its upstream to begin answering; absent is the gateway's own limit.
+	TimeoutSeconds *int `json:"timeout_seconds,omitempty"`
+}
+
 // AccountId An account's ID (TypeID).
 type AccountId = string
+
+// AccountKey defines model for AccountKey.
+type AccountKey struct {
+	CreatedAt time.Time `json:"created_at"`
+	Disabled  bool      `json:"disabled"`
+
+	// ExpiresAt Absent for a key that does not expire.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+
+	// Id The key's ID (TypeID).
+	Id   string         `json:"id"`
+	Kind AccountKeyKind `json:"kind"`
+
+	// Last4 The last four characters of the key text.
+	Last4 string `json:"last4"`
+
+	// LastUsedAt Absent for a key never used; it trails real use by a short while.
+	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
+	Name       string     `json:"name"`
+
+	// Prefix The key text's fixed start, such as `sk-ax-v1-`.
+	Prefix string `json:"prefix"`
+}
+
+// AccountKeyKind defines model for AccountKey.Kind.
+type AccountKeyKind string
+
+// AccountKeyList defines model for AccountKeyList.
+type AccountKeyList struct {
+	Data []AccountKey `json:"data"`
+
+	// NextCursor Null on the last page.
+	NextCursor *string `json:"next_cursor"`
+}
 
 // AccountSuspension defines model for AccountSuspension.
 type AccountSuspension struct {
@@ -7496,8 +7584,11 @@ type Session struct {
 	CallsPaused *bool `json:"calls_paused,omitempty"`
 
 	// Consent What the page must show before the session may do anything else. Optional so a page built before this field reads an older node that does not send it.
-	Consent   *SessionConsent `json:"consent,omitempty"`
-	CsrfToken string          `json:"csrf_token"`
+	Consent *SessionConsent `json:"consent,omitempty"`
+
+	// ConsoleUrl The origin of the site's user console: its enabled HTTPS console domain, the login domain when it has one, the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an older node.
+	ConsoleUrl *string `json:"console_url,omitempty"`
+	CsrfToken  string  `json:"csrf_token"`
 
 	// ExpiresAt When the session ends if it is not used again; the idle timeout moves it.
 	ExpiresAt time.Time `json:"expires_at"`
@@ -7567,6 +7658,13 @@ type SiteBrandUpdate struct {
 
 	// Reason Why the person is doing this. It goes to the audit log.
 	Reason Reason `json:"reason"`
+}
+
+// SiteHelpLinks Where the console's help menu sends the site's users. A link is an https:// or mailto: address of at most 500 characters; an absent or empty link is not set (the console then opens the site's own `/docs` for the docs and shows no entry for the other two). A write that leaves `help_links` out keeps the stored links; one that sends it replaces all three.
+type SiteHelpLinks struct {
+	ContactUrl *string `json:"contact_url,omitempty"`
+	DocsUrl    *string `json:"docs_url,omitempty"`
+	StatusUrl  *string `json:"status_url,omitempty"`
 }
 
 // SiteId A site's ID (TypeID).
@@ -7645,6 +7743,9 @@ type SiteSettings struct {
 	BillingPreference         *BillingPreferenceName `json:"billing_preference,omitempty"`
 	ConsoleIdleTimeoutSeconds *int                   `json:"console_idle_timeout_seconds,omitempty"`
 	ConsoleMaxAgeSeconds      *int                   `json:"console_max_age_seconds,omitempty"`
+
+	// HelpLinks Where the console's help menu sends the site's users. A link is an https:// or mailto: address of at most 500 characters; an absent or empty link is not set (the console then opens the site's own `/docs` for the docs and shows no entry for the other two). A write that leaves `help_links` out keeps the stored links; one that sends it replaces all three.
+	HelpLinks *SiteHelpLinks `json:"help_links,omitempty"`
 
 	// ModelPricesPublic Whether visitors who are not signed in see the site's model prices; absent is `true`. When false, the anonymous models endpoint leaves every model's and endpoint's price out, and a signed-in member still sees the account's prices. A page built before this field leaves it out, and the server keeps the stored value rather than clearing it. Turning it off while a gateway node of a previous release is live is a 400 naming this field; until every live node supports it, the anonymous list keeps prices public.
 	ModelPricesPublic *bool `json:"model_prices_public,omitempty"`
@@ -8962,7 +9063,10 @@ type UserSummary struct {
 	// AccountId An account's ID (TypeID).
 	AccountId AccountId `json:"account_id"`
 	CreatedAt time.Time `json:"created_at"`
-	Email     string    `json:"email"`
+
+	// DeactivatedAt When the user deactivated their account; absent while they have not. Irreversible.
+	DeactivatedAt *time.Time `json:"deactivated_at,omitempty"`
+	Email         string     `json:"email"`
 
 	// Id A user's ID (TypeID).
 	Id             UserId `json:"id"`
@@ -9083,6 +9187,15 @@ type GrantCreditParams struct {
 type UpdateAccountKeyLimitsParams struct {
 	// IdempotencyKey A UUID the caller chooses for one intended change. Sending the request again with the same key, after a lost response, returns the first result instead of doing it twice.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListAccountKeysParams defines parameters for ListAccountKeys.
+type ListAccountKeysParams struct {
+	// Cursor Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit How many items a page holds at most.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // GrantSubscriptionParams defines parameters for GrantSubscription.
@@ -10153,12 +10266,18 @@ type ListUsersParams struct {
 	SiteId      *SiteId `form:"site_id,omitempty" json:"site_id,omitempty"`
 	EmailPrefix *string `form:"email_prefix,omitempty" json:"email_prefix,omitempty"`
 
+	// Status Only users in this state: `active`; `disabled`, whose sign-in an administrator switched off; `deactivated`, who closed their own account. Absent: every user.
+	Status *ListUsersParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+
 	// Cursor Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit How many items a page holds at most.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// ListUsersParamsStatus defines parameters for ListUsers.
+type ListUsersParamsStatus string
 
 // SetPlatformGrantParams defines parameters for SetPlatformGrant.
 type SetPlatformGrantParams struct {

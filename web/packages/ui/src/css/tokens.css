@@ -56,6 +56,8 @@
      --accentT is cyan11 moved 15% toward cyan12 in light: cyan11 itself is 4.18:1 on --hover and 4.26:1 on the wash. */
   --accentSolid: light-dark(#00a2c7, #00a2c7);
   --accentT: light-dark(#10738c, #4ccce6);
+  /* the tide's crest, the board's bright water line, the same over either look (tide.ts) */
+  --tide: #5fc8df;
   --accentWash: light-dark(
     color-mix(in oklab, var(--accentSolid) 12%, var(--n1)),
     color-mix(in oklab, var(--accentSolid) 21%, var(--n1))

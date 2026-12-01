@@ -2,12 +2,14 @@
 import type { Messages } from "@axiom/ui";
 
 export const zh = {
-  description: "决定邮件和 webhook 何时提醒，同开关控制两者。",
+  description: "决定邮件、webhook 和站内信何时提醒：邮件列同时控制 webhook，站内列只控制站内信。",
   title: "提醒",
-  channelHeader: "接收提醒",
+  channelHeader: "邮件",
+  inAppHeader: "站内",
+  inApp: "站内",
   dismiss: "关闭",
   saved: "偏好已保存。",
-  savedPartialSpend: "其他偏好已保存；账户异常活动提醒没有保存：这个控制台节点还不支持这项设置，请等升级完成后再试。",
+  savedPartial: "其他偏好已保存；较新的提醒开关没有保存：这个控制台节点还不支持，请等升级完成后再试。",
   balance: {
     title: "余额提醒",
     body: "可用余额跌破阈值时发送一次提醒。",
@@ -24,13 +26,19 @@ export const zh = {
   factorChangedHint: "安全变更通知邮件和 webhook，改密必发。",
   spendAnomaly: "账户异常活动",
   spendAnomalyHint: "花费突变发邮件和 webhook；可疑请停 key。",
+  newLocation: "新地点登录",
+  newLocationHint: "从没登录过的网络（IPv4 的 /24、IPv6 的 /48）登录时发邮件和 webhook。",
+  keyLeak: "Key 泄露",
+  keyLeakHint: "GitHub 公开仓库里发现你账户下的 Key 时发邮件和 webhook；Axiom 不会自动停用它，请自行停用或删除。",
+  keyExpiring: "Key 到期提醒",
+  keyExpiringHint: "Key 到期前 3 天发邮件和 webhook；之后改了到期时间，会按新时间再提醒一次。",
   delivery: { title: "发送方式" },
   webhook: "Webhook 地址",
   webhookHint: "仅支持 HTTPS，留空表示不调用 webhook。",
   language: "消息语言",
   languageHint: "邮件和 webhook 消息的语言，不是本页面的语言。",
   languageEn: "English",
-  languageZh: "中文",
+  languageZh: "简体中文",
   siteCurrency: "站点货币",
   save: "保存偏好",
   saveTitle: "保存通知设置",
@@ -46,13 +54,16 @@ export const zh = {
 };
 
 export const en: Messages<typeof zh> = {
-  description: "When Axiom alerts you by email and any configured webhook; each toggle controls both.",
+  description:
+    "When Axiom alerts you by email, webhook and in the inbox: the email switch controls both email and webhook; the in-app switch controls only the inbox.",
   title: "Alerts",
-  channelHeader: "Alerts",
+  channelHeader: "Email",
+  inAppHeader: "In-app",
+  inApp: "in-app",
   dismiss: "Close",
   saved: "Preferences saved.",
-  savedPartialSpend:
-    "Your other preferences were saved. The unusual-activity reminder was not: this console node does not support it yet, so try again after the rollout.",
+  savedPartial:
+    "Your other preferences were saved. The newer alert switches were not: this console node does not support them yet, so try again after the rollout.",
   balance: {
     title: "Balance reminders",
     body: "A reminder is sent when the available balance crosses below the threshold.",
@@ -71,13 +82,22 @@ export const en: Messages<typeof zh> = {
   spendAnomaly: "Unusual account activity",
   spendAnomalyHint:
     "Notify by email and configured webhook when this account's spend, source regions or models change sharply. If it was not you, disable any API keys you do not recognize.",
+  newLocation: "Sign-in from a new location",
+  newLocationHint:
+    "Notify by email and configured webhook when you sign in from a network you have not used before (an IPv4 /24 or IPv6 /48).",
+  keyLeak: "Key leak",
+  keyLeakHint:
+    "Notify by email and configured webhook when GitHub finds a key of your account in a public place. Axiom does not disable it for you: disable or delete it yourself.",
+  keyExpiring: "Key expiring",
+  keyExpiringHint:
+    "Notify by email and configured webhook 3 days before a key expires; if you change its expiry, you are reminded once more for the new date.",
   delivery: { title: "Delivery" },
   webhook: "Webhook URL",
   webhookHint: "HTTPS only. Leave empty to turn webhooks off.",
   language: "Message language",
   languageHint: "The language of emails and webhook messages, not of this page.",
   languageEn: "English",
-  languageZh: "中文",
+  languageZh: "简体中文",
   siteCurrency: "the site’s currency",
   save: "Save preferences",
   saveTitle: "Save notification settings",

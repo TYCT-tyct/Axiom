@@ -29,7 +29,7 @@ ON CONFLICT (user_id, role_id) WHERE revoked_at IS NULL DO NOTHING;
 
 -- name: SetPassword :exec
 -- The caller raises the factor version: a signed-in change through finishFactorChange, a reset with BumpFactorVersion.
-UPDATE accounts.users SET password_hash = @password_hash WHERE id = @id;
+UPDATE accounts.users SET password_hash = @password_hash, password_changed_at = now() WHERE id = @id;
 
 -- name: ResetMFA :exec
 UPDATE accounts.users SET totp_ciphertext = NULL, totp_nonce = NULL, totp_wrapped_dek = NULL, totp_key_version = NULL,

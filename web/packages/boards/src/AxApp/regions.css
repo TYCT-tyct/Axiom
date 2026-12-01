@@ -9,6 +9,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .board *:where(.board.ax.ov, .board.ax.ov *){box-sizing:border-box}
 .board :where(.board.ax.ov, .board.ax.ov *)::selection{background:var(--selection);color:var(--text1)}
 .mono:where(.board.ax.ov, .board.ax.ov *){font-family:'Axiom Mono','Axiom CJK',ui-monospace,monospace;font-weight:400}
+.ph:where(.board.ax.ov, .board.ax.ov *){display:inline-block;white-space:nowrap}
 .dim:where(.board.ax.ov, .board.ax.ov *){color:var(--text2)}
 .board a:focus-visible:where(.board.ax.ov, .board.ax.ov *),.board button:focus-visible:where(.board.ax.ov, .board.ax.ov *){outline:2px solid var(--focus);outline-offset:2px}
 .frame:where(.board.ax.ov, .board.ax.ov *){position:relative;overflow:hidden;isolation:isolate;background:var(--bg)}
@@ -146,11 +147,6 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .pmt b{font-weight:500;font-size:14px;line-height:20px}
 .ov .pmt span{font-size:12px;line-height:16px;color:var(--t2)}
 .ov .pmd{display:block;height:var(--bw);margin:6px -6px;background:var(--line)}
-.ov .mhd{display:flex;align-items:center;gap:12px;padding:8px 10px}
-.ov .tseg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:2px 6px 6px;padding:3px;border-radius:8px;background:var(--hover)}
-.ov .tseg > i{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:8px;background:var(--pop);box-shadow:var(--sh1);transform:translateX(calc(var(--i) * 100%));transition:transform 250ms var(--easeB)}
-.ov .tseg button{all:unset;position:relative;height:28px;text-align:center;font-size:12px;color:var(--t2);cursor:pointer;transition:color var(--dur) var(--ease)}
-.ov .tseg button.on{color:var(--t1)}
 .ov .bp{width:320px;padding:14px 16px 10px}
 .ov .bph{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--t2)}
 .ov .bpv{display:block;text-align:left;margin-top:2px;font-size:24px;line-height:32px;font-weight:500}
@@ -295,11 +291,12 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qrq + .qrq{box-shadow:inset 0 var(--bw) 0 var(--line)}
 .ov .qrq .mono{font-size:12px}
 .ov .qrq .r{text-align:right}
-.ov .qpre{display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:16px;background:var(--cardBg);box-shadow:var(--cardSh)}
-.ov .qpreh{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ov .qpre b{font-weight:500;font-size:14px}
+.ov .qpre,.ov .qdst{display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:16px;background:var(--cardBg);box-shadow:var(--cardSh)}
+.ov .qpreh,.ov .qdsth{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ov .qpre b,.ov .qdst b{font-weight:500;font-size:14px}
 .ov .qpre p{font-size:14px;line-height:22px;color:var(--t1)}
-.ov .qpre > .mut{font-size:12px;color:var(--t2)}
+.ov .qpre > .mut,.ov .qdst > span{font-size:12px;color:var(--t2)}
+.ov .qdst .btn{align-self:flex-start;margin-top:4px}
 .ov .qnt{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 120px 44px;align-items:center;gap:16px;min-height:60px;font-size:14px}
 .ov .qnt + .qnt{box-shadow:inset 0 var(--bw) 0 var(--line)}
 .ov .qnt > div{display:flex;flex-direction:column;gap:2px}
@@ -345,10 +342,10 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-bell .a1{transform:rotate(10deg)}
 .ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-user .a1{transform:translateY(-1px)}
 .ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-prefs .a2{transform:translateX(-5.5px)}
+.ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-link .a1{transform:translate(1px,-1px)}
+.ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-link .a2{transform:translate(-1px,1px)}
 .ov .gav.on{box-shadow:0 0 0 2px var(--page),0 0 0 3.5px var(--t1)}
 .ov .qme{width:280px}
-.ov .qme .pmi .ic{width:16px;height:16px;color:var(--t2)}
-.ov .qme .pmi.on{background:var(--selected)}
 .ov .qkpi b span{font:inherit;color:inherit}
 .ov .qrq > :first-child{text-align:left}
 .ov .qback{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:20px}
@@ -361,6 +358,8 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-bell .a1{transform:rotate(10deg)}
 .ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-user .a1{transform:translateY(-1px)}
 .ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-prefs .a2{transform:translateX(-5.5px)}
+.ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-link .a1{transform:translate(1px,-1px)}
+.ov :is(.ni,.ib,.gsw,.qbtn,.btn,.kit,.pmi,.qnav):hover .ic-link .a2{transform:translate(-1px,1px)}
 .ov .lvS :is(.onW,.onM),.ov .lvW :is(.onSM,.onM),.ov .lvM .onW{display:none!important}
 .ov .spP .sxT,.ov .spT .sxP{display:none!important}
 .ov .tm0 .tmon{display:none!important}
@@ -373,11 +372,13 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qpsp{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:8px;background:var(--hover);color:var(--t1);box-shadow:inset 0 0 0 var(--bw) var(--line)}
 .ov .qpsp.sm{width:22px;height:22px;border-radius:6px}
 .ov .qpsp.sm svg{stroke-width:1.7}
+.ov .qpsp.md{width:34px;height:34px;border-radius:8px}
 .ov .qteam{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:8px;
   background:linear-gradient(145deg,color-mix(in srgb,var(--team) 62%,#fff) 0%,var(--team) 55%,color-mix(in srgb,var(--team) 80%,#000) 100%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,0.28),0 1px 2px color-mix(in srgb,var(--team) 35%,transparent)}
 .ov .qteam svg{width:70%;height:70%}
 .ov .qteam.sm{width:22px;height:22px;border-radius:6px}
+.ov .qteam.md{width:34px;height:34px;border-radius:8px}
 .ov .v8 .qav{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:50%;
   background:color-mix(in srgb,var(--p,var(--accentSolid)) 20%,var(--cardBg));color:color-mix(in srgb,var(--p,var(--accentSolid)) 50%,var(--t1));font-size:12px;font-weight:500;line-height:1}
 .ov .v8 .qav.sm{width:24px;height:24px}
@@ -398,7 +399,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 @keyframes qline{from{transform:scaleX(0)}to{transform:none}}
 .ov .qbc{display:flex;align-items:center;gap:2px;min-width:0}
 .ov .qbcb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 6px;border-radius:8px;font-size:14px;color:var(--t1);cursor:pointer;white-space:nowrap;transition:background-color var(--dur) var(--ease)}
-.ov .qbcb:hover{background:var(--hover)}
+.ov .qbcb:hover,.ov .pw:has(> .pm.open) > .qbcb{background:var(--hover)}
 .ov .qbci{display:inline-flex;align-items:center;gap:8px;min-width:0}
 .ov .qbci b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .ov .qbcs{margin:0 2px;font-size:16px;font-weight:400;color:var(--t3);opacity:0.55}
@@ -415,6 +416,12 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qgav{background:none;width:auto;height:auto;margin-left:10px;border-radius:50%}
 .ov .qgav .qav{width:30px;height:30px}
 .ov .qgav.on{box-shadow:0 0 0 2px var(--page),0 0 0 3.5px var(--t1)}
+.ov .qspm{width:330px}
+.ov .qspi{min-height:54px}
+.ov .qspi .ck{opacity:0;flex:none}
+.ov .qspi.on .ck{opacity:1}
+.ov .qspi.on{background:var(--hover)}
+.ov .qspb{margin-left:auto;font-size:12px;color:var(--t2);white-space:nowrap}
 .ov .sbar.q8{padding:6px 12px 12px}
 .ov .qsl{position:relative;flex:1;min-height:0}
 .ov .qpn{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;opacity:0;visibility:hidden;pointer-events:none;
@@ -434,6 +441,10 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .cold .qback span{display:none}
 .ov .cold .qback{padding:0 6px;margin-left:4px}
 .ov .v8 .pin.qpages{max-width:1180px;padding:30px 40px 96px}
+@keyframes qlv{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}60%{box-shadow:0 0 0 5px transparent}}
+.ov .qleg{display:flex;gap:18px;margin-top:10px;font-size:12px;color:var(--t2)}
+.ov .qleg span{display:inline-flex;align-items:center;gap:7px}
+.ov .qleg i{width:8px;height:8px;border-radius:3px}
 .ov .qg2b{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
 .ov .v8 .qrq{grid-template-columns:64px minmax(0,1.25fr) minmax(0,1fr) 76px 64px;gap:12px}
 .ov .v8 .qrq .mono{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -460,17 +471,42 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qhr{align-items:stretch}
 .ov .qbig.xl{font-size:24px;line-height:44px}
 .ov .qcard.hero{padding:20px}
-.ov .qg2b{grid-template-columns:minmax(0,1fr)}}
+.ov .qg2b{grid-template-columns:minmax(0,1fr)}
+.ov .qleg{flex-wrap:wrap;gap:10px 16px}}
 .ov .wa0{--wc:var(--w0)}
 .ov .wa1{--wc:var(--w1)}
 .ov .wa2{--wc:var(--w2)}
 .ov .wa3{--wc:var(--w3)}
+.ov .qlivec{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto;align-items:center;gap:28px;margin-bottom:16px;padding:18px 22px;border-radius:12px;
+  background:radial-gradient(70% 160% at 0% 50%,color-mix(in srgb,var(--wc) 9%,transparent),transparent 70%),var(--cardBg);box-shadow:var(--cardSh)}
+.ov .qlvl{display:flex;align-items:center;gap:14px;min-width:0}
+.ov .qlvl b{display:block;font-size:16px;line-height:24px;font-weight:500}
+.ov .qlvl div > span{display:block;font-size:12px;line-height:18px;color:var(--t2)}
+.ov .qlvd{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.ov .qlvd i{width:10px;height:10px;border-radius:50%;background:var(--ok);animation:qlv 2.2s var(--ease) infinite}
+.ov .qlvb{min-width:0}
+.ov .qlvbars{display:flex;align-items:flex-end;gap:3px;height:44px}
+.ov .qlvbars i{flex:1;min-width:0;border-radius:2px;background:color-mix(in srgb,var(--wc) 55%,transparent);transition:height 250ms var(--ease)}
+.ov .qlvbars i.z{background:var(--line)}
+.ov .qlvbars i.now{background:var(--wc);animation:qnow 2.4s var(--ease) infinite}
+@keyframes qnow{0%,100%{opacity:1}50%{opacity:0.55}}
+.ov.mred .qlvbars i.now,.ov.mred .qlvd i{animation:none}
+.ov .qlvx{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--t3)}
+.ov .qlvx span:nth-child(2){margin-left:22%}
+.ov .qlvs{display:flex;gap:26px}
+.ov .qlvs span{display:flex;flex-direction:column;gap:2px;white-space:nowrap}
+.ov .qlvs em{font-style:normal;font-size:12px;color:var(--t2)}
+.ov .qlvs b{font-size:16px;line-height:24px;font-weight:500}
 .ov .qg2w{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
 .ov .qg2w > .qcard,.ov .qg2b > .qcard{margin-bottom:0}
 .ov .qg2b{margin-bottom:16px}
 .ov .qch2{position:relative;padding-left:30px}
 .ov .qch2 svg{display:block;width:100%;height:190px;overflow:visible}
+.ov .qch2 .fut{fill:none;stroke:var(--line2);stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
 .ov .qch2 .qbl{margin-top:8px}
+.ov .qtip{position:absolute;top:-6px;z-index:5;display:flex;flex-direction:column;gap:4px;min-width:178px;padding:10px 12px;border-radius:12px;background:var(--pop);box-shadow:var(--shPop);
+  font-size:12px;pointer-events:none;opacity:0;transform:translate(-50%,6px);transition:opacity 250ms var(--ease),transform 250ms var(--ease),left 250ms var(--ease)}
+.ov .qtip.on{opacity:1;transform:translate(-50%,0)}
 .ov .qcode2{display:none;margin:0;padding:14px 16px;border-radius:12px;background:#151513;color:#e9e8e3;font-family:var(--mono,ui-monospace),monospace;font-size:12px;line-height:20px;white-space:pre;overflow-x:auto;scrollbar-width:none}
 .ov .qcode2 .c2{color:#c9c7bd}
 .ov .qsd{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--t2);white-space:nowrap}
@@ -488,8 +524,26 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qra{width:14px;height:14px;color:var(--t3);transform:rotate(-90deg);opacity:0;transition:opacity var(--dur) var(--ease)}
 .ov .qkeyt tbody tr:hover .qra,.ov .qkeyt tbody tr.on .qra{opacity:1}
 .ov .qkeyt tbody tr.on{background:var(--selected)}
-@container ov (max-width: 600px){.ov .qg2w{grid-template-columns:minmax(0,1fr)}
-.ov .qch2{padding-left:24px}}
+.ov .qstrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ov .qstr{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:12px;box-shadow:inset 0 0 0 var(--bw) var(--line2);cursor:pointer;
+  transition:box-shadow var(--dur) var(--ease),background-color var(--dur) var(--ease)}
+.ov .qstr:hover{background:var(--hover)}
+.ov .qstr.on{box-shadow:inset 0 0 0 1.5px var(--wc);background:color-mix(in srgb,var(--wc) 6%,transparent)}
+.ov .qsti{display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin-bottom:6px;border-radius:8px;background:var(--hover);color:var(--t1)}
+.ov .qsti svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ov .qsti .ic{width:18px;height:18px}
+.ov .qstr.on .qsti{background:color-mix(in srgb,var(--wc) 16%,transparent);color:color-mix(in srgb,var(--wc) 85%,var(--t1))}
+.ov .qstr b{font-size:14px;font-weight:500}
+.ov .qstr > span{font-size:12px;line-height:18px;color:var(--t2)}
+.ov .qstck{position:absolute;top:14px;right:14px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--wc);color:#fff;opacity:0;transform:scale(0.6);transition:opacity 250ms var(--ease),transform 250ms var(--easeB)}
+.ov .qstck .ic{width:12px;height:12px}
+.ov .qstr.on .qstck{opacity:1;transform:none}
+@container ov (max-width: 600px){.ov .qlivec{grid-template-columns:minmax(0,1fr);gap:16px;padding:16px}
+.ov .qlvs{gap:18px;flex-wrap:wrap}
+.ov .qg2w{grid-template-columns:minmax(0,1fr)}
+.ov .qch2{padding-left:24px}
+.ov .qstrs{grid-template-columns:minmax(0,1fr)}
+.ov .qtip{min-width:150px}}
 .ov .lvP :is(.onW,.onM,.onSM,.onS2){display:none!important}
 .ov .lvS :is(.onPW,.onP),.ov .lvW :is(.onP,.onS2),.ov .lvW .notW{display:none!important}
 .ov .lvM.spT :is(.onPW,.onP){display:none!important}
@@ -498,12 +552,16 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .lvS .pnP,.ov .lvW .pnP{transform:translateY(-10px)}
 .ov .lvP .pnM{transform:translateX(40px)}
 .ov .spP{--wc:var(--accentSolid)}
+.ov .qspi .ck{margin-left:12px}
 .ov .qch .btn{white-space:nowrap;flex:none}
 @container ov (max-width: 600px){.ov .qch{flex-wrap:wrap;row-gap:10px}}
 .ov .qcode2{overflow-x:auto;scrollbar-width:none}
 .ov .qcode2::-webkit-scrollbar{display:none}
 .ov .qcode2.one{display:block;white-space:pre}
 .ov .qhow .qcode2{margin-top:2px}
+.ov .qpid{display:inline-flex;align-items:center;height:20px;margin-left:8px;padding:0 6px;border-radius:6px;vertical-align:1px;background:var(--hover);font-size:12px;font-weight:400;color:var(--t2)}
+.ov .qdsth{display:flex;align-items:center;justify-content:flex-start;gap:10px}
+.ov .qdsm{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:8px;background:var(--hover);box-shadow:inset 0 0 0 var(--bw) var(--line);font-size:12px;font-weight:500;color:var(--t1)}
 .ov .qkeyt td .qra{width:14px;height:14px;color:var(--t3)}
 @container ov (max-width: 600px){.ov .qtbl .phx{display:none}
 .ov .qtbl th,.ov .qtbl td{padding:0 8px}
@@ -522,7 +580,9 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .pg-keys .qpg.p-keys{display:block}
 .ov .pg-route .qpg.p-route{display:block}
 .ov .pg-presets .qpg.p-presets{display:block}
+.ov .pg-plugins .qpg.p-plugins{display:block}
 .ov .pg-byok .qpg.p-byok{display:block}
+.ov .pg-observe .qpg.p-observe{display:block}
 .ov .pg-bill .qpg.p-bill{display:block}
 .ov .pg-profile .qpg.p-profile{display:block}
 .ov .pg-security .qpg.p-security{display:block}
@@ -553,16 +613,16 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .v8 .sfl{grid-template-columns:30px;justify-content:start}
 @container ov (max-width: 1100px){.ov .g11 .gbal > span:first-child{display:none}
 .ov .gbar.g11{grid-template-columns:minmax(0,1fr) minmax(160px,280px) max-content}}
-.ov .qcard,.ov .qpre{border-radius:12px}
-.ov .qseg,.ov .tseg{padding:2px;border-radius:8px}
+.ov .qcard,.ov .qpre,.ov .qdst{border-radius:12px}
+.ov .qseg{padding:2px;border-radius:8px}
 .ov .qseg > i{top:2px;bottom:2px;left:2px;width:calc((100% - 4px) / var(--n));border-radius:6px}
-.ov .tseg > i{top:2px;bottom:2px;left:2px;width:calc((100% - 4px) / 3);border-radius:6px}
 .ov .pmi{border-radius:6px}
 .ov .phn .pmi{border-radius:8px}
 .ov .gsr kbd{border-radius:2px}
 .ov .qteam{background:var(--team);box-shadow:none}
 .ov .spT .g8::after{display:none}
-.ov .qcard.hero,.ov .spT .qcard.hero{background:var(--cardBg)}
+.ov .qcard.hero,.ov .spT .qcard.hero,.ov .qlivec{background:var(--cardBg)}
+.ov .qlvbars i.now{animation:none}
 .ov .qtbl.hov tbody tr.on td:first-child{box-shadow:inset 0 calc(var(--bw) * -1) 0 var(--line)}
 .ax .sw2:where(.board.ax.ov, .board.ax.ov *){border-radius:999px}
 .ov .pico0 .gbar .qbcb .qbci > :is(.qpsp,.qteam,.qws){display:none}
@@ -574,18 +634,43 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .ghlp{width:32px;height:32px}
 .ov .qgav .qav{width:32px;height:32px}
 .ov .g11 .qgav{margin-left:0}
-.ov .gbar .qav,.ov .qme .qav{background:var(--selected);color:var(--t1)}
+.ov .gbar .qav{background:var(--selected);color:var(--t1)}
 .ov .qteam{background:var(--t1)}
 .ov .qteam svg circle{fill:var(--page)}
 .ov .v8 .sfl{padding-left:5px}
 .ov .cold .sfl{padding-left:0}
 .ov .sbar .nm{display:none}
+.ov .qspi.on:not(:hover){background:transparent}
 .ov .p-ov .qkpi b{display:block;height:32px;white-space:nowrap}
 .ov .p-ov .qchc{display:flex;flex-direction:column}
 .ov .p-ov .qch2{flex:1;display:flex;flex-direction:column}
 .ov .p-ov .qch2 > svg{flex:1 1 190px;height:auto;min-height:190px}
 .ov .p-ov .qrq{height:40px;font-size:12px}
 .ov .p-ov .qrq.qrqh{height:32px;color:var(--t2)}
+.ov .qyr{position:relative;margin-bottom:16px;padding:20px 24px}
+.ov .qyrt{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.ov .qyrt h2{font-size:16px;line-height:24px;font-weight:500}
+.ov .qyrlg .gap{flex:1}
+.ov .qyrlg .yrTot{color:var(--t1)}
+.ov .qyrsg{display:flex;gap:8px}
+.ov .qyr .yrL{position:relative}
+.ov .qyr .yrsv{display:block;width:100%;height:auto;overflow:visible;cursor:pointer}
+.ov .qyr .yrsv text{fill:var(--t2);font-size:12px}
+.ov .qyr .yrsv g.pre{opacity:.5}
+.ov .qyr .yrsv g:hover rect,.ov .qyr .yrsv g:hover .t{stroke:var(--t1);stroke-width:1px;vector-effect:non-scaling-stroke}
+.ov .qyrlg{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:12px;font-size:12px;line-height:18px;color:var(--t2)}
+.ov .qyrlg i{width:10px;height:10px;border-radius:2px}
+.ov .qyrlg i.bad{margin-left:12px;background:var(--bad)}
+.ov .qyrlg span + i{margin-left:4px}
+.ov .qyrlg i + span{margin-left:4px}
+.ov .qyr .yrC,.ov .yrc1 .qyr .yrR{display:none}
+.ov .yrc1 .qyr .yrC{display:inline}
+.ov .qyr .yrtip{position:absolute;z-index:2;min-width:0;padding:6px 10px;border-radius:8px;background:var(--pop);box-shadow:var(--shPop);font-size:12px;line-height:18px;color:var(--t1);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 250ms ease-out;font-variant-numeric:tabular-nums}
+.ov .qyr .yrtip.on{opacity:1}
+@container ov (max-width: 1100px){.ov .qyr{padding:16px 20px}}
+.ov .qyr.ph{padding:16px;width:100%;box-sizing:border-box;align-self:stretch}
+.ov .qyr.ph .yrsv{height:auto;width:100%;cursor:default}
+.ov .qyr.ph .yrsv text{fill:var(--t2);font-size:12px}
 .ov .ovms{display:flex;flex-direction:column;padding:0 24px 16px}
 .ov .ovmr{display:grid;grid-template-columns:8px minmax(0,1fr) auto 88px;align-items:center;column-gap:10px;row-gap:8px;height:auto;padding:12px 0;font-size:14px;line-height:20px;text-align:left}
 .ov .ovmr + .ovmr{box-shadow:inset 0 var(--bw) 0 var(--line)}
@@ -600,6 +685,8 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qg2b{grid-template-columns:minmax(0,1fr)}
 .ov .qrq .mono{font-family:inherit;font-size:12px}
 .ov .qrq{font-variant-numeric:tabular-nums}
+.ov .qleg span{white-space:nowrap}
+.ov .qleg i.dash{width:10px;height:8px;border-radius:2px;background:none;border:var(--bw) dashed var(--t3)}
 .ov .usf{position:relative}
 .ov .uscal{position:absolute;z-index:6;top:44px;left:0;display:flex;gap:16px;padding:12px;border-radius:12px;background:var(--pop);box-shadow:var(--shPop);animation:qpin 250ms var(--ease) both}
 .ov .uscal.still{animation:none}
@@ -898,11 +985,14 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qcard.flush > .qch{padding:20px 24px 0;margin-bottom:8px}
 .ov .qcard.rows > .qch + .qrow,.ov .qcard.rows > .qch + .qses{box-shadow:none}
 .ov .qcard.rows > .qch .btn{margin-top:-4px}
+.ov .ppcnt{font-size:12px;color:var(--t3);white-space:nowrap}
 .ov .ppmut{font-size:12px;color:var(--t3);white-space:nowrap}
+.ov .qpid{height:auto;margin-left:8px;padding:0;background:none;font-family:'Axiom Mono','Axiom CJK',monospace;color:var(--t3)}
 .ov tr td{transition:opacity 250ms ease-out}
 .ov .qpre{cursor:pointer;transition:box-shadow 250ms ease-out,transform 250ms ease-out}
 .ov .qpre:hover{box-shadow:var(--cardSh),0 0 0 var(--bw) var(--line2)}
 .ov .qpre .qmn{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--t2)}
+.ov .qdsm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}
 .ov .qhr{align-items:stretch;min-width:300px}
 .ov .qhr .btn{justify-content:center}
 .ov .qhero .rwb i{z-index:1}
@@ -937,10 +1027,20 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .nkdlg.side .nkfoot .ppdel{margin-right:auto}
 .ov .ppsaved{font-size:12px;color:var(--t3);transition:color 250ms ease-out}
 .ov .ppsaved.on{color:var(--okT, var(--ok))}
-@container ov (max-width: 900px){.ov .p-presets .qg3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container ov (max-width: 900px){.ov .p-presets .qg3,.ov .p-observe .qg3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container ov (max-width: 600px){.ov .qrow:has(> .qrc > .ppmut:only-child),.ov .qrow:has(> .qrc > .sw2:only-child),.ov .qrow:has(> .qrc > .btn:only-child){flex-direction:row;align-items:center;gap:16px}
+.ov .qstr{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center;padding:12px}
+.ov .qstr .qsti{grid-row:span 2}
+.ov .qstr > span:not(.qsti){display:none}
 .ov :is(.p-plugins,.p-presets) .qcode2.one{white-space:pre-wrap;overflow-wrap:anywhere}
-.ov .p-presets .qg3{grid-template-columns:minmax(0,1fr)}
+.ov .qdst{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;padding:14px 16px}
+.ov .qdst .qdsth{display:contents}
+.ov .qdst .qdsth b{grid-column:2}
+.ov .qdst > span{grid-column:2;grid-row:2}
+.ov .qdst .qdsm{grid-row:span 2}
+.ov .qdst > .btn{grid-column:3;grid-row:1 / span 2;margin:0}
+.ov .p-observe .qg3{gap:8px}
+.ov .p-presets .qg3,.ov .p-observe .qg3{grid-template-columns:minmax(0,1fr)}
 .ov .qhr{min-width:0}
 .ov input.qin{width:100%}
 .ov .nkdlg.side{left:0;right:0;top:auto;bottom:0;width:auto;max-height:92%;border-radius:16px 16px 0 0;animation:nkUp 250ms ease-out both}
@@ -1042,6 +1142,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
              linear-gradient(to bottom,var(--sk) 0 8px,transparent 8px) 0 64px / 48% 96px repeat-y;
   -webkit-mask:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);mask:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);
   animation:stPulse 1.4s ease-in-out .2s infinite alternate}
+.ov .pstL .qpg :is(.tmk > button,.qdst)::after{top:44px;background:linear-gradient(var(--sk),var(--sk)) 0 0 / 48% 20px no-repeat,linear-gradient(var(--sk),var(--sk)) 0 32px / 30% 8px no-repeat}
 @keyframes stPulse{from{opacity:.55}to{opacity:1}}
 .ov .pstIn .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst) > *{animation:stFade 400ms ease-out both}
 @keyframes stFade{from{opacity:0}}
@@ -1133,8 +1234,8 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qph{align-items:flex-start;min-height:32px}
 .ov .qph > .qpa{min-height:36px;margin:-2px 0}
 .ov .qcard.flush > .qch{padding:16px 24px 0;margin-bottom:8px}
-.ov .usc > .qch{align-items:flex-start}
-.ov .usc > .qch h2{line-height:24px}
+.ov .qyr .qyrt,.ov .usc > .qch{align-items:flex-start}
+.ov .qyr .qyrt h2,.ov .usc > .qch h2{line-height:24px}
 .ov .tmv .qtbl td{height:52px}
 .ov .tmk{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .ov .thD .nkscrim{background:rgba(0,0,0,.56)}
@@ -1167,6 +1268,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .tmv table th:nth-child(4){padding-right:24px}}
 .ov .qhlp .fnext{margin-left:auto;width:14px;height:14px;fill:none;stroke:var(--t3);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}
 .ov .qhlp .pmi:has(.qsd) .fnext{margin-left:8px}
+.ov .pyd .pyerr [role=status]{color:var(--t2)}
 @container ov (min-width: 601px){.ov .lgl{display:grid;column-gap:12px}.ov .lgl > *{grid-column:1/-1}.ov .lgw .lgl > :is(.lgh,.lgr){grid-template-columns:subgrid}}
 @container ov (min-width: 1101px){.ov .lgl{grid-template-columns:92px 88px minmax(0,1.3fr) minmax(0,1fr) 92px 64px 64px 112px minmax(92px,max-content)}}
 @container ov (min-width: 901px){.ov .lgw.open .lgl{grid-template-columns:92px 88px minmax(0,1fr) minmax(92px,max-content)}}
@@ -1175,12 +1277,28 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qseg[data-rows="2"]{display:grid;grid-auto-flow:row;grid-template-columns:repeat(var(--n),1fr)}
 .ov .qseg[data-rows="2"] > i{bottom:auto;height:calc((100% - 4px) / 2);transform:translate(calc(var(--i) * 100%),calc(var(--r) * 100%))}
 .ov .pin.wide.qpages{width:100%}
+.ov .qlvd.bad{background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.ov .qlvd.bad i{background:var(--bad);animation:none}
+.ov .qyr .yrsv polygon:nth-of-type(1){fill:var(--yl)}
+.ov .qyr .yrsv polygon:nth-of-type(2){fill:var(--yr)}
+.ov .qyr .yrsv polygon.t{fill:var(--yt)}
+.ov .p-route .qseg[data-unset="true"] > i{opacity:0}
+.ov .p-route .qstr:disabled{cursor:default;opacity:.6;background:none}
+.ov .p-route .qsw:disabled{cursor:default;opacity:.6}
+.ov .p-route .qseg button:disabled{cursor:default}
 .ov .qses .btn.pri span{color:inherit}
+.ov .pmi[aria-disabled=true], .ov .pmi[aria-disabled=true]:hover{opacity:.55;cursor:default;background:none}
+.ov .qbell{position:relative}
+.ov .qbell .qbdg{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--warn);color:#fff;font-size:11px;font-weight:600;line-height:16px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--page)}
+.ov .qinbox{width:min(360px,calc(100vw - 24px));max-height:min(480px,70dvh);overflow:auto}
+.ov .qgav{view-transition-name:ax-avatar}
+.ov .sbar{view-transition-name:ax-side}
 .ov .usc > .qch{flex-wrap:wrap;row-gap:10px}
 .ov .otabs{position:absolute;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(5,1fr);height:84px;padding:8px 8px 30px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 var(--bw) 0 var(--line)}
 .ov .otabs a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--t2)}
 .ov .otabs a.on{color:var(--t1)}
 .ov .otabs a.on .ic .f{opacity:1}
 .ov .otabs a.on .ic .o{opacity:0}
+.ov .phn .qme{width:auto}
 }
 /* jscpd:ignore-end */

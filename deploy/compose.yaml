@@ -310,6 +310,9 @@ services:
       AXIOM_SEARCH_KEY: ${AXIOM_SEARCH_KEY-}
       AXIOM_FILE_PARSER_URL: ${AXIOM_FILE_PARSER_URL-}
       AXIOM_FILE_PARSER_KEY: ${AXIOM_FILE_PARSER_KEY-}
+      # The IP location database the ip_location volume holds (internal/platform/iplocation/README.md): empty means off,
+      # a path that is not a database is a startup error. The volume is filled by scripts/ops/fetch-ip-location.sh.
+      AXIOM_IP_LOCATION_DB: ${AXIOM_IP_LOCATION_DB-}
       # The shared cache, in this single-core deployment too: a rate count that survives this process is one more thing
       # a restart does not take, and it is what `AXIOM_CORE_NODES` above 1 will need (internal/platform/kv/README.md
       # 「配置与启动」). The password is the file, never this environment.
@@ -350,6 +353,7 @@ services:
       - web_assets:/assets:rw
       - retention_tmp:/retention-tmp:rw
       - call_log:/call-log:rw
+      - ip_location:/ip-location:ro
     ports:
       # An empty DEPLOY_PORT or DEPLOY_ADMIN_PORT publishes a port the kernel picks, so two jobs on one host cannot take
       # each other's; local `just up` sets neither and gets 8080 and 8082. Both bind this machine only.
@@ -460,4 +464,6 @@ volumes:
   # Losing it loses those records, so it is a persistent local volume, never tmpfs. One volume belongs to one node;
   # the recorder's lock refuses a second process rather than letting two writers overwrite each other.
   call_log:
+  # The IP location database (city.mmdb), written from the host by scripts/ops/fetch-ip-location.sh; the node only reads it.
+  ip_location:
   cache:

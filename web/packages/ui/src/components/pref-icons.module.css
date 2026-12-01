@@ -1,0 +1,50 @@
+/* The theme's and the language's icons (topbar board: .tbsea, .tbglobe, .tbmi). The sun and the moon take turns over
+   the horizon: the one going down leaves first, the one coming up follows at 42% of the tide. */
+.sea {
+  display: block;
+  flex: none;
+}
+
+.sun,
+.moon {
+  transition: transform calc(var(--tide-ms, 520ms) * 0.58) cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+.sun {
+  transform: none;
+  transition-delay: calc(var(--tide-ms, 520ms) * 0.42);
+}
+
+.moon {
+  transform: translateY(13px);
+  transition-delay: 0s;
+}
+
+.sea[data-dark] .sun {
+  transform: translateY(13px);
+  transition-delay: 0s;
+}
+
+.sea[data-dark] .moon {
+  transform: none;
+  transition-delay: calc(var(--tide-ms, 520ms) * 0.42);
+}
+
+.glint {
+  stroke: var(--tide);
+}
+
+.sea[data-dark] .glint {
+  stroke: currentColor;
+}
+
+.globe {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.look {
+  display: block;
+  flex: none;
+}

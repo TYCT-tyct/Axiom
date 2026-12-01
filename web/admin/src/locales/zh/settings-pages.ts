@@ -5,6 +5,8 @@ export default {
     brand: "品牌",
     brandLede: "用户在登录页、控制台和邮件里看到的样子",
     billing: "计费和展示",
+    help: "帮助链接",
+    helpLede: "控制台帮助菜单和网站页脚指向的地址",
     about: "关于",
     id: "站点编号",
     idDetail: "联系支持或接入运营 agent 时会用到",

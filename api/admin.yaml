@@ -3931,6 +3931,13 @@ paths:
       parameters:
         - {name: site_id, in: query, required: false, schema: {$ref: "#/components/schemas/SiteId"}}
         - {name: email_prefix, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 254}}
+        - name: status
+          in: query
+          required: false
+          description: >-
+            Only users in this state: `active`; `disabled`, whose sign-in an administrator switched off; `deactivated`,
+            who closed their own account. Absent: every user.
+          schema: {type: string, enum: [active, disabled, deactivated]}
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
       responses:
@@ -3963,6 +3970,63 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/AccountDetail"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/admin/v1/accounts/{account_id}/keys:
+    get:
+      operationId: listAccountKeys
+      tags: [Users]
+      summary: An account's keys, read-only
+      description: >-
+        The account's keys that are not deleted, newest first, with what a support page needs and no secret: the key's
+        text is never kept, only its first characters and last four. A key past its expiry is listed as it is.
+      security:
+        - session: []
+      x-axiom-level: mfa
+      x-axiom-permission: users.view
+      parameters:
+        - name: account_id
+          in: path
+          required: true
+          schema: {$ref: "#/components/schemas/AccountId"}
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of the account's keys
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AccountKeyList"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/admin/v1/accounts/{account_id}/failover:
+    get:
+      operationId: getAccountFailover
+      tags: [Users]
+      summary: An account's failover setting, read-only
+      description: >-
+        What the account chose for a failed attempt (docs/domains/routing.md「账户的失败换线路」). An account that never
+        chose has the default: failover on and the gateway's own wait.
+      security:
+        - session: []
+      x-axiom-level: mfa
+      x-axiom-permission: users.view
+      parameters:
+        - name: account_id
+          in: path
+          required: true
+          schema: {$ref: "#/components/schemas/AccountId"}
+      responses:
+        "200":
+          description: The setting
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AccountFailover"}
         "401": {$ref: "#/components/responses/Unauthenticated"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -8832,6 +8896,7 @@ components:
         - presets_suspended
         - code_reused
         - email_unavailable
+        - account_deactivated
     OperationsOverview:
       type: object
       additionalProperties: false
@@ -9193,6 +9258,14 @@ components:
             is lifted, while signing in, keys and payments still work (docs/domains/billing.md「风控状态」). The reason is
             the staff's audit note and is not shown. Sent by the console once every factor passed; absent on a
             `pending_mfa` session, on the admin and on an older node.
+        console_url:
+          type: string
+          format: uri
+          description: >-
+            The origin of the site's user console: its enabled HTTPS console domain, the login domain when it has one,
+            the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the
+            admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an
+            older node.
         latest_announcement_at:
           type: string
           format: date-time
@@ -9967,6 +10040,19 @@ components:
           description: >-
             The funding order an account gets until it chooses its own; absent is `subscription_first`. A page built
             before this field leaves it out, and the server keeps the stored value rather than clearing it.
+        help_links: {$ref: "#/components/schemas/SiteHelpLinks"}
+    SiteHelpLinks:
+      type: object
+      additionalProperties: false
+      description: >-
+        Where the console's help menu sends the site's users. A link is an https:// or mailto: address of at most 500
+        characters; an absent or empty link is not set (the console then opens the site's own `/docs` for the docs and
+        shows no entry for the other two). A write that leaves `help_links` out keeps the stored links; one that sends
+        it replaces all three.
+      properties:
+        docs_url: {type: string, maxLength: 500}
+        status_url: {type: string, maxLength: 500}
+        contact_url: {type: string, maxLength: 500}
     BillingPreferenceName:
       type: string
       enum: [subscription_first, wallet_first, subscription_only, wallet_only]
@@ -10692,6 +10778,7 @@ components:
         mfa_enabled: {type: boolean}
         sign_in_disabled: {type: boolean}
         created_at: {type: string, format: date-time}
+        deactivated_at: {type: string, format: date-time, description: "When the user deactivated their account; absent while they have not. Irreversible."}
     UserList:
       type: object
       required: [data, next_cursor]
@@ -10704,6 +10791,7 @@ components:
       type: object
       required: [id, site_id, name, kind, status, tier, owner, balance, key_limits, created_at]
       properties:
+        deactivated_at: {type: string, format: date-time, description: "When the owner deactivated the account; absent while they have not. Irreversible."}
         calls_suspended: {type: boolean}
         sign_in_disabled:
           type: boolean
@@ -10728,6 +10816,33 @@ components:
           description: The account's limit on its workspaces. Absent from a node that predates workspace limits.
           allOf: [{$ref: "#/components/schemas/WorkspaceLimitView"}]
         created_at: {type: string, format: date-time}
+    AccountKey:
+      type: object
+      required: [id, name, kind, prefix, last4, disabled, created_at]
+      properties:
+        id: {type: string, description: "The key's ID (TypeID)."}
+        name: {type: string}
+        kind: {type: string, enum: [call, management]}
+        prefix: {type: string, description: "The key text's fixed start, such as `sk-ax-v1-`."}
+        last4: {type: string, description: "The last four characters of the key text."}
+        disabled: {type: boolean}
+        expires_at: {type: string, format: date-time, description: "Absent for a key that does not expire."}
+        last_used_at: {type: string, format: date-time, description: "Absent for a key never used; it trails real use by a short while."}
+        created_at: {type: string, format: date-time}
+    AccountKeyList:
+      type: object
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: {$ref: "#/components/schemas/AccountKey"}
+        next_cursor: {type: string, nullable: true, description: "Null on the last page."}
+    AccountFailover:
+      type: object
+      required: [fallbacks]
+      properties:
+        fallbacks: {type: boolean, description: "Whether another line is tried after a failed attempt."}
+        timeout_seconds: {type: integer, description: "How long an attempt waits for its upstream to begin answering; absent is the gateway's own limit."}
     CreditGrantRequest:
       type: object
       required: [reason]

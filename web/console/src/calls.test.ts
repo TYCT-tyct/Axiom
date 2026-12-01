@@ -43,6 +43,14 @@ describe("filtersUnsupported", () => {
     expect(filtersUnsupported(filters, [page([call({ error_kind: "boom" })], "error")])).toBe(false);
   });
 
+  it("holds a slow filter to its echo and to the rows' latency", () => {
+    const slow = { slower_than_ms: 5000 };
+    const echoed = (data: Schemas["Call"][]) => ({ ...page(data), slower_than_ms_filter: 5000 });
+    expect(filtersUnsupported(slow, [page([call({ latency_ms: 6000 })])])).toBe(true);
+    expect(filtersUnsupported(slow, [echoed([call({ latency_ms: 5000 })])])).toBe(true);
+    expect(filtersUnsupported(slow, [echoed([call({ latency_ms: 5001 })])])).toBe(false);
+  });
+
   it("checks every loaded page", () => {
     const filters = { key_id: "key_a" };
     expect(filtersUnsupported(filters, [page([call({})]), page([call({ key_id: "key_b" })])])).toBe(true);

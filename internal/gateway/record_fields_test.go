@@ -219,8 +219,8 @@ func TestCallRecordNamesTheRequester(t *testing.T) {
 	if want := hex.EncodeToString(mac.Sum(nil)); endUser != want {
 		t.Errorf("end user %q, want the account's keyed hash %q", endUser, want)
 	}
-	if session != "session-1" || class != "chat" || consent != "terms:zh:1,privacy:en:1" || training {
-		t.Errorf("session %q, class %q, consent %q, training %v; want session-1, chat, terms:zh:1,privacy:en:1, false",
+	if session != "session-1" || class != "messages" || consent != "terms:zh:1,privacy:en:1" || training {
+		t.Errorf("session %q, class %q, consent %q, training %v; want session-1, messages, terms:zh:1,privacy:en:1, false",
 			session, class, consent, training)
 	}
 }
@@ -233,7 +233,9 @@ func TestRecordedRequestFields(t *testing.T) {
 		call *Call
 		want string
 	}{
-		{&Call{Request: protocol.Request{Format: protocol.Messages}}, "chat"},
+		{&Call{Request: protocol.Request{Format: protocol.Chat}}, "chat"},
+		{&Call{Request: protocol.Request{Format: protocol.Messages}}, "messages"},
+		{&Call{Request: protocol.Request{Format: protocol.Responses}}, "responses"},
 		{&Call{Request: protocol.Request{Format: protocol.Responses}, Compact: true}, "compact"},
 		{&Call{Request: protocol.Request{Format: protocol.Embeddings}}, "embeddings"},
 		{&Call{Request: protocol.Request{Format: protocol.Rerank}}, "rerank"},

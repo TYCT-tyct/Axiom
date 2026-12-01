@@ -5,14 +5,40 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 	"uuid"
 
 	"axiom/internal/accounts"
+	"axiom/internal/billing"
 	"axiom/internal/platform/audit"
 	"axiom/internal/platform/jsonx"
 	"axiom/internal/platform/pg"
 	"axiom/internal/routing"
 )
+
+func TestNamedPresetInCallRecord(t *testing.T) {
+	r, a := presetMergeRig(t)
+	for _, tc := range []struct{ name, model, extra, want string }{
+		{"direct", "@preset/list", "", "list"},
+		{"field", "acme/alpha", `"preset":"@preset/list",`, "list"},
+		{"combined", "acme/alpha@preset/list", "", "list"},
+		{"without preset", "acme/alpha", "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := strings.Replace(messageBody(tc.model), `{"model"`, `{`+tc.extra+`"model"`, 1)
+			resp, out := r.do(http.MethodPost, "/v1/messages", a.key, strings.NewReader(body))
+			if resp.StatusCode != http.StatusOK {
+				t.Fatalf("%d: %s", resp.StatusCode, out)
+			}
+			calls := r.calls()
+			c := calls[len(calls)-1]
+			rec := recordOf(trail{call: c}, nil, billing.Outcome{}, billing.Final{}, time.Time{})
+			if rec.PresetSlug != tc.want || rec.Model != "acme/alpha" {
+				t.Fatalf("preset %q, model %q", rec.PresetSlug, rec.Model)
+			}
+		})
+	}
+}
 
 func TestPresetRequests(t *testing.T) {
 	t.Parallel()

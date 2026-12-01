@@ -1,10 +1,10 @@
 import type { Region } from "../regions.ts";
 
-// The Routing page (#747): the console's routing presets (docs/domains/routing.md「路由预设」) in the board's route page.
-// The board draws a workspace's supplier lines with their latency, availability and price, a switch per line, and a
-// failover switch and timeouts (#816 O13): no endpoint names a line, a failed attempt is the platform's, and what a key
-// routes by is a preset. So the table lists presets, its last column gives way to the row's own name — a button that
-// opens the console's editor, which the design has none of (console-gap L2) — and the two cards above it are left out.
+// The Routing page (#747, #816 owner decision 6): the account's failover switch and timeout as drawn, the sort cards
+// marked 「待定」, and the account's routing presets in the board's table of lines. The chain drawing under the failover
+// card animates made-up lines, and the sort cards' figures are made up too, so both are left out; no endpoint names a
+// line for a user, so the table lists presets, and its last column gives way to the row's own name — a button that
+// opens the console's editor, which the design has none of (console-gap L2).
 const routeEnglish = {
   m2ab93e3755: "When a request names no line, this workspace picks by these rules.",
   mf940739d4d: "Line A",
@@ -32,6 +32,20 @@ const routeEnglish = {
   mcd1c07b148: "Up 7 days",
   m0f4371a7a9: "Price",
   mf4f0ead111: "Enabled",
+  m495d02a865: "What matters most when picking a line",
+  mfdc85f234c: "Lowest price",
+  mbcb32cd2eb: "For the same model, take the cheapest line first",
+  m2766c413f0: "Fastest first token",
+  mc21cc262fc: "Take the line with the fastest recent first token first",
+  m1ead69f182: "Highest throughput",
+  me86942e1a2: "Take the line that generates the most per second first; good for long outputs",
+  m5b26b6d9bd: "When a request fails",
+  mb4f0e73773: "Switch lines automatically on failure",
+  mdf422da46f: "On a timeout or an error, try the next line; the failed part isn’t charged",
+  mc0b22a1165: "Timeout for the first token",
+  m03510755ab: "5 s",
+  m6fc85930cc: "8 s",
+  m7b53eb921d: "15 s",
 };
 
 function routeRegion(board: string): Region {
@@ -45,17 +59,16 @@ function routeRegion(board: string): Region {
       // the account's own, the second variant (O1, #816).
       ".wv.w0",
       ".wv.w1",
-      // A workspace's sort preference, its failover switch and its timeouts have no account-level setting: a preset's
-      // rules carry its own sort, and a failed attempt is handled by the platform (#816 O13).
-      ".qstrc",
-      ".qcard.rows",
+      ".qstr em",
+      ".rtc",
       // The switch per line. A preset's default for new keys is one choice per account rather than one per row, so it
       // lives on the account's default in the row's own dialog, and the column goes.
       ".qtbl thead th:nth-child(6)",
       ".qtbl tbody td:nth-child(6)",
     ],
     // The page's own paragraph and its action have the console's words and controls.
-    slots: { description: ".p-route .qph p", create: ".p-route .qph .qpa" },
+    // The sort cards' heading carries the page's 「待定」 badge beside it.
+    slots: { description: ".p-route .qph p", create: ".p-route .qph .qpa", sortHeading: ".qstrc .qch" },
     repeats: { presets: ".qtbl tbody tr" },
     text: {
       title: ".qph h1",
@@ -69,6 +82,13 @@ function routeRegion(board: string): Region {
       colVersion: ".qtbl thead th:nth-child(5)",
     },
     elements: {
+      // Choosing a sort is 「待定」: a preset's rules carry the sort a key routes by.
+      ".qstrc .qstr": { set: { disabled: "", "aria-disabled": "true" } },
+      // The switch and the timeout are the account's setting, which only someone who may change keys changes, and
+      // which a write in flight holds.
+      ".qcard.rows .qsw": { set: { disabled: "{{locked}}", "aria-pressed": "{{fallbacks}}" } },
+      ".qcard.rows .qseg button": { set: { disabled: "{{locked}}" } },
+      ".qcard.rows .qseg": { set: { "data-unset": "{{unset}}" } },
       // A row's name opens the preset: a button's role and keys keep the board's look, as the shell's menu entries do.
       ".qtbl tbody .qkn b": {
         set: {
@@ -82,6 +102,14 @@ function routeRegion(board: string): Region {
       // The row's id, which the handler reads, and whether it is what a new key takes, which the design marks in words
       // the page supplies: the design scene finds the default's row whichever language the page is in.
       ".qtbl tbody tr": { set: { "data-id": "preset", "data-default": "false" } },
+    },
+    // A control the page disables (the sort cards, and the failover controls while locked) neither looks nor feels
+    // pressable; the timeout's marker hides while the account leaves the platform's wait.
+    css: {
+      '.ov .p-route .qseg[data-unset="true"] > i': "opacity:0",
+      ".ov .p-route .qstr:disabled": "cursor:default;opacity:.6;background:none",
+      ".ov .p-route .qsw:disabled": "cursor:default;opacity:.6",
+      ".ov .p-route .qseg button:disabled": "cursor:default",
     },
     english: routeEnglish,
   };

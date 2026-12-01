@@ -62,6 +62,9 @@ func (c consoleAPI) CreateProviderKey(ctx context.Context, request consoleapi.Cr
 	}
 	var key suppliers.ByokKey
 	err = c.db.Tx(ctx, cl.scope, func(tx pg.Tx) (err error) {
+		if err := c.accounts.HoldUser(ctx, tx, cl.principal); err != nil {
+			return err
+		}
 		key, err = c.suppliers.CreateByok(ctx, tx, suppliers.ByokRequest{
 			Site: uuid.UUID(cl.site.ID), Account: uuid.UUID(cl.principal.AccountID()), Name: request.Body.Name,
 			Provider: string(request.Body.Provider), Key: request.Body.Key, Fallback: fallback,

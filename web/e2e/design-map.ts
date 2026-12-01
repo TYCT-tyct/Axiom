@@ -171,10 +171,23 @@ const siteBoards = {
   820: { file: "SiteTablet.dc.html", height: 1180 },
   390: { file: "SitePhone.dc.html", height: 844 },
 };
+// The wide tablet board (1024) and the 768 tablet: the same markup as the 820 board, in its narrow layout.
+const siteBoardsAt = (...widths: (1024 | 768)[]) => ({
+  ...siteBoards,
+  ...Object.fromEntries(
+    widths.map((width) => [
+      width,
+      width === 1024 ? { file: "SiteTabletWide.dc.html", height: 1366 } : { file: "SiteTablet.dc.html", height: 1024 },
+    ]),
+  ),
+});
 
 // What the page writes in its own words, by scene (packages/boards/manifest/site-screens-b.ts and -c.ts, the regions' text).
 const pageWords: Record<string, string[]> = {
   "site connect": [".hfm1 h2 > .ph:last-child", ".hfm1 .intro p"],
+  // the ledes carry the page's note that the screen's keys, times and sums are sample data
+  "site steps": [".hfm3 .lede"],
+  "site trust": [".hfm4 .lede", ".hfm4 .cards > article:nth-child(2) > p"],
   "site faq": [
     ".hfm5 .ans",
     ".hfm5 .w7 .kv:last-child > .t1",
@@ -517,7 +530,7 @@ export const designScenes: DesignScene[] = [
     suite: siteSuite,
     scene: "home",
     fonts: "site/home",
-    boards: siteBoards,
+    boards: siteBoardsAt(1024),
     schemes: { light: { system: "浅色" }, dark: { system: "深色" } },
     // as the console's Chinese pages: grayscale on both sides, as the page's layers and the board's get different
     // subpixel text, and unhinted, so the cut MiSans and the board's source face draw the same strokes
@@ -525,15 +538,18 @@ export const designScenes: DesignScene[] = [
     prepareComparison: siteFaces,
   },
   ...[
-    { name: "site connect", sec: 1 },
-    { name: "site faq", sec: 5 },
-    { name: "site bed", sec: 6 },
-  ].map(({ name, sec }) => ({
+    { name: "site connect", sec: 1, widths: [1024] as (1024 | 768)[] },
+    { name: "site models screen", sec: 2, widths: [1024] as (1024 | 768)[] },
+    { name: "site steps", sec: 3, widths: [1024] as (1024 | 768)[] },
+    { name: "site trust", sec: 4, widths: [1024] as (1024 | 768)[] },
+    { name: "site faq", sec: 5, widths: [1024, 768] as (1024 | 768)[] },
+    { name: "site bed", sec: 6, widths: [1024, 768] as (1024 | 768)[] },
+  ].map(({ name, sec, widths }) => ({
     name,
     suite: siteSuite,
     scene: "home",
     fonts: "site/home",
-    boards: siteBoards,
+    boards: siteBoardsAt(...widths),
     schemes: { light: { system: "浅色" }, dark: { system: "深色" } },
     textRasterization: "unhinted" as const,
     prepareComparison: async (board: Page, page: Page) => {

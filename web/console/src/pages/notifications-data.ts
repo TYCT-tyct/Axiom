@@ -4,6 +4,7 @@ import type DesktopProfile from "@axiom/boards/AxApp/regions/Profile";
 import type DesktopSecurity from "@axiom/boards/AxApp/regions/Security";
 import { moneyInput } from "@axiom/ui";
 import type { TFunction } from "i18next";
+import "../locales/lazy/notifications";
 
 export type NotificationSettings = {
   lowBalance: boolean;
@@ -11,43 +12,96 @@ export type NotificationSettings = {
   topUp: boolean;
   factorChanged: boolean;
   spendAnomaly?: boolean;
+  newLocation?: boolean;
+  keyLeak?: boolean;
+  keyExpiring?: boolean;
+  // The kinds kept out of the inbox (the 站内 column): a kind not in the list is on.
+  inboxOff: string[];
   webhook: string;
   language: "en" | "zh";
 };
 
-export type NotificationSwitchKey = "lowBalance" | "topUp" | "factorChanged" | "spendAnomaly";
+export type NotificationSwitchKey =
+  | "lowBalance"
+  | "topUp"
+  | "factorChanged"
+  | "spendAnomaly"
+  | "newLocation"
+  | "keyLeak"
+  | "keyExpiring";
 
-// spendAnomalyChange asks to change the reminder only when the node advertised the preference and the value differs
-// from the stored one. A node that predates it rejects the unknown field, and an echo would overwrite another tab.
-export function spendAnomalyChange(
-  settings: NotificationSettings,
-  stored: boolean | undefined,
-): { spend_anomaly?: boolean } {
-  if (settings.spendAnomaly === undefined || settings.spendAnomaly === stored) {
-    return {};
-  }
-  return { spend_anomaly: settings.spendAnomaly };
+// The notice kind each row's 站内 switch stands for; the email switches are the preferences' own fields. A row not named
+// here (a switch a node adds later) has an email switch only.
+export const inboxKinds: Record<string, string> = {
+  lowBalance: "low_balance",
+  topUp: "top_up",
+  factorChanged: "factor_changed",
+  spendAnomaly: "spend_anomaly",
+  newLocation: "new_location",
+  keyLeak: "key_leaked",
+  keyExpiring: "key_expiring",
+};
+
+// toggledInboxOff turns a kind's inbox switch the other way, keeping the list sorted so two writers compare equal.
+export function toggledInboxOff(off: readonly string[], kind: string): string[] {
+  return (off.includes(kind) ? off.filter((k) => k !== kind) : [...off, kind]).sort();
 }
 
-// putPreferences retries without spend_anomaly on 400/422 and reports spendSaved: false if dropped/ignored.
+// inboxOffChange asks to change the set only when the user did: an echo of a stored value would overwrite another tab.
+export function inboxOffChange(
+  settings: NotificationSettings,
+  stored: Schemas["NotificationPreferences"],
+): { inbox_off?: string[] } {
+  const was = [...(stored.inbox_off ?? [])].sort();
+  const now = [...settings.inboxOff].sort();
+  return was.length === now.length && was.every((kind, i) => kind === now[i]) ? {} : { inbox_off: now };
+}
+
+// The switches a node may not have yet: each is a field of its own in the request, and a setting of this page.
+const optionalSwitches = [
+  { field: "spend_anomaly", setting: "spendAnomaly" },
+  { field: "new_location", setting: "newLocation" },
+  { field: "key_leak", setting: "keyLeak" },
+  { field: "key_expiring", setting: "keyExpiring" },
+] as const;
+
+// optionalSwitchChanges asks to change a switch only when the node advertised the preference and the value differs
+// from the stored one. A node that predates it rejects the unknown field, and an echo would overwrite another tab.
+export function optionalSwitchChanges(
+  settings: NotificationSettings,
+  stored: Schemas["NotificationPreferences"],
+): Partial<Record<(typeof optionalSwitches)[number]["field"], boolean>> {
+  const changes: Partial<Record<(typeof optionalSwitches)[number]["field"], boolean>> = {};
+  for (const { field, setting } of optionalSwitches) {
+    const value = settings[setting];
+    if (value !== undefined && value !== stored[field]) {
+      changes[field] = value;
+    }
+  }
+  return changes;
+}
+
+// putPreferences retries without the optional switches on 400/422 and reports optionalSaved: false if they were
+// dropped or ignored.
 export async function putPreferences(
   body: Schemas["NotificationPreferencesRequest"],
   send: (body: Schemas["NotificationPreferencesRequest"]) => Promise<Schemas["NotificationPreferences"]>,
-): Promise<{ data: Schemas["NotificationPreferences"]; spendSaved: boolean }> {
+): Promise<{ data: Schemas["NotificationPreferences"]; optionalSaved: boolean }> {
+  const sent = optionalSwitches.filter(({ field }) => body[field] !== undefined);
   try {
     const data = await send(body);
-    return { data, spendSaved: body.spend_anomaly === undefined || data.spend_anomaly !== undefined };
+    return { data, optionalSaved: sent.every(({ field }) => data[field] !== undefined) };
   } catch (error) {
-    if (body.spend_anomaly === undefined || !(error instanceof ApiError)) {
+    if (sent.length === 0 || !(error instanceof ApiError)) {
       throw error;
     }
     if (error.status !== 400 && error.status !== 422) {
       throw error;
     }
     const rest = { ...body };
-    delete rest.spend_anomaly;
+    for (const { field } of sent) delete rest[field];
     const data = await send(rest);
-    return { data, spendSaved: false };
+    return { data, optionalSaved: false };
   }
 }
 
@@ -58,6 +112,10 @@ export function initialSettings(preferences: Schemas["NotificationPreferences"])
     topUp: preferences.top_up ?? true,
     factorChanged: preferences.factor_changed ?? true,
     spendAnomaly: preferences.spend_anomaly,
+    newLocation: preferences.new_location,
+    keyLeak: preferences.key_leak,
+    keyExpiring: preferences.key_expiring,
+    inboxOff: [...(preferences.inbox_off ?? [])],
     webhook: preferences.webhook_url ?? "",
     language: preferences.language ?? "en",
   };
@@ -67,33 +125,34 @@ type NotifyRows = Parameters<typeof DesktopNotify>[0]["rows"]["notifications0"];
 type DeliveryRows = Parameters<typeof DesktopProfile>[0]["rows"]["rows0"];
 type SessionRows = Parameters<typeof DesktopSecurity>[0]["rows"]["sessions0"];
 
+const inboxOn = (settings: NotificationSettings, key: string) => {
+  const kind = inboxKinds[key];
+  return kind === undefined || !settings.inboxOff.includes(kind);
+};
+
+const switchOrder: NotificationSwitchKey[] = [
+  "lowBalance",
+  "topUp",
+  "factorChanged",
+  "spendAnomaly",
+  "newLocation",
+  "keyLeak",
+  "keyExpiring",
+];
+
 export function buildNotificationSwitches(
   t: TFunction,
   settings: NotificationSettings,
 ): { keys: NotificationSwitchKey[]; rows: NotifyRows } {
-  const specs: { key: NotificationSwitchKey; title: string; hint: string; on: boolean }[] = [
-    {
-      key: "lowBalance",
-      title: t("notifications.lowBalance"),
-      hint: t("notifications.lowBalanceHint"),
-      on: settings.lowBalance,
-    },
-    { key: "topUp", title: t("notifications.topUp"), hint: t("notifications.topUpHint"), on: settings.topUp },
-    {
-      key: "factorChanged",
-      title: t("notifications.factorChanged"),
-      hint: t("notifications.factorChangedHint"),
-      on: settings.factorChanged,
-    },
-  ];
-  if (settings.spendAnomaly !== undefined) {
-    specs.push({
-      key: "spendAnomaly",
-      title: t("notifications.spendAnomaly"),
-      hint: t("notifications.spendAnomalyHint"),
-      on: settings.spendAnomaly,
-    });
-  }
+  // The first three are always there; a node adds the others, which the page then shows after them.
+  const specs = switchOrder
+    .filter((key) => settings[key] !== undefined)
+    .map((key) => ({
+      key,
+      title: t(`notifications.${key}`),
+      hint: t(`notifications.${key}Hint`),
+      on: settings[key] === true,
+    }));
   const rows: Parameters<typeof DesktopNotify>[0]["rows"]["notifications0"][number][] = specs.map((item) => ({
     key: item.key,
     kind: "0",
@@ -103,9 +162,10 @@ export function buildNotificationSwitches(
     f3: "button",
     f4: item.on ? "sw2 qsw on" : "sw2 qsw ",
     f5: `${item.title} ${t(item.on ? "notifications.switchStateOn" : "notifications.switchStateOff")}`,
+    // The in-app column: on until the kind is in the user's list of kinds kept out of the inbox.
     f6: "button",
-    f7: "sw2 qsw ",
-    f8: "",
+    f7: inboxOn(settings, item.key) ? "sw2 qsw on" : "sw2 qsw ",
+    f8: `${item.title} ${t("notifications.inApp")} ${t(inboxOn(settings, item.key) ? "notifications.switchStateOn" : "notifications.switchStateOff")}`,
   }));
   return { keys: specs.map((item) => item.key), rows };
 }

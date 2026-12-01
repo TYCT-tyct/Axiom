@@ -1,0 +1,8 @@
+/* The reserved pages sit in the site's frame (home/models-frame.tsx): a centred column under the header. */
+.page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding-block: 48px;
+}

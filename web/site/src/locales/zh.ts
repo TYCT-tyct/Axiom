@@ -9,6 +9,7 @@ export default {
   navigation: "主导航",
   models: "模型与价格",
   signIn: "登录",
+  topbar: { models: "模型", pricing: "价格", docs: "文档", signUp: "注册", console: "控制台", menu: "菜单" },
   // the home page's words, by the keys the board's regions give them (packages/boards/manifest/site.ts)
   board: { ...wide, ...narrow, ...first, ...headline },
   // the language as its own switch names it
@@ -121,9 +122,8 @@ export default {
       say: "{{model}}，当前选择线路 {{route}}",
       unit: "价格单位：{{unit}}，每百万 token",
       noPrice: "本站的价格登录后可见",
-      // the board's week of tokens, which the API does not publish
-      sampleTokens: "42.1 亿",
-      sample: "示例数据",
+      // the figures the API does not publish yet (first token, uptime, the week's tokens): no number is made up for them
+      pending: "待定",
       unavailable: "不可用",
       listLabel: "模型",
       noneInFilter: "这个开发方没有上架的模型",
@@ -198,6 +198,15 @@ export default {
     unknown: "{{command}}: 没有这个命令，试试 help",
     floor: "↑ 回到海面",
     console: "axiom.dive()  潜到海底    axiom.feed()  喂鱼    按 / 打开海底终端",
+  },
+  // the pages the site only holds a place for (reserved.tsx); the legal ones show the published document when there is one
+  reserved: {
+    soon: "内容即将发布",
+    home: "返回首页",
+    version: "第 {{version}} 版",
+    docs: { title: "文档", body: "接入文档正在编写，发布后会放在这里。" },
+    terms: { title: "服务条款", body: "本站还没有发布服务条款，发布后会放在这里。" },
+    privacy: { title: "隐私政策", body: "本站还没有发布隐私政策，发布后会放在这里。" },
   },
   footer: "© Axiom · 本站中文使用了 MiSans 字体",
 };

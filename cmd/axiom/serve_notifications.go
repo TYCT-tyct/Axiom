@@ -13,6 +13,7 @@ import (
 	"axiom/internal/billing"
 	"axiom/internal/observability"
 	"axiom/internal/platform/egress"
+	"axiom/internal/platform/iplocation"
 	"axiom/internal/platform/kv"
 	"axiom/internal/platform/mail"
 	"axiom/internal/platform/pg"
@@ -21,7 +22,7 @@ import (
 
 // Consumers and delivery-receipt callbacks must share the mailer and be registered before the queue starts.
 func registerNotifications(ctx context.Context, db *pg.DB, queue *pg.Queue, smtp mail.Config,
-	cache *kv.Client, master *secret.MasterKeys, keys *secret.Keyring, exit *egress.Client, logger *slog.Logger,
+	cache *kv.Client, master *secret.MasterKeys, keys *secret.Keyring, exit *egress.Client, places *iplocation.Resolver, logger *slog.Logger,
 ) (*accounts.PasswordRecovery, *accounts.Registration, error) {
 	if err := db.ReadTx(ctx, pg.PlatformScope(), func(tx pg.Tx) error {
 		stored, found, err := mail.StoredConfig(ctx, tx, keys)
@@ -53,8 +54,11 @@ func registerNotifications(ctx context.Context, db *pg.DB, queue *pg.Queue, smtp
 	if err := accounts.RegisterUserNotices(db, pg.PlatformScope(), queue, exit); err != nil {
 		return nil, nil, err
 	}
+	if err := accounts.RegisterKeyExpiryNotices(db, pg.PlatformScope(), queue, logger); err != nil {
+		return nil, nil, err
+	}
 	if err := river.AddWorkerSafely(queue.Workers(), river.WorkFunc(func(ctx context.Context, _ *river.Job[userNoticeArgs]) error {
-		if err := runUserNotices(ctx, db, queue, mailer, 30*time.Second); err != nil {
+		if err := runUserNotices(ctx, db, queue, mailer, places, 30*time.Second); err != nil {
 			logger.ErrorContext(ctx, "user notice processing failed", "err", err)
 			return errors.New("user notice processing failed")
 		}
@@ -74,7 +78,7 @@ func (userNoticeArgs) InsertOpts() river.InsertOpts {
 }
 
 // A budget limits each evaluation normally; only unexpected failures consume River retries.
-func runUserNotices(ctx context.Context, db *pg.DB, queue *pg.Queue, mailer *mail.Mailer, budget time.Duration) (err error) {
+func runUserNotices(ctx context.Context, db *pg.DB, queue *pg.Queue, mailer *mail.Mailer, places *iplocation.Resolver, budget time.Duration) (err error) {
 	workCtx, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
 	defer func() {
@@ -101,7 +105,7 @@ func runUserNotices(ctx context.Context, db *pg.DB, queue *pg.Queue, mailer *mai
 		if err = ctx.Err(); err != nil {
 			return err
 		}
-		progressed, batchErr := userNoticeBatch(workCtx, db, queue, mailer)
+		progressed, batchErr := userNoticeBatch(workCtx, db, queue, mailer, places)
 		if batchErr != nil {
 			return batchErr
 		}
@@ -113,7 +117,7 @@ func runUserNotices(ctx context.Context, db *pg.DB, queue *pg.Queue, mailer *mai
 }
 
 // A batch owns one bounded transaction; successful earlier batches survive a later timeout.
-func userNoticeBatch(ctx context.Context, db *pg.DB, queue *pg.Queue, mailer *mail.Mailer) (progressed int, err error) {
+func userNoticeBatch(ctx context.Context, db *pg.DB, queue *pg.Queue, mailer *mail.Mailer, places *iplocation.Resolver) (progressed int, err error) {
 	err = db.Tx(ctx, pg.PlatformScope(), func(tx pg.Tx) error {
 		if err := billing.ConsumeBalanceNotices(ctx, tx, func(notices []accounts.BalanceNotice) error {
 			progressed += len(notices)
@@ -121,7 +125,7 @@ func userNoticeBatch(ctx context.Context, db *pg.DB, queue *pg.Queue, mailer *ma
 		}); err != nil {
 			return err
 		}
-		dispatched, err := accounts.DispatchUserNotices(ctx, tx, queue, mailer)
+		dispatched, err := accounts.DispatchUserNotices(ctx, tx, queue, mailer, places)
 		progressed += dispatched
 		return err
 	})

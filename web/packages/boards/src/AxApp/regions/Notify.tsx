@@ -8,10 +8,11 @@ type Notifications0Item = { key: string; kind: "0"; f0: string; f1: string; f2: 
 export type Props = { t: (key: keyof typeof zh) => string; values?: { rowStyle?: string | number;
 onToggle?: DOMAttributes<Element>["onClick"];
 toggleDisabled?: boolean;
+onToggleInApp?: DOMAttributes<Element>["onClick"];
 singleChannel?: boolean;
 pageStyle?: string | number;
 hideHead?: boolean; }; rows: { notifications0: readonly Notifications0Item[]; };  };
 export default function Notify({ t, values: v = {}, rows }: Props) {
-return <><section className={"qpg p-notify "} style={boardStyle(String(v.pageStyle ?? ""))}>{!v.hideHead && (<div className={"qph"}><div className={"qpht"}><div className={"qptl"}><h1>{t("m4b6ded8a7f")}</h1></div><p>{t("m512b281f73")}</p></div><div className={"qpa"} /></div>)}<section className={"qcard rows"}><div className={"qnt hd"} style={boardStyle(String(v.rowStyle ?? ""))}><span /><span>{t("m3d708e8e8b")}</span>{!v.singleChannel && (<span>{t("m36e623b19e")}</span>)}</div>{rows.notifications0.map(item => <Fragment key={item.key}>{<div className={item.f0} style={boardStyle(String(v.rowStyle ?? ""))}><div><b>{item.f1}</b><span>{item.f2}</span></div><button type={item.f3} className={item.f4} aria-label={item.f5} onClick={v.onToggle} disabled={v.toggleDisabled}><i /></button>{!v.singleChannel && (<button type={item.f6} className={item.f7} aria-label={item.f8}><i /></button>)}</div>}</Fragment>)}</section></section></>;
+return <><section className={"qpg p-notify "} style={boardStyle(String(v.pageStyle ?? ""))}>{!v.hideHead && (<div className={"qph"}><div className={"qpht"}><div className={"qptl"}><h1>{t("m4b6ded8a7f")}</h1></div><p>{t("m512b281f73")}</p></div><div className={"qpa"} /></div>)}<section className={"qcard rows"}><div className={"qnt hd"} style={boardStyle(String(v.rowStyle ?? ""))}><span /><span>{t("m3d708e8e8b")}</span>{!v.singleChannel && (<span>{t("m36e623b19e")}</span>)}</div>{rows.notifications0.map(item => <Fragment key={item.key}>{<div className={item.f0} style={boardStyle(String(v.rowStyle ?? ""))}><div><b>{item.f1}</b><span>{item.f2}</span></div><button type={item.f3} className={item.f4} aria-label={item.f5} onClick={v.onToggle} disabled={v.toggleDisabled}><i /></button>{!v.singleChannel && (<button type={item.f6} className={item.f7} aria-label={item.f8} onClick={v.onToggleInApp} disabled={v.toggleDisabled}><i /></button>)}</div>}</Fragment>)}</section></section></>;
 }
 /* jscpd:ignore-end */

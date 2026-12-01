@@ -21,10 +21,16 @@ function newVersionNotice(page: Page) {
   return page.getByRole("status").filter({ hasText: "Axiom 已经更新" });
 }
 
-// The theme and the language are chosen in the account menu, which the avatar opens.
+// The theme and the language are chosen in the account menu, which the avatar opens: the theme in its three segments,
+// a language in the list its language row turns the menu into.
 async function choose(page: Page, name: string) {
   await page.getByRole("button", { name: "账号设置" }).click();
-  await page.getByRole("button", { name }).click();
+  if (name === "English") {
+    await page.getByRole("button", { name: /^语言/ }).click();
+    await page.getByRole("option", { name: /^English/ }).click();
+  } else {
+    await page.getByRole("radio", { name }).click();
+  }
 }
 
 test("the console offers a reload after a deployment, in either language", async ({ page }) => {
@@ -178,6 +184,8 @@ test("the theme chosen on a phone is the one the wide shell shows once the windo
 
   await choose(page, "浅色");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  // the menu stays open after a look is chosen, and covers the tabs on a phone
+  await page.keyboard.press("Escape");
 
   // Following a link in the tabs' "more" sheet closes it, names the new page and moves focus to its heading.
   const more = page.getByRole("button", { name: "更多" });
@@ -192,13 +200,13 @@ test("the theme chosen on a phone is the one the wide shell shows once the windo
   await page.setViewportSize({ width: 1300, height: 800 });
   await expect(page.getByRole("navigation", { name: "主导航" })).toBeVisible();
   await page.getByRole("button", { name: "账号设置" }).click();
-  await expect(page.getByRole("button", { name: "浅色" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "跟随系统" }).click();
+  await expect(page.getByRole("radio", { name: "浅色" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: "跟随系统" }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme");
   // Escape closes the menu and hands focus back to its button.
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "账号设置" })).toBeFocused();
-  await expect(page.getByRole("button", { name: "跟随系统" })).toBeHidden();
+  await expect(page.getByRole("radio", { name: "跟随系统" })).toBeHidden();
 });
 
 test("a key's secret, shown once, stays while the window crosses from the phone board to the wide one", async ({

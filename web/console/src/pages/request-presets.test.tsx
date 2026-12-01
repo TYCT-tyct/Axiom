@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { Schemas } from "@axiom/api";
 import { act } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../locales/request-presets";
 import { render, settle, setUpPages, submit } from "../testing";
 import RequestPresetsPage from "./request-presets";
@@ -39,6 +39,7 @@ function field(container: HTMLElement, name: string) {
 }
 
 setUpPages({ en: { translation: { requestPresets: { copy: en } } } });
+afterEach(() => vi.restoreAllMocks());
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
@@ -48,6 +49,32 @@ beforeEach(() => {
 });
 
 describe("request presets", () => {
+  it.each([true, false])("shows the UTC month count across currencies when available (%s)", async (available) => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-01T00:00:00.000Z"));
+    api.GET.mockImplementation((path) => {
+      if (path === listPath) return response(200, { data: [saved, { slug: "unused" }] });
+      return available
+        ? response(200, {
+            group_by: "preset",
+            data: [
+              { bucket: "bot", calls: "1200", price: { currency: "USD" } },
+              { bucket: "bot", calls: "42", price: { currency: "EUR" } },
+            ],
+          })
+        : response(400);
+    });
+    const { container } = await render(<RequestPresetsPage />);
+    await settle();
+    expect(api.GET).toHaveBeenCalledWith(
+      "/api/console/v1/calls/aggregate",
+      expect.objectContaining({
+        params: { query: { since: "2026-11-01T00:00:00.000Z", group_by: "preset" } },
+      }),
+    );
+    const counts = [...container.querySelectorAll(".ppcnt")].map((element) => element.textContent);
+    expect(counts).toEqual(available ? ["1,242 this month", "0 this month"] : []);
+  });
+
   it("keeps a refused create draft and shows the returned configuration when retry succeeds", async () => {
     const newPreset = { slug: "new_bot", name: "New bot", config: { temperature: 0.4, system: "Keep it short" } };
     api.GET.mockResolvedValueOnce(await response(200, { data: [], total_count: 0 }));

@@ -77,9 +77,9 @@ SELECT (SELECT count(*) FROM recent)::bigint AS made,
 
 -- name: InsertKey :exec
 INSERT INTO accounts.api_keys (id, site_id, account_id, workspace_id, kind, name, prefix, last4, secret_hash,
-    secret_version, created_by, created_at, expires_at, status, spend_limit, limit_reset, models, ip_allow, preset_id)
+    secret_version, created_by, created_at, expires_at, status, spend_limit, limit_reset, models, ip_allow, preset_id, rate_requests)
 VALUES (@id, @site_id, @account_id, @workspace_id, @kind, @name, @prefix, @last4, @secret_hash, @secret_version,
-    @created_by, statement_timestamp(), @expires_at, 'active', @spend_limit, @limit_reset, @models, @ip_allow, @preset_id);
+    @created_by, statement_timestamp(), @expires_at, 'active', @spend_limit, @limit_reset, @models, @ip_allow, @preset_id, @rate_requests);
 
 -- name: DefaultWorkspace :many
 SELECT id FROM accounts.workspaces WHERE account_id = @account_id AND is_default;
@@ -103,6 +103,7 @@ WHERE account_id = @account_id AND deleted_at IS NULL AND id < @before
   AND (sqlc.narg('created_after')::timestamptz IS NULL OR created_at >= sqlc.narg('created_after')::timestamptz)
   AND (sqlc.narg('created_before')::timestamptz IS NULL OR created_at < sqlc.narg('created_before')::timestamptz)
   AND (sqlc.narg('workspace')::uuid IS NULL OR workspace_id = sqlc.narg('workspace')::uuid)
+  AND (sqlc.narg('kind')::text IS NULL OR kind = sqlc.narg('kind')::text)
 ORDER BY id DESC
 LIMIT @page_size;
 
@@ -113,16 +114,25 @@ FROM accounts.api_keys WHERE id = @id AND deleted_at IS NULL;
 -- name: LockKey :one
 -- The settings a change leaves behind, read in the key's row's turn in the transaction that writes: the audit entry
 -- names what this change replaced, and not what a change made at the same moment did.
-SELECT site_id, account_id, workspace_id, kind, name, status, spend_limit, limit_reset, models, ip_allow, preset_id
+SELECT site_id, account_id, workspace_id, kind, name, status, spend_limit, limit_reset, models, ip_allow, preset_id, expires_at, rate_requests
 FROM accounts.api_keys WHERE id = @id AND deleted_at IS NULL
 FOR UPDATE;
 
 -- name: UpdateKey :exec
--- Every setting a user may change, replaced whole; the expiry is not among them. The caller holds the key's turn
+-- Every setting a user may change, replaced whole; the expiry is SetKeyExpiry's. The caller holds the key's turn
 -- (LockKey) and has read the settings this replaces, the routing preset it keeps when none is chosen among them.
 UPDATE accounts.api_keys SET updated_at = statement_timestamp(), name = @name, status = @status, spend_limit = @spend_limit, limit_reset = @limit_reset,
     models = @models, ip_allow = @ip_allow, preset_id = @preset_id
 WHERE id = @id;
+
+-- name: SetKeyRate :exec
+-- The key's own request rate replaced, null to inherit the account's. UpdateKey leaves it alone: an administrator may
+-- have set it. The caller holds the key's turn (LockKey) and has checked the new value.
+UPDATE accounts.api_keys SET updated_at = statement_timestamp(), rate_requests = sqlc.narg(rate_requests)::integer WHERE id = @id;
+
+-- name: SetKeyExpiry :exec
+-- The expiry replaced, null for none. The caller holds the key's turn (LockKey) and has checked the new value.
+UPDATE accounts.api_keys SET updated_at = statement_timestamp(), expires_at = @expires_at WHERE id = @id;
 
 -- name: DeleteKey :many
 -- A deleted key is final: the table's policy updates only keys not yet deleted.
@@ -152,10 +162,13 @@ WHERE preset_id = ANY (@presets::uuid[]) AND preset_id <> '00000000-0000-0000-00
 GROUP BY preset_id;
 
 -- name: ReadKeyMetadata :many
-SELECT k.id, k.last_used_at, coalesce(a.name, 'Unknown user')::text AS creator_name
+SELECT k.id, k.last_used_at, coalesce(a.name, 'Unknown user')::text AS creator_name, k.rate_requests,
+    coalesce(o.rate_requests, t.rate_requests, -1)::integer AS account_rate
 FROM accounts.api_keys k
 LEFT JOIN accounts.users u ON u.site_id = k.site_id AND u.id = k.created_by
 LEFT JOIN accounts.accounts a ON a.site_id = u.site_id AND a.id = u.account_id
+JOIN accounts.accounts o ON o.site_id = k.site_id AND o.id = k.account_id
+JOIN accounts.tiers t ON t.site_id = o.site_id AND t.id = o.tier_id
 WHERE k.id = ANY(@keys::uuid[]) AND k.deleted_at IS NULL;
 
 -- name: TouchKeys :exec

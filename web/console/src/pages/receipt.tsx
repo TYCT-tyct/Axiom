@@ -6,6 +6,8 @@ import { useTranslation } from "react-i18next";
 import { receiptQuery } from "../queries";
 import { BillShell } from "./bill-shell";
 import { ReceiptBody } from "./receipt-body";
+import "../locales/lazy/balance";
+import "../locales/lazy/receipt";
 
 export default function ReceiptPage() {
   const { t } = useTranslation();

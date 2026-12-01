@@ -16,20 +16,26 @@ import (
 
 // NotificationPreferences are user-owned, with defaults resolved in code alone.
 type NotificationPreferences struct {
-	LowBalance    bool   `json:"low_balance"`
-	TopUp         bool   `json:"top_up"`
-	FactorChanged bool   `json:"factor_changed"`
-	SpendAnomaly  bool   `json:"spend_anomaly"`
-	Threshold     int64  `json:"-"`
-	WebhookURL    string `json:"webhook_url"`
-	Language      string `json:"language"`
+	LowBalance    bool `json:"low_balance"`
+	TopUp         bool `json:"top_up"`
+	FactorChanged bool `json:"factor_changed"`
+	SpendAnomaly  bool `json:"spend_anomaly"`
+	NewLocation   bool `json:"new_location"`
+	KeyLeak       bool `json:"key_leak"`
+	KeyExpiring   bool `json:"key_expiring"`
+	// InboxOff are the kinds the user keeps out of the in-app inbox; empty is every kind shown, including kinds added
+	// later. It decides only what the inbox shows, never whether a notice is written or mailed.
+	InboxOff   []string `json:"inbox_off"`
+	Threshold  int64    `json:"-"`
+	WebhookURL string   `json:"webhook_url"`
+	Language   string   `json:"language"`
 }
 
 // ErrNotificationPreferences rejects an invalid threshold, language or destination.
 var ErrNotificationPreferences = errors.New("accounts: invalid notification preferences")
 
 func notificationDefaults() NotificationPreferences {
-	return NotificationPreferences{LowBalance: true, TopUp: true, FactorChanged: true, SpendAnomaly: true, Threshold: 5_000_000_000, Language: "en"}
+	return NotificationPreferences{LowBalance: true, TopUp: true, FactorChanged: true, SpendAnomaly: true, NewLocation: true, KeyLeak: true, KeyExpiring: true, InboxOff: []string{}, Threshold: 5_000_000_000, Language: "en"}
 }
 
 // ValidateNotificationWebhookURL validates structure; the HTTP boundary also checks egress DNS policy.
@@ -44,19 +50,26 @@ func ValidateNotificationWebhookURL(raw string) (string, error) {
 // GetNotificationPreferences uses code defaults when the user has not saved preferences.
 func GetNotificationPreferences(ctx context.Context, tx pg.Tx, user uuid.UUID) (NotificationPreferences, error) {
 	p := notificationDefaults()
-	err := tx.QueryRow(ctx, `SELECT low_balance,top_up,factor_changed,spend_anomaly,threshold,webhook_url,language FROM accounts.notification_preferences WHERE user_id=$1`, user).
-		Scan(&p.LowBalance, &p.TopUp, &p.FactorChanged, &p.SpendAnomaly, &p.Threshold, &p.WebhookURL, &p.Language)
+	err := tx.QueryRow(ctx, `SELECT low_balance,top_up,factor_changed,spend_anomaly,new_location,key_leak,key_expiring,inbox_off,threshold,webhook_url,language FROM accounts.notification_preferences WHERE user_id=$1`, user).
+		Scan(&p.LowBalance, &p.TopUp, &p.FactorChanged, &p.SpendAnomaly, &p.NewLocation, &p.KeyLeak, &p.KeyExpiring, &p.InboxOff, &p.Threshold, &p.WebhookURL, &p.Language)
 	if errors.Is(err, pg.ErrNoRows) {
 		return p, nil
 	}
 	return p, err
 }
 
-// SetNotificationPreferences replaces preferences in the authenticated user's tenant transaction. spendAnomaly is
-// separate from p because a client that omits the field means "leave it alone", not "set the default": writing a value
-// read in an earlier transaction would undo another request that changed it in between. A first insert with no value
-// takes the default.
-func SetNotificationPreferences(ctx context.Context, tx pg.Tx, site, account, user uuid.UUID, p NotificationPreferences, spendAnomaly *bool) error {
+// OptionalSwitches are the switches a client may leave out of an update: an omitted one means "leave it alone", not
+// "set the default", because writing a value read in an earlier transaction would undo another request that changed it
+// in between. A first insert with no value takes the default. InboxOff is the whole set of kinds kept out of the inbox,
+// replaced when set, empty included.
+type OptionalSwitches struct {
+	SpendAnomaly, NewLocation, KeyLeak, KeyExpiring *bool
+	InboxOff                                        *[]string
+}
+
+// SetNotificationPreferences replaces preferences in the authenticated user's tenant transaction; the switches in
+// optional are written only when set.
+func SetNotificationPreferences(ctx context.Context, tx pg.Tx, site, account, user uuid.UUID, p NotificationPreferences, optional OptionalSwitches) error {
 	if p.Threshold < 0 || (p.Language != "en" && p.Language != "zh") {
 		return ErrNotificationPreferences
 	}
@@ -65,8 +78,17 @@ func SetNotificationPreferences(ctx context.Context, tx pg.Tx, site, account, us
 			return err
 		}
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO accounts.notification_preferences(site_id,account_id,user_id,low_balance,top_up,factor_changed,spend_anomaly,threshold,webhook_url,language)
- VALUES($1,$2,$3,$4,$5,$6,coalesce($7,true),$8,$9,$10) ON CONFLICT(user_id) DO UPDATE SET low_balance=$4,top_up=$5,factor_changed=$6,spend_anomaly=coalesce($7,accounts.notification_preferences.spend_anomaly),threshold=$8,webhook_url=$9,language=$10`, site, account, user, p.LowBalance, p.TopUp, p.FactorChanged, spendAnomaly, p.Threshold, p.WebhookURL, p.Language)
+	var inboxOff []string // nil is "leave it alone"; normalizeInboxOff never returns nil
+	if optional.InboxOff != nil {
+		var err error
+		if inboxOff, err = normalizeInboxOff(*optional.InboxOff); err != nil {
+			return err
+		}
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO accounts.notification_preferences(site_id,account_id,user_id,low_balance,top_up,factor_changed,spend_anomaly,new_location,key_leak,key_expiring,inbox_off,threshold,webhook_url,language)
+ VALUES($1,$2,$3,$4,$5,$6,coalesce($7,true),coalesce($8,true),coalesce($9,true),coalesce($10,true),coalesce($11::text[],'{}'),$12,$13,$14) ON CONFLICT(user_id) DO UPDATE SET low_balance=$4,top_up=$5,factor_changed=$6,
+ spend_anomaly=coalesce($7,accounts.notification_preferences.spend_anomaly),new_location=coalesce($8,accounts.notification_preferences.new_location),key_leak=coalesce($9,accounts.notification_preferences.key_leak),
+ key_expiring=coalesce($10,accounts.notification_preferences.key_expiring),inbox_off=coalesce($11::text[],accounts.notification_preferences.inbox_off),threshold=$12,webhook_url=$13,language=$14`, site, account, user, p.LowBalance, p.TopUp, p.FactorChanged, optional.SpendAnomaly, optional.NewLocation, optional.KeyLeak, optional.KeyExpiring, inboxOff, p.Threshold, p.WebhookURL, p.Language)
 	return err
 }
 
@@ -76,7 +98,9 @@ type BalanceNotice struct {
 	Previous, Balance, TopUp int64
 }
 
-// RecordBalanceNotices resolves active recipients and threshold crossings in one statement.
+// RecordBalanceNotices resolves active recipients and threshold crossings in one statement. A crossing is a fact about
+// the wallet, so the notice is written whatever the user's email switch says; the switch is read when the notice is
+// dispatched, and the inbox has its own.
 func RecordBalanceNotices(ctx context.Context, tx pg.Tx, notices []BalanceNotice) error {
 	if len(notices) == 0 {
 		return nil
@@ -87,16 +111,15 @@ func RecordBalanceNotices(ctx context.Context, tx pg.Tx, notices []BalanceNotice
 		ids[i], sites[i], accounts[i] = n.ID, n.Site, n.Account
 		previous[i], balances[i], topUps[i] = n.Previous, n.Balance, n.TopUp
 	}
-	p := notificationDefaults()
 	_, err := tx.Exec(ctx, `INSERT INTO accounts.user_notices(site_id,account_id,user_id,source,kind,value)
  SELECT n.site_id,n.account_id,u.id,n.id::text,k.kind,k.value
  FROM unnest($1::uuid[],$2::uuid[],$3::uuid[],$4::bigint[],$5::bigint[],$6::bigint[]) n(id,site_id,account_id,previous,balance,top_up)
  JOIN accounts.users u ON u.site_id=n.site_id AND u.account_id=n.account_id AND u.status='active'
  LEFT JOIN accounts.notification_preferences p ON p.user_id=u.id
  CROSS JOIN LATERAL (VALUES
- ('low_balance',n.balance,coalesce(p.low_balance,$7) AND n.previous>=coalesce(p.threshold,$9) AND n.balance<coalesce(p.threshold,$9)),
- ('top_up',n.top_up,coalesce(p.top_up,$8) AND n.top_up>0)) k(kind,value,enabled)
- WHERE k.enabled ON CONFLICT(user_id,kind,source) DO NOTHING`, ids, sites, accounts, previous, balances, topUps, p.LowBalance, p.TopUp, p.Threshold)
+ ('low_balance',n.balance,n.previous>=coalesce(p.threshold,$7) AND n.balance<coalesce(p.threshold,$7)),
+ ('top_up',n.top_up,n.top_up>0)) k(kind,value,due)
+ WHERE k.due ON CONFLICT(user_id,kind,source) DO NOTHING`, ids, sites, accounts, previous, balances, topUps, notificationDefaults().Threshold)
 	return err
 }
 
@@ -129,24 +152,6 @@ func WithdrawAnnouncement(ctx context.Context, tx pg.Tx, id AnnouncementID) erro
 		return ErrNotFound
 	}
 	return err
-}
-
-// ActiveAnnouncements returns only the requested site's active publications.
-func ActiveAnnouncements(ctx context.Context, tx pg.Tx, site uuid.UUID, now time.Time) ([]Announcement, error) {
-	rows, err := tx.Query(ctx, `SELECT id,site_id,title,body,starts_at,ends_at FROM accounts.announcements WHERE site_id=$1 AND withdrawn_at IS NULL AND starts_at<=$2 AND ends_at>$2 ORDER BY starts_at DESC,id DESC LIMIT 100`, site, now)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []Announcement{}
-	for rows.Next() {
-		var a Announcement
-		if err = rows.Scan(&a.ID, &a.Site, &a.Title, &a.Body, &a.StartsAt, &a.EndsAt); err != nil {
-			return nil, err
-		}
-		out = append(out, a)
-	}
-	return out, rows.Err()
 }
 
 // AdminAnnouncement is an announcement with where it stands at the database's clock: scheduled before StartsAt,
@@ -240,13 +245,13 @@ func (s *Service) NotificationPreferences(ctx context.Context, p Principal) (out
 }
 
 // UpdateNotificationPreferences binds all tenant identifiers to the authenticated principal and returns the stored
-// preferences, including the spend reminder the request left unchanged.
-func (s *Service) UpdateNotificationPreferences(ctx context.Context, p Principal, prefs NotificationPreferences, spendAnomaly *bool) (out NotificationPreferences, err error) {
+// preferences, including the switches the request left unchanged.
+func (s *Service) UpdateNotificationPreferences(ctx context.Context, p Principal, prefs NotificationPreferences, optional OptionalSwitches) (out NotificationPreferences, err error) {
 	if p.user == (UserID{}) || p.Pending() || p.surface != Console {
 		return out, ErrNoSession
 	}
 	err = s.db.Tx(ctx, pg.AccountScope(uuid.UUID(p.account)), func(tx pg.Tx) error {
-		if err := SetNotificationPreferences(ctx, tx, uuid.UUID(p.site), uuid.UUID(p.account), uuid.UUID(p.user), prefs, spendAnomaly); err != nil {
+		if err := SetNotificationPreferences(ctx, tx, uuid.UUID(p.site), uuid.UUID(p.account), uuid.UUID(p.user), prefs, optional); err != nil {
 			return err
 		}
 		if out, err = GetNotificationPreferences(ctx, tx, uuid.UUID(p.user)); err != nil {
@@ -257,11 +262,14 @@ func (s *Service) UpdateNotificationPreferences(ctx context.Context, p Principal
 	return out, err
 }
 
-// Announcements uses the principal's site, never a client-selected tenant.
-func (s *Service) Announcements(ctx context.Context, p Principal, now time.Time) (out []Announcement, err error) {
+// Announcements uses the principal's site, never a client-selected tenant, and carries the principal's own read marks.
+func (s *Service) Announcements(ctx context.Context, p Principal, now time.Time) (out []UserAnnouncement, err error) {
 	if p.user == (UserID{}) || p.Pending() || p.surface != Console {
 		return nil, ErrNoSession
 	}
-	err = s.db.ReadTx(ctx, pg.AccountScopeIn(uuid.UUID(p.site), uuid.UUID(p.account)), func(tx pg.Tx) error { out, err = ActiveAnnouncements(ctx, tx, uuid.UUID(p.site), now); return err })
+	err = s.db.ReadTx(ctx, pg.AccountScopeIn(uuid.UUID(p.site), uuid.UUID(p.account)), func(tx pg.Tx) error {
+		out, err = ActiveAnnouncements(ctx, tx, uuid.UUID(p.site), uuid.UUID(p.user), now)
+		return err
+	})
 	return out, err
 }

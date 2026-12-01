@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { useApiAddress } from "./api-address";
 import styles from "./faq-screen.module.css";
 import { resting, start } from "./faq-script";
+import { links } from "./links";
 import { useScheme } from "./scheme";
 import { screenVars, useBoardWords, useScript } from "./script";
 import { useSite } from "./site-context";
@@ -68,6 +69,7 @@ export function FaqScreen({ wide }: { wide: boolean }) {
     signUp: t(`script.faq.signUp.${join}`),
     envNote: known ? t("script.faq.envNote") : t("script.noApi"),
     fanName: fitted(name),
+    docsHref: links.docs,
   };
   const Region = wide ? Wide : Narrow;
   return (

@@ -48,7 +48,20 @@ func settingsBody(v accounts.SiteSettings, currency platform.Currency) adminapi.
 		p := adminapi.BillingPreferenceName(v.BillingPreference)
 		body.BillingPreference = &p
 	}
+	if v.Help != (accounts.HelpLinks{}) {
+		body.HelpLinks = &adminapi.SiteHelpLinks{
+			DocsUrl: textOrNil(v.Help.Docs), StatusUrl: textOrNil(v.Help.Status), ContactUrl: textOrNil(v.Help.Contact),
+		}
+	}
 	return body
+}
+
+// textOrNil is a link as the contract writes it: one that is not set is left out.
+func textOrNil(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 func settingsView(own accounts.SiteSettings, currency platform.Currency) adminapi.SiteSettingsView {
@@ -73,6 +86,9 @@ func settingsOf(b adminapi.SiteSettings, currency platform.Currency) (accounts.S
 	}
 	if b.BillingPreference != nil {
 		v.BillingPreference = string(*b.BillingPreference)
+	}
+	if h := b.HelpLinks; h != nil {
+		v.Help = accounts.HelpLinks{Docs: textOf(h.DocsUrl), Status: textOf(h.StatusUrl), Contact: textOf(h.ContactUrl)}
 	}
 	var p problems
 	if b.NewKeyDailyLimit != nil {
@@ -113,6 +129,7 @@ func (a adminAPI) UpdateSiteSettings(ctx context.Context, request adminapi.Updat
 	}
 	set.KeepModelPricesPublic = request.Body.Settings.ModelPricesPublic == nil
 	set.KeepBillingPreference = request.Body.Settings.BillingPreference == nil
+	set.KeepHelp = request.Body.Settings.HelpLinks == nil
 	view, replayed, err := idempotently(ctx, a.db, "updateSiteSettings", request.Params.IdempotencyKey, []any{request.SiteId, request.Body},
 		func(tx pg.Tx) (adminapi.SiteSettingsView, error) {
 			if err := a.accounts.SetSiteSettings(ctx, tx, actor(ctx), id, set, request.Body.Reason); err != nil {

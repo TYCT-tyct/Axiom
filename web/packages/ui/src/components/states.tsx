@@ -93,11 +93,19 @@ export function EmptyState({
 const ForbiddenHintContext = createContext<string | undefined>(undefined);
 export const ForbiddenHint = ForbiddenHintContext.Provider;
 
+// What an app adds under a state that every page shares: a way to ask for the permission a page needs, a way to report
+// a failure (given the failed call's request ID, null when none came back). One provider covers the route's own guard
+// and a 403 or error that a page's data meets (the admin board's askperm and report).
+type StateActions = { forbidden?: ReactNode; failed?: (requestId: string | null) => ReactNode };
+const StateActionsContext = createContext<StateActions>({});
+export const StateActionsProvider = StateActionsContext.Provider;
+
 export function ForbiddenState(placement: Placement = {}) {
   const { t } = useTranslation("common");
   const hint = useContext(ForbiddenHintContext);
+  const { forbidden } = useContext(StateActionsContext);
   return (
-    <StateFrame icon="lock" title={t("state.forbiddenTitle")} {...placement}>
+    <StateFrame icon="lock" title={t("state.forbiddenTitle")} action={forbidden} {...placement}>
       <p>{t("state.forbiddenBody")}</p>
       {hint ? <p>{hint}</p> : null}
     </StateFrame>
@@ -135,6 +143,7 @@ function ErrorState({
   const { t } = useTranslation("common");
   const format = useFormat();
   const failure = isFailure(error) ? error : null;
+  const { failed } = useContext(StateActionsContext);
   return (
     <StateFrame
       icon="alert"
@@ -142,10 +151,15 @@ function ErrorState({
       title={t("state.errorTitle")}
       {...placement}
       action={
-        onRetry ? (
-          <ActionButton size="sm" icon="refresh" onClick={onRetry}>
-            {t("state.retry")}
-          </ActionButton>
+        onRetry || failed ? (
+          <>
+            {onRetry ? (
+              <ActionButton size="sm" icon="refresh" onClick={onRetry}>
+                {t("state.retry")}
+              </ActionButton>
+            ) : null}
+            {failed?.(failure?.requestId ?? null)}
+          </>
         ) : null
       }
     >

@@ -26,7 +26,8 @@ SELECT password_hash, factor_version FROM accounts.users WHERE id = @id;
 -- keeps a factor change from slipping in between the check and the write.
 SELECT site_id, factor_version, status = 'active' AS active, totp_ciphertext, totp_nonce, totp_wrapped_dek,
     totp_key_version, totp_last_step, (mfa_enabled_at IS NOT NULL)::boolean AS mfa,
-    EXISTS (SELECT 1 FROM accounts.passkey_credentials p WHERE p.user_id = u.id)::boolean AS passkeys
+    EXISTS (SELECT 1 FROM accounts.passkey_credentials p WHERE p.user_id = u.id)::boolean AS passkeys,
+    (u.deactivated_at IS NOT NULL)::boolean AS deactivated
 FROM accounts.users u WHERE u.id = @id FOR UPDATE;
 
 -- name: InsertSession :exec

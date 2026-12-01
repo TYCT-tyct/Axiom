@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useNewKeys } from "../key-form";
 import { DisablePresetDialog, PresetDialog, type PresetEdit } from "../preset-dialogs";
 import { routingDefaultQuery } from "../queries";
+import "../locales/lazy/routing";
 
 type Preset = Schemas["RoutingPreset"];
 

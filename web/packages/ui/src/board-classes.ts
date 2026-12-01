@@ -67,6 +67,13 @@ export const board = {
   pm: "pm",
   open: "open",
   pmi: "pmi",
+  pmh: "pmh",
+  pmd: "pmd",
+  // The bar's icon button and the inbox bell on it (.ib .qbell .qbdg .qinbox).
+  ib: "ib",
+  qbell: "qbell",
+  qbdg: "qbdg",
+  qinbox: "qinbox",
   ck: "ck",
   // Toasts (.fxt ok/bad on/out).
   fxt: "fxt",

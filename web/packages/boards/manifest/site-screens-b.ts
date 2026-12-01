@@ -95,6 +95,21 @@ const bedEnglish: Record<string, string> = {
   ma6b75d0680: "Dark",
 };
 
+// What the site leaves out of the screen's board.
+const faqOmitted = (wide: boolean) => [
+  ".hfm5 .frame > canvas",
+  // the source tags and the official-only switch of the second picture, and the last-change line of the sixth: the
+  // site shows no source label, has no such switch, and no change time (docs/product.md「售卖形式」)
+  ".hfm5 .w1 .rt .tag",
+  ".hfm5 .w1 .rth > span:nth-child(2)",
+  ".hfm5 .w1 .wf",
+  ".hfm5 .w5 .wf",
+  // the ninth question, its pane and its patch point
+  ...(wide
+    ? [".hfm5 .qs > .q:nth-child(10)", ".hfm5 .card > .pane:nth-child(9)", ".hfm5 .patch > .pad:nth-child(9)"]
+    : [".hfm5 .qs > .fq:nth-child(9)"]),
+];
+
 // In this screen's own window headers .wh is a class of its own; the sea's whale canvas is the frame's .tr > .wh, so
 // every selector here starts from the screen.
 const faq = (board: string): Region => {
@@ -103,19 +118,7 @@ const faq = (board: string): Region => {
     board,
     name: "Faq",
     roots: [".under > .hfm5"],
-    omit: [
-      ".hfm5 .frame > canvas",
-      // the source tags and the official-only switch of the second picture, and the last-change line of the sixth: the
-      // site shows no source label, has no such switch, and no change time (docs/product.md「售卖形式」)
-      ".hfm5 .w1 .rt .tag",
-      ".hfm5 .w1 .rth > span:nth-child(2)",
-      ".hfm5 .w1 .wf",
-      ".hfm5 .w5 .wf",
-      // the ninth question, its pane and its patch point
-      ...(wide
-        ? [".hfm5 .qs > .q:nth-child(10)", ".hfm5 .card > .pane:nth-child(9)", ".hfm5 .patch > .pad:nth-child(9)"]
-        : [".hfm5 .qs > .fq:nth-child(9)"]),
-    ],
+    omit: faqOmitted(wide),
     // the address the reader's tools are set to is the site's own; the answers are the page's words, which say what
     // the product does today (script.faq), and so is the last picture's billing line, as not every endpoint bills by
     // the token (docs/domains/billing.md「计费项」)
@@ -131,6 +134,8 @@ const faq = (board: string): Region => {
       // the service the first picture's request goes through is the site
       fanName: ".hfm5 .w0 .fan .ax + .ft",
     },
+    // the first of the heading's two links is the docs; the second (tickets) stays reserved
+    attributes: { docsHref: { selector: ".hfm5 .links a:nth-child(1)", attribute: "href" } },
     elements: {
       ...entrance("hfm5", "m5_in"),
       // the pictures that show prices, bills or keys say so in their title bar, once, beside what they illustrate
@@ -177,7 +182,8 @@ const faq = (board: string): Region => {
 };
 
 // The board's own footer is the page's: the site's name and mark stay, the links whose pages do not exist yet (docs, API
-// reference, changelog, status, tickets, contact, terms, privacy) stay as reserved entries (#816), the board's
+// reference, changelog, tickets) stay as reserved entries (#816), the status and contact entries lead where the site
+// sets them (and stay reserved until it does), the board's
 // placeholder ICP numbers are left out, and the credit for the Chinese font stays in the legal line
 // (docs/frontend.md「字体」).
 const bed = (board: string): Region => ({
@@ -201,6 +207,12 @@ const bed = (board: string): Region => ({
     homeHref: { selector: ".hfm6 .ft .brand", attribute: "href" },
     modelsHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(1) > a:nth-of-type(1)", attribute: "href" },
     pricingHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(1) > a:nth-of-type(2)", attribute: "href" },
+    docsHref: { selector: ".hfm6 .cta .btn.outline", attribute: "href" },
+    statusHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(1) > a:nth-of-type(3)", attribute: "href" },
+    contactHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(3) > a:nth-of-type(2)", attribute: "href" },
+    footDocsHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(2) > a:nth-of-type(1)", attribute: "href" },
+    termsHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(4) > a:nth-of-type(1)", attribute: "href" },
+    privacyHref: { selector: ".hfm6 .fcols > nav.fc:nth-of-type(4) > a:nth-of-type(2)", attribute: "href" },
   },
   elements: {
     ...entrance("hfm6", "m6_in"),

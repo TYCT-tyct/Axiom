@@ -128,7 +128,7 @@ func (d *StatementDay) add(kind StatementKind, amount string) error {
 		field = &d.ToppedUp
 	case StatementGift, StatementRedeem:
 		field = &d.Gifted
-	case StatementExpiry:
+	case StatementExpiry, StatementForfeit:
 		field, debit = &d.Expired, true
 	case StatementFreeze, StatementUnfreeze:
 		return nil

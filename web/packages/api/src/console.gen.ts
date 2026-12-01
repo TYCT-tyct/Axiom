@@ -85,6 +85,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/console/v1/account/deactivation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What deactivating the account would forfeit
+         * @description What the signed-in user's personal account holds that deactivation forfeits, read without a lock: the wallet balance (a negative balance is a debt that stays owed) and what is left of the subscription in force. None of it is refunded. `blockers` lists what must end first; while it is not empty the deactivation is refused.
+         */
+        get: operations["getDeactivation"];
+        put?: never;
+        /**
+         * Deactivate the account for good
+         * @description Irreversible. Requires the account's email typed as confirmation, the current password, a current TOTP or recovery code when TOTP is on (a session that passed a passkey when that is the only second factor), and the `balance` and `plan_remaining` amounts the page showed. In one transaction: the remaining balance and plan are forfeited by a ledger entry, provider keys are erased, every API and management key is disabled, the user and the account are disabled, every session ends, and the audit log records it. Returns 409 `conflict` when the amounts changed since they were shown or a blocker exists (read GET again), 422 `unprocessable` when the confirmation is not the email, and 401 `invalid_credentials` or `invalid_code` for a wrong password or code. Sign-in afterwards answers 403 `account_deactivated`.
+         */
+        post: operations["deactivateAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/console/v1/provider-keys": {
         parameters: {
             query?: never;
@@ -312,6 +336,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/console/v1/routing-failover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's failover setting
+         * @description Whether a call of the account's keys moves to another line when an attempt fails, and how long an attempt waits for its upstream to begin answering (docs/domains/routing.md「账户的失败换线路」). An account that never set it reads `fallbacks` true, no `timeout_seconds` (the platform's wait) and `version` 0.
+         */
+        get: operations["getRoutingFailover"];
+        /**
+         * Set the account's failover setting
+         * @description Replaces the setting at the `version` the page read (409 `stale_revision` when it moved on). Calls follow it within seconds, when each node next rebuilds its routing snapshot. A request's own `provider.allow_fallbacks` still wins for that request.
+         */
+        put: operations["setRoutingFailover"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/console/v1/workspaces": {
         parameters: {
             query?: never;
@@ -350,7 +398,7 @@ export interface paths {
         get: operations["getWorkspace"];
         /**
          * Rename, disable or enable a workspace
-         * @description Replaces the workspace's name and whether it is disabled. Disabling refuses the next call of every key of the workspace on every node, and keys cannot be made in it; its keys stay listed and editable, and `disabled: false` makes them usable again. The default workspace cannot be disabled (409 `conflict`): it is where keys go when no workspace is named; disable the account instead. A name another live workspace of the account has, ignoring case, is 409 `name_taken`.
+         * @description Replaces the workspace's name and whether it is disabled; `description`, `icon` and `color`, which only the console's display reads, are replaced when sent and kept when omitted. Disabling refuses the next call of every key of the workspace on every node, and keys cannot be made in it; its keys stay listed and editable, and `disabled: false` makes them usable again. The default workspace cannot be disabled (409 `conflict`): it is where keys go when no workspace is named; disable the account instead. A name another live workspace of the account has, ignoring case, is 409 `name_taken`.
          */
         put: operations["updateWorkspace"];
         post?: never;
@@ -487,6 +535,130 @@ export interface paths {
         get: operations["listAnnouncements"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/announcements/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark every announcement you can see as read
+         * @description Marks the site's active announcements as read by you, and says how many were unread. Another user's marks are not touched, and the announcements are not copied.
+         */
+        post: operations["markAllAnnouncementsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/announcements/{announcement_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                announcement_id: components["schemas"]["AnnouncementId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark one announcement as read
+         * @description Marks an announcement your site shows now as read by you; marking it again changes nothing. Another site's, one that has not started, has ended or was withdrawn, and one that does not exist are 404.
+         */
+        post: operations["markAnnouncementRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your in-app notices
+         * @description Your own notices, newest first, `limit` per page, continued with `next_cursor`. Kinds you switched off in `notification-preferences` (`inbox_off`) are left out. A kind is shown as stored, so a kind this version of the console does not know still appears and a client shows it generically. Site announcements are listed by `listAnnouncements`.
+         */
+        get: operations["listInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/inbox/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many notices and announcements you have not read
+         * @description What the bell counts, each at most 100 (a client shows 99+): your unread notices of the kinds you keep in the inbox, and the site's active announcements you have not read.
+         */
+        get: operations["getInboxUnread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/inbox/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark every notice you can see as read
+         * @description Marks your unread notices of the kinds you keep in the inbox as read, and says how many changed. A kind you switched off is not marked: it shows as unread if you switch it back on.
+         */
+        post: operations["markAllNoticesRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/inbox/{notice_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notice_id: components["schemas"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark one notice as read
+         * @description Marks one of your notices as read; marking it again keeps the first time. Another user's notice and one that does not exist are 404.
+         */
+        post: operations["markNoticeRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1199,7 +1371,7 @@ export interface paths {
         };
         /**
          * The account's API keys
-         * @description Every key of the session's account that is not deleted, disabled and expired ones included, newest first by making. `name` and `prefix` search part of a key's name or prefix, ignoring case; `status` keeps active, disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys. A page reads the keys in the index's order and applies the filters as it goes, so a later page starts after the last key read, whatever the filters match. The text of a key is never returned again after `createKey`.
+         * @description Every key of the session's account that is not deleted, disabled and expired ones included, newest first by making. `name` and `prefix` search part of a key's name or prefix, ignoring case; `status` keeps active, disabled or expired keys; `created_after` and `created_before` keep the keys made in a range; `workspace_id` keeps one workspace's keys; `kind` keeps call or management keys. A page reads the keys in the index's order and applies the filters as it goes, so a later page starts after the last key read, whatever the filters match. The text of a key is never returned again after `createKey`.
          */
         get: operations["listKeys"];
         put?: never;
@@ -1227,7 +1399,7 @@ export interface paths {
         get: operations["getKey"];
         /**
          * Change an API key's settings
-         * @description Replaces every setting the user may change: what the request leaves out is unrestricted (no spend limit, any model, any IP), so a page sends back all of the key's current settings with its edit. The routing preset is the exception: left out, the key keeps its preset. The expiry cannot be changed after the key is made. Disabling takes effect on the next call on every node; `disabled: false` enables the key again.
+         * @description Replaces every setting the user may change: what the request leaves out is unrestricted (no spend limit, any model, any IP, no expiry), so a page sends back all of the key's current settings with its edit. The routing preset is the exception: left out, the key keeps its preset. The expiry may be set, moved or left out to remove it; a new one must be in the future, the one the key already has is always accepted, and a management key must keep one (400). A key past its expiry is usable again once the expiry moves on. Disabling takes effect on the next call on every node; `disabled: false` enables the key again.
          */
         put: operations["updateKey"];
         post?: never;
@@ -1236,6 +1408,28 @@ export interface paths {
          * @description Deletes the key for good; it cannot be restored, and its calls stay in the call list.
          */
         delete: operations["deleteKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/keys/{key_id}/rate-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: components["schemas"]["KeyId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a call key's own request rate limit
+         * @description Replaces the key's own allowance of requests per gateway window (one minute unless the platform says otherwise); `requests: null` makes the key inherit the account's. The key and the account are both held to their allowance, so a user can only tighten: a number above the account's effective allowance, and 0 (no limit) while the account has one, are 400 naming `/requests`. A value the key already has is accepted whatever it is, since an administrator may have set it. A management key has no allowance (400). `updateKey` leaves this setting alone.
+         */
+        put: operations["setKeyRateLimit"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1370,7 +1564,7 @@ export interface paths {
         };
         /**
          * Usage trends and totals from hourly rollups
-         * @description Account-scoped, eventually consistent statistics; never scans call detail. Defaults to the last 30 days ending at the latest closed UTC hour, or 7 days for hour granularity. Both bounds must be whole UTC hours; partial hours, empty windows, ranges over 90 days (7 days for hour), and over 10000 result rows return 400 invalid_request. Day buckets start at UTC midnight; weeks start Monday UTC. Partial day/week edge buckets contain only hours inside [since,until). Missing buckets and groups are omitted, meaning zero requests and spend; empty totals arrays also mean zero. Currencies stay separate. Tokens sum only reported fields; an absent token kind means no reports, and a present sum may cover only some requests. input includes non-cache text, audio and image tokens; output includes reasoning, audio and image tokens. cache_write combines five-minute and one-hour writes. Cache hit rate is cache_read divided by physical input, using only calls reporting both; cache_rate_requests states their count. Missing or zero denominators omit the rate. Success means empty error_kind. Pending billing records are excluded, as in listCalls. compare=previous returns totals for [since-(until-since),since) from the same snapshot with the same filters. Historical backfill covers existing hot call records, not already archived records; backfill_complete=false means history is still incomplete; recent data may also lag while backfill and live ingestion compete for capacity. Each batch can consume its backfilled events plus another batch of live events. Rollups survive call-log archival. No content, supplier identity, cost or routing data. New response members are optional for rolling release; old nodes return 404 for this operation. Ten-second request deadline.
+         * @description Account-scoped, eventually consistent statistics; never scans call detail. Defaults to the last 30 days ending at the latest closed UTC hour, or 7 days for hour granularity. Both bounds must be whole UTC hours; partial hours, empty windows, ranges over 366 days (7 days for hour), and over 10000 result rows return 400 invalid_request. Day buckets start at UTC midnight; weeks start Monday UTC. Partial day/week edge buckets contain only hours inside [since,until). Missing buckets and groups are omitted, meaning zero requests and spend; empty totals arrays also mean zero. Currencies stay separate. Tokens sum only reported fields; an absent token kind means no reports, and a present sum may cover only some requests. input includes non-cache text, audio and image tokens; output includes reasoning, audio and image tokens. cache_write combines five-minute and one-hour writes. Cache hit rate is cache_read divided by physical input, using only calls reporting both; cache_rate_requests states their count. Missing or zero denominators omit the rate. Success means empty error_kind. Pending billing records are excluded, as in listCalls. compare=previous returns totals for [since-(until-since),since) from the same snapshot with the same filters. Historical backfill covers existing hot call records, not already archived records; backfill_complete=false means history is still incomplete; recent data may also lag while backfill and live ingestion compete for capacity. Each batch can consume its backfilled events plus another batch of live events. Rollups survive call-log archival. No content, supplier identity, cost or routing data. New response members are optional for rolling release; old nodes return 404 for this operation. Ten-second request deadline.
          */
         get: operations["getUsageStatistics"];
         put?: never;
@@ -1409,8 +1603,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Calls and user charges grouped by UTC day, model or key
-         * @description All matching calls in the window, independent of list pagination. Defaults to the last 30 days ending now; at most 31 days and 1000 groups. A larger result is refused with 400; narrow the window or filters. Currencies are grouped separately. Charges are exact integer text in billionths, never supplier cost. No conversation content, endpoint or routing data. Ten-second request deadline.
+         * Calls and user charges grouped by UTC day, model, key or named preset
+         * @description All matching calls in the window, independent of list pagination. Defaults to the last 30 days ending now; at most 31 days and 1000 groups. A larger result is refused with 400; narrow the window or filters. Currencies are grouped separately. Charges are exact integer text in billionths, never supplier cost. A preset bucket is the named request preset's slug. Calls without a recorded slug are omitted from preset groups. No conversation content, endpoint or routing data. Ten-second request deadline.
          */
         get: operations["aggregateCalls"];
         put?: never;
@@ -1839,6 +2033,24 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        RoutingFailover: {
+            /** @description False when a failed attempt ends the call instead of moving to another line. */
+            fallbacks: boolean;
+            /** @description How long an attempt waits for its upstream to begin answering; absent is the platform's wait. */
+            timeout_seconds?: number;
+            /**
+             * Format: int64
+             * @description 0 when the account never set it; a change names the version it read.
+             */
+            version: number;
+        };
+        RoutingFailoverUpdate: {
+            fallbacks: boolean;
+            /** @description null is the platform's wait. */
+            timeout_seconds: number | null;
+            /** Format: int64 */
+            version: number;
+        };
         SourceClassName: {
             slug: string;
             name: string;
@@ -1965,7 +2177,7 @@ export interface components {
             /** Format: date-time */
             until?: string;
             /** @enum {string} */
-            group_by?: "day" | "model" | "key";
+            group_by?: "day" | "model" | "key" | "preset";
         };
         UsageStatistics: {
             /** Format: date-time */
@@ -1977,6 +2189,11 @@ export interface components {
             /** @enum {string} */
             group_by?: "model" | "key" | "workspace";
             backfill_complete?: boolean;
+            /**
+             * Format: int64
+             * @description Median time to first token of the window's calls that produced one, over the same filters, read from latency bins (as exact as a bin is wide, at most a third of the value). Present only with first_token=true and when such a call exists; calls before the rollup existed are not in it.
+             */
+            first_token_median_ms?: number;
             buckets?: components["schemas"]["UsageBucket"][];
             totals?: components["schemas"]["UsageMetrics"][];
             /** @description Present only for compare=previous; currencies remain separate. */
@@ -2159,6 +2376,8 @@ export interface components {
         SiteId: string;
         /** @description A site announcement's ID (TypeID). */
         AnnouncementId: string;
+        /** @description A notice's ID (TypeID). */
+        NoticeId: string;
         /**
          * @description Which source a call uses first. `subscription_first` uses the plan and falls back to the wallet; `wallet_first` the reverse; `subscription_only` and `wallet_only` do not fall back (docs/domains/billing.md「资金来源」).
          * @enum {string}
@@ -2197,6 +2416,13 @@ export interface components {
             factor_changed?: boolean;
             /** @description Controls account spend-anomaly email and webhooks. Absent from a node that predates the preference; a client must then neither show the switch nor send the field. */
             spend_anomaly?: boolean;
+            /** @description Controls the email and webhook for a sign-in from a network (an IPv4 /24 or IPv6 /48) the user has not signed in from before. Absent from a node that predates the preference. */
+            new_location?: boolean;
+            /** @description Controls the email and webhook for a key of the user's account found in a public place (GitHub secret scanning). Absent from a node that predates the preference. */
+            key_leak?: boolean;
+            /** @description Controls the email and webhook sent three days before an API key of the user's account expires. Absent from a node that predates the preference. */
+            key_expiring?: boolean;
+            inbox_off?: components["schemas"]["InboxOff"];
             /** @description Billionths of site credits. */
             threshold?: string;
             webhook_url?: string;
@@ -2210,14 +2436,81 @@ export interface components {
             factor_changed: boolean;
             /** @description Controls account spend-anomaly email and webhooks. Omit to keep the stored value. */
             spend_anomaly?: boolean;
+            /** @description Controls the email and webhook for a sign-in from a new network. Omit to keep the stored value. */
+            new_location?: boolean;
+            /** @description Controls the email and webhook for a key found in a public place. Omit to keep the stored value. */
+            key_leak?: boolean;
+            /** @description Controls the email and webhook sent three days before an API key expires. Omit to keep the stored value. */
+            key_expiring?: boolean;
+            inbox_off?: components["schemas"]["InboxOff"];
             /** @description Billionths of site credits. */
             threshold: string;
             webhook_url: string;
             /** @enum {string} */
             language: "en" | "zh";
         };
+        /** @description The kinds of notice you keep out of the in-app inbox (the 站内 column). Empty shows every kind, including kinds added later. It decides only what the inbox shows: whether a notice is written or mailed follows the email switches. Sent, it replaces the whole set; omit it to keep the stored one. Absent from a node that predates the inbox. */
+        InboxOff: string[];
+        InboxNotice: {
+            id: components["schemas"]["NoticeId"];
+            /** @description What the notice is about, as its writer recorded it. A key notice has the key's ID, then a colon and a date or time: `key_xxx:1767225600`; other kinds have an opaque reference. */
+            source: string;
+            /** @description As stored, for example `low_balance`, `top_up`, `factor_changed`, `spend_anomaly`, `new_location`, `site_payment_changed`. A client shows a kind it does not know generically. */
+            kind: string;
+            /** @description The kind's number: billionths of site credits for a balance notice, the factor version for a factor change, the expiry as Unix seconds for a key-expiring notice, 0 for a notice of a fact with no number. */
+            value: string;
+            /** @description The kind's one fact in words, such as the changed site's name; absent when there is none, and always absent on a new-location notice, which has `location` instead. */
+            detail?: string;
+            /** @description Only on a new-location notice: where the sign-in came from, named from a database on the node, as the session list's `location`, but always present: `未知` and `Unknown` when the place is unresolved. The network or address the sign-in came from is never returned. */
+            location?: {
+                /** @description The place in Chinese, such as `深圳`. */
+                zh?: string;
+                /** @description The place in English, such as `Shenzhen`. */
+                en?: string;
+            };
+            /** Format: date-time */
+            at: string;
+            /**
+             * Format: date-time
+             * @description When you read it; absent while unread.
+             */
+            read_at?: string;
+        };
+        InboxNoticeList: {
+            data: components["schemas"]["InboxNotice"][];
+            /** @description Null on the last page. */
+            next_cursor: string | null;
+            /** @description The credit the location database's licence asks to be shown beside the places, in the licence's own words. Present only when a new-location notice in the list has a known place. */
+            location_source?: string;
+        };
+        InboxUnread: {
+            /** @description At most 100: show 99+ above 99. */
+            notices: number;
+            /** @description At most 100: show 99+ above 99. */
+            announcements: number;
+        };
+        MarkedRead: {
+            /** @description How many were unread and are now read. */
+            changed: number;
+        };
+        /** @description An announcement with when you read it. */
+        ReadableAnnouncement: {
+            id?: components["schemas"]["AnnouncementId"];
+            site_id?: components["schemas"]["SiteId"];
+            title?: string;
+            body?: string;
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            /**
+             * Format: date-time
+             * @description When you read it; absent while unread. Absent from a node that predates read marks.
+             */
+            read_at?: string;
+        };
         AnnouncementList: {
-            data?: components["schemas"]["Announcement"][];
+            data?: components["schemas"]["ReadableAnnouncement"][];
         };
         /** @description The body of every failure. The request ID is in the `X-Request-ID` response header, as on every response. */
         Error: {
@@ -2239,7 +2532,7 @@ export interface components {
          * @description The closed list of failure codes. A code is added in a contract change, so a client that translates every code fails to compile until it knows the new one.
          * @enum {string}
          */
-        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable";
+        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable" | "account_deactivated";
         /**
          * @description An exact amount of credit in billionths of one unit of the site's currency, as text so a JSON number cannot round it.
          * @example 5000000000
@@ -2287,6 +2580,26 @@ export interface components {
             amount: string;
             /** @example USD */
             currency: string;
+        };
+        /**
+         * @description `owns_site`: the account operates a site that is still enabled; `team`: the user belongs to a team account; `pending_orders`: a top-up waits for payment (cancel it or let it expire); `in_flight`: a call is still being charged or a refund is being processed.
+         * @enum {string}
+         */
+        DeactivationBlocker: "owns_site" | "team" | "pending_orders" | "in_flight";
+        DeactivationPreview: {
+            balance: components["schemas"]["Money"];
+            plan_remaining: components["schemas"]["Money"];
+            blockers: components["schemas"]["DeactivationBlocker"][];
+        };
+        DeactivationRequest: {
+            confirm_email: string;
+            current_password: string;
+            /** @description A TOTP or recovery code; required when TOTP is on. */
+            code?: string;
+            /** @description The `balance.amount` the page showed, in billionths of a credit. */
+            balance: string;
+            /** @description The `plan_remaining.amount` the page showed. */
+            plan_remaining: string;
         };
         RedeemCodeRequest: {
             /** @description The code as issued, with or without its dashes or spaces, in any case. */
@@ -2403,6 +2716,11 @@ export interface components {
             /** @description Whether an administrator or a chargeback paused the account's calls: every key is refused with 403 until it is lifted, while signing in, keys and payments still work (docs/domains/billing.md「风控状态」). The reason is the staff's audit note and is not shown. Sent by the console once every factor passed; absent on a `pending_mfa` session, on the admin and on an older node. */
             calls_paused?: boolean;
             /**
+             * Format: uri
+             * @description The origin of the site's user console: its enabled HTTPS console domain, the login domain when it has one, the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an older node.
+             */
+            console_url?: string;
+            /**
              * Format: date-time
              * @description When the newest announcement live on the account's site began, so the console can mark announcements it has not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an older node.
              */
@@ -2411,6 +2729,8 @@ export interface components {
         SessionList: {
             /** @description Newest first, at most 100. A page that gets no `sessions` shows the list as unavailable. */
             sessions?: components["schemas"]["SessionDevice"][];
+            /** @description The credit the location database's licence asks to be shown beside the places, in the licence's own words. Present only when at least one device in the list has a `location`. */
+            location_source?: string;
         };
         /** @description One signed-in console session. Every field is optional so a page built before it reads an older node that does not send it. */
         SessionDevice: {
@@ -2429,6 +2749,13 @@ export interface components {
             last_seen_at?: string;
             /** @description The network the session was signed in from, grouped as the sign-in limits count it: an IPv4 address as it is, an IPv6 allocation as its /64. Empty when no address was recorded. */
             ip_group?: string;
+            /** @description Where that address is, named from a database on the node (no address is sent to a lookup service): the city, else the province, else the country, with the country added outside mainland China. Absent when the place is unknown (a private address, no database on the node, an older node), which the page shows as unknown. A name the database has only in English is given in English under `zh` too. */
+            location?: {
+                /** @description The place in Chinese, such as `深圳`. */
+                zh?: string;
+                /** @description The place in English, such as `Shenzhen`. */
+                en?: string;
+            };
             /** @description A short browser and platform summary derived from the User-Agent recorded at sign-in, such as `Chrome on macOS`, or `Unknown client`. The raw header is not returned. */
             client?: string;
         };
@@ -2505,7 +2832,7 @@ export interface components {
          * @description What a statement row did to the account's credits: credit bought with a payment or an offline channel, credit given, credit a redeem code gave, a call's charge or reversal, expiry, cash refund (negative balance change), freeze or unfreeze, a chargeback's debit or the reversal of that debit after a won dispute.
          * @enum {string}
          */
-        StatementKind: "top_up" | "gift" | "redeem" | "spend" | "expiry" | "refund" | "reversal" | "freeze" | "unfreeze" | "chargeback" | "chargeback_reversal";
+        StatementKind: "top_up" | "gift" | "redeem" | "spend" | "expiry" | "forfeiture" | "refund" | "reversal" | "freeze" | "unfreeze" | "chargeback" | "chargeback_reversal";
         /** @description One movement of the account's credits. `amount` is positive when the balance rose, so a charge is negative, and `balance_after` is the account's balance once this movement was recorded, or null for a movement recorded before the ledger numbered them: those are listed by their timestamps, which do not prove the order they were posted in, so the balance between two of them is not known. */
         StatementRow: {
             /** @description The row's own identity, to tell two rows apart; it names no ledger entry. */
@@ -2557,6 +2884,9 @@ export interface components {
             is_default: boolean;
             /** @description A disabled workspace's keys are refused on every call. */
             disabled: boolean;
+            description?: components["schemas"]["WorkspaceDescription"];
+            icon?: components["schemas"]["WorkspaceIcon"];
+            color?: components["schemas"]["WorkspaceColor"];
         };
         WorkspaceList: {
             data: components["schemas"]["Workspace"][];
@@ -2569,7 +2899,19 @@ export interface components {
             /** @description Unique among the account's live workspaces, ignoring case. */
             name: string;
             disabled: boolean;
+            /** @description Omit to keep the stored value; an empty string clears it. */
+            description?: components["schemas"]["WorkspaceDescription"];
+            /** @description Omit to keep the stored value; an empty string clears it. */
+            icon?: components["schemas"]["WorkspaceIcon"];
+            /** @description Omit to keep the stored value; an empty string clears it. */
+            color?: components["schemas"]["WorkspaceColor"];
         };
+        /** @description Shown beside the workspace's name; display only. Absent when not set. */
+        WorkspaceDescription: string;
+        /** @description A name from the console's icon set; display only. Absent when not set. */
+        WorkspaceIcon: string;
+        /** @description A #rrggbb colour in lower case; display only. Absent when not set. */
+        WorkspaceColor: string;
         /** @description A workspace's budget, which all its keys share, and the current window's use of it. Every field is absent for a workspace without a budget. */
         WorkspaceBudget: {
             limit?: components["schemas"]["Money"];
@@ -2634,6 +2976,12 @@ export interface components {
              * @description The registered origin of `login_domain`. Absent with it, or when that domain is disabled.
              */
             login_origin?: string;
+            /** @description Where the help menu's docs entry goes, an https:// or mailto: address the site's operator set. Absent when not set; the console then opens the site's own `/docs` page. */
+            docs_url?: string;
+            /** @description Where the help menu's service status entry goes (https:// or mailto:). Absent when not set; the console then shows no such entry. */
+            status_url?: string;
+            /** @description Where the help menu's contact entry goes (https:// or mailto:). Absent when not set; the console then shows no such entry. */
+            contact_url?: string;
             /** @description Whether the site offers passkeys. False on an older node that does not know the field. */
             passkeys?: boolean;
             /** @description Whether this node sends mail. Without it a password reset, a password change and an email change are refused, since each must mail the user (docs/security.md「账户安全」), so the sign-in page offers no reset link and the security page says why. Absent on an older node. */
@@ -2789,6 +3137,12 @@ export interface components {
              */
             preset_id?: string;
             preset?: components["schemas"]["RoutingPresetSummary"];
+            /** @description The key's own allowance of requests per gateway window, 0 for no limit. Absent: it inherits the account's. Call keys only; absent from a node that predates the field. */
+            rate_requests?: number;
+            /** @description The account's effective allowance, 0 for none, which is the most a user may give a key. Call keys only. */
+            account_rate_requests?: number;
+            /** @description What the key may make per window once its own and the account's allowances are both applied, 0 for no limit. Call keys only. */
+            effective_rate_requests?: number;
         };
         /**
          * @description The state the key list shows: `active` is enabled and not expired, `disabled` is disabled and not expired, and `expired` is past its `expires_at` whether enabled or not.
@@ -2814,6 +3168,11 @@ export interface components {
             created_before?: string;
             /** @description The applied workspace filter. Absent from a node that predates it, which returned every workspace's keys. */
             workspace_id?: components["schemas"]["WorkspaceId"];
+            /**
+             * @description The applied kind filter. Absent from a node that predates it, which returned both kinds.
+             * @enum {string}
+             */
+            kind?: "call" | "management";
         };
         /**
          * @description When the spend limit's count starts again, at midnight UTC, Monday midnight UTC, or the first of the month. Absent means never; it needs a `spend_limit`.
@@ -2831,13 +3190,15 @@ export interface components {
             workspace_id?: components["schemas"]["WorkspaceId"];
             /**
              * Format: date-time
-             * @description UTC, in the future. It cannot be set later.
+             * @description UTC, in the future. Changed later by updateKey.
              */
             expires_at?: string;
             spend_limit?: components["schemas"]["Money"];
             limit_reset?: components["schemas"]["LimitReset"];
             models?: string[];
             ip_allow?: string[];
+            /** @description The key's own allowance of requests per gateway window; absent inherits the account's. A call key only, and no higher than the account's effective allowance (400 naming `/rate_requests`); 0 (no limit) only under an account that has none. Changed later by `setKeyRateLimit`. */
+            rate_requests?: number;
             /**
              * Format: uuid
              * @description The routing preset a call key is routed by: a live preset of the platform, the site or the account. Absent, a new key takes its layers' default and a changed key keeps its preset. The system preset, a disabled one, another tenant's and any for a management key are 400 `preset_not_selectable`.
@@ -2856,6 +3217,17 @@ export interface components {
              * @description The routing preset a call key is routed by: a live preset of the platform, the site or the account. Absent, a new key takes its layers' default and a changed key keeps its preset. The system preset, a disabled one, another tenant's and any for a management key are 400 `preset_not_selectable`.
              */
             preset_id?: string;
+            /**
+             * Format: date-time
+             * @description When the key stops working, UTC. Left out, it never expires (400 for a management key). A value other than the key's current one must be in the future.
+             */
+            expires_at?: string;
+            /** @description The key's own request allowance, saved in the same transaction as the other settings, so a refusal of either changes neither (400 naming `/rate_limit/requests` for the allowance). Left out, the allowance is not touched; `{"requests": null}` gives it back to the account. A management key takes none. */
+            rate_limit?: components["schemas"]["KeyRateLimit"];
+        };
+        KeyRateLimit: {
+            /** @description Requests per gateway window, 0 for no limit; null inherits the account's. */
+            requests: number | null;
         };
         CreatedKey: {
             key: components["schemas"]["Key"];
@@ -2987,7 +3359,7 @@ export interface components {
             session_id: string;
             /** @description Empty: no call format carries a subagent identifier, so it is unknown. */
             subagent_id: string;
-            /** @description The kind of call, by the endpoint it came to: `chat`, `completions`, `embeddings`, `rerank` or `compact`. */
+            /** @description The kind of call, by the endpoint it came to: `chat`, `messages`, `responses`, `completions`, `embeddings`, `rerank` or `compact`. */
             request_class: string;
             /** @description The model name the client asked for. */
             model: string;
@@ -3048,6 +3420,8 @@ export interface components {
         CallList: {
             /** @description Applied fell_back filter; absent on older nodes. */
             fell_back_filter?: boolean;
+            /** @description Applied slower_than_ms filter; absent when none was asked and on older nodes. */
+            slower_than_ms_filter?: number;
             /** @description Echoes an applied status filter. Missing on old nodes; recent errors are unavailable then. */
             status_filter?: components["schemas"]["CallStatus"];
             data: components["schemas"]["Call"][];
@@ -3244,6 +3618,8 @@ export interface components {
         CallWorkspace: components["schemas"]["WorkspaceId"];
         /** @description When true, only calls with attempt_count greater than one. */
         CallFellBack: boolean;
+        /** @description Only calls whose latency_ms is greater than this. Listing only; aggregates and exports do not accept it. */
+        CallSlowerThan: number;
         /** @description success means empty error_kind; error means nonempty error_kind. Omit for both. */
         CallStatus: components["schemas"]["CallStatus"];
         CallRequestId: components["schemas"]["CallId"];
@@ -3259,6 +3635,8 @@ export interface components {
         KeyCreatedBefore: string;
         /** @description Keys of this workspace only; another account's workspace has none. */
         KeyWorkspace: components["schemas"]["WorkspaceId"];
+        /** @description Keys of this kind only. Omit for both. */
+        KeyKindFilter: "call" | "management";
         /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
         Cursor: string;
         /** @description How many items a page holds at most. */
@@ -3320,6 +3698,16 @@ export interface operations {
                     "application/json": {
                         /** @description Optional so older nodes can be handled as unavailable. */
                         name?: string;
+                        /**
+                         * Format: date-time
+                         * @description When the user signed up, read from the time in the user's ID. Absent when the ID carries none.
+                         */
+                        registered_at?: string;
+                        /**
+                         * Format: date-time
+                         * @description When the password was last set. Absent for a password set before the node recorded it; the next change records it.
+                         */
+                        password_changed_at?: string;
                     };
                 };
             };
@@ -3422,6 +3810,59 @@ export interface operations {
                         recovery_codes?: string[];
                     };
                 };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getDeactivation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The figures the confirmation must repeat, and what blocks it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeactivationPreview"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    deactivateAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeactivationRequest"];
+            };
+        };
+        responses: {
+            /** @description Deactivated; the session cookie is cleared. */
+            204: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SetCookie"];
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
@@ -3939,6 +4380,58 @@ export interface operations {
             default: components["responses"]["Failure"];
         };
     };
+    getRoutingFailover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account's setting. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutingFailover"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    setRoutingFailover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutingFailoverUpdate"];
+            };
+        };
+        responses: {
+            /** @description The account's setting as set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutingFailover"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Failure"];
+        };
+    };
     listWorkspaces: {
         parameters: {
             query?: never;
@@ -4332,6 +4825,156 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    markAllAnnouncementsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedRead"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    markAnnouncementRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                announcement_id: components["schemas"]["AnnouncementId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listInbox: {
+        parameters: {
+            query?: {
+                /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description How many items a page holds at most. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `true` lists only notices you have not read. */
+                unread?: boolean;
+                /** @description Only notices of these kinds; repeat the parameter for several. */
+                kind?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of your notices. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxNoticeList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getInboxUnread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The unread counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxUnread"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    markAllNoticesRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedRead"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    markNoticeRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notice_id: components["schemas"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Failure"];
         };
     };
@@ -5356,6 +5999,8 @@ export interface operations {
                 created_before?: components["parameters"]["KeyCreatedBefore"];
                 /** @description Keys of this workspace only; another account's workspace has none. */
                 workspace_id?: components["parameters"]["KeyWorkspace"];
+                /** @description Keys of this kind only. Omit for both. */
+                kind?: components["parameters"]["KeyKindFilter"];
                 /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
                 cursor?: components["parameters"]["Cursor"];
                 /** @description How many items a page holds at most. */
@@ -5487,6 +6132,37 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    setKeyRateLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: components["schemas"]["KeyId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyRateLimit"];
+            };
+        };
+        responses: {
+            /** @description The key as changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Key"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -5629,6 +6305,8 @@ export interface operations {
             query?: {
                 /** @description When true, only calls with attempt_count greater than one. */
                 fell_back?: components["parameters"]["CallFellBack"];
+                /** @description Only calls whose latency_ms is greater than this. Listing only; aggregates and exports do not accept it. */
+                slower_than_ms?: components["parameters"]["CallSlowerThan"];
                 since?: components["parameters"]["CallSince"];
                 until?: components["parameters"]["CallUntil"];
                 /** @description Exactly the model name the client asked for. */
@@ -5677,6 +6355,8 @@ export interface operations {
                 granularity?: "hour" | "day" | "week";
                 group_by?: "model" | "key" | "workspace";
                 compare?: "previous";
+                /** @description true adds first_token_median_ms, which reads one more rollup; leave it out for a long window that needs only spend and requests. */
+                first_token?: boolean;
             };
             header?: never;
             path?: never;
@@ -5753,7 +6433,7 @@ export interface operations {
                 /** @description success means empty error_kind; error means nonempty error_kind. Omit for both. */
                 status?: components["parameters"]["CallStatus"];
                 request_id?: components["parameters"]["CallRequestId"];
-                group_by?: "day" | "model" | "key";
+                group_by?: "day" | "model" | "key" | "preset";
             };
             header?: never;
             path?: never;
