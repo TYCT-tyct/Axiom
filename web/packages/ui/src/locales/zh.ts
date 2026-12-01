@@ -58,7 +58,7 @@ export default {
     themes: { system: "跟随系统", light: "浅色", dark: "深色" },
     language: "语言",
     // the languages as this language names them, beside each one's own name in the language list
-    languageNames: { zh: "中文", en: "英语" },
+    languageNames: { zh: "简体中文", en: "英语" },
     chooseLanguage: "选择语言，现在是{{name}}",
     searchLanguages: "搜索语言",
     suggested: "建议",

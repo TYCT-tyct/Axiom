@@ -97,7 +97,7 @@ const brandNameStyle = (phone: boolean) =>
 // The Login board's names for the two languages, as its switch shows them, as a screen reader says them (beginning with
 // the shown label, which WCAG 2.5.3 asks of a control's name), and the language each is written in.
 const languages = {
-  zh: { label: "中文", name: "中文", lang: "zh-CN" },
+  zh: { label: "简体中文", name: "简体中文", lang: "zh-CN" },
   en: { label: "EN", name: "EN, English", lang: "en" },
 } as const;
 

@@ -8,7 +8,7 @@ export default {
     theme: "Appearance",
     themes: { system: "System", light: "Light", dark: "Dark" },
     language: "Language",
-    languageNames: { zh: "Chinese", en: "English" },
+    languageNames: { zh: "Simplified Chinese", en: "English" },
     chooseLanguage: "Choose a language, now {{name}}",
     searchLanguages: "Search languages",
     suggested: "Suggested",

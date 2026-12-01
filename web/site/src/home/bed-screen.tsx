@@ -4,6 +4,7 @@ import wideZh from "@axiom/boards/Site/regions/Bed.zh";
 import Narrow from "@axiom/boards/SitePhone/regions/Bed";
 import narrowEn from "@axiom/boards/SitePhone/regions/Bed.en";
 import narrowZh from "@axiom/boards/SitePhone/regions/Bed.zh";
+import { languageNames } from "@axiom/ui";
 import { useContext, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useApiAddress } from "./api-address";
@@ -23,8 +24,9 @@ const vars = screenVars(
   "--artTile: light-dark(var(--n8), var(--n7))",
 );
 
-const zh = { ...wideZh, ...narrowZh };
-const en = { ...wideEn, ...narrowEn };
+// The footer's language switch names Chinese as the rest of the product does (简体中文), not as the board draws it.
+const zh = { ...wideZh, ...narrowZh, m72726d8818: languageNames.zh };
+const en = { ...wideEn, ...narrowEn, m72726d8818: languageNames.zh };
 
 // Which language and which appearance are chosen, as the class the board marks them with and as pressed.
 function choiceValues(english: boolean, scheme: "light" | "dark") {
