@@ -7,7 +7,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -31,11 +30,13 @@ const (
 	scanBodyMax    = 1 << 20
 	maxLeakReports = 1000             // matches in one request; more is 413
 	scanDeadline   = 10 * time.Second // GitHub wants an answer within 15 seconds
-	maxLeakURL     = 500              // characters of the address a notice keeps
 )
 
 var (
 	leakSource = regexp.MustCompile(`^[a-z_]{1,40}$`)
+	// leakHost is a host name and leakName an owner or repository name: what is kept of a reported address must match.
+	leakHost = regexp.MustCompile(`^[a-z0-9.-]{1,253}$`)
+	leakName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,100}$`)
 	// keyBody is the part of a key that is secret: 43 random and 6 checksum base62 characters. The prefix before it is
 	// public, and it is the same on every key of a site.
 	keyBody = regexp.MustCompile(`[0-9A-Za-z]{49}`)
@@ -276,22 +277,33 @@ func recordLeaks(ctx context.Context, tx pg.Tx, now time.Time, findings []leakFi
 	return err
 }
 
-// foundAt is the address a report says the key was found at, for the notice: what GitHub signed, with every secret
-// part of a key taken out. The address can hold the key itself (a file named after it, a query that carries it), and the
-// notice is stored and mailed, so the reported token and anything shaped like a key's secret part is replaced, and the
-// host and path around it stay.
+// foundAt is where a report says the key was found, for the notice, and no more than tells the user where to look: the
+// address can hold the key itself in any spelling (in a file name, in a query, percent-encoded once or twice), and the
+// notice is stored and mailed, so none of it is kept. A github.com address gives owner/repo, when both are plain names;
+// any other address gives its host; an address that is neither gives nothing. keyBody runs over the result as a last
+// guard.
 func foundAt(rep leakReport) string {
 	where := stripControl(rep.URL)
-	// A character of the key spelled as %XX is still the key, so redact the decoded form when it has one.
-	if decoded, err := url.PathUnescape(where); err == nil && decoded != where && keyBody.MatchString(decoded) {
-		where = stripControl(decoded)
+	for _, scheme := range []string{"https://", "http://"} {
+		where = strings.TrimPrefix(where, scheme)
 	}
-	if rep.Token != "" {
-		where = strings.ReplaceAll(where, rep.Token, "[key]")
+	where, _, _ = strings.Cut(where, "#")
+	where, _, _ = strings.Cut(where, "?")
+	host, path, _ := strings.Cut(where, "/")
+	host = strings.ToLower(host)
+	if !leakHost.MatchString(host) || keyBody.MatchString(host) {
+		return ""
 	}
-	where = keyBody.ReplaceAllString(where, "[key]")
-	if r := []rune(where); len(r) > maxLeakURL {
-		where = string(r[:maxLeakURL])
+	found := host
+	if host == "github.com" {
+		owner, rest, _ := strings.Cut(path, "/")
+		repo, _, _ := strings.Cut(rest, "/")
+		if plainName(owner) && plainName(repo) {
+			found = host + "/" + owner + "/" + repo
+		}
 	}
-	return where
+	return keyBody.ReplaceAllString("https://"+found, "[key]")
 }
+
+// plainName is an owner or repository name that is only a name: the allowed characters, and nothing shaped like a key.
+func plainName(name string) bool { return leakName.MatchString(name) && !keyBody.MatchString(name) }

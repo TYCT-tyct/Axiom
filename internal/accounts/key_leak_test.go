@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"regexp"
 	"strings"
 	"testing"
@@ -113,7 +114,7 @@ func TestSecretScanningLabelsAndNotifies(t *testing.T) {
 func (x *scanning) checkLeakNotice(t *testing.T) {
 	t.Helper()
 	if got := texts(t, x.db, platform, `SELECT kind||'|'||account_id||'|'||user_id||'|'||replace(detail,E'\n','/') FROM accounts.user_notices`); len(got) != 1 ||
-		got[0] != "key_leaked|"+a1.String()+"|"+u1.String()+"|Test/"+x.key[len(x.key)-4:]+"/"+leakURL {
+		got[0] != "key_leaked|"+a1.String()+"|"+u1.String()+"|Test/"+x.key[len(x.key)-4:]+"/https://github.com/octocat/hello" {
 		t.Fatalf("notices: %q", got)
 	}
 	audit := texts(t, x.db, platform, `SELECT action||'|'||actor_kind||'|'||detail::text FROM platform.audit_log WHERE action='api_key.leak_reported'`)
@@ -331,27 +332,40 @@ func TestSecretScanningFetchesWithTheConfiguredToken(t *testing.T) {
 	}
 }
 
-// TestSecretScanningRedactsKeysFromTheAddress: the address GitHub reports can hold the key itself, in the path or the
-// query, and the notice that stores and mails it keeps the host and path but not a character of any key.
-func TestSecretScanningRedactsKeysFromTheAddress(t *testing.T) {
+// TestSecretScanningKeepsOnlyWhereToLook: the address GitHub reports can hold the key itself, in the path or the query,
+// spelled plainly or percent-encoded once or twice, so the notice that stores and mails it keeps no part of it: for
+// github.com the owner and repository, for another host the host, and for anything else nothing.
+func TestSecretScanningKeepsOnlyWhereToLook(t *testing.T) {
 	t.Parallel()
 	x := newScanning(t)
-	other := accounts.NewKeyText("sk-ax-v1-")
-	where := "github.com/octocat/hello/blob/main/" + x.key + ".env?token=" + x.key + "&other=" + other + "&k=" + strings.Replace(x.key, x.key[len(x.key)-3:], "%41%42%43", 1)
-	if w := x.signed(t, report(x.key, where)); w.Code != http.StatusOK {
-		t.Fatalf("status %d", w.Code)
-	}
-	got := texts(t, x.db, platform, `SELECT replace(detail,E'\n','/') FROM accounts.user_notices WHERE kind='key_leaked'`)
-	if len(got) != 1 || !strings.Contains(got[0], "github.com/octocat/hello/blob/main/") {
-		t.Fatalf("the context of the address was lost: %q", got)
-	}
-	for _, secret := range []string{x.key[len("sk-ax-v1-"):], other[len("sk-ax-v1-"):], x.key[len("sk-ax-v1-") : len("sk-ax-v1-")+20]} {
-		if strings.Contains(got[0], secret) {
-			t.Errorf("the notice holds %q: %q", secret, got[0])
+	body := x.key[len("sk-ax-v1-"):]
+	once := strings.ReplaceAll(url.QueryEscape(x.key), "-", "%2D")
+	twice := url.QueryEscape(once)
+	for _, c := range []struct{ name, where, want string }{
+		{"in the path", "github.com/octocat/hello/blob/main/" + x.key + ".env", "https://github.com/octocat/hello"},
+		{"in the query", "https://github.com/octocat/hello/search?q=" + x.key + "#" + x.key, "https://github.com/octocat/hello"},
+		{"in the owner", "github.com/" + x.key + "/hello", "https://github.com"},
+		{"encoded once", "github.com/octocat/hello/blob/" + once, "https://github.com/octocat/hello"},
+		{"encoded twice", "github.com/octocat/hello/blob/main/x?k=" + twice, "https://github.com/octocat/hello"},
+		{"in the repository", "github.com/octocat/" + x.key, "https://github.com"},
+		{"another host", "https://gist.example.org/someone/" + x.key + "?x=" + once, "https://gist.example.org"},
+		{"in the host", x.key + ".example.org/a", ""},
+		{"not an address", "javascript:" + x.key, ""},
+		{"no address", "", ""},
+	} {
+		if err := pgtest.Run(t.Context(), x.database.Superuser, `DELETE FROM accounts.user_notices WHERE kind='key_leaked'`); err != nil {
+			t.Fatal(err)
 		}
-	}
-	if keyShaped := regexp.MustCompile(`[0-9A-Za-z]{49}`); keyShaped.MatchString(got[0]) {
-		t.Errorf("something shaped like a key is left: %q", got[0])
+		if w := x.signed(t, report(x.key, c.where)); w.Code != http.StatusOK {
+			t.Fatalf("%s: status %d", c.name, w.Code)
+		}
+		got := texts(t, x.db, platform, `SELECT split_part(detail,E'\n',3) FROM accounts.user_notices WHERE kind='key_leaked'`)
+		if len(got) != 1 || got[0] != c.want {
+			t.Errorf("%s: kept %q, want %q", c.name, got, c.want)
+		}
+		if len(got) == 1 && (strings.Contains(got[0], body[:12]) || regexp.MustCompile(`[0-9A-Za-z]{49}`).MatchString(got[0])) {
+			t.Errorf("%s: the notice holds part of the key: %q", c.name, got[0])
+		}
 	}
 }
 
