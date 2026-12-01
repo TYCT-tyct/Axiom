@@ -116,7 +116,10 @@ export default {
     },
     registration: {
       mode: "Who can sign up",
-      modeDetail: "Closing it leaves existing accounts as they are. Open registration needs a node that can send mail.",
+      modeDetail: "Closing it leaves existing accounts as they are.",
+      emailVerification: "Email code",
+      emailVerificationDetail:
+        "Sends a 6-digit code to the address at sign-up. Set up mail in the platform's mail settings first, or this stays off.",
       humanCheck: "Human check at sign-up",
       humanCheckDetail:
         "The browser first solves a small puzzle bound to this site and the email before the server keeps the sign-up, which stops bulk sign-ups.",

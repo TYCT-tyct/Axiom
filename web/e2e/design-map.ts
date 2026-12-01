@@ -88,8 +88,8 @@ const registerWords = (language: "zh" | "en"): EmailStepWords => {
   const { register } = language === "en" ? consoleAuthEn : consoleAuthZh;
   return {
     title: register.title,
-    description: register.openDescription,
-    submit: register.submitOpen,
+    description: register.description,
+    submit: register.submit,
     lead: register.haveAccount,
     link: register.signIn,
   };

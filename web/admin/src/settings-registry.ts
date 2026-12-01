@@ -92,6 +92,12 @@ export const settingsRegistry = {
     label: "setting.registration.mode",
     detail: "setting.registration.modeDetail",
   },
+  "registration.emailVerification": {
+    page: "registration",
+    operation: "updateSiteRegistration",
+    label: "setting.registration.emailVerification",
+    detail: "setting.registration.emailVerificationDetail",
+  },
   "registration.humanCheck": {
     page: "registration",
     operation: "updateSiteRegistration",

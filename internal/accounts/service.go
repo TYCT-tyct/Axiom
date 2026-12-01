@@ -100,9 +100,12 @@ type Service struct {
 	// lookupJoined, when set by a test, is called after a request joined the shared lookup, before it waits for the
 	// result; it is how a timing test observes every waiter instead of sleeping.
 	lookupJoined func()
-	guards       guards
-	keyUses      chan keyUse
-	queries      *Queries
+	// registrationCodeLocked, when set by a test, is called once a registration has read and locked an operator's
+	// code, before it takes the use; it is how the concurrency test holds one registration there.
+	registrationCodeLocked func()
+	guards                 guards
+	keyUses                chan keyUse
+	queries                *Queries
 	// cache is where the attempts before sign-in are counted, and loginKey the HMAC key of their subjects.
 	cache    *kv.Client
 	loginKey secret.LoginKey

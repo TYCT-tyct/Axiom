@@ -7,96 +7,130 @@ package accounts
 
 import (
 	"context"
+	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"uuid"
 )
 
-const deleteRegistrationRequest = `-- name: DeleteRegistrationRequest :execrows
-DELETE FROM accounts.registration_requests WHERE id = $1
+const countEmailCodeFailure = `-- name: CountEmailCodeFailure :one
+UPDATE accounts.registration_email_codes SET failures = failures + 1
+WHERE site_id = $1 AND email_hash = $2 RETURNING failures
 `
 
-func (q *Queries) DeleteRegistrationRequest(ctx context.Context, db DBTX, id uuid.UUID) (int64, error) {
-	result, err := db.Exec(ctx, deleteRegistrationRequest, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+type CountEmailCodeFailureParams struct {
+	SiteID    uuid.UUID
+	EmailHash []byte
 }
 
-const insertRegistrationRequest = `-- name: InsertRegistrationRequest :one
-INSERT INTO accounts.registration_requests (id, site_id, email_hash, email, tier_id, domain, language, inviter_user_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-ON CONFLICT (site_id, email_hash) DO UPDATE SET tier_id = excluded.tier_id, domain = excluded.domain,
-    language = excluded.language, expires_at = excluded.expires_at, token_hash = NULL,
-    inviter_user_id = excluded.inviter_user_id
-RETURNING id
+func (q *Queries) CountEmailCodeFailure(ctx context.Context, db DBTX, arg CountEmailCodeFailureParams) (int32, error) {
+	row := db.QueryRow(ctx, countEmailCodeFailure, arg.SiteID, arg.EmailHash)
+	var failures int32
+	err := row.Scan(&failures)
+	return failures, err
+}
+
+const emailCodeWait = `-- name: EmailCodeWait :one
+SELECT ceil(greatest(extract(epoch FROM sent_at + make_interval(secs => $1::int) - clock_timestamp()), 0))::int AS wait
+FROM accounts.registration_email_codes WHERE site_id = $2 AND email_hash = $3
 `
 
-type InsertRegistrationRequestParams struct {
-	ID            uuid.UUID
-	SiteID        uuid.UUID
-	EmailHash     []byte
-	Email         string
-	TierID        uuid.UUID
-	Domain        string
-	Language      string
-	InviterUserID *uuid.UUID
+type EmailCodeWaitParams struct {
+	CooldownSeconds int32
+	SiteID          uuid.UUID
+	EmailHash       []byte
 }
 
-// A second request for the same address replaces the first pending one and invalidates its link; the older job finds
-// the same row and sends the newer link.
-func (q *Queries) InsertRegistrationRequest(ctx context.Context, db DBTX, arg InsertRegistrationRequestParams) (uuid.UUID, error) {
-	row := db.QueryRow(ctx, insertRegistrationRequest,
+// How long until the address may be sent another code, in whole seconds rounded up.
+func (q *Queries) EmailCodeWait(ctx context.Context, db DBTX, arg EmailCodeWaitParams) (int32, error) {
+	row := db.QueryRow(ctx, emailCodeWait, arg.CooldownSeconds, arg.SiteID, arg.EmailHash)
+	var wait int32
+	err := row.Scan(&wait)
+	return wait, err
+}
+
+const insertRegistrationCode = `-- name: InsertRegistrationCode :one
+INSERT INTO accounts.registration_codes (id, site_id, code_hash, prefix, note, max_uses, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING created_at
+`
+
+type InsertRegistrationCodeParams struct {
+	ID        uuid.UUID
+	SiteID    uuid.UUID
+	CodeHash  []byte
+	Prefix    string
+	Note      string
+	MaxUses   *int32
+	ExpiresAt *time.Time
+}
+
+func (q *Queries) InsertRegistrationCode(ctx context.Context, db DBTX, arg InsertRegistrationCodeParams) (pgtype.Timestamptz, error) {
+	row := db.QueryRow(ctx, insertRegistrationCode,
 		arg.ID,
 		arg.SiteID,
-		arg.EmailHash,
-		arg.Email,
-		arg.TierID,
-		arg.Domain,
-		arg.Language,
-		arg.InviterUserID,
+		arg.CodeHash,
+		arg.Prefix,
+		arg.Note,
+		arg.MaxUses,
+		arg.ExpiresAt,
 	)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
+	var created_at pgtype.Timestamptz
+	err := row.Scan(&created_at)
+	return created_at, err
 }
 
-const lockRegistrationRequest = `-- name: LockRegistrationRequest :many
-SELECT site_id, email, tier_id, domain, language, token_hash, inviter_user_id,
-    expires_at > clock_timestamp() AS unexpired
-FROM accounts.registration_requests WHERE id = $1 FOR UPDATE
+const listRegistrationCodes = `-- name: ListRegistrationCodes :many
+SELECT id, prefix, note, max_uses, uses, expires_at, created_at, revoked_at
+FROM accounts.registration_codes
+WHERE site_id = $1
+    AND ($2::timestamptz IS NULL OR (created_at, id) < ($2::timestamptz, $3::uuid))
+ORDER BY created_at DESC, id DESC
+LIMIT $4::int
 `
 
-type LockRegistrationRequestRow struct {
-	SiteID        uuid.UUID
-	Email         string
-	TierID        uuid.UUID
-	Domain        string
-	Language      string
-	TokenHash     []byte
-	InviterUserID *uuid.UUID
-	Unexpired     bool
+type ListRegistrationCodesParams struct {
+	SiteID   uuid.UUID
+	AfterAt  *time.Time
+	AfterID  uuid.UUID
+	PageSize int32
 }
 
-// The worker that issues the link and the transaction that consumes it both hold this row first.
-func (q *Queries) LockRegistrationRequest(ctx context.Context, db DBTX, id uuid.UUID) ([]LockRegistrationRequestRow, error) {
-	rows, err := db.Query(ctx, lockRegistrationRequest, id)
+type ListRegistrationCodesRow struct {
+	ID        uuid.UUID
+	Prefix    string
+	Note      string
+	MaxUses   *int32
+	Uses      int32
+	ExpiresAt *time.Time
+	CreatedAt pgtype.Timestamptz
+	RevokedAt *time.Time
+}
+
+// Newest first; the cursor is the last row's (created_at, id).
+func (q *Queries) ListRegistrationCodes(ctx context.Context, db DBTX, arg ListRegistrationCodesParams) ([]ListRegistrationCodesRow, error) {
+	rows, err := db.Query(ctx, listRegistrationCodes,
+		arg.SiteID,
+		arg.AfterAt,
+		arg.AfterID,
+		arg.PageSize,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []LockRegistrationRequestRow
+	var items []ListRegistrationCodesRow
 	for rows.Next() {
-		var i LockRegistrationRequestRow
+		var i ListRegistrationCodesRow
 		if err := rows.Scan(
-			&i.SiteID,
-			&i.Email,
-			&i.TierID,
-			&i.Domain,
-			&i.Language,
-			&i.TokenHash,
-			&i.InviterUserID,
-			&i.Unexpired,
+			&i.ID,
+			&i.Prefix,
+			&i.Note,
+			&i.MaxUses,
+			&i.Uses,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.RevokedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -108,15 +142,180 @@ func (q *Queries) LockRegistrationRequest(ctx context.Context, db DBTX, id uuid.
 	return items, nil
 }
 
-const purgeRegistrationRequests = `-- name: PurgeRegistrationRequests :exec
-DELETE FROM accounts.registration_requests WHERE id IN (
-    SELECT id FROM accounts.registration_requests WHERE expires_at <= clock_timestamp() ORDER BY expires_at LIMIT 1000
+const lockEmailCode = `-- name: LockEmailCode :many
+SELECT code_hash, failures, expires_at > clock_timestamp() AS unexpired
+FROM accounts.registration_email_codes WHERE site_id = $1 AND email_hash = $2 FOR UPDATE
+`
+
+type LockEmailCodeParams struct {
+	SiteID    uuid.UUID
+	EmailHash []byte
+}
+
+type LockEmailCodeRow struct {
+	CodeHash  []byte
+	Failures  int32
+	Unexpired bool
+}
+
+// The address's code as the check of a typed code sees it, locked so two checks count their failures in turn.
+func (q *Queries) LockEmailCode(ctx context.Context, db DBTX, arg LockEmailCodeParams) ([]LockEmailCodeRow, error) {
+	rows, err := db.Query(ctx, lockEmailCode, arg.SiteID, arg.EmailHash)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LockEmailCodeRow
+	for rows.Next() {
+		var i LockEmailCodeRow
+		if err := rows.Scan(&i.CodeHash, &i.Failures, &i.Unexpired); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockRegistrationCode = `-- name: LockRegistrationCode :many
+SELECT id, max_uses, uses, (revoked_at IS NULL AND (expires_at IS NULL OR expires_at > clock_timestamp()))::boolean AS usable
+FROM accounts.registration_codes WHERE site_id = $1 AND code_hash = $2 FOR UPDATE
+`
+
+type LockRegistrationCodeParams struct {
+	SiteID   uuid.UUID
+	CodeHash []byte
+}
+
+type LockRegistrationCodeRow struct {
+	ID      uuid.UUID
+	MaxUses *int32
+	Uses    int32
+	Usable  bool
+}
+
+// An operator's code by its hash, locked so concurrent registrations take its uses one at a time.
+func (q *Queries) LockRegistrationCode(ctx context.Context, db DBTX, arg LockRegistrationCodeParams) ([]LockRegistrationCodeRow, error) {
+	rows, err := db.Query(ctx, lockRegistrationCode, arg.SiteID, arg.CodeHash)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LockRegistrationCodeRow
+	for rows.Next() {
+		var i LockRegistrationCodeRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.MaxUses,
+			&i.Uses,
+			&i.Usable,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockRegistrationSettings = `-- name: LockRegistrationSettings :one
+SELECT s.registration, s.default_tier_id, t.registration_email_verification AS email_verification
+FROM accounts.sites s LEFT JOIN accounts.site_settings t ON t.site_id = s.id
+WHERE s.id = $1 FOR SHARE OF s
+`
+
+type LockRegistrationSettingsRow struct {
+	Registration      string
+	DefaultTierID     uuid.UUID
+	EmailVerification *bool
+}
+
+// What a registration's transaction decides by, under a share lock on the site row: a change of default tier and the
+// disabling of a tier lock that row first (tiers.go), so the account never joins a disabled tier, and a mode or email
+// check changed meanwhile is the one this registration obeys. NULL email_verification is the default in code.
+func (q *Queries) LockRegistrationSettings(ctx context.Context, db DBTX, siteID uuid.UUID) (LockRegistrationSettingsRow, error) {
+	row := db.QueryRow(ctx, lockRegistrationSettings, siteID)
+	var i LockRegistrationSettingsRow
+	err := row.Scan(&i.Registration, &i.DefaultTierID, &i.EmailVerification)
+	return i, err
+}
+
+const purgeEmailCodes = `-- name: PurgeEmailCodes :exec
+DELETE FROM accounts.registration_email_codes WHERE (site_id, email_hash) IN (
+    SELECT site_id, email_hash FROM accounts.registration_email_codes
+    WHERE expires_at <= clock_timestamp() ORDER BY expires_at LIMIT 1000
 )
 `
 
-func (q *Queries) PurgeRegistrationRequests(ctx context.Context, db DBTX) error {
-	_, err := db.Exec(ctx, purgeRegistrationRequests)
+func (q *Queries) PurgeEmailCodes(ctx context.Context, db DBTX) error {
+	_, err := db.Exec(ctx, purgeEmailCodes)
 	return err
+}
+
+const registrationCode = `-- name: RegistrationCode :many
+SELECT id, prefix, note, max_uses, uses, expires_at, created_at, revoked_at
+FROM accounts.registration_codes WHERE id = $1 AND site_id = $2
+`
+
+type RegistrationCodeParams struct {
+	ID     uuid.UUID
+	SiteID uuid.UUID
+}
+
+type RegistrationCodeRow struct {
+	ID        uuid.UUID
+	Prefix    string
+	Note      string
+	MaxUses   *int32
+	Uses      int32
+	ExpiresAt *time.Time
+	CreatedAt pgtype.Timestamptz
+	RevokedAt *time.Time
+}
+
+func (q *Queries) RegistrationCode(ctx context.Context, db DBTX, arg RegistrationCodeParams) ([]RegistrationCodeRow, error) {
+	rows, err := db.Query(ctx, registrationCode, arg.ID, arg.SiteID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RegistrationCodeRow
+	for rows.Next() {
+		var i RegistrationCodeRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Prefix,
+			&i.Note,
+			&i.MaxUses,
+			&i.Uses,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.RevokedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const registrationEmailVerification = `-- name: RegistrationEmailVerification :one
+SELECT t.registration_email_verification AS email_verification
+FROM accounts.sites s LEFT JOIN accounts.site_settings t ON t.site_id = s.id WHERE s.id = $1
+`
+
+func (q *Queries) RegistrationEmailVerification(ctx context.Context, db DBTX, siteID uuid.UUID) (*bool, error) {
+	row := db.QueryRow(ctx, registrationEmailVerification, siteID)
+	var email_verification *bool
+	err := row.Scan(&email_verification)
+	return email_verification, err
 }
 
 const registrationInviter = `-- name: RegistrationInviter :many
@@ -128,8 +327,7 @@ type RegistrationInviterParams struct {
 	Code   string
 }
 
-// The inviter an open registration's invite code names: an active user of the site, as invite_tenant requires for an
-// invitation. No row is an unusable code, which the registration ignores.
+// The user whose invite code it is: an active user of the site. No row is not a user's code.
 func (q *Queries) RegistrationInviter(ctx context.Context, db DBTX, arg RegistrationInviterParams) ([]uuid.UUID, error) {
 	rows, err := db.Query(ctx, registrationInviter, arg.SiteID, arg.Code)
 	if err != nil {
@@ -162,8 +360,8 @@ type RegistrationSiteRow struct {
 	Registration  string
 }
 
-// Open registration (README.md「开放注册」): the mode and default tier from the database, the pending request, and
-// the token that turns it into a user once the address is proved.
+// Registration (README.md「注册」): the site's mode and settings from the database, the mailed code that proves an
+// address, the invite codes of users and operators, and the expired codes' cleanup.
 // The site a console domain serves when its site is enabled; no row means no such console domain. The registration
 // mode comes from the database so a disabled or closed site cannot be admitted from a stale snapshot.
 func (q *Queries) RegistrationSite(ctx context.Context, db DBTX, domain string) (RegistrationSiteRow, error) {
@@ -173,39 +371,46 @@ func (q *Queries) RegistrationSite(ctx context.Context, db DBTX, domain string) 
 	return i, err
 }
 
-const registrationTenant = `-- name: RegistrationTenant :many
-SELECT t.id::uuid AS id, t.site_id::uuid AS site_id, t.email::text AS email, t.unexpired::boolean AS unexpired
-FROM accounts.registration_tenant($1::text, $2::bytea) AS t (id, site_id, email, unexpired)
+const revokeRegistrationCode = `-- name: RevokeRegistrationCode :many
+UPDATE accounts.registration_codes SET revoked_at = clock_timestamp()
+WHERE id = $1 AND site_id = $2 AND revoked_at IS NULL
+RETURNING id, prefix, note, max_uses, uses, expires_at, created_at, revoked_at
 `
 
-type RegistrationTenantParams struct {
-	Domain    string
-	TokenHash []byte
+type RevokeRegistrationCodeParams struct {
+	ID     uuid.UUID
+	SiteID uuid.UUID
 }
 
-type RegistrationTenantRow struct {
+type RevokeRegistrationCodeRow struct {
 	ID        uuid.UUID
-	SiteID    uuid.UUID
-	Email     string
-	Unexpired bool
+	Prefix    string
+	Note      string
+	MaxUses   *int32
+	Uses      int32
+	ExpiresAt *time.Time
+	CreatedAt pgtype.Timestamptz
+	RevokedAt *time.Time
 }
 
-// A token names its pending registration on the console domain that carries it; both are checked before any scope.
-// The address and expiry let the caller refuse a denied or expired request before hashing a password.
-func (q *Queries) RegistrationTenant(ctx context.Context, db DBTX, arg RegistrationTenantParams) ([]RegistrationTenantRow, error) {
-	rows, err := db.Query(ctx, registrationTenant, arg.Domain, arg.TokenHash)
+func (q *Queries) RevokeRegistrationCode(ctx context.Context, db DBTX, arg RevokeRegistrationCodeParams) ([]RevokeRegistrationCodeRow, error) {
+	rows, err := db.Query(ctx, revokeRegistrationCode, arg.ID, arg.SiteID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []RegistrationTenantRow
+	var items []RevokeRegistrationCodeRow
 	for rows.Next() {
-		var i RegistrationTenantRow
+		var i RevokeRegistrationCodeRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.SiteID,
-			&i.Email,
-			&i.Unexpired,
+			&i.Prefix,
+			&i.Note,
+			&i.MaxUses,
+			&i.Uses,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.RevokedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -217,23 +422,84 @@ func (q *Queries) RegistrationTenant(ctx context.Context, db DBTX, arg Registrat
 	return items, nil
 }
 
-const setRegistrationToken = `-- name: SetRegistrationToken :execrows
-UPDATE accounts.registration_requests SET token_hash = $1
-WHERE id = $2 AND token_hash IS NULL AND expires_at > clock_timestamp()
+const spendEmailCode = `-- name: SpendEmailCode :execrows
+DELETE FROM accounts.registration_email_codes
+WHERE site_id = $1 AND email_hash = $2 AND code_hash = $3
+    AND expires_at > clock_timestamp() AND failures < 5
 `
 
-type SetRegistrationTokenParams struct {
-	TokenHash []byte
-	ID        uuid.UUID
+type SpendEmailCodeParams struct {
+	SiteID    uuid.UUID
+	EmailHash []byte
+	CodeHash  []byte
 }
 
-// The token is written once. A redelivered job finds the row already sent and sends nothing.
-func (q *Queries) SetRegistrationToken(ctx context.Context, db DBTX, arg SetRegistrationTokenParams) (int64, error) {
-	result, err := db.Exec(ctx, setRegistrationToken, arg.TokenHash, arg.ID)
+// The registration's transaction spends the code it checked: none deleted is a code replaced, spent or expired since.
+func (q *Queries) SpendEmailCode(ctx context.Context, db DBTX, arg SpendEmailCodeParams) (int64, error) {
+	result, err := db.Exec(ctx, spendEmailCode, arg.SiteID, arg.EmailHash, arg.CodeHash)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const storeEmailCode = `-- name: StoreEmailCode :many
+INSERT INTO accounts.registration_email_codes (site_id, email_hash, code_hash, sent_at, expires_at, failures)
+VALUES ($1, $2, $3, clock_timestamp(), clock_timestamp() + make_interval(secs => $4::int), 0)
+ON CONFLICT (site_id, email_hash) DO UPDATE SET code_hash = excluded.code_hash, sent_at = excluded.sent_at,
+    expires_at = excluded.expires_at, failures = 0
+WHERE accounts.registration_email_codes.sent_at <= clock_timestamp() - make_interval(secs => $5::int)
+RETURNING true AS stored
+`
+
+type StoreEmailCodeParams struct {
+	SiteID          uuid.UUID
+	EmailHash       []byte
+	CodeHash        []byte
+	LifetimeSeconds int32
+	CooldownSeconds int32
+}
+
+// A new code for the address, or the replacement of one sent at least cooldown seconds ago; no row is a resend inside
+// the cooldown, which keeps the code already sent.
+func (q *Queries) StoreEmailCode(ctx context.Context, db DBTX, arg StoreEmailCodeParams) ([]bool, error) {
+	rows, err := db.Query(ctx, storeEmailCode,
+		arg.SiteID,
+		arg.EmailHash,
+		arg.CodeHash,
+		arg.LifetimeSeconds,
+		arg.CooldownSeconds,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []bool
+	for rows.Next() {
+		var stored bool
+		if err := rows.Scan(&stored); err != nil {
+			return nil, err
+		}
+		items = append(items, stored)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const useRegistrationCode = `-- name: UseRegistrationCode :exec
+UPDATE accounts.registration_codes SET uses = $1 WHERE id = $2
+`
+
+type UseRegistrationCodeParams struct {
+	Uses int32
+	ID   uuid.UUID
+}
+
+func (q *Queries) UseRegistrationCode(ctx context.Context, db DBTX, arg UseRegistrationCodeParams) error {
+	_, err := db.Exec(ctx, useRegistrationCode, arg.Uses, arg.ID)
+	return err
 }
 
 const userEmailTaken = `-- name: UserEmailTaken :one

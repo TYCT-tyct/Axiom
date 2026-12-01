@@ -25,6 +25,8 @@ export default {
     entry: "Sign-up",
     domains: "Email domains",
     domainsLede: "Limit bulk sign-ups from one domain, or allow only the emails of given domains",
+    codes: "Registration codes",
+    codesLede: "When sign-up is invite only, a valid code is needed to register",
   },
   sessions: {
     lede: "How long a sign-in lasts, and what happens after too many sign-in attempts.",

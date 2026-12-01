@@ -201,22 +201,28 @@ func tierView(t accounts.Tier) adminapi.TierRef {
 // registrationPolicyBody is a site's registration policy as the contract writes it.
 func registrationPolicyBody(p accounts.RegistrationPolicy) adminapi.RegistrationPolicy {
 	return adminapi.RegistrationPolicy{
-		Mode: adminapi.RegistrationPolicyMode(p.Mode), HumanCheck: p.HumanCheck, HumanCheckBits: p.HumanCheckBits,
+		Mode: adminapi.RegistrationPolicyMode(p.Mode), EmailVerification: new(p.EmailVerification),
+		HumanCheck: p.HumanCheck, HumanCheckBits: p.HumanCheckBits,
 		DomainBurst: p.DomainBurst, DomainPerHour: p.DomainPerHour, DomainAllow: p.DomainAllow, DomainDeny: p.DomainDeny,
 	}
 }
 
-func registrationPolicyView(own accounts.RegistrationPolicy) adminapi.RegistrationPolicyView {
+func (a adminAPI) registrationPolicyView(own accounts.RegistrationPolicy) adminapi.RegistrationPolicyView {
 	return adminapi.RegistrationPolicyView{
 		Policy: registrationPolicyBody(own), Defaults: registrationPolicyBody(accounts.DefaultRegistrationPolicy()),
+		MailConfigured: new(a.accounts.MailEnabled()),
 	}
 }
 
-// registrationPolicyOf reads a policy a request gives. The bounds are the contract's and the module's; the module
-// normalizes the domain lists.
-func registrationPolicyOf(b adminapi.RegistrationPolicy) accounts.RegistrationPolicy {
+// registrationPolicyOf reads a policy a request gives over the site's current one, whose email check an absent
+// email_verification keeps. The bounds are the contract's and the module's; the module normalizes the domain lists.
+func registrationPolicyOf(b adminapi.RegistrationPolicy, current accounts.RegistrationPolicy) accounts.RegistrationPolicy {
+	verify := current.EmailVerification
+	if b.EmailVerification != nil {
+		verify = *b.EmailVerification
+	}
 	return accounts.RegistrationPolicy{
-		Mode: string(b.Mode), HumanCheck: b.HumanCheck, HumanCheckBits: b.HumanCheckBits,
+		Mode: string(b.Mode), EmailVerification: verify, HumanCheck: b.HumanCheck, HumanCheckBits: b.HumanCheckBits,
 		DomainBurst: b.DomainBurst, DomainPerHour: b.DomainPerHour, DomainAllow: b.DomainAllow, DomainDeny: b.DomainDeny,
 	}
 }
@@ -247,25 +253,30 @@ func siteRead[T any](ctx context.Context, a adminAPI, siteID string, read func(c
 	return out, nil
 }
 
-// GetSiteRegistration tells a site's open-registration policy and the defaults that apply where it sets none.
+// GetSiteRegistration tells a site's registration policy, the defaults that apply where it sets none, and whether this
+// node can send the email code.
 func (a adminAPI) GetSiteRegistration(ctx context.Context, request adminapi.GetSiteRegistrationRequestObject) (adminapi.GetSiteRegistrationResponseObject, error) {
 	own, err := siteRead(ctx, a, request.SiteId, a.accounts.SiteRegistration)
 	if err != nil {
 		return nil, err
 	}
-	return adminapi.GetSiteRegistration200JSONResponse(registrationPolicyView(own)), nil
+	return adminapi.GetSiteRegistration200JSONResponse(a.registrationPolicyView(own)), nil
 }
 
-// UpdateSiteRegistration replaces a site's open-registration policy. This node reloads the sites at once; the others
+// UpdateSiteRegistration replaces a site's registration policy. This node reloads the sites at once; the others
 // follow within their reload interval.
 func (a adminAPI) UpdateSiteRegistration(ctx context.Context, request adminapi.UpdateSiteRegistrationRequestObject) (adminapi.UpdateSiteRegistrationResponseObject, error) {
 	id, _, err := a.siteOf(request.SiteId)
 	if err != nil {
 		return nil, err
 	}
-	set := registrationPolicyOf(request.Body.Policy)
 	view, replayed, err := idempotently(ctx, a.db, "updateSiteRegistration", request.Params.IdempotencyKey, []any{request.SiteId, request.Body},
 		func(tx pg.Tx) (adminapi.RegistrationPolicyView, error) {
+			current, err := a.accounts.SiteRegistration(ctx, tx, id)
+			if err != nil {
+				return adminapi.RegistrationPolicyView{}, err
+			}
+			set := registrationPolicyOf(request.Body.Policy, current)
 			if err := a.accounts.SetSiteRegistration(ctx, tx, actor(ctx), id, set, request.Body.Reason); err != nil {
 				return adminapi.RegistrationPolicyView{}, registrationRefusal(err)
 			}
@@ -273,7 +284,7 @@ func (a adminAPI) UpdateSiteRegistration(ctx context.Context, request adminapi.U
 			if err != nil {
 				return adminapi.RegistrationPolicyView{}, err
 			}
-			return registrationPolicyView(saved), nil
+			return a.registrationPolicyView(saved), nil
 		})
 	if err != nil {
 		return nil, err

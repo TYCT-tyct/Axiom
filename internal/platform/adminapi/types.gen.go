@@ -1098,6 +1098,7 @@ const (
 	ErrorCodeCodeReused            ErrorCode = "code_reused"
 	ErrorCodeConflict              ErrorCode = "conflict"
 	ErrorCodeConsentRequired       ErrorCode = "consent_required"
+	ErrorCodeEmailCodeExpired      ErrorCode = "email_code_expired"
 	ErrorCodeEmailDomainNotAllowed ErrorCode = "email_domain_not_allowed"
 	ErrorCodeEmailTaken            ErrorCode = "email_taken"
 	ErrorCodeEmailUnavailable      ErrorCode = "email_unavailable"
@@ -1109,6 +1110,7 @@ const (
 	ErrorCodeInternal              ErrorCode = "internal"
 	ErrorCodeInvalidCode           ErrorCode = "invalid_code"
 	ErrorCodeInvalidCredentials    ErrorCode = "invalid_credentials"
+	ErrorCodeInvalidEmailCode      ErrorCode = "invalid_email_code"
 	ErrorCodeInvalidInvite         ErrorCode = "invalid_invite"
 	ErrorCodeInvalidRequest        ErrorCode = "invalid_request"
 	ErrorCodeInvalidVerification   ErrorCode = "invalid_verification"
@@ -1154,6 +1156,8 @@ func (e ErrorCode) Valid() bool {
 		return true
 	case ErrorCodeConsentRequired:
 		return true
+	case ErrorCodeEmailCodeExpired:
+		return true
 	case ErrorCodeEmailDomainNotAllowed:
 		return true
 	case ErrorCodeEmailTaken:
@@ -1175,6 +1179,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeInvalidCode:
 		return true
 	case ErrorCodeInvalidCredentials:
+		return true
+	case ErrorCodeInvalidEmailCode:
 		return true
 	case ErrorCodeInvalidInvite:
 		return true
@@ -7161,15 +7167,68 @@ type ReferencePrice struct {
 // RefundId A refund's ID (TypeID), the refund number of channels that take one.
 type RefundId = string
 
+// RegistrationCode defines model for RegistrationCode.
+type RegistrationCode struct {
+	// Code The code itself, only in the answer that made it.
+	Code      *string   `json:"code,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
+
+	// ExpiresAt Absent: never.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+
+	// Id A registration code's ID (TypeID).
+	Id RegistrationCodeId `json:"id"`
+
+	// MaxUses Absent: unlimited.
+	MaxUses *int   `json:"max_uses,omitempty"`
+	Note    string `json:"note"`
+
+	// Prefix The code's first four characters; never the code.
+	Prefix  string `json:"prefix"`
+	Revoked bool   `json:"revoked"`
+
+	// Uses Registrations it admitted.
+	Uses int `json:"uses"`
+}
+
+// RegistrationCodeCreate defines model for RegistrationCodeCreate.
+type RegistrationCodeCreate struct {
+	// ExpiresAt In the future. Absent: never.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+
+	// MaxUses How many registrations it admits. Absent: unlimited.
+	MaxUses *int `json:"max_uses,omitempty"`
+
+	// Note What the code is for. Absent: none.
+	Note *string `json:"note,omitempty"`
+
+	// Reason Why the person is doing this. It goes to the audit log.
+	Reason Reason `json:"reason"`
+}
+
+// RegistrationCodeId A registration code's ID (TypeID).
+type RegistrationCodeId = string
+
+// RegistrationCodeList defines model for RegistrationCodeList.
+type RegistrationCodeList struct {
+	Data []RegistrationCode `json:"data"`
+
+	// NextCursor Absent on the last page.
+	NextCursor *string `json:"next_cursor,omitempty"`
+}
+
 // RegistrationPolicy Open registration: `mode` is the site's registration mode; the proof of work the page solves; the domains allowed and denied (an entry covers its subdomains, the deny list wins, and an empty allow list takes every domain the syntax allows); and the per-domain burst and hourly limits.
 type RegistrationPolicy struct {
-	DomainAllow    []string               `json:"domain_allow"`
-	DomainBurst    int                    `json:"domain_burst"`
-	DomainDeny     []string               `json:"domain_deny"`
-	DomainPerHour  int                    `json:"domain_per_hour"`
-	HumanCheck     bool                   `json:"human_check"`
-	HumanCheckBits int                    `json:"human_check_bits"`
-	Mode           RegistrationPolicyMode `json:"mode"`
+	DomainAllow   []string `json:"domain_allow"`
+	DomainBurst   int      `json:"domain_burst"`
+	DomainDeny    []string `json:"domain_deny"`
+	DomainPerHour int      `json:"domain_per_hour"`
+
+	// EmailVerification Whether registration needs a mailed 6-digit code. Absent in an update: unchanged.
+	EmailVerification *bool                  `json:"email_verification,omitempty"`
+	HumanCheck        bool                   `json:"human_check"`
+	HumanCheckBits    int                    `json:"human_check_bits"`
+	Mode              RegistrationPolicyMode `json:"mode"`
 }
 
 // RegistrationPolicyMode defines model for RegistrationPolicy.Mode.
@@ -7188,6 +7247,9 @@ type RegistrationPolicyUpdate struct {
 type RegistrationPolicyView struct {
 	// Defaults What applies where the site sets no value.
 	Defaults RegistrationPolicy `json:"defaults"`
+
+	// MailConfigured Whether this node sends mail, which `email_verification` needs.
+	MailConfigured *bool `json:"mail_configured,omitempty"`
 
 	// Policy Open registration: `mode` is the site's registration mode; the proof of work the page solves; the domains allowed and denied (an entry covers its subdomains, the deny list wins, and an empty allow list takes every domain the syntax allows); and the per-domain burst and hourly limits.
 	Policy RegistrationPolicy `json:"policy"`
@@ -9893,6 +9955,27 @@ type UpdateSiteRegistrationParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// ListRegistrationCodesParams defines parameters for ListRegistrationCodes.
+type ListRegistrationCodesParams struct {
+	// Cursor Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit How many items a page holds at most.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateRegistrationCodeParams defines parameters for CreateRegistrationCode.
+type CreateRegistrationCodeParams struct {
+	// IdempotencyKey A UUID the caller chooses for one intended change. Sending the request again with the same key, after a lost response, returns the first result instead of doing it twice.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// RevokeRegistrationCodeParams defines parameters for RevokeRegistrationCode.
+type RevokeRegistrationCodeParams struct {
+	// IdempotencyKey A UUID the caller chooses for one intended change. Sending the request again with the same key, after a lost response, returns the first result instead of doing it twice.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // SetSiteRoutingDefaultParams defines parameters for SetSiteRoutingDefault.
 type SetSiteRoutingDefaultParams struct {
 	// IdempotencyKey A UUID the caller chooses for one intended change. Sending the request again with the same key, after a lost response, returns the first result instead of doing it twice.
@@ -10533,6 +10616,12 @@ type UpdateSiteLogoJSONRequestBody = SiteLogoUpdate
 
 // UpdateSiteRegistrationJSONRequestBody defines body for UpdateSiteRegistration for application/json ContentType.
 type UpdateSiteRegistrationJSONRequestBody = RegistrationPolicyUpdate
+
+// CreateRegistrationCodeJSONRequestBody defines body for CreateRegistrationCode for application/json ContentType.
+type CreateRegistrationCodeJSONRequestBody = RegistrationCodeCreate
+
+// RevokeRegistrationCodeJSONRequestBody defines body for RevokeRegistrationCode for application/json ContentType.
+type RevokeRegistrationCodeJSONRequestBody = ReasonRequest
 
 // SetSiteRoutingDefaultJSONRequestBody defines body for SetSiteRoutingDefault for application/json ContentType.
 type SetSiteRoutingDefaultJSONRequestBody = LayerRoutingDefaultUpdate

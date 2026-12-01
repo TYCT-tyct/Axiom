@@ -1,13 +1,14 @@
-import { ApiError, consoleApi, registrationOf, type Schemas, unwrap } from "@axiom/api";
-import { consoleAuth } from "@axiom/api/auth";
-import { useErrors, useReadSession, useStartSession } from "@axiom/app";
+import { ApiError, consoleApi, type Schemas, unwrap, unwrapEmpty } from "@axiom/api";
+import { useErrors, useStartSession } from "@axiom/app";
+import LoginButton from "@axiom/boards/Login/regions/LoginButton";
 import LoginNote from "@axiom/boards/Login/regions/LoginNote";
 import LoginPrimary from "@axiom/boards/Login/regions/LoginPrimary";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Attempt, useAttempt } from "./attempt";
-import { canSubmitWithLegal, LegalConsent, type LegalConsentState, useLegalConsent } from "./legal";
+import { keepInvite, keptInvite } from "./invite-memory";
+import { canSubmitWithLegal, LegalConsent, useLegalConsent } from "./legal";
 import { LoginFrame, type Stage, useStage } from "./login-frame";
 import {
   EmailField,
@@ -23,20 +24,13 @@ import {
 import { useLoginNavigation } from "./navigation";
 import { solveProof } from "./proof";
 import { siteQuery } from "./queries";
-import {
-  badEmail,
-  badLength,
-  unanswered,
-  useCooldown,
-  useEmailStep,
-  useFocusAgain,
-  useMailLanguage,
-} from "./request-state";
+import { badEmail, badLength, unanswered, useCooldown, useFocusAgain, useMailLanguage } from "./request-state";
 import { AnswerStep } from "./way-on";
 
-// Registration, as the site takes new users (getSite's registration): with an invite code, which makes the account and
-// then signs in with the same email and password; open, which mails a link whose page (verify-email.tsx) sets the
-// password; or not at all. A browser signed in already is sent on by the gate, as on the sign-in page.
+// Registration, as the site takes new users (getSite's registration): open, with an invite code or without; invite, with
+// one; or not at all. One code field takes either kind of code, a user's or an operator's. A site that verifies
+// addresses asks for the 6-digit code it mails first. The answer signs the user in, and the gate then moves on to the
+// console; a browser signed in already is sent on by the gate, as on the sign-in page.
 export default function Register() {
   return (
     <LoginGate stage="guest">
@@ -45,20 +39,21 @@ export default function Register() {
   );
 }
 
+type Site = Schemas["Site"];
+
 function RegisterPage() {
   const { t } = useTranslation("login");
   const site = useQuery(siteQuery);
   const stage = useStage();
   const attempt = useAttempt();
   if (!site.data) return <SiteUnread site={site} stage={stage} attempt={attempt} />;
-  const registration = registrationOf(site.data);
-  if (registration === "open") return <OpenRegistration site={site.data} stage={stage} attempt={attempt} />;
-  if (registration === "invite") return <InviteRegistration stage={stage} attempt={attempt} />;
-  return (
-    <RegisterFrame sub={t("auth.register.closed")} stage={stage} attempt={attempt} step="closed">
-      <HaveAccount />
-    </RegisterFrame>
-  );
+  if (site.data.registration === "closed")
+    return (
+      <RegisterFrame sub={t("auth.register.closed")} stage={stage} attempt={attempt} step="closed">
+        <HaveAccount />
+      </RegisterFrame>
+    );
+  return <RegisterForm site={site.data} stage={stage} attempt={attempt} />;
 }
 
 // The form of a step that asks: its title, its line, and what to do with a submit (none: a step with nothing to send).
@@ -101,20 +96,18 @@ function HaveAccount() {
   const { t } = useTranslation("login");
   const next = useLoginNavigation().search.next;
   return (
-    <RouteNote to="/sign-in" lead={t("auth.register.haveAccount")} label={t("auth.register.signIn")} next={next} />
+    <RouteNote
+      to="/sign-in"
+      lead={t("auth.register.haveAccount")}
+      label={t("auth.register.signIn")}
+      next={next}
+      prominent
+    />
   );
 }
 
 // Before the site's settings say how it takes new users: their read under way, or failed, with a retry.
-function SiteUnread({
-  site,
-  stage,
-  attempt,
-}: {
-  site: UseQueryResult<Schemas["Site"]>;
-  stage: Stage;
-  attempt: Attempt;
-}) {
+function SiteUnread({ site, stage, attempt }: { site: UseQueryResult<Site>; stage: Stage; attempt: Attempt }) {
   const { t } = useTranslation("login");
   return (
     <RegisterFrame step="site" stage={stage} attempt={attempt}>
@@ -133,31 +126,20 @@ function SiteUnread({
   );
 }
 
-// What a submitted registration led to, when the page does not go on by itself (a sign-in moves the gate): the mail is
-// on its way, the account was made but signing in did not work, or the answer never came.
-type Outcome = "sent" | "made" | "unknown";
+// What a registration led to when the page does not go on by itself (a session the answer set moves the gate): the
+// account was made but its session could not be read, or the answer never came.
+type Outcome = "made" | "unknown";
 
-// An address the server does not take for a registration: not an address, a domain the site does not take, or one
-// registered already.
-const emailRefused = (error: unknown) =>
-  badEmail(error) ||
-  (error instanceof ApiError && (error.code === "email_domain_not_allowed" || error.code === "email_taken"));
-
-// The registration with an invite code. Not cancellable once sent: the account it makes is made, and the sign-in after
-// it sets the session cookie. Once the account is made (201) the page never registers again: a session the sign-in
-// started moves the gate on; none, or none that could be read, leaves the page saying the account is made, whose way on
-// reads the session again (a cookie a failed sign-in may have set included).
-function InviteRegistration({ stage, attempt }: { stage: Stage; attempt: Attempt }) {
+function RegisterForm({ site, stage, attempt }: { site: Site; stage: Stage; attempt: Attempt }) {
   const { t } = useTranslation("login");
   const legal = useLegalConsent();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const form = useInviteForm(stage, attempt, legal, setOutcome);
+  const form = useRegisterForm(site, stage, attempt, legal.versions, setOutcome, legal.reload);
   const editAgain = useFocusAgain(form.email.input);
   if (outcome)
     return (
       <Registered
         outcome={outcome}
-        open={false}
         attempt={attempt}
         stage={stage}
         onAgain={() =>
@@ -168,45 +150,15 @@ function InviteRegistration({ stage, attempt }: { stage: Stage; attempt: Attempt
         }
       />
     );
+  const blocked = form.blocked || !canSubmitWithLegal(legal);
   return (
     <RegisterFrame
-      sub={t("auth.register.inviteDescription")}
-      step="invite"
+      sub={t("auth.register.description")}
+      step="register"
       stage={stage}
       attempt={attempt}
       onSubmit={form.submit}
     >
-      <InviteFields form={form} />
-      <LegalConsent consent={legal} />
-      <FormProblem id="register-problem" message={form.problem} />
-      <LoginPrimary
-        t={String}
-        label={<span>{t("auth.register.submit")}</span>}
-        values={{ disabled: form.blocked, style: primaryLook(form.blocked) }}
-      />
-      <HaveAccount />
-    </RegisterFrame>
-  );
-}
-
-// The invite form's fields, each with its own line for what is wrong with it.
-function InviteFields({ form }: { form: ReturnType<typeof useInviteForm> }) {
-  const { t } = useTranslation("login");
-  return (
-    <>
-      <InputField
-        id="register-invite"
-        problemId="register-invite-problem"
-        label={t("auth.register.invite")}
-        name="invite_code"
-        type="text"
-        autoComplete="off"
-        value={form.invite.start}
-        input={form.invite.input}
-        problem={form.invite.problem}
-        invalid={form.invite.problem !== ""}
-        onInput={form.invite.type}
-      />
       <EmailField
         id="register-email"
         problemId="register-email-problem"
@@ -216,6 +168,7 @@ function InviteFields({ form }: { form: ReturnType<typeof useInviteForm> }) {
         invalid={form.email.problem !== ""}
         onInput={form.email.type}
       />
+      {site.email_verification ? <EmailCode form={form} /> : null}
       <InputField
         id="register-password"
         problemId="register-password-problem"
@@ -228,86 +181,168 @@ function InviteFields({ form }: { form: ReturnType<typeof useInviteForm> }) {
         invalid={form.password.problem !== ""}
         onInput={form.password.type}
       />
+      <InputField
+        id="register-invite"
+        problemId="register-invite-problem"
+        label={t(site.registration === "invite" ? "auth.register.inviteRequired" : "auth.register.inviteOptional")}
+        name="invite_code"
+        type="text"
+        autoComplete="off"
+        value={form.invite.start}
+        input={form.invite.input}
+        problem={form.invite.problem}
+        invalid={form.invite.problem !== ""}
+        onInput={form.invite.type}
+      />
+      {form.invite.fromLink ? (
+        <LoginNote t={String}>
+          <span>{t("auth.register.fromLink")}</span>
+        </LoginNote>
+      ) : null}
+      <LegalConsent consent={legal} />
+      <FormProblem id="register-problem" message={form.problem} />
+      {form.working ? (
+        <LoginNote t={String}>
+          <span role="status">{t("auth.register.working")}</span>
+        </LoginNote>
+      ) : null}
+      <LoginPrimary
+        t={String}
+        label={<span>{t("auth.register.submit")}</span>}
+        values={{ disabled: blocked, style: primaryLook(blocked) }}
+      />
+      <HaveAccount />
+    </RegisterFrame>
+  );
+}
+
+// The email code's field and the button that mails it, which counts down the minute before another may be sent.
+function EmailCode({ form }: { form: ReturnType<typeof useRegisterForm> }) {
+  const { t } = useTranslation("login");
+  const { code } = form;
+  return (
+    <>
+      <InputField
+        id="register-code"
+        problemId="register-code-problem"
+        label={t("auth.register.code")}
+        name="email_code"
+        type="text"
+        autoComplete="one-time-code"
+        input={code.input}
+        problem={code.problem}
+        invalid={code.problem !== ""}
+        onInput={code.type}
+      />
+      <LoginButton
+        t={String}
+        label={
+          code.wait > 0
+            ? t("auth.register.resendIn", { seconds: code.wait })
+            : t(code.sent ? "auth.register.resendCode" : "auth.register.sendCode")
+        }
+        values={{ disabled: code.wait > 0 || form.blocked, onPress: code.send }}
+      />
+      {code.sent ? (
+        <LoginNote t={String}>
+          <span role="status">{t("auth.register.codeSent")}</span>
+        </LoginNote>
+      ) : null}
     </>
   );
 }
 
-// useInviteForm holds the invite form: its fields (useInviteFields) and the registration, then the sign-in with the same
-// email and password.
-function useInviteForm(
-  stage: Stage,
-  attempt: Attempt,
-  legal: LegalConsentState,
-  onOutcome: (outcome: Outcome) => void,
-) {
-  const errors = useErrors();
-  const start = useStartSession();
-  const read = useReadSession();
-  const failed = attempt.failure?.kind === "register" ? attempt.failure.error : null;
-  const cooling = useCooldown(failed);
-  const fields = useInviteFields(stage, failed);
-  const blocked = attempt.kind !== null || cooling.waiting || !canSubmitWithLegal(legal);
-  const register = async (body: Schemas["RegisterRequest"]) => {
-    const result = await unwrap(consoleApi.POST("/api/console/v1/auth/register", { body }));
-    if (!("user_id" in result)) return onOutcome("sent");
-    const session = await consoleAuth
-      .signIn({ email: body.email, password: body.password ?? "" })
-      .then((grant) => start(grant.csrf_token), read)
-      .catch(() => null);
-    if (!session) onOutcome("made");
-  };
+// useCountdown is the whole seconds left until a moment, ticking down once a second to 0.
+function useCountdown() {
+  const [until, setUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (until <= now) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(1000, until - now));
+    return () => window.clearTimeout(timer);
+  }, [until, now]);
   return {
-    ...fields,
-    problem: cooling.shown && !fields.refused && !fields.said ? errors.message(cooling.shown) : "",
-    blocked,
-    submit: () => {
-      const body = fields.read();
-      if (!body || blocked) return;
-      attempt.run("register", () => register({ ...body, consent: legal.versions }), {
-        onFail: (error) => {
-          if (unanswered(error)) onOutcome("unknown");
-          else stage.hear({ type: "bad" });
-          if (error instanceof ApiError && error.code === "consent_required") legal.reload();
-        },
-      });
+    seconds: Math.max(0, Math.ceil((until - now) / 1000)),
+    start: (seconds: number) => {
+      const at = Date.now();
+      setNow(at);
+      setUntil(at + seconds * 1000);
     },
   };
 }
 
-// useInviteFields holds the invite form's three fields: what each says (none typed, or the refusal about it, in the
-// page's words where they say more), cleared when that field is edited and only for it (edited: since the failure they
-// were refused by), and what they hold when the form is sent; the address read then is kept for the form's way back, as
-// a password manager may have written it without a word to the page.
-function useInviteFields(stage: Stage, failed: unknown) {
+const resendAfter = 60;
+
+// An address the server does not take for a registration: not an address, a domain the site does not take, or one
+// registered already.
+const emailRefused = (error: unknown) =>
+  badEmail(error) ||
+  (error instanceof ApiError && (error.code === "email_domain_not_allowed" || error.code === "email_taken"));
+const codeRefused = (error: unknown) =>
+  fieldRefused(error, "/email_code") ||
+  (error instanceof ApiError && (error.code === "invalid_email_code" || error.code === "email_code_expired"));
+const inviteRefused = (error: unknown) =>
+  fieldRefused(error, "/invite_code") || (error instanceof ApiError && error.code === "invalid_invite");
+
+type Name = "email" | "code" | "password" | "invite";
+
+// useRegisterForm holds the form's four fields, what each says (none typed, or the refusal about it, cleared when that
+// field is edited and only for it), the code's mail and its countdown, and the registration, whose answer is the
+// session. Neither request is cancellable once sent: the code is mailed, and the registration sets the cookie.
+function useRegisterForm(
+  site: Site,
+  stage: Stage,
+  attempt: Attempt,
+  consent: Schemas["LegalDocumentVersion"][] | undefined,
+  onOutcome: (outcome: Outcome) => void,
+  reloadLegal: () => void,
+) {
   const { t } = useTranslation("login");
   const errors = useErrors();
-  const refs = {
-    invite: useRef<HTMLInputElement | null>(null),
-    email: useRef<HTMLInputElement | null>(null),
-    password: useRef<HTMLInputElement | null>(null),
+  const start = useStartSession();
+  const language = useMailLanguage();
+  const countdown = useCountdown();
+  const [working, setWorking] = useState(false);
+  const [sent, setSent] = useState(false);
+  const refs: Record<Name, RefObject<HTMLInputElement | null>> = {
+    email: useRef(null),
+    code: useRef(null),
+    password: useRef(null),
+    invite: useRef(null),
   };
   const [email, setEmail] = useState("");
-  const [missing, setMissing] = useState({ invite: false, email: false, password: false });
-  const [edited, setEdited] = useState<{ of: unknown; names: string[] }>({ of: null, names: [] });
+  const [missing, setMissing] = useState<Record<Name, boolean>>({
+    email: false,
+    code: false,
+    password: false,
+    invite: false,
+  });
+  const failed = attempt.failure ? attempt.failure.error : null;
+  const [edited, setEdited] = useState<{ of: unknown; names: Name[] }>({ of: null, names: [] });
   const done = edited.of === failed ? edited.names : [];
-  const refusedAt = {
-    invite: fieldRefused(failed, "/invite_code") || (failed instanceof ApiError && failed.code === "invalid_invite"),
+  const cooling = useCooldown(attempt.failure?.kind === "register" ? failed : null);
+  const invite = useInviteStart();
+  const refusedAt: Record<Name, boolean> = {
     email: emailRefused(failed),
+    code: codeRefused(failed),
     password: badLength(failed, "/password"),
+    invite: inviteRefused(failed),
   };
-  const refusal = {
-    invite: errors.message(failed),
-    email: badEmail(failed) ? t("auth.signIn.badEmail") : errors.message(failed),
-    password: t("auth.register.length"),
-  };
-  const missingText = {
-    invite: t("auth.register.missingInvite"),
+  const missingText: Record<Name, string> = {
     email: t("auth.signIn.missingEmail"),
+    code: t("auth.register.missingCode"),
     password: t("auth.signIn.missingPassword"),
+    invite: t("auth.register.missingInvite"),
   };
-  const about = (name: keyof typeof refusedAt) => refusedAt[name] && !done.includes(name);
-  const said = (name: keyof typeof refusedAt) => (missing[name] ? missingText[name] : about(name) ? refusal[name] : "");
-  const field = (name: keyof typeof refusedAt) => ({
+  const refusal = (name: Name) =>
+    name === "email" && badEmail(failed)
+      ? t("auth.signIn.badEmail")
+      : name === "password"
+        ? t("auth.register.length")
+        : errors.message(failed);
+  const about = (name: Name) => refusedAt[name] && !done.includes(name);
+  const said = (name: Name) => (missing[name] ? missingText[name] : about(name) ? refusal(name) : "");
+  const field = (name: Name) => ({
     input: refs[name],
     problem: said(name),
     type: () => {
@@ -315,9 +350,54 @@ function useInviteFields(stage: Stage, failed: unknown) {
       if (about(name)) setEdited({ of: failed, names: [...done, name] });
     },
   });
+  const fieldSaid = (["email", "code", "password", "invite"] as const).some((name) => said(name) !== "");
+  const address = () => (refs.email.current?.value ?? email).trim();
+  const proof = async (to: string) => {
+    if (!site.human_check || !site.id) return undefined;
+    setWorking(true);
+    // let the note paint before the solver takes the main thread
+    await new Promise((resolve) => window.setTimeout(resolve, 0));
+    return await solveProof(site.id, to.toLowerCase(), site.human_check.bits).finally(() => setWorking(false));
+  };
+  const sendCode = async (to: string) => {
+    await unwrapEmpty(
+      consoleApi.POST("/api/console/v1/auth/register/code", {
+        body: { email: to, language, human_check: await proof(to) },
+      }),
+    );
+    setSent(true);
+    countdown.start(resendAfter);
+  };
+  const register = async (body: Schemas["RegisterRequest"]) => {
+    // where the site sends no code, the registration itself starts it, and an open one solves the human check here
+    const human = !site.email_verification && site.registration === "open" ? await proof(body.email) : undefined;
+    const grant = await unwrap(
+      consoleApi.POST("/api/console/v1/auth/register", { body: { ...body, human_check: human } }),
+    );
+    const session = await start(grant.csrf_token).catch(() => null);
+    if (!session) onOutcome("made");
+  };
   const typeEmail = field("email").type;
+  const typeInvite = field("invite").type;
+  const read = () => {
+    const values = {
+      email: address(),
+      code: (refs.code.current?.value ?? "").trim(),
+      password: refs.password.current?.value ?? "",
+      invite: (refs.invite.current?.value ?? "").trim(),
+    };
+    setEmail(refs.email.current?.value ?? email);
+    const lacking = {
+      email: !values.email,
+      code: Boolean(site.email_verification) && !values.code,
+      password: !values.password,
+      invite: site.registration === "invite" && !values.invite,
+    };
+    setMissing(lacking);
+    return Object.values(lacking).some(Boolean) ? null : values;
+  };
+  const blocked = attempt.kind !== null || cooling.waiting;
   return {
-    invite: { ...field("invite"), start: useLoginNavigation().search.invite ?? "" },
     email: {
       ...field("email"),
       value: email,
@@ -327,134 +407,99 @@ function useInviteFields(stage: Stage, failed: unknown) {
         hearAddress(stage, value);
       },
     },
-    password: field("password"),
-    refused: refusedAt.invite || refusedAt.email || refusedAt.password,
-    said: Boolean(said("invite") || said("email") || said("password")),
-    // what the fields hold when the form is sent, or null when one is empty, which it then says
-    read: () => {
-      const invite = (refs.invite.current?.value ?? "").trim();
-      setEmail(refs.email.current?.value ?? email);
-      const address = (refs.email.current?.value ?? email).trim();
-      const password = refs.password.current?.value ?? "";
-      setMissing({ invite: !invite, email: !address, password: !password });
-      return invite && address && password ? { invite_code: invite, email: address, password } : null;
+    code: {
+      ...field("code"),
+      sent,
+      wait: countdown.seconds,
+      send: (event: { preventDefault: () => void }) => {
+        event.preventDefault();
+        const to = address();
+        setMissing((now) => ({ ...now, email: !to }));
+        if (!to || blocked || countdown.seconds > 0) return;
+        attempt.run("sendCode", () => sendCode(to), {
+          onFail: (error) => {
+            if (error instanceof ApiError && error.status === 429) countdown.start(error.retryAfter ?? resendAfter);
+            stage.hear({ type: "bad" });
+          },
+        });
+      },
     },
-  };
-}
-
-// Open registration: the address, which the server mails a link to. The site's proof of work, where it asks for one,
-// is solved in the page first, which holds the page while it runs.
-function OpenRegistration({ site, stage, attempt }: { site: Schemas["Site"]; stage: Stage; attempt: Attempt }) {
-  const { t } = useTranslation("login");
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const form = useOpenForm(site, stage, attempt, setOutcome);
-  const editAgain = useFocusAgain(form.input);
-  if (outcome)
-    return (
-      <Registered
-        outcome={outcome}
-        open
-        attempt={attempt}
-        stage={stage}
-        onAgain={() =>
-          editAgain(() => {
-            attempt.dismiss();
-            setOutcome(null);
-          })
-        }
-      />
-    );
-  return (
-    <RegisterFrame
-      sub={t("auth.register.openDescription")}
-      step="open"
-      stage={stage}
-      attempt={attempt}
-      onSubmit={form.submit}
-    >
-      <EmailField
-        id="register-email"
-        problemId="register-email-problem"
-        email={form.email}
-        input={form.input}
-        problem={form.problem}
-        invalid={form.invalid}
-        onInput={form.type}
-      />
-      <FormProblem id="register-form-problem" message={form.formProblem} />
-      {form.working ? (
-        <LoginNote t={String}>
-          <span role="status">{t("auth.register.working")}</span>
-        </LoginNote>
-      ) : null}
-      <LoginPrimary
-        t={String}
-        label={<span>{t("auth.register.submitOpen")}</span>}
-        values={{ disabled: form.blocked, style: primaryLook(form.blocked) }}
-      />
-      <HaveAccount />
-    </RegisterFrame>
-  );
-}
-
-// useOpenForm is open registration's email step (useEmailStep) and its request, after the site's proof of work.
-function useOpenForm(site: Schemas["Site"], stage: Stage, attempt: Attempt, onOutcome: (outcome: Outcome) => void) {
-  const language = useMailLanguage();
-  // An invite link keeps naming its inviter on an open site: the code rides along, and the account records who invited.
-  const invite = useLoginNavigation().search.invite || undefined;
-  const step = useEmailStep(stage, attempt, "register", emailRefused);
-  const [working, setWorking] = useState(false);
-  const send = async (address: string) => {
-    let human: string | undefined;
-    if (site.human_check && site.id) {
-      setWorking(true);
-      // let the note paint before the solver takes the main thread
-      await new Promise((resolve) => window.setTimeout(resolve, 0));
-      human = await solveProof(site.id, address.toLowerCase(), site.human_check.bits).finally(() => setWorking(false));
-    }
-    await unwrap(
-      consoleApi.POST("/api/console/v1/auth/register", {
-        body: { email: address, human_check: human, language, invite_code: invite },
-      }),
-    );
-    onOutcome("sent");
-  };
-  return {
-    ...step,
+    password: field("password"),
+    invite: {
+      ...field("invite"),
+      start: invite.start,
+      fromLink: invite.fromLink && !done.includes("invite") && !invite.edited,
+      type: () => {
+        typeInvite();
+        invite.edit(refs.invite.current?.value ?? "");
+      },
+    },
     working,
+    blocked,
+    // a failure no field stands for (a limit, the terms, the human check, a site without mail) is the form's to say
+    problem:
+      failed && !fieldSaid && !Object.values(refusedAt).some(Boolean) ? errors.message(cooling.shown ?? failed) : "",
     submit: () => {
-      const address = step.take();
-      if (!address || step.blocked) return;
-      attempt.run("register", () => send(address), {
-        onFail: (error) => (unanswered(error) ? onOutcome("unknown") : stage.hear({ type: "bad" })),
+      const values = read();
+      if (!values || blocked) return;
+      const body: Schemas["RegisterRequest"] = {
+        email: values.email,
+        password: values.password,
+        invite_code: values.invite || undefined,
+        email_code: site.email_verification ? values.code : undefined,
+        consent,
+      };
+      attempt.run("register", () => register(body), {
+        onFail: (error) => {
+          if (unanswered(error)) onOutcome("unknown");
+          else stage.hear({ type: "bad" });
+          if (error instanceof ApiError && error.code === "consent_required") reloadLegal();
+        },
       });
     },
   };
 }
 
-// A registration's answer: the mail is on its way (or may be), the account was made, or the answer never came. The
-// form is one step back, its address kept, to send again or register again.
+// useInviteStart is the code the field starts with: the invite link's, which is kept for 30 days, or one kept from an
+// earlier visit. Clearing the field forgets it.
+function useInviteStart() {
+  const link = useLoginNavigation().search.invite ?? "";
+  const [start] = useState(() => {
+    if (link) keepInvite(link);
+    return link || keptInvite();
+  });
+  const [edited, setEdited] = useState(false);
+  return {
+    start,
+    fromLink: start !== "",
+    edited,
+    edit: (value: string) => {
+      setEdited(true);
+      if (!value.trim()) keepInvite("");
+    },
+  };
+}
+
+// A registration's answer when the page did not go on by itself: the account was made, or the answer never came. The
+// form is one step back, its address kept, to register again.
 function Registered({
   outcome,
-  open,
   attempt,
   stage,
   onAgain,
 }: {
   outcome: Outcome;
-  open: boolean;
   attempt: Attempt;
   stage: Stage;
   onAgain: () => void;
 }) {
   const { t } = useTranslation("login");
   const words = {
-    sent: { title: t("auth.register.sentTitle"), sub: t("auth.register.sent"), again: t("auth.register.resend") },
     made: { title: t("auth.register.madeTitle"), sub: t("auth.register.made"), again: "" },
     unknown: {
       title: t("auth.register.unknownTitle"),
-      sub: open ? t("auth.register.unknownOpen") : t("auth.register.unknown"),
-      again: open ? t("auth.register.resend") : t("auth.register.again"),
+      sub: t("auth.register.unknown"),
+      again: t("auth.register.again"),
     },
   }[outcome];
   return (

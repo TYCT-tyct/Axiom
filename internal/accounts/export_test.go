@@ -60,7 +60,7 @@ func (r *PasswordRecovery) ProcessPasswordReset(ctx context.Context, id uuid.UUI
 // PurgePasswordResets advances the expiry worker under explicit test control.
 func (r *PasswordRecovery) PurgePasswordResets(ctx context.Context) error { return r.purge(ctx) }
 
-// UseRegistration wires a test's open-registration worker without replacing the node's other dependencies.
+// UseRegistration wires a test's registration mailer without replacing the node's other dependencies.
 func (s *Service) UseRegistration(r *Registration) { s.registration = r }
 
 // SharedKeyForTest names the bucket a subject uses in the shared store.
@@ -68,9 +68,12 @@ func (s *Service) SharedKeyForTest(site SiteID, kind, value string) string {
 	return s.sharedKey(site, kind, value)
 }
 
-// ProcessRegistration runs one pending registration's mail job under explicit test synchronization.
-func (r *Registration) ProcessRegistration(ctx context.Context, id uuid.UUID) error {
-	return r.process(ctx, registrationArgs{ID: id})
+// HoldRegistrationCode calls hold once a registration has read and locked an operator's code, before it takes the use.
+func (s *Service) HoldRegistrationCode(hold func()) { s.registrationCodeLocked = hold }
+
+// EmailCodeHash is how the table keeps a code typed for the address, for tests that plant one.
+func (s *Service) EmailCodeHash(site SiteID, email, code string) []byte {
+	return s.emailCodeHash(site, emailHash(normalEmail(email)), code)
 }
 
 // PurgeRegistrations advances the expiry worker under explicit test control.

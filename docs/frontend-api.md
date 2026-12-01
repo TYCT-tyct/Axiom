@@ -32,7 +32,6 @@
   | `/console/` | 第三方登录成功后的 303 |
   | `/console/security`、`/console/security?oauth=identity_linked`、`/console/security?oauth=identity_already_linked` | 第三方身份绑定后的 303（成功、已绑定到本账户、已属于别的账户） |
   | `/console/sign-in?oauth=failed` | 第三方登录失败的 303 |
-  | `/console/verify-email#token=…` | 开放注册的验证邮件 |
   | `/console/reset-password#token=…` | 找回密码的邮件 |
   | `/console/balance` | 支付渠道充值后把浏览器送回的页面 |
 
@@ -49,7 +48,7 @@
 | `getLegalDocuments` | 当前的服务条款与隐私政策（Markdown，不是 HTML） |
 | `getVersion` | 正在运行的程序版本，见[版本与刷新提示](#版本与刷新提示) |
 | `getSiteLogo` | logo 的字节，地址里是内容哈希，可以长期缓存 |
-| `signIn`、`register`、`verifyEmail`、`requestPasswordReset`、`resetPassword`、`startOAuthSignIn`、`beginPasskeySignIn`、`finishPasskeySignIn` | 登录前的操作，改数据，要 `Origin`，没有 CSRF 令牌 |
+| `signIn`、`register`、`sendRegistrationCode`、`requestPasswordReset`、`resetPassword`、`startOAuthSignIn`、`beginPasskeySignIn`、`finishPasskeySignIn` | 登录前的操作，改数据，要 `Origin`，没有 CSRF 令牌 |
 
 ## 登录与会话
 
@@ -98,7 +97,7 @@ signIn ──200 status=signed_in──────────────▶ �
 
 ### 注册与找回密码
 
-- 注册方式看 `getSite.registration`：`invite`（`register` 带邀请码）、`open`（先 `register` 提交邮箱，邮件链接到 `/console/verify-email#token=…`，页面再调 `verifyEmail` 设密码；站点开了人机校验时，页面先按 `human_check` 的参数在浏览器里算工作量证明）、`closed`（不收人）。站点有法律文本时，注册要带屏幕上实际显示的每种文本的版本。
+- 注册方式看 `getSite.registration`：`open`（邀请码选填）、`invite`（邀请码必填）、`closed`（不收人）。`getSite.email_verification` 为真时先调 `sendRegistrationCode`（带 `human_check`），再把邮件里的 6 位码作为 `email_code` 交给 `register`；否则开放注册在 `register` 里带 `human_check`。工作量证明按 `human_check` 的参数在浏览器里算。`register` 成功返回 201 和会话（同 `signIn`）。站点有法律文本时，注册要带屏幕上实际显示的每种文本的版本。
 - 找回密码：`requestPasswordReset` 对任何邮箱都答同样的空 202，页面提示「没收到请稍后再试」；邮件链接到 `/console/reset-password#token=…`（令牌在片段里，不进请求日志），页面调 `resetPassword`。重置不自动登录。
 
 ## 改数据的请求

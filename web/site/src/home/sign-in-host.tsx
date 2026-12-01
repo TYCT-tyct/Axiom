@@ -40,7 +40,6 @@ const loads: Record<LoginPath, () => Promise<{ default: ComponentType }>> = {
   "/sign-in": () => import("@axiom/login/sign-in"),
   "/register": () => import("@axiom/login/register"),
   "/mfa": () => import("@axiom/login/mfa"),
-  "/verify-email": () => import("@axiom/login/verify-email"),
   "/reset-password": () => import("@axiom/login/reset-password"),
   "/consent": () => import("@axiom/login/consent"),
 };

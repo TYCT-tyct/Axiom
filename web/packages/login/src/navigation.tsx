@@ -1,7 +1,7 @@
 import { type AnchorHTMLAttributes, type ComponentType, createContext, type ReactNode, use } from "react";
 
-// The six sign-in flow paths owned by the Login board.
-export type LoginPath = "/sign-in" | "/register" | "/mfa" | "/verify-email" | "/reset-password" | "/consent";
+// The five sign-in flow paths owned by the Login board.
+export type LoginPath = "/sign-in" | "/register" | "/mfa" | "/reset-password" | "/consent";
 
 export type LoginSearch = {
   next?: string;

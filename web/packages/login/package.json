@@ -9,7 +9,6 @@
     "./sign-in": "./src/sign-in.tsx",
     "./mfa": "./src/mfa.tsx",
     "./register": "./src/register.tsx",
-    "./verify-email": "./src/verify-email.tsx",
     "./reset-password": "./src/reset-password.tsx",
     "./consent": "./src/consent.tsx"
   },

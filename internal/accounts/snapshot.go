@@ -49,8 +49,10 @@ type Site struct {
 	// previous-release node returns prices unconditionally, so the anonymous projection stays public while one is
 	// live, even if the site stored false.
 	ModelPricesPublicReady bool
-	// Open registration's human check and email domain policy. The check is a proof of work the page solves; the
-	// lists are lower-case domains, and the deny list wins over the allow list.
+	// RegistrationEmailVerification is whether registration needs the mailed code.
+	RegistrationEmailVerification bool
+	// Registration's human check and email domain policy. The check is a proof of work the page solves; the lists are
+	// lower-case domains, and the deny list wins over the allow list.
 	RegistrationHumanCheck     bool
 	RegistrationHumanCheckBits int
 	RegistrationDomainAllow    []string
@@ -250,6 +252,7 @@ func readSite(r ListSitesRow) (Site, error) {
 	site.Help = HelpLinks{Docs: derefString(r.DocsUrl), Status: derefString(r.StatusUrl), Contact: derefString(r.ContactUrl)}
 	site.ModelPricesPublicReady = r.ModelPricesPublicReady
 	site.RegistrationHumanCheck = boolSetting(r.RegistrationHumanCheck, defaultHumanCheck)
+	site.RegistrationEmailVerification = boolSetting(r.RegistrationEmailVerification, defaultEmailVerification)
 	site.RegistrationHumanCheckBits = setting(r.RegistrationHumanCheckBits, defaultHumanCheckBits)
 	site.RegistrationDomainAllow = lowerDomains(r.RegistrationDomainAllow)
 	site.RegistrationDomainDeny = lowerDomains(r.RegistrationDomainDeny)

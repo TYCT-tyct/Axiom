@@ -30,6 +30,8 @@ const (
 	codeStaleRevision         errorCode = "stale_revision"
 	codeIdempotencyReuse      errorCode = "idempotency_key_reused"
 	codeInvalidInvite         errorCode = "invalid_invite"
+	codeInvalidEmailCode      errorCode = "invalid_email_code"
+	codeEmailCodeExpired      errorCode = "email_code_expired"
 	codeRegistrationClosed    errorCode = "registration_closed"
 	codeHumanCheck            errorCode = "human_check_failed"
 	codeEmailDomain           errorCode = "email_domain_not_allowed"

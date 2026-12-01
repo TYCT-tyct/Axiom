@@ -110,7 +110,9 @@ export default {
     },
     registration: {
       mode: "谁可以注册",
-      modeDetail: "关掉之后，已有的账号不受影响。开放注册需要能发信的节点。",
+      modeDetail: "关掉之后，已有的账号不受影响。",
+      emailVerification: "邮箱验证码",
+      emailVerificationDetail: "注册时向邮箱发送 6 位验证码。需先在平台的邮件设置里配置好邮件，才能打开。",
       humanCheck: "注册时做人机验证",
       humanCheckDetail: "浏览器先解一道和本站、邮箱绑定的小题，服务器才保存注册请求，拦住批量注册。",
       bits: "验证难度",

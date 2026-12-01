@@ -37,8 +37,8 @@ export type MockState = AuthState &
     usageBackfillComplete?: boolean;
     // the reset links the server has mailed and not yet spent, by token: the address each is for
     resetLinks: Map<string, string>;
-    // the verification links an open registration has mailed and not yet spent, by token: the address each is for
-    verifyLinks: Map<string, string>;
+    // the addresses a registration code was mailed to and no registration has spent
+    sentCodes: Set<string>;
   };
 
 const allPermissions = ["api_keys.view", "api_keys.manage", "balance.view", "balance.top_up", "calls.view"];

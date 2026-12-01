@@ -1,4 +1,4 @@
-import { consoleApi, isTransient, type Registration, registrationOf, type Schemas, unwrap } from "@axiom/api";
+import { consoleApi, isTransient, type Registration, type Schemas, unwrap } from "@axiom/api";
 import { useBrandStyle } from "@axiom/ui";
 import { useEffect, useState } from "react";
 
@@ -47,7 +47,7 @@ const brandOf = (site: Schemas["Site"]): Brand => ({
   name: site.name || undefined,
   logo_url: site.logo_url,
   api_base_url: site.api_base_url,
-  registration: registrationOf(site),
+  registration: site.registration,
   brand_color: site.brand_color,
   status_url: site.status_url,
   contact_url: site.contact_url,

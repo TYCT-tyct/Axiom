@@ -355,6 +355,15 @@ func checkRegistrationRefusals(t *testing.T, f adminFixture, s session, site str
 	for _, id := range []string{"site_00000000000000000000000000", "acct_00000000000000000000000000"} {
 		expectAdmin(t, "getSiteRegistration of "+id, f.do(http.MethodGet, "/sites/"+id+"/registration", "", as(s)), http.StatusNotFound, codeNotFound)
 	}
+	// This node sends no mail, so the email code cannot be turned on, and the read says why the switch is off.
+	rec = f.change(s, http.MethodPut, "/sites/"+site+"/registration",
+		`{"policy":{"mode":"open","email_verification":true,"human_check":true,"human_check_bits":18,"domain_burst":7,"domain_per_hour":70,"domain_allow":[],"domain_deny":[]},"reason":"r"}`, newKey())
+	expectAdmin(t, "email verification without mail", rec, http.StatusConflict, codeEmailUnavailable)
+	var view adminapi.RegistrationPolicyView
+	decode(t, f.do(http.MethodGet, "/sites/"+site+"/registration", "", as(s)), &view)
+	if view.MailConfigured == nil || *view.MailConfigured || view.Policy.EmailVerification == nil || *view.Policy.EmailVerification {
+		t.Errorf("mail_configured %v, email_verification %v, want both false", view.MailConfigured, view.Policy.EmailVerification)
+	}
 }
 
 // TestSiteBrand: a site with none reads as the default palette; a PUT stores a colour lower case and audits it, an empty

@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"net/http"
 
 	"axiom/internal/accounts"
 	"axiom/internal/platform/consoleapi"
@@ -53,14 +55,11 @@ func (c consoleAPI) GetSite(ctx context.Context, _ consoleapi.GetSiteRequestObje
 		}
 	}
 	response.OauthProviders = &providers
-	if site.Registration == "open" {
-		verified := true
-		response.EmailVerification = &verified
-		if site.RegistrationHumanCheck {
-			response.HumanCheck = &struct {
-				Bits int `json:"bits"`
-			}{Bits: site.RegistrationHumanCheckBits}
-		}
+	response.EmailVerification = &site.RegistrationEmailVerification
+	if site.Registration != "closed" && site.RegistrationHumanCheck {
+		response.HumanCheck = &struct {
+			Bits int `json:"bits"`
+		}{Bits: site.RegistrationHumanCheckBits}
 	}
 	return consoleapi.GetSite200JSONResponse(response), nil
 }
@@ -71,43 +70,50 @@ func (c consoleAPI) GetSiteLogo(ctx context.Context, request consoleapi.GetSiteL
 	return siteLogoResponse(ctx, c.accounts, callOf(ctx).site.ID, request.Hash, consoleLogos)
 }
 
-// Register makes a user from an invite code, or starts the email verification of an open registration.
+// Register makes the user, as the site's mode and email check allow, and signs them in.
 func (c consoleAPI) Register(ctx context.Context, request consoleapi.RegisterRequestObject) (consoleapi.RegisterResponseObject, error) {
 	cl := callOf(ctx)
 	body := request.Body
-	invite, password, human, language := "", "", "", ""
-	if body.InviteCode != nil {
-		invite = *body.InviteCode
-	}
-	if body.Password != nil {
-		password = *body.Password
-	}
-	if body.HumanCheck != nil {
-		human = *body.HumanCheck
-	}
-	if body.Language != nil {
-		language = string(*body.Language)
-	}
 	out, err := c.accounts.Register(ctx, accounts.RegisterRequest{
-		Host: cl.r.Host, InviteCode: invite, Email: body.Email, Password: password,
-		HumanCheck: human, Language: language, Consent: legalVersions(body.Consent), ClientIP: cl.ip,
+		Host: cl.r.Host, Email: body.Email, Password: textOf(body.Password), InviteCode: textOf(body.InviteCode),
+		EmailCode: textOf(body.EmailCode), HumanCheck: textOf(body.HumanCheck), Consent: legalVersions(body.Consent),
+		ClientIP: cl.ip, UserAgent: cl.r.UserAgent(),
 	})
+	if errors.Is(err, accounts.ErrInvalidInvite) {
+		return nil, inviteRefused()
+	}
 	if err != nil {
 		return nil, err
 	}
-	if out.Pending {
-		return consoleapi.Register202JSONResponse{Status: consoleapi.VerificationSent}, nil
-	}
-	return consoleapi.Register201JSONResponse{UserId: out.User.TypeID()}, nil
-}
-
-// VerifyEmail turns the link's token and the chosen password into the pending user.
-func (c consoleAPI) VerifyEmail(ctx context.Context, request consoleapi.VerifyEmailRequestObject) (consoleapi.VerifyEmailResponseObject, error) {
-	cl := callOf(ctx)
-	if _, err := c.accounts.VerifyEmail(ctx, cl.r.Host, request.Body.Token, request.Body.Password, legalVersions(request.Body.Consent), cl.ip); err != nil {
+	cookie, err := c.sessions().cookie(cl.r.Host, out.Session)
+	if err != nil {
 		return nil, err
 	}
-	return consoleapi.VerifyEmail204Response{}, nil
+	return consoleapi.Register201JSONResponse{Body: grant(out.Session), Headers: consoleapi.Register201ResponseHeaders{SetCookie: cookie}}, nil
+}
+
+// inviteRefused names the one code field, which stands for both kinds of code, so the page marks it.
+func inviteRefused() *apiError {
+	return &apiError{
+		status: http.StatusUnprocessableEntity, code: codeInvalidInvite, message: "the invite code is not usable",
+		fields: []errorField{{Pointer: "/invite_code", Message: "not a usable invite or registration code"}},
+	}
+}
+
+// SendRegistrationCode mails the code a site that verifies addresses asks registration for.
+func (c consoleAPI) SendRegistrationCode(ctx context.Context, request consoleapi.SendRegistrationCodeRequestObject) (consoleapi.SendRegistrationCodeResponseObject, error) {
+	cl := callOf(ctx)
+	body := request.Body
+	language := ""
+	if body.Language != nil {
+		language = string(*body.Language)
+	}
+	if err := c.accounts.SendRegistrationCode(ctx, accounts.SendCodeRequest{
+		Host: cl.r.Host, Email: body.Email, HumanCheck: textOf(body.HumanCheck), Language: language, ClientIP: cl.ip,
+	}); err != nil {
+		return nil, err
+	}
+	return consoleapi.SendRegistrationCode202Response{}, nil
 }
 
 // SignIn checks the password and sets a session, a pending one when the user has two-step verification.

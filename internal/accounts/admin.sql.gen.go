@@ -338,18 +338,19 @@ func (q *Queries) ReadSiteKeyLimits(ctx context.Context, db DBTX, siteID uuid.UU
 const readSiteRegistration = `-- name: ReadSiteRegistration :many
 SELECT s.registration, t.registration_human_check, t.registration_human_check_bits,
     t.registration_domain_burst, t.registration_domain_per_hour,
-    t.registration_domain_allow, t.registration_domain_deny
+    t.registration_domain_allow, t.registration_domain_deny, t.registration_email_verification
 FROM accounts.sites s LEFT JOIN accounts.site_settings t ON t.site_id = s.id WHERE s.id = $1
 `
 
 type ReadSiteRegistrationRow struct {
-	Registration               string
-	RegistrationHumanCheck     *bool
-	RegistrationHumanCheckBits *int32
-	RegistrationDomainBurst    *int32
-	RegistrationDomainPerHour  *int32
-	RegistrationDomainAllow    []string
-	RegistrationDomainDeny     []string
+	Registration                  string
+	RegistrationHumanCheck        *bool
+	RegistrationHumanCheckBits    *int32
+	RegistrationDomainBurst       *int32
+	RegistrationDomainPerHour     *int32
+	RegistrationDomainAllow       []string
+	RegistrationDomainDeny        []string
+	RegistrationEmailVerification *bool
 }
 
 // A site's registration mode from its row and its own anti-abuse values; a NULL value is the default in code.
@@ -370,6 +371,7 @@ func (q *Queries) ReadSiteRegistration(ctx context.Context, db DBTX, siteID uuid
 			&i.RegistrationDomainPerHour,
 			&i.RegistrationDomainAllow,
 			&i.RegistrationDomainDeny,
+			&i.RegistrationEmailVerification,
 		); err != nil {
 			return nil, err
 		}
@@ -537,25 +539,28 @@ func (q *Queries) WriteSiteRegistrationMode(ctx context.Context, db DBTX, arg Wr
 
 const writeSiteRegistrationSettings = `-- name: WriteSiteRegistrationSettings :exec
 INSERT INTO accounts.site_settings (site_id, registration_human_check, registration_human_check_bits,
-    registration_domain_burst, registration_domain_per_hour, registration_domain_allow, registration_domain_deny)
+    registration_domain_burst, registration_domain_per_hour, registration_domain_allow, registration_domain_deny,
+    registration_email_verification)
 VALUES ($1, $2, $3, $4, $5,
-    $6::text[], $7::text[])
+    $6::text[], $7::text[], $8)
 ON CONFLICT (site_id) DO UPDATE SET registration_human_check = excluded.registration_human_check,
     registration_human_check_bits = excluded.registration_human_check_bits,
     registration_domain_burst = excluded.registration_domain_burst,
     registration_domain_per_hour = excluded.registration_domain_per_hour,
     registration_domain_allow = excluded.registration_domain_allow,
-    registration_domain_deny = excluded.registration_domain_deny
+    registration_domain_deny = excluded.registration_domain_deny,
+    registration_email_verification = excluded.registration_email_verification
 `
 
 type WriteSiteRegistrationSettingsParams struct {
-	SiteID         uuid.UUID
-	HumanCheck     *bool
-	HumanCheckBits *int32
-	DomainBurst    *int32
-	DomainPerHour  *int32
-	DomainAllow    []string
-	DomainDeny     []string
+	SiteID            uuid.UUID
+	HumanCheck        *bool
+	HumanCheckBits    *int32
+	DomainBurst       *int32
+	DomainPerHour     *int32
+	DomainAllow       []string
+	DomainDeny        []string
+	EmailVerification *bool
 }
 
 // Replaces only the open-registration values, so the settings and login limits the admin API replaces whole cannot
@@ -569,6 +574,7 @@ func (q *Queries) WriteSiteRegistrationSettings(ctx context.Context, db DBTX, ar
 		arg.DomainPerHour,
 		arg.DomainAllow,
 		arg.DomainDeny,
+		arg.EmailVerification,
 	)
 	return err
 }

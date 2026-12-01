@@ -10,6 +10,7 @@ import { pressBoardButton } from "@axiom/ui";
 import {
   type AnchorHTMLAttributes,
   type ComponentProps,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -125,7 +126,7 @@ export function InputField({
   label: string;
   name: string;
   type: "password" | "text";
-  autoComplete: "current-password" | "new-password" | "off";
+  autoComplete: "current-password" | "new-password" | "one-time-code" | "off";
   value?: string;
   input: RefObject<HTMLInputElement | null>;
   problem: string;
@@ -204,25 +205,47 @@ export function SignOutNote({ label, attempt, ended }: { label: string; attempt:
 }
 
 // RouteNote is a note under a step that leads to another sign-in page, carrying where the visitor was going; lead is
-// the note's words before its link.
-export function RouteNote({ to, label, lead, next }: { to: RouteTo; label: string; lead?: string; next?: string }) {
+// the note's words before its link. prominent is the switch between signing in and registering, which reads at the
+// body's size with its link in the accent colour (#1006, decision 7); the board's note is the small grey line the
+// other notes keep, and its generated parts take no style, so the switch sets its own on what it renders.
+export function RouteNote({
+  to,
+  label,
+  lead,
+  next,
+  prominent,
+}: {
+  to: RouteTo;
+  label: string;
+  lead?: string;
+  next?: string;
+  prominent?: boolean;
+}) {
   const { Link } = useLoginNavigation();
   const RouteLink = useMemo(
     () =>
-      ({ href: _, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) => <Link to={to} search={{ next }} {...props} />,
-    [Link, to, next],
+      ({ href: _, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) => (
+        <Link to={to} search={{ next }} {...props} style={prominent ? switchLink : undefined} />
+      ),
+    [Link, to, next, prominent],
   );
   return (
     <LoginNote t={String}>
-      {lead ? (
-        <>
-          <span>{lead}</span>{" "}
-        </>
-      ) : null}
-      <LoginLink t={String} link={RouteLink} label={label} values={{ to }} />
+      <span style={prominent ? switchLine : undefined}>
+        {lead ? (
+          <>
+            <span>{lead}</span>{" "}
+          </>
+        ) : null}
+        <LoginLink t={String} link={RouteLink} label={label} values={{ to }} />
+      </span>
     </LoginNote>
   );
 }
+
+// The body's size on the Login board (.lg-sub, .lg-field input) and the console's accent for text.
+const switchLine: CSSProperties = { fontSize: 16, lineHeight: "26px" };
+const switchLink: CSSProperties = { color: "var(--accentT)" };
 
 // The sign-in pages a note leads to, which all take where the visitor was going (routes/auth.tsx guestSearch).
 type RouteTo = "/sign-in" | "/register" | "/reset-password" | "/mfa";

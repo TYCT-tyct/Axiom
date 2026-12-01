@@ -3492,11 +3492,12 @@ paths:
     get:
       operationId: getSiteRegistration
       tags: [Site]
-      summary: A site's open-registration policy
+      summary: A site's registration policy
       description: >-
-        The registration mode and the anti-abuse values for open registration: the self-hosted proof of work, the
-        email domain allow and deny lists, and the per-domain limits. Values the site does not set are the defaults in
-        code, which `defaults` shows.
+        The registration mode, whether registration needs a mailed email code, and the anti-abuse values: the
+        self-hosted proof of work, the email domain allow and deny lists, and the per-domain limits. Values the site
+        does not set are the defaults in code, which `defaults` shows; `mail_configured` says whether this node can send
+        the code.
       security:
         - session: []
       x-axiom-level: mfa
@@ -3514,11 +3515,12 @@ paths:
     put:
       operationId: updateSiteRegistration
       tags: [Site]
-      summary: Set a site's open-registration policy
+      summary: Set a site's registration policy
       description: >-
-        Replaces the registration mode and every anti-abuse value. Domains are lower-cased, trimmed and de-duplicated;
-        an entry covers its subdomains, and the deny list wins. Open registration needs a node that can send mail: a
-        node without SMTP answers `unavailable` there until mail is configured. The change is audited.
+        Replaces the registration mode and every anti-abuse value; an absent `email_verification` keeps the current
+        one. Domains are lower-cased, trimmed and de-duplicated; an entry covers its subdomains, and the deny list wins.
+        Turning `email_verification` on needs a node that can send mail: without it the answer is 409
+        `email_unavailable` and nothing changes. The change is audited.
       security:
         - session: []
           csrf: []
@@ -3539,6 +3541,115 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/RegistrationPolicyView"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/admin/v1/sites/{site_id}/registration/codes:
+    parameters:
+      - name: site_id
+        in: path
+        required: true
+        schema: {$ref: "#/components/schemas/SiteId"}
+    get:
+      operationId: listRegistrationCodes
+      tags: [Site]
+      summary: A site's registration codes, newest first, without the codes themselves
+      description: >-
+        Pages of the codes operators made for registering on the site: the first four characters, the note, the uses
+        taken and allowed, the expiry and whether the code was revoked. A code is shown once, in the answer that made it.
+      security:
+        - session: []
+      x-axiom-level: mfa
+      x-axiom-permission: sites.manage
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of the site's codes, newest first.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RegistrationCodeList"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
+    post:
+      operationId: createRegistrationCode
+      tags: [Site]
+      summary: Make a registration code. The code is in this answer only.
+      description: >-
+        Makes a code a visitor types into registration's invite code field: it admits a registration on an invite-only
+        site and records no inviter. `max_uses` caps the registrations it admits (absent: unlimited) and `expires_at`
+        ends it (absent: never). Only a hash is stored, so the answer is the one place the code is shown; a replay of
+        `Idempotency-Key` answers the same code without `code`.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: mfa
+      x-axiom-permission: sites.manage
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RegistrationCodeCreate"}
+      responses:
+        "201":
+          description: The code made, with `code`; a replay of the key carries no `code`.
+          headers:
+            Idempotency-Replayed: {$ref: "#/components/headers/IdempotencyReplayed"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RegistrationCode"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/admin/v1/sites/{site_id}/registration/codes/{code_id}/revoke:
+    parameters:
+      - name: site_id
+        in: path
+        required: true
+        schema: {$ref: "#/components/schemas/SiteId"}
+      - name: code_id
+        in: path
+        required: true
+        schema: {$ref: "#/components/schemas/RegistrationCodeId"}
+    post:
+      operationId: revokeRegistrationCode
+      tags: [Site]
+      summary: Revoke a registration code
+      description: >-
+        Stops the code admitting registrations; the users it admitted stay. Revoking is final, and revoking a revoked
+        code answers it as it is.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: mfa
+      x-axiom-permission: sites.manage
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ReasonRequest"}
+      responses:
+        "200":
+          description: The code as it now is.
+          headers:
+            Idempotency-Replayed: {$ref: "#/components/headers/IdempotencyReplayed"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RegistrationCode"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthenticated"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -7642,7 +7753,8 @@ components:
           schema: {$ref: "#/components/schemas/Error"}
     Unprocessable:
       description: >-
-        The request is well formed but a rule refuses it (`invalid_invite`, `weak_password`, `not_ready`,
+        The request is well formed but a rule refuses it (`invalid_invite`, `invalid_email_code`, `email_code_expired`,
+        `weak_password`, `not_ready`,
         `unprocessable`, `cap_exceeded`); `message` says which.
       content:
         application/json:
@@ -8873,6 +8985,8 @@ components:
         - stale_revision
         - idempotency_key_reused
         - invalid_invite
+        - invalid_email_code
+        - email_code_expired
         - registration_closed
         - human_check_failed
         - email_domain_not_allowed
@@ -10648,6 +10762,7 @@ components:
         domain the syntax allows); and the per-domain burst and hourly limits.
       properties:
         mode: {type: string, enum: [invite, closed, open]}
+        email_verification: {type: boolean, description: "Whether registration needs a mailed 6-digit code. Absent in an update: unchanged."}
         human_check: {type: boolean}
         human_check_bits: {type: integer, minimum: 12, maximum: 24}
         domain_burst: {type: integer, minimum: 1, maximum: 10000}
@@ -10668,12 +10783,42 @@ components:
         defaults:
           description: What applies where the site sets no value.
           allOf: [{$ref: "#/components/schemas/RegistrationPolicy"}]
+        mail_configured: {type: boolean, description: "Whether this node sends mail, which `email_verification` needs."}
     RegistrationPolicyUpdate:
       type: object
       required: [policy, reason]
       properties:
         policy: {$ref: "#/components/schemas/RegistrationPolicy"}
         reason: {$ref: "#/components/schemas/Reason"}
+    RegistrationCodeId: {type: string, pattern: '^rgc_[0-9a-hjkmnp-tv-z]{26}$', description: "A registration code's ID (TypeID)."}
+    RegistrationCodeCreate:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        note: {type: string, maxLength: 100, description: "What the code is for. Absent: none."}
+        max_uses: {type: integer, minimum: 1, maximum: 100000, description: "How many registrations it admits. Absent: unlimited."}
+        expires_at: {type: string, format: date-time, description: "In the future. Absent: never."}
+        reason: {$ref: "#/components/schemas/Reason"}
+    RegistrationCode:
+      type: object
+      required: [id, prefix, note, uses, created_at, revoked]
+      properties:
+        id: {$ref: "#/components/schemas/RegistrationCodeId"}
+        prefix: {type: string, pattern: '^[a-z2-7]{4}$', description: "The code's first four characters; never the code."}
+        code: {type: string, description: "The code itself, only in the answer that made it."}
+        note: {type: string}
+        uses: {type: integer, minimum: 0, description: "Registrations it admitted."}
+        max_uses: {type: integer, minimum: 1, maximum: 100000, description: "Absent: unlimited."}
+        expires_at: {type: string, format: date-time, description: "Absent: never."}
+        created_at: {type: string, format: date-time}
+        revoked: {type: boolean}
+    RegistrationCodeList:
+      type: object
+      required: [data]
+      properties:
+        data: {type: array, items: {$ref: "#/components/schemas/RegistrationCode"}}
+        next_cursor: {type: string, description: "Absent on the last page."}
     AccountSuspension:
       type: object
       required: [suspended, reason]

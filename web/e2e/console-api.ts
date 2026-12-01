@@ -16,7 +16,7 @@ import {
   worstState,
 } from "./console-data.ts";
 import { usageStatistics } from "./console-usage-api.ts";
-import { otherEmail } from "./mail-links.ts";
+import { goodEmailCode, otherEmail } from "./mail-links.ts";
 import {
   breaks,
   type Ctx as CoreCtx,
@@ -89,55 +89,73 @@ function addressRefusal(raw: string) {
 
 const passwordFits = (password: string) => [...password].length >= 12 && [...password].length <= 256;
 
-// Registration as the site takes it (internal/accounts register.go): closed refuses; open answers every well-formed
-// address alike with a 202 and mails a link (verifyLinks) to it; by invitation, the guard counts the password's
-// characters, then the code, the documents and the address decide, and the account is made (registered) to sign in with.
-function register({ body, state }: Ctx<"/api/console/v1/auth/register", "post">) {
+// The invite code field's refusal: a code given (or required and missing) that no user or operator code matches.
+const invalidInvite = () => ({
+  status: 422 as const,
+  json: {
+    error: {
+      code: "invalid_invite",
+      message: "invalid_invite",
+      fields: [{ pointer: "/invite_code", message: "invalid" }],
+    },
+  } satisfies Schemas["Error"],
+});
+
+// A registration code's mail, as the site sends it (internal/accounts registration.go): a site that verifies addresses
+// mails the code of mail-links.ts to any well-formed address alike with a 202, and another after 60 seconds, which the
+// mock models as the second request for an address being too soon.
+function sendRegistrationCode({ body, state }: Ctx<"/api/console/v1/auth/register/code", "post">) {
+  if (state.site.registration === "closed") return fail(403, "registration_closed");
+  if (!state.site.email_verification) return fail(409, "conflict");
+  const refused = addressRefusal(body.email);
+  if (refused) return refused;
+  const email = body.email.trim().toLowerCase();
+  if (state.sentCodes.has(email)) return fail(429, "rate_limited", { "Retry-After": "60" });
+  state.sentCodes.add(email);
+  return { status: 202 as const, json: undefined };
+}
+
+// The invite code and the mailed code of a registration, as the site checks them.
+function refusedCodes(state: MockState, email: string, body: Schemas["RegisterRequest"]) {
+  if (body.invite_code ? body.invite_code !== goodInvite : state.site.registration === "invite") return invalidInvite();
+  if (!state.site.email_verification) return undefined;
+  if (!state.sentCodes.has(email)) return fail(422, "email_code_expired");
+  return body.email_code === goodEmailCode ? undefined : fail(422, "invalid_email_code");
+}
+
+// Registration as the site takes it (internal/accounts register.go): closed refuses; the guard counts the password's
+// characters; a code given must be a valid one, and one is needed where the site is by invitation; a site that verifies
+// addresses needs the mailed code; the documents on screen must be the current ones. The account is made (registered)
+// and signed in as sign-in does, with a 201.
+function register(ctx: Ctx<"/api/console/v1/auth/register", "post">) {
+  const { body, state } = ctx;
   if (state.site.registration === "closed") return fail(403, "registration_closed");
   const refused = addressRefusal(body.email);
   if (refused) return refused;
   const email = body.email.trim().toLowerCase();
-  if (state.site.registration === "open") {
-    for (const [token, owner] of state.verifyLinks) if (owner === email) state.verifyLinks.delete(token);
-    state.verifyLinks.set(String(state.log.length).padStart(43, "v"), email);
-    return { status: 202, json: { status: "verification_sent" } } as const;
-  }
-  return registerInvite(state, { ...body, email });
-}
-
-function registerInvite(state: MockState, body: Schemas["RegisterRequest"]) {
   if (body.password === undefined || !passwordFits(body.password)) return breaks("/password");
-  if (body.invite_code !== goodInvite) return fail(422, "invalid_invite");
+  const codeRefusal = refusedCodes(state, email, body);
+  if (codeRefusal) return codeRefusal;
   if (state.legal.length > 0 && !acceptsCurrent(state.legal, body.consent ?? [])) {
     return fail(403, "consent_required");
   }
-  if (taken(state, body.email)) return fail(409, "email_taken");
-  state.registered?.set(body.email, body.password);
-  return { status: 201, json: { user_id: `user_${"1".repeat(26)}` as Schemas["UserId"] } } as const;
+  if (taken(state, email)) return fail(409, "email_taken");
+  state.sentCodes.delete(email);
+  state.registered?.set(email, body.password);
+  const signed = signInRegistered({ ...ctx, body: { email, password: body.password } });
+  // only the mock's own special addresses (a limit, two-step verification) refuse a new account's sign-in
+  if (signed.status !== 200) throw new Error(`the mock cannot sign in a registered ${email}: ${signed.status}`);
+  return { status: 201, json: signed.json } as const;
+}
+
+// Sign-in; an account a registration made accepted the documents as it was made.
+function signInRegistered(ctx: Ctx<"/api/console/v1/auth/sign-in", "post">) {
+  if (ctx.state.registered?.get(ctx.body.email) === ctx.body.password) ctx.state.legalAccepted = true;
+  return signIn(ctx);
 }
 
 // An address an account has: the mocked user's, or one a registration made.
 const taken = (state: MockState, email: string) => email === knownEmail || (state.registered?.has(email) ?? false);
-
-// An open registration's link, as the server takes it (internal/accounts registration.go): the guard counts the
-// password's characters; a link is its 43-character token and works once; an address registered while it was pending
-// spends it (409, then 422 for the same link); the documents on screen must be the current ones. The account is made
-// (registered), whoever the browser is signed in as.
-function verifyEmail({ body, state }: Ctx<"/api/console/v1/auth/verify-email", "post">) {
-  if (!passwordFits(body.password)) return breaks("/password");
-  const email = state.verifyLinks.get(body.token);
-  if (email === undefined) return fail(422, "invalid_verification");
-  if (taken(state, email)) {
-    state.verifyLinks.delete(body.token);
-    return fail(409, "email_taken");
-  }
-  if (state.legal.length > 0 && !acceptsCurrent(state.legal, body.consent ?? [])) {
-    return fail(403, "consent_required");
-  }
-  state.verifyLinks.delete(body.token);
-  state.registered?.set(email, body.password);
-  return { status: 204 as const, json: undefined };
-}
 
 // A reset request as the server takes it: the contract's guard refuses an address outside 3 to 254 characters (400);
 // the server refuses one that is not a plain address of printable ASCII with a 422 that names no field (emailAllowed,
@@ -428,14 +446,10 @@ const handlers: Handler<MockState>[] = [
   route("get", `${base}/version`, none, ({ state }) => ok({ version: state.version })),
   route("get", `${base}/site`, none, ({ state }) => ok(state.site)),
   route("get", `${base}/legal`, none, ({ state }) => ok({ documents: state.legal })),
-  // an account a registration made accepted the documents as it was made
-  route("post", `${base}/auth/sign-in`, none, (ctx) => {
-    if (ctx.state.registered?.get(ctx.body.email) === ctx.body.password) ctx.state.legalAccepted = true;
-    return signIn(ctx);
-  }),
+  route("post", `${base}/auth/sign-in`, none, signInRegistered),
   route("post", `${base}/auth/mfa`, { level: "pending_mfa" }, verifyMfa),
   route("post", `${base}/auth/register`, none, register),
-  route("post", `${base}/auth/verify-email`, none, verifyEmail),
+  route("post", `${base}/auth/register/code`, none, sendRegistrationCode),
   route("post", `${base}/auth/password-reset`, none, requestReset),
   route("post", `${base}/auth/password-reset/complete`, none, completeReset),
   route("post", `${base}/legal/accept`, signedIn, ({ body, state }) => {

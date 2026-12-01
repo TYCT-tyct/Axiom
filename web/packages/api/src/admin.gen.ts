@@ -1584,16 +1584,65 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A site's open-registration policy
-         * @description The registration mode and the anti-abuse values for open registration: the self-hosted proof of work, the email domain allow and deny lists, and the per-domain limits. Values the site does not set are the defaults in code, which `defaults` shows.
+         * A site's registration policy
+         * @description The registration mode, whether registration needs a mailed email code, and the anti-abuse values: the self-hosted proof of work, the email domain allow and deny lists, and the per-domain limits. Values the site does not set are the defaults in code, which `defaults` shows; `mail_configured` says whether this node can send the code.
          */
         get: operations["getSiteRegistration"];
         /**
-         * Set a site's open-registration policy
-         * @description Replaces the registration mode and every anti-abuse value. Domains are lower-cased, trimmed and de-duplicated; an entry covers its subdomains, and the deny list wins. Open registration needs a node that can send mail: a node without SMTP answers `unavailable` there until mail is configured. The change is audited.
+         * Set a site's registration policy
+         * @description Replaces the registration mode and every anti-abuse value; an absent `email_verification` keeps the current one. Domains are lower-cased, trimmed and de-duplicated; an entry covers its subdomains, and the deny list wins. Turning `email_verification` on needs a node that can send mail: without it the answer is 409 `email_unavailable` and nothing changes. The change is audited.
          */
         put: operations["updateSiteRegistration"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/sites/{site_id}/registration/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: components["schemas"]["SiteId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A site's registration codes, newest first, without the codes themselves
+         * @description Pages of the codes operators made for registering on the site: the first four characters, the note, the uses taken and allowed, the expiry and whether the code was revoked. A code is shown once, in the answer that made it.
+         */
+        get: operations["listRegistrationCodes"];
+        put?: never;
+        /**
+         * Make a registration code. The code is in this answer only.
+         * @description Makes a code a visitor types into registration's invite code field: it admits a registration on an invite-only site and records no inviter. `max_uses` caps the registrations it admits (absent: unlimited) and `expires_at` ends it (absent: never). Only a hash is stored, so the answer is the one place the code is shown; a replay of `Idempotency-Key` answers the same code without `code`.
+         */
+        post: operations["createRegistrationCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/sites/{site_id}/registration/codes/{code_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: components["schemas"]["SiteId"];
+                code_id: components["schemas"]["RegistrationCodeId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a registration code
+         * @description Stops the code admitting registrations; the users it admitted stay. Revoking is final, and revoking a revoked code answers it as it is.
+         */
+        post: operations["revokeRegistrationCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4510,7 +4559,7 @@ export interface components {
          * @description The closed list of failure codes. A code is added in a contract change, so a client that translates every code fails to compile until it knows the new one.
          * @enum {string}
          */
-        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable" | "account_deactivated";
+        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "invalid_email_code" | "email_code_expired" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable" | "account_deactivated";
         OperationsOverview: {
             site_id?: components["schemas"]["SiteId"];
             /** Format: date-time */
@@ -5819,6 +5868,8 @@ export interface components {
         RegistrationPolicy: {
             /** @enum {string} */
             mode: "invite" | "closed" | "open";
+            /** @description Whether registration needs a mailed 6-digit code. Absent in an update: unchanged. */
+            email_verification?: boolean;
             human_check: boolean;
             human_check_bits: number;
             domain_burst: number;
@@ -5830,10 +5881,51 @@ export interface components {
             policy: components["schemas"]["RegistrationPolicy"];
             /** @description What applies where the site sets no value. */
             defaults: components["schemas"]["RegistrationPolicy"];
+            /** @description Whether this node sends mail, which `email_verification` needs. */
+            mail_configured?: boolean;
         };
         RegistrationPolicyUpdate: {
             policy: components["schemas"]["RegistrationPolicy"];
             reason: components["schemas"]["Reason"];
+        };
+        /** @description A registration code's ID (TypeID). */
+        RegistrationCodeId: string;
+        RegistrationCodeCreate: {
+            /** @description What the code is for. Absent: none. */
+            note?: string;
+            /** @description How many registrations it admits. Absent: unlimited. */
+            max_uses?: number;
+            /**
+             * Format: date-time
+             * @description In the future. Absent: never.
+             */
+            expires_at?: string;
+            reason: components["schemas"]["Reason"];
+        };
+        RegistrationCode: {
+            id: components["schemas"]["RegistrationCodeId"];
+            /** @description The code's first four characters; never the code. */
+            prefix: string;
+            /** @description The code itself, only in the answer that made it. */
+            code?: string;
+            note: string;
+            /** @description Registrations it admitted. */
+            uses: number;
+            /** @description Absent: unlimited. */
+            max_uses?: number;
+            /**
+             * Format: date-time
+             * @description Absent: never.
+             */
+            expires_at?: string;
+            /** Format: date-time */
+            created_at: string;
+            revoked: boolean;
+        };
+        RegistrationCodeList: {
+            data: components["schemas"]["RegistrationCode"][];
+            /** @description Absent on the last page. */
+            next_cursor?: string;
         };
         AccountSuspension: {
             suspended: boolean;
@@ -7856,7 +7948,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The request is well formed but a rule refuses it (`invalid_invite`, `weak_password`, `not_ready`, `unprocessable`, `cap_exceeded`); `message` says which. */
+        /** @description The request is well formed but a rule refuses it (`invalid_invite`, `invalid_email_code`, `email_code_expired`, `weak_password`, `not_ready`, `unprocessable`, `cap_exceeded`); `message` says which. */
         Unprocessable: {
             headers: {
                 [name: string]: unknown;
@@ -11222,6 +11314,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegistrationPolicyView"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listRegistrationCodes: {
+        parameters: {
+            query?: {
+                /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description How many items a page holds at most. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                site_id: components["schemas"]["SiteId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the site's codes, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationCodeList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    createRegistrationCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the caller chooses for one intended change. Sending the request again with the same key, after a lost response, returns the first result instead of doing it twice. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                site_id: components["schemas"]["SiteId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationCodeCreate"];
+            };
+        };
+        responses: {
+            /** @description The code made, with `code`; a replay of the key carries no `code`. */
+            201: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationCode"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    revokeRegistrationCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the caller chooses for one intended change. Sending the request again with the same key, after a lost response, returns the first result instead of doing it twice. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                site_id: components["schemas"]["SiteId"];
+                code_id: components["schemas"]["RegistrationCodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description The code as it now is. */
+            200: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationCode"];
                 };
             };
             400: components["responses"]["BadRequest"];

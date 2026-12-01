@@ -26,7 +26,6 @@ func TestEveryJobKindNamesOneOfTheQueues(t *testing.T) {
 		"accounts.notice_webhook":         QueueNotifications,
 		"accounts.password_reset":         QueueNotifications,
 		"accounts.password_reset_cleanup": QueueArchive,
-		"accounts.registration":           QueueNotifications,
 		"accounts.registration_cleanup":   QueueArchive,
 		"billing.charge_corrections":      QueueMoney,
 		"billing.exchange_sync":           QueueSyncs,

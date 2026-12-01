@@ -11,17 +11,18 @@ import (
 // ID another way (README.md「ID」).
 
 var (
-	announcementPrefix = typeid.MustPrefix("ann")
-	noticePrefix       = typeid.MustPrefix("ntc")
-	sitePrefix         = typeid.MustPrefix("site")
-	tierPrefix         = typeid.MustPrefix("tier")
-	accountPrefix      = typeid.MustPrefix("acct")
-	workspacePrefix    = typeid.MustPrefix("ws")
-	userPrefix         = typeid.MustPrefix("user")
-	keyPrefix          = typeid.MustPrefix("key")
-	sessionPrefix      = typeid.MustPrefix("sess")
-	passkeyPrefix      = typeid.MustPrefix("pk")
-	agentPrefix        = typeid.MustPrefix("opcred")
+	announcementPrefix     = typeid.MustPrefix("ann")
+	noticePrefix           = typeid.MustPrefix("ntc")
+	sitePrefix             = typeid.MustPrefix("site")
+	tierPrefix             = typeid.MustPrefix("tier")
+	accountPrefix          = typeid.MustPrefix("acct")
+	workspacePrefix        = typeid.MustPrefix("ws")
+	userPrefix             = typeid.MustPrefix("user")
+	keyPrefix              = typeid.MustPrefix("key")
+	sessionPrefix          = typeid.MustPrefix("sess")
+	passkeyPrefix          = typeid.MustPrefix("pk")
+	agentPrefix            = typeid.MustPrefix("opcred")
+	registrationCodePrefix = typeid.MustPrefix("rgc")
 )
 
 // SiteID is a site's ID.

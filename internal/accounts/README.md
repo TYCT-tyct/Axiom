@@ -20,7 +20,7 @@
 
 - 主键是 Go 生成的 UUIDv7；金额 `bigint`（[钱的表示](../../docs/domains/billing.md#钱的表示)）；名字 1 到 100 个字符。
 - 站点数据的表有 `site_id`，账户数据的表有 `(site_id, account_id)`，都不为空、不可改；父表有 `UNIQUE (site_id, id)` 一类的复合唯一键，子表用复合外键引用，所以两列与"key → 工作区 → 账户 → 站点"一致。范围策略用 [pg 的 InitPlan 参数](../platform/pg/README.md#决策与理由)比较这两列。
-- `axiom_app` 只对可改的列有 `UPDATE`；`DELETE` 只给过期的找回请求与令牌、待验证注册、待换邮箱和超过 30 天的已派发提醒。
+- `axiom_app` 只对可改的列有 `UPDATE`；`DELETE` 只给过期的找回请求与令牌、注册验证码、待换邮箱和超过 30 天的已派发提醒。
 - 结构约束：`sites` 只有一个主站，上级只能是主站，`(parent IS NULL) = (owner IS NULL)`，默认等级和 `logo_hash` 都用复合外键指向本站的行，`currency` 不可改；`users.account_id` 唯一且只能指向 personal 账户，`(site_id, email)`、`(site_id, invite_code)` 唯一，邀请人同站且不是自己；`members` 用生成列外键让个人账户只有它的用户；每个账户一个 `is_default` 工作区，未删除的工作区 `lower(name)` 唯一；`api_keys` 的管理 key 必须有 `expires_at`，`CHECK (kind = 'call' OR preset_id IS NULL)`；`platform_grants` 只能指向主站用户，每个（用户、角色）一条未撤销的授予；`site_logos`、`legal_documents`、`legal_acceptances`、`announcements` 只插入（公告只能写 `withdrawn_at`）；TOTP 和 OAuth secret 的 `secret.Sealed` 四列同空同有，触发器拒绝已退役的密钥版本。
 
 ### 行级安全的写法
@@ -58,7 +58,7 @@
 
 ## 登录前的查找
 
-登录前事务没有范围，什么表都读不到；`SECURITY DEFINER` 函数把秘密或名字换成标识：`key_tenant`、`session_tenant`、`login_tenant`、`invite_tenant`、`domain_site`、`registration_site`、`registration_tenant`、`registration_request_tenant`、`password_reset_tenant`、`password_reset_request_tenant`、`passkey_tenant`。
+登录前事务没有范围，什么表都读不到；`SECURITY DEFINER` 函数把秘密或名字换成标识：`key_tenant`、`session_tenant`、`login_tenant`、`domain_site`、`registration_site`、`password_reset_tenant`、`password_reset_request_tenant`、`passkey_tenant`。
 
 - 都以请求的域名或站点为条件，域名或站点停用、不属于这个监听面时无结果，别站的和不存在的走同一条路径；只交出租户标识，配置和哈希在拿到账户后用账户范围再读。
 - 函数的所有者是专用角色 `axiom_lookup`：不能登录、不拥有表，`axiom_app` 不是它的成员；表上只为它加 `FOR SELECT` 策略并只授予要读的列。`search_path` 固定为 `pg_catalog, pg_temp`，只有 `axiom_app` 能执行。`serve` 启动时检查 Axiom schema 里所有定义者函数都满足这些条件，否则不启动（[平台的「不变量」](../platform/README.md#不变量)）。
@@ -143,14 +143,14 @@
 
 - 启动与站点：`NewService`、`Load`、`Refresh`、`SiteForHost`、`Origin`、`GatesLookups`。
 - 调用路径：`AuthenticateKey`、`Admit`、`AdmitRead`、`AdmitBatch`、`Check`、`Admission.Scope`（同一调用后续事务的范围只能从这里取）。
-- 会话：`Authenticate`、`AuthenticateAny`（接受待验证会话）、`CheckOrigin`、`Cookie`、`ExpiredCookie`、`SessionInfo`、`Sessions`、`RevokeSession`、`RevokeOtherSessions`、`SignIn`、`SignOut`、`VerifyMFA`、`Register`、`VerifyEmail`。
+- 会话：`Authenticate`、`AuthenticateAny`（接受待验证会话）、`CheckOrigin`、`Cookie`、`ExpiredCookie`、`SessionInfo`、`Sessions`、`RevokeSession`、`RevokeOtherSessions`、`SignIn`、`SignOut`、`VerifyMFA`、`Register`、`SendRegistrationCode`、`Create`/`RevokeRegistrationCode`、`RegistrationCodes`。
 - 因素：`BeginTOTP`、`ConfirmTOTP`、`ReplaceTOTP`、`RegenerateRecoveryCodes`、`StartOAuth`、`CompleteOAuth`、`UnlinkIdentity`、`Begin`/`FinishPasskeyRegistration`、`…PasskeySignIn`、`…PasskeyMFA`、`DeletePasskey`、`RequestPasswordReset`、`ResetPassword`、`ChangePassword`、`RequestEmailChange`、`ConfirmEmailChange`、`ChangeDisplayName`、`DisplayName`。
 - 同意：`CurrentLegalDocuments`、`PendingLegalDocuments`、`AcceptLegalDocuments`、`PublishLegalDocument`。
 - key 与工作区：`CreateKey`、`GetKey`、`ListKeys`、`UpdateKey`、`SetKeyExpiry`、`SetKeyRate`、`DeleteKey`、`GetKeyInfo`、`ReadKeyMetadata`、`PresetKeys`、`AccountWorkspaces`、`Workspace`、`ListWorkspaces`、`GetWorkspace`、`CreateWorkspace`、`UpdateWorkspace`、`SetWorkspaceBudget`、`WithKeyManager`。
 - 账户：`Authorize`、`AccountTier`、`BillingPreference`、`UpdateBillingPreference`、`Invitations`。
 - 提醒：`RecordSpendAnomalyNotices`、`RecordSitePaymentNotice`、`RecordBalanceNotices`、`MaintainUserNotices`、`DispatchUserNotices`；信箱：`Inbox*`、`Mark*Read`
-- 错误：`ErrUnknownKey`（401）、`ErrAccountSuspended`（403）、`ErrForbidden`、`ErrNotFound`、`ErrConsentRequired`（403 `consent_required`）、`ErrBadEmail`（422）、`ErrInvalidVerification`（422）、`ErrEmailTaken`（409）、`ErrAccountNotLinked`、`ErrPasskeyFailed`、`ErrMFAExhausted`、`ErrTOTPOn`、`ErrTOTPOff`、`*TooManyKeys`（`ErrTooManyKeys`，409 或带 `RetryAfter` 的 429）、`*TooManyAttempts`（`ErrTooManyAttempts`，429）、`ErrBusy`（503）、`ErrUnknownHost`、`ErrStale`（503）、`*SettingError`。
-- 审计动作：`api_key.*`、`workspace.*`、`user.password_set`、`user.totp_enable`、`user.totp_replace`、`user.recovery_codes_regenerate`、`user.passkey_*`、`user.identity_*`、`user.email_changed`、`user.name_changed`、`user.billing_preference`、`session.revoke`、`session.revoke_others`、`account.status_change`、`account.tier_change`、`site_*.update`、`site_legal_document.publish`、`operations_credential.revoke`、`operations_agent.stop`、`security.*`。
+- 错误：`ErrUnknownKey`（401）、`ErrAccountSuspended`（403）、`ErrForbidden`、`ErrNotFound`、`ErrConsentRequired`（403 `consent_required`）、`ErrBadEmail`、`ErrInvalidInvite`、`Err…EmailCode…`（422）、`ErrEmailTaken`（409）、`ErrAccountNotLinked`、`ErrPasskeyFailed`、`ErrMFAExhausted`、`ErrTOTPOn`、`ErrTOTPOff`、`*TooManyKeys`（`ErrTooManyKeys`，409 或带 `RetryAfter` 的 429）、`*TooManyAttempts`（`ErrTooManyAttempts`，429）、`ErrBusy`（503）、`ErrUnknownHost`、`ErrStale`（503）、`*SettingError`。
+- 审计动作：`api_key.*`、`workspace.*`、`user.password_set`、`user.totp_enable`、`user.totp_replace`、`user.recovery_codes_regenerate`、`user.passkey_*`、`user.identity_*`、`user.email_changed`、`user.name_changed`、`user.billing_preference`、`session.revoke`、`session.revoke_others`、`account.status_change`、`account.tier_change`、`site_*.update`、`site_legal_document.publish`、`registration_code.*`、`operations_credential.revoke`、`operations_agent.stop`、`security.*`。
 
 ## 决策与理由
 
@@ -163,4 +163,3 @@
 | 会话级的 `level` 证明做过两步验证 | 用户级的 `mfa_enabled_at` 证明不了这条会话 |
 | key 哈希用 HMAC-SHA256、版本记在行上，密钥放受保护的文件 | key 文本与密钥轮换无关；环境变量会出现在 `docker inspect` 里 |
 | 登录的 CSRF 用精确 Origin + JSON + 会话令牌 | 不多一种登录前状态 |
-| 注册用只覆盖新账户的范围 | 注册拿不到别人的数据 |

@@ -23,7 +23,7 @@ func TestApplicationChangesOnlyUpdatableColumns(t *testing.T) {
 		"announcement_reads":       nil,
 		"sites":                    {"name", "status", "key_prefix", "registration", "brand_color", "default_tier_id", "logo_hash", "login_domain"},
 		"site_domains":             {"disabled_at"},
-		"site_settings":            {"console_idle_timeout", "console_max_age", "admin_idle_timeout", "admin_max_age", "new_key_daily_limit", "model_prices_public", "ip_attempt_burst", "ip_attempts_per_minute", "email_sign_in_failures", "user_code_failures", "challenge_code_attempts", "max_keys_per_account", "key_creations_per_hour", "registration_human_check", "registration_human_check_bits", "registration_domain_burst", "registration_domain_per_hour", "registration_domain_allow", "registration_domain_deny", "passkeys_enabled", "max_workspaces_per_account", "docs_url", "status_url", "contact_url"},
+		"site_settings":            {"console_idle_timeout", "console_max_age", "admin_idle_timeout", "admin_max_age", "new_key_daily_limit", "model_prices_public", "ip_attempt_burst", "ip_attempts_per_minute", "email_sign_in_failures", "user_code_failures", "challenge_code_attempts", "max_keys_per_account", "key_creations_per_hour", "registration_email_verification", "registration_human_check", "registration_human_check_bits", "registration_domain_burst", "registration_domain_per_hour", "registration_domain_allow", "registration_domain_deny", "passkeys_enabled", "max_workspaces_per_account", "docs_url", "status_url", "contact_url"},
 		"tiers":                    {"name", "rate_requests", "disabled"},
 		"roles":                    {"permissions", "additional_permissions"},
 		"accounts":                 {"name", "status", "tier_id", "max_keys", "key_creations_per_hour", "rate_requests", "billing_preference", "max_workspaces", "deactivated_at"},
@@ -33,25 +33,26 @@ func TestApplicationChangesOnlyUpdatableColumns(t *testing.T) {
 			"email", "email_verified_at", "password_hash", "factor_version", "status", "totp_ciphertext", "totp_nonce", "totp_wrapped_dek",
 			"totp_key_version", "totp_last_step", "mfa_enabled_at", "password_changed_at", "deactivated_at",
 		},
-		"members":                 nil,
-		"legal_documents":         nil,
-		"legal_acceptances":       nil,
-		"platform_grants":         {"revoked_at"},
-		"api_keys":                {"last_used_at", "rate_requests", "updated_at", "management_window", "management_requests", "name", "status", "spend_limit", "limit_reset", "preset_id", "models", "ip_allow", "deleted_at", "expires_at"},
-		"sessions":                {"last_seen_at", "mfa_attempts", "expires_at", "idle_timeout", "revoked_at", "recovery_codes_ciphertext", "recovery_codes_nonce"},
-		"site_oauth_providers":    {"client_id", "client_secret_ciphertext", "client_secret_nonce", "client_secret_wrapped_dek", "client_secret_key_version", "updated_at"},
-		"user_identities":         nil,
-		"passkey_credentials":     {"sign_count", "last_used_at", "backup_state", "name"},
-		"oauth_flows":             {"consumed_at"},
-		"webauthn_flows":          {"consumed_at"},
-		"recovery_codes":          {"used_at"},
-		"security_failures":       {"started_at", "failures", "completed_peak", "sampled_at", "reported"},
-		"password_reset_requests": {"id", "email", "domain", "language", "expires_at"},
-		"password_reset_tokens":   {"used_at"},
-		"email_changes":           {"email", "token_hash", "factor_version", "language", "expires_at"},
-		"registration_requests":   {"tier_id", "domain", "language", "expires_at", "token_hash", "inviter_user_id"},
-		"agent_credentials":       {"revoked_at", "last_used_at"},
-		"agent_credential_tokens": {"retires_at"},
+		"members":                  nil,
+		"legal_documents":          nil,
+		"legal_acceptances":        nil,
+		"platform_grants":          {"revoked_at"},
+		"api_keys":                 {"last_used_at", "rate_requests", "updated_at", "management_window", "management_requests", "name", "status", "spend_limit", "limit_reset", "preset_id", "models", "ip_allow", "deleted_at", "expires_at"},
+		"sessions":                 {"last_seen_at", "mfa_attempts", "expires_at", "idle_timeout", "revoked_at", "recovery_codes_ciphertext", "recovery_codes_nonce"},
+		"site_oauth_providers":     {"client_id", "client_secret_ciphertext", "client_secret_nonce", "client_secret_wrapped_dek", "client_secret_key_version", "updated_at"},
+		"user_identities":          nil,
+		"passkey_credentials":      {"sign_count", "last_used_at", "backup_state", "name"},
+		"oauth_flows":              {"consumed_at"},
+		"webauthn_flows":           {"consumed_at"},
+		"recovery_codes":           {"used_at"},
+		"security_failures":        {"started_at", "failures", "completed_peak", "sampled_at", "reported"},
+		"password_reset_requests":  {"id", "email", "domain", "language", "expires_at"},
+		"password_reset_tokens":    {"used_at"},
+		"email_changes":            {"email", "token_hash", "factor_version", "language", "expires_at"},
+		"registration_email_codes": {"code_hash", "sent_at", "expires_at", "failures"},
+		"registration_codes":       {"uses", "revoked_at"},
+		"agent_credentials":        {"revoked_at", "last_used_at"},
+		"agent_credential_tokens":  {"retires_at"},
 	}
 	assertUpdatableColumns(t, db, updatable)
 	assertDeniedDeletes(t, db, updatable)
@@ -87,7 +88,7 @@ func assertDeniedDeletes(t *testing.T, db *pg.DB, updatable map[string][]string)
 // deletable is the tables a site's data may delete from: reset data, dispatched notices, and the records of a
 // credential or a one-time flow. Everything else must refuse DELETE.
 func deletable(table string) bool {
-	return strings.HasPrefix(table, "password_reset_") || table == "registration_requests" || table == "email_changes" || table == "user_notices" ||
+	return strings.HasPrefix(table, "password_reset_") || table == "registration_email_codes" || table == "email_changes" || table == "user_notices" ||
 		table == "site_oauth_providers" || table == "user_identities" || table == "passkey_credentials" ||
 		table == "oauth_flows" || table == "webauthn_flows" || table == "site_billing_preferences"
 }
@@ -106,7 +107,7 @@ func TestOnePolicyPerCommand(t *testing.T) {
 	for _, table := range []string{
 		"accounts", "agent_credential_tokens", "agent_credentials", "announcement_reads", "announcements", "api_keys", "email_changes", "legal_acceptances", "legal_documents", "members", "notification_preferences", "oauth_flows", "passkey_credentials",
 		"password_reset_requests", "password_reset_tokens", "platform_grants", "presets", "recovery_codes",
-		"registration_requests", "roles", "security_failures", "sessions", "site_billing_preferences", "site_domains", "site_logos",
+		"registration_codes", "registration_email_codes", "roles", "security_failures", "sessions", "site_billing_preferences", "site_domains", "site_logos",
 		"site_oauth_providers", "site_settings", "sites", "tiers", "user_identities", "user_notices", "users",
 		"webauthn_flows", "workspaces",
 	} {

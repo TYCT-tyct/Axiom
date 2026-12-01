@@ -60,6 +60,11 @@ func newTestSite(t *testing.T) site {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Registration signs the user in; the tests that use this site count the sessions they start themselves, so the
+	// user begins with none (registration_test.go tests the registration's own).
+	if err := pgtest.Run(t.Context(), database.Superuser, "DELETE FROM accounts.sessions WHERE user_id = '"+uuid.UUID(user.User).String()+"'"); err != nil {
+		t.Fatal(err)
+	}
 	return site{db, database, s, c, user.User, email}
 }
 

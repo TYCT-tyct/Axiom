@@ -35,10 +35,10 @@ import (
 // a provider's submission port does, and stores what it accepts behind an HTTP API (mailpit.axllent.org, 2026-11-26).
 const mailpitImage = "axllent/mailpit:v1.33.1"
 
-// TestOpenRegistrationOverSMTP: an open registration's link travels the whole way a user's does. The registration and
-// mail jobs run on the queue, the mail crosses STARTTLS to a real SMTP server, and the token read back from the
-// delivered message makes a user who can sign in.
-func TestOpenRegistrationOverSMTP(t *testing.T) {
+// TestRegistrationCodeOverSMTP: a registration's email code travels the whole way a user's does. The mail job runs on
+// the queue, the mail crosses STARTTLS to a real SMTP server, and the code read back from the delivered message
+// registers a user who is signed in and can sign in again.
+func TestRegistrationCodeOverSMTP(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
 	cert, certPEM, keyPEM := loopbackCertificate(t)
@@ -86,21 +86,22 @@ func TestOpenRegistrationOverSMTP(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	w := registrationWorld{x, registration, queue}
-	w.open(t, false, 100, 1000)
+	x.rules(t, "open", true)
 
 	const email = "smtp@example.com"
-	w.registerPending(t, console, email)
-	body := deliveredText(t, "http://127.0.0.1:"+strconv.Itoa(mappedPort(t, sink, "8025/tcp")), email)
-	const link = "https://" + console + "/console/verify-email#token="
-	_, token, ok := strings.Cut(body, link)
-	if !ok {
-		t.Fatalf("the delivered mail has no verification link: %q", body)
+	if err := x.sendCode(t, email); err != nil {
+		t.Fatal(err)
 	}
-	token, _, _ = strings.Cut(strings.TrimSpace(token), "\n")
-	w.verifyAt(t, console, strings.TrimSpace(token))
+	body := deliveredText(t, "http://127.0.0.1:"+strconv.Itoa(mappedPort(t, sink, "8025/tcp")), email)
+	code := sixDigits.FindString(strings.ReplaceAll(body, "\r\n", "\n"))
+	if code == "" {
+		t.Fatalf("the delivered mail has no code: %q", body)
+	}
+	if _, err := x.register(t, email, "", code); err != nil {
+		t.Fatalf("register with the delivered code: %v", err)
+	}
 	if _, err := x.s.SignIn(ctx, accounts.SignInRequest{Host: console, Email: email, Password: password, ClientIP: client}); err != nil {
-		t.Fatalf("sign in with the account the mailed link made: %v", err)
+		t.Fatalf("sign in with the account the mailed code made: %v", err)
 	}
 }
 
