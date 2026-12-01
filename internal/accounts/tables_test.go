@@ -454,7 +454,7 @@ func TestStartupCheckCoversTheTables(t *testing.T) {
 		{"not forced", []string{"ALTER TABLE accounts.sessions NO FORCE ROW LEVEL SECURITY"}, "accounts.sessions"},
 		{
 			"without policies",
-			[]string{"DROP POLICY reads ON accounts.members", "DROP POLICY inserts ON accounts.members"},
+			[]string{"DROP POLICY reads ON accounts.members", "DROP POLICY inserts ON accounts.members", "DROP POLICY lookup ON accounts.members"},
 			"accounts.members",
 		},
 	}
