@@ -138,7 +138,7 @@ signIn ──200 status=signed_in──────────────▶ �
 
 ## 幂等键与修订号
 
-- **后台**：除 Session 标签外的写操作都要 `Idempotency-Key`（调用方为一次想做的改动选的小写 UUID）和写进审计的 `reason`（1 到 1000 字符）。丢了响应就用**同一个键、同一个请求体**重发：得到第一次的结果，响应头 `Idempotency-Replayed: true`，改动不做第二次；同一个键用于别的操作者、别的操作或别的内容，是 409 `idempotency_key_reused`。所以一个操作一个键，对话框打开时生成；发出后结果未知就原样重发，只有服务端明确拒绝才换新键。不改数据却要请求体的 POST 标 `x-axiom-safe: true`，不带这两项。存法与保留见[平台的「幂等」](../internal/platform/README.md#幂等)。
+- **后台**：除 Session 标签外的写操作都要 `Idempotency-Key`（调用方为一次想做的改动选的小写 UUID）和写进审计的 `reason`（选填，至多 1000 字符；平台设置 `reason_required` 打开后必填，空的 422，`fields` 指 `/reason`，会话里的 `reason_required` 告诉页面该写「选填」还是「必填」）。丢了响应就用**同一个键、同一个请求体**重发：得到第一次的结果，响应头 `Idempotency-Replayed: true`，改动不做第二次；同一个键用于别的操作者、别的操作或别的内容，是 409 `idempotency_key_reused`。所以一个操作一个键，对话框打开时生成；发出后结果未知就原样重发，只有服务端明确拒绝才换新键。不改数据却要请求体的 POST 标 `x-axiom-safe: true`，不带这两项。存法与保留见[平台的「幂等」](../internal/platform/README.md#幂等)。
 - **控制台**里只有动钱的几个操作要键（`createOrder`、`requestRefund`、`redeemCode`），格式是 1 到 128 个字母、数字和 `._:-`。这些操作的状态码本身有含义，要按状态读：例如 `createOrder` 的 201 是等待支付的订单、202 是渠道没确认（用户不能付，页面取消它或等它过期）、200 是已不在等待的订单，见契约。
 - **修订号**：读到的资源带 `rev`（或 `revision`），改的时候原样送回；已经变化就是 409 `stale_revision`，页面重新载入后才能再保存，不覆盖别人的改动。
 - `PUT` 是整体替换：请求里没写的可选项取「没有限制」或默认值，所以页面把读到的设置连同修改一起送回，不能只送改动的那一项。

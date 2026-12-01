@@ -148,8 +148,8 @@ export default {
   mail: {
     source: "Configuration",
     sources: { environment: "Environment", database: "Saved here" },
-    restartBody: "Saved; this server picks it up after a restart.",
-    restartSaved: "Saved; restart this server before it sends with the new settings.",
+    sourceDetail: "A saved change is in force at once, with no restart; the other nodes follow within 30 seconds",
+    saved: "Mail settings saved, in effect now.",
     test: "Send a test",
     testFirst: "Submit this page's changes first, then send a test email",
     invalidPort: "The port is a whole number from 1 to 65535.",

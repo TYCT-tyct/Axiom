@@ -258,7 +258,17 @@ func TestCheck(t *testing.T) {
 		{
 			"a change that gives no reason",
 			map[string]string{"console.yaml": strings.Replace(contract("console"), "      required: [reason]\n", "", 1)},
-			[]string{"console.yaml: POST /api/console/v1/things: the request body must require a reason"},
+			[]string{"console.yaml: POST /api/console/v1/things: the request body must take a reason"},
+		},
+		{
+			"an admin change whose reason is optional",
+			map[string]string{"admin.yaml": strings.Replace(contract("admin"), "      required: [reason]\n", "", 1)},
+			nil,
+		},
+		{
+			"an admin change that takes no reason",
+			map[string]string{"admin.yaml": strings.Replace(strings.Replace(contract("admin"), "      required: [reason]\n", "", 1), "reason: {type: string}", "note: {type: string}", 1)},
+			[]string{"admin.yaml: POST /api/admin/v1/things: the request body must take a reason"},
 		},
 		{
 			"a safe operation with a key",

@@ -2720,6 +2720,8 @@ export interface components {
              * @description The origin of the site's user console: its enabled HTTPS console domain, the login domain when it has one, the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an older node.
              */
             console_url?: string;
+            /** @description Whether the platform requires a reason on every admin operation (`getAdminActionSettings`), so a form can say "required" or "optional" before it is sent. Absent on an older node, which a page reads as optional; the server decides again on every request. */
+            reason_required?: boolean;
             /**
              * Format: date-time
              * @description When the newest announcement live on the account's site began, so the console can mark announcements it has not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an older node.

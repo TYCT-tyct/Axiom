@@ -17,7 +17,8 @@ import { useTranslation } from "react-i18next";
 import { say } from "./toasts";
 import { unsettled } from "./unsettled";
 
-// A change is one write of the admin API, which the person does for a reason that goes to the audit log, and which the
+// A change is one write of the admin API, which the person does for a reason that goes to the audit log (optional,
+// unless the platform asks for one: session.reason_required), and which the
 // server does at most once per Idempotency-Key (api/admin.yaml). ChangeDialog is the one way a page makes it: the
 // fields of the change, the reason, a button that says what it does (and, for a risky change, a name to type first),
 // and afterwards what happened, including when the answer is the stored result of an earlier try. When it cannot be
@@ -159,12 +160,17 @@ export function useSnapshot<T>(live: T) {
 type FieldProblem = { message: string; field?: "reason" | "confirm" };
 type Change<Out> = ReturnType<typeof useChange<Out>>;
 
+// reasonRequired is whether the platform asks for a reason on every change. The server decides again on each request; the
+// page only says so before the form is sent, and a node that does not send the field reads as optional.
+const reasonRequired = (session: { reason_required?: boolean }) => session.reason_required === true;
+
 export function ChangeDialog<Input, Out>(props: Props<Input, Out>) {
   const { done, onClose, title, reload, verdict, action, danger, ready = true } = props;
   const { t } = useTranslation();
+  const required = reasonRequired(useSession());
   const change = useChange<Out>(props.operation, useToastResult(props));
   const { attempt, mutation, lost } = change;
-  const form = useChangeForm(props, change);
+  const form = useChangeForm(props, change, required);
   const fetching = useIsFetching({ queryKey: [accountKey] }) > 0;
   const close = () => {
     if (!mutation.isSuccess && (attempt.state === "unknown" || attempt.state === "reused")) void change.refresh();
@@ -214,7 +220,7 @@ export function ChangeDialog<Input, Out>(props: Props<Input, Out>) {
           }}
         >
           <Stack>
-            <ChangeBody {...props} change={change} problem={form.problem} reason={form.reason} />
+            <ChangeBody {...props} change={change} problem={form.problem} reason={form.reason} required={required} />
           </Stack>
         </form>
       )}
@@ -222,7 +228,11 @@ export function ChangeDialog<Input, Out>(props: Props<Input, Out>) {
   );
 }
 
-function useChangeForm<Input, Out>({ read, send, confirm, reload }: Props<Input, Out>, change: Change<Out>) {
+function useChangeForm<Input, Out>(
+  { read, send, confirm, reload }: Props<Input, Out>,
+  change: Change<Out>,
+  required: boolean,
+) {
   const { t } = useTranslation();
   const { attempt, mutation } = change;
   const id = useId();
@@ -250,7 +260,7 @@ function useChangeForm<Input, Out>({ read, send, confirm, reload }: Props<Input,
     const input = read(values);
     if (isProblem(input)) {
       setProblem({ message: input.problem });
-    } else if (!said) {
+    } else if (required && !said) {
       setProblem({ message: t("change.reasonMissing"), field: "reason" });
     } else if (confirm !== undefined && values.confirm !== confirm) {
       setProblem({ message: t("change.confirmMismatch"), field: "confirm" });
@@ -316,7 +326,8 @@ function ChangeBody<Input, Out>({
   change,
   problem,
   reason,
-}: Props<Input, Out> & { change: Change<Out>; problem?: FieldProblem; reason: Reason }) {
+  required,
+}: Props<Input, Out> & { change: Change<Out>; problem?: FieldProblem; reason: Reason; required: boolean }) {
   const { t } = useTranslation();
   const errors = useErrors();
   const { attempt, mutation, lost } = change;
@@ -352,7 +363,14 @@ function ChangeBody<Input, Out>({
       {/* A lost answer can only resend the request already fixed from these fields. */}
       <fieldset disabled={!editing || mutation.isPending}>
         <Stack>
-          <ChangeFields fields={fields} confirm={confirm} error={mutation.error} problem={problem} reason={reason} />
+          <ChangeFields
+            fields={fields}
+            confirm={confirm}
+            error={mutation.error}
+            problem={problem}
+            reason={reason}
+            required={required}
+          />
         </Stack>
       </fieldset>
       {editing ? null : <div ref={notice}>{said}</div>}
@@ -367,10 +385,12 @@ function ChangeFields({
   error,
   problem,
   reason,
+  required,
 }: Pick<Props<unknown, unknown>, "fields" | "confirm"> & {
   error: unknown;
   problem?: FieldProblem;
   reason: Reason;
+  required: boolean;
 }) {
   const { t } = useTranslation();
   const errors = useErrors();
@@ -378,7 +398,7 @@ function ChangeFields({
     <>
       {fields?.(error)}
       <ReasonPicks
-        label={t("change.reason")}
+        label={t(required ? "change.reasonRequired" : "change.reasonOptional")}
         hint={t("change.reasonHint")}
         placeholder={t("change.reasonPlaceholder")}
         picksLabel={t("change.picksLabel")}
@@ -465,7 +485,10 @@ function useToastResult<Input, Out>({ toast, undo, onClose }: Props<Input, Out>)
   const errors = useErrors();
   const queryClient = useQueryClient();
   const reverse = (made: Made<Out>, inverse: NonNullable<typeof undo>) => {
-    const context = { reason: t("change.undoReason", { reason: made.reason }), key: newKey() };
+    // A change made without a reason is undone with a plain "Undo", which still passes when the platform has since
+    // started asking for a reason.
+    const said = made.reason ? t("change.undoReason", { reason: made.reason }) : t("change.undoBare");
+    const context = { reason: said, key: newKey() };
     inverse(made.data, context)
       .then(
         () => say(t("change.undone")),

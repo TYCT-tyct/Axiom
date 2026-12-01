@@ -117,8 +117,8 @@ func TestAdminMailSettings(t *testing.T) {
 	}
 	var got adminapi.MailSettings
 	decode(t, rec, &got)
-	if got.HasPassword == nil || !*got.HasPassword || got.RestartRequired == nil || !*got.RestartRequired {
-		t.Fatalf("missing metadata: %+v", got)
+	if got.HasPassword == nil || !*got.HasPassword || got.RestartRequired == nil || *got.RestartRequired {
+		t.Fatalf("missing metadata, or the save asks for a restart: %+v", got)
 	}
 	body = strings.Replace(body, `,"password":"smtp-test-value"`, "", 1)
 	expectAdmin(t, "retain password", f.change(s, http.MethodPut, path, body, newKey()), 200, "")

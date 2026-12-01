@@ -146,7 +146,7 @@
   - `/brand`：品牌色 `#rrggbb`（转小写）或空（默认配色），审计 `site_brand.update` 记前后值。控制台 `GET /api/console/v1/site` 在设置时返回 `brand_color`，页面据此生成深浅两套配色（[前端](../frontend.md#主题与自由度)）。
   - `/logo`：见下条。
 - **站点 logo**：一个站点至多一个，后台 `/api/admin/v1/sites/{site_id}/logo` 读、换、清，审计 `site_logo.update` 只记 hash、类型、尺寸和字节数。只收 SVG、PNG、WebP，最大 256 KiB；PNG 和 WebP 每边 1 到 1024 像素（PNG 读头核对，WebP 限制尺寸后完整解码）。SVG 保存前按允许列表重建：只留绘制用的元素和表现属性，去掉 `script`、事件属性、`style`、`foreignObject`、图片、链接、动画和外部引用（`href` 只能是本文件的 `#id`），带 DTD 的拒绝；保存、哈希和发送的都是重建后的字节。字节按（站点、SHA-256）追加，换 logo 只移动指针，旧地址继续返回旧字节。公开地址在控制台和管理域名下各一个，按 SHA-256 命名、一年不可变缓存（`getSite`、`getAdminSite` 的 `logo_url`）；没有 logo 或加载失败时显示站点名称。
-- **SMTP 设置**：平台 `/api/admin/v1/settings/mail` 读写共享 SMTP 覆盖配置，整包信封加密，只返回是否启用、非密连接设置和是否有密码，审计不存值。省略密码复用原密码，改服务器、端口或用户名必须重填。配置在节点启动时生效（`restart_required`），没有覆盖时用环境变量；保存和拨号都执行 egress 公网地址策略并钉住解析出的 IP。`/settings/mail/tests` 同步测试已保存的配置，返回 accepted/rejected/failed/disabled，不返回 SMTP 原文；要 MFA、`sites.manage`、CSRF、幂等键和理由，每会话每分钟最多 10 次。
+- **SMTP 设置**：平台 `/api/admin/v1/settings/mail` 读写共享 SMTP 覆盖配置，整包信封加密，只返回是否启用、非密连接设置和是否有密码，审计不存值。省略密码复用原密码，改服务器、端口或用户名必须重填。保存立即生效，不用重启：保存的节点在提交后换 sender，其余核心节点 30 秒内读到（`restart_required` 永远是 false，字段只为兼容旧页面），没有覆盖时用环境变量；保存和拨号都执行 egress 公网地址策略并钉住解析出的 IP。`/settings/mail/tests` 同步测试已保存的配置，返回 accepted/rejected/failed/disabled，不返回 SMTP 原文；要 MFA、`sites.manage`、CSRF、幂等键和理由，每会话每分钟最多 10 次。
 
 ### 站内信箱
 

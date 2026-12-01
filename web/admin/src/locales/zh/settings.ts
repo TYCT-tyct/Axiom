@@ -140,8 +140,8 @@ export default {
   mail: {
     source: "配置来源",
     sources: { environment: "环境变量", database: "在本站保存" },
-    restartBody: "已保存，这台服务器重启后生效。",
-    restartSaved: "已保存，重启这台服务器后才会用新配置发信。",
+    sourceDetail: "保存后立即生效，不用重启；别的节点在 30 秒内跟上",
+    saved: "邮件设置已保存，立即生效。",
     test: "发送测试",
     testFirst: "先提交这一页的修改，再发测试邮件",
     invalidPort: "端口要填 1 到 65535 的整数。",

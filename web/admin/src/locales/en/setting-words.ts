@@ -13,6 +13,9 @@ export default {
       pricesPublicDetail: "People who are not signed in can open the price page",
       billing: "Billing order",
       billingDetail: "Which to use first when an account has both a plan and a balance",
+      reasonRequired: "Admin changes must carry a reason",
+      reasonRequiredDetail:
+        "Off, the reason may be left out; on, every admin change needs one before it can be sent. The audit log still records who changed what, and when",
       docsUrl: "Docs address",
       docsUrlDetail:
         "The console help menu's Docs. An address starting with https:// or mailto:; empty opens the site's own /docs page",

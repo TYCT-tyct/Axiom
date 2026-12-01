@@ -30,7 +30,7 @@ const close = (page: Page) =>
     .click();
 
 async function send(page: Page, reason = "because the owner asked") {
-  await dialog(page).getByLabel(words("change.reason")).fill(reason);
+  await dialog(page).getByLabel(words("change.reasonRequired")).fill(reason);
   await dialog(page).locator("button[type=submit]").click();
 }
 

@@ -33,8 +33,3 @@ export function readMail(values: Record<string, string>, invalidPort: string, re
     password: optional(values.password ?? ""),
   };
 }
-
-// mailSavedRestart is the save's own result: a database change needs a restart before the running node uses it.
-export function mailSavedRestart(saved: AdminSchemas["MailSettings"]): boolean {
-  return saved.restart_required === true;
-}

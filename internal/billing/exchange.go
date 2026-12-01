@@ -97,8 +97,8 @@ func (in ExchangeInput) normalized() (platform.ExchangeRate, error) {
 	if !slices.Contains([]string{"initial", "adjustment", "correction"}, in.Kind) {
 		return platform.ExchangeRate{}, &ExchangeError{"kind", "must be initial, adjustment or correction"}
 	}
-	if strings.TrimSpace(in.Reason) == "" || utf8.RuneCountInString(in.Reason) > 1000 {
-		return platform.ExchangeRate{}, &ExchangeError{"reason", "must contain 1 to 1000 characters"}
+	if utf8.RuneCountInString(in.Reason) > 1000 {
+		return platform.ExchangeRate{}, &ExchangeError{"reason", "must contain at most 1000 characters"}
 	}
 	return platform.ExchangeRate{Base: base, Quote: quote, Numerator: r.Num().Int64(), Denominator: r.Denom().Int64()}, nil
 }

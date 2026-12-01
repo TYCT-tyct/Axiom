@@ -22,7 +22,7 @@ const press = (page: Page, key: string, nth = 0) => page.getByRole("button", { n
 
 // The reason every change asks for, and the button that sends it.
 async function send(page: Page, reason = "because the owner asked") {
-  await dialog(page).getByLabel(words("change.reason")).fill(reason);
+  await dialog(page).getByLabel(words("change.reasonRequired")).fill(reason);
   await dialog(page).locator("button[type=submit]").click();
 }
 

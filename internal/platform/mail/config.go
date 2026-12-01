@@ -36,6 +36,12 @@ type Config struct {
 	From     netmail.Address // the From header and the envelope sender
 }
 
+// same reports whether c and o send the same way. Config holds a Secret, which cannot be compared with ==.
+func (c Config) same(o Config) bool {
+	return c.Host == o.Host && c.Port == o.Port && c.Username == o.Username && c.From == o.From &&
+		c.Password.Reveal() == o.Password.Reveal()
+}
+
 // Configured reports whether email is enabled. A node with none of the variables set has the zero Config; a partly
 // set one fails ReadConfig instead of reaching this state.
 func (c Config) Configured() bool { return c.Host != "" }

@@ -3,6 +3,7 @@ package payments
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 	"uuid"
@@ -144,27 +145,26 @@ func siteRefunds(t *testing.T, w *world, state string) []Refund {
 	return refunds
 }
 
-func TestApproveRefundRequiresAndAuditsAReason(t *testing.T) {
+// TestApproveRefundTakesAnOptionalReason: the reason is bounded but may be left out (#1006); an approval without one is
+// audited with none.
+func TestApproveRefundTakesAnOptionalReason(t *testing.T) {
 	w, o := refundWorld(t, fakePlugin{caps: CapRefund, refund: refundSucceeds})
 	r := w.mustRefund(o, o.Credits, "audit-reason")
 	approver := uuid.NewV7()
-	_, err := w.p.ApproveRefund(t.Context(), siteScope(w.siteA), r.ID, approver, "  ")
-	if err == nil {
-		t.Fatal("a blank approval reason was accepted")
-	}
+	_, err := w.p.ApproveRefund(t.Context(), siteScope(w.siteA), r.ID, approver, strings.Repeat("r", 1001))
 	if field, ok := errors.AsType[*FieldError](err); !ok || field == nil {
-		t.Fatalf("blank reason: %v", err)
+		t.Fatalf("a reason over 1000 characters: %v", err)
 	}
-	if _, err := w.p.ApproveRefund(t.Context(), siteScope(w.siteA), r.ID, approver, "checked the receipt"); err != nil {
+	if _, err := w.p.ApproveRefund(t.Context(), siteScope(w.siteA), r.ID, approver, ""); err != nil {
 		t.Fatal(err)
 	}
-	var reason string
+	var entries, reasons int
 	if err := w.tx(w.p.platform, func(tx pg.Tx) error {
-		return tx.QueryRow(t.Context(), "SELECT reason FROM platform.audit_log WHERE action = 'refund.approve'").Scan(&reason)
+		return tx.QueryRow(t.Context(), "SELECT count(*), count(reason) FROM platform.audit_log WHERE action = 'refund.approve'").Scan(&entries, &reasons)
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if reason != "checked the receipt" {
-		t.Fatalf("audited reason %q", reason)
+	if entries != 1 || reasons != 0 {
+		t.Fatalf("%d audit entries with %d reasons, want 1 with none", entries, reasons)
 	}
 }

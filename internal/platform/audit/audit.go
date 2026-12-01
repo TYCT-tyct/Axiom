@@ -6,6 +6,7 @@ package audit
 import (
 	"context"
 	"fmt"
+	"strings"
 	"uuid"
 
 	"axiom/internal/platform/httpserver"
@@ -80,7 +81,7 @@ func Record(ctx context.Context, tx pg.Tx, event Event) error {
 		TargetID:   t.ID,
 		SiteID:     optional(t.Site),
 		AccountID:  optional(t.Account),
-		Reason:     event.Reason,
+		Reason:     strings.TrimSpace(event.Reason),
 		Detail:     detail,
 	}); err != nil {
 		return fmt.Errorf("audit %s: %w", event.Action, err)

@@ -7,9 +7,12 @@ import zh from "./locales/zh";
 import { renderInDom, typeInto } from "./test-dom";
 import { Toasts } from "./toasts";
 
+// Whether the platform asks for a reason (session.reason_required); the tests that are not about it leave it on.
+const platform = vi.hoisted(() => ({ reasonRequired: true }));
+
 vi.mock("@axiom/app", async (original) => ({
   ...(await original<typeof import("@axiom/app")>()),
-  useSession: () => ({ user: { id: "operator" }, account: "site" }),
+  useSession: () => ({ user: { id: "operator" }, account: "site", reason_required: platform.reasonRequired }),
   useErrors: () => ({
     message: () => "The change was refused",
     field: (error: unknown, name: string) =>
@@ -30,8 +33,41 @@ const parts = () => {
 
 const mounted: (() => Promise<void>)[] = [];
 afterEach(async () => {
+  platform.reasonRequired = true;
   for (const unmount of mounted.splice(0)) await unmount();
 });
+
+it.each([
+  { required: true, label: "Reason (required)", sent: 0 },
+  { required: false, label: "Reason (optional)", sent: 1 },
+])(
+  "with the platform's reason setting at $required the form says $label and sends $sent times without one",
+  async ({ required, label, sent }) => {
+    platform.reasonRequired = required;
+    const send = vi.fn().mockResolvedValue({ data: "Changed", replayed: false });
+    const { unmount } = await renderInDom(
+      <ChangeDialog
+        title="Edit"
+        operation={`change-setting-${required}`}
+        action="Save"
+        read={() => null}
+        send={send}
+        done={(result: string) => result}
+        onClose={vi.fn()}
+      />,
+    );
+    mounted.push(unmount);
+    const { dialog, submit } = parts();
+    expect(dialog.querySelector("label")?.textContent).toBe(label);
+    await act(async () => submit.click());
+    expect(send).toHaveBeenCalledTimes(sent);
+    if (required) {
+      expect(dialog.querySelector("[role=alert]")?.textContent).toBe("Enter a reason.");
+    } else {
+      expect(send.mock.calls[0]?.[1].reason).toBe("");
+    }
+  },
+);
 
 it("keeps the entered reason after the server rejects it and submits the corrected value", async () => {
   const refusal = new ApiError(422, null, {

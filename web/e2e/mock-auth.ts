@@ -57,6 +57,8 @@ export const session = (
     csrf_token: state.csrf,
     expires_at: "2026-10-15T00:00:00Z",
     permissions: state.permissions,
+    // the admin specs fill in every reason, as the platform setting asks; the console ignores the field
+    reason_required: true,
     consent:
       state.legal && state.legal.length > 0
         ? {

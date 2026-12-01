@@ -77,7 +77,7 @@ func RequestSubscriptionRefund(ctx context.Context, tx pg.Tx, req SubscriptionRe
 
 func checkProposalRequest(req SubscriptionRefundProposalRequest) error {
 	if req.ID == (uuid.UUID{}) || req.Grant == (uuid.UUID{}) || req.Site == (uuid.UUID{}) || req.Account == (uuid.UUID{}) ||
-		req.RequestedBy == (uuid.UUID{}) || req.SiteCurrency == (platform.Currency{}) || req.Credits <= 0 || req.Reason == "" {
+		req.RequestedBy == (uuid.UUID{}) || req.SiteCurrency == (platform.Currency{}) || req.Credits <= 0 {
 		return &PlanError{"refund request names no ID, grant, site, account, requester, currency or credits"}
 	}
 	return nil
@@ -118,8 +118,8 @@ func storeRefundProposal(ctx context.Context, tx pg.Tx, req SubscriptionRefundPr
 // ApproveSubscriptionRefund applies a pending request as a different operator. The refund row keeps the request ID, so
 // approval replay returns the same stored refund and posts nothing again.
 func ApproveSubscriptionRefund(ctx context.Context, tx pg.Tx, id, approver uuid.UUID, actor audit.Actor, reason string) (SubscriptionRefund, error) {
-	if id == (uuid.UUID{}) || approver == (uuid.UUID{}) || reason == "" {
-		return SubscriptionRefund{}, &PlanError{"refund approval names no refund, approver or reason"}
+	if id == (uuid.UUID{}) || approver == (uuid.UUID{}) {
+		return SubscriptionRefund{}, &PlanError{"refund approval names no refund or approver"}
 	}
 	p, replay, err := readApprovable(ctx, tx, id, approver)
 	if err != nil {

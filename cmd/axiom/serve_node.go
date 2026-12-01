@@ -314,11 +314,15 @@ func (n *coreNode) startQueue(ctx context.Context, signals *alert.Bus) error {
 	db, cfg, console, exit, tel, logger := n.db, n.cfg, n.console, n.exit, n.tel, n.logger
 	queue := db.NewQueue(logger, pg.PlatformScope(), tel.Metrics.Meter("axiom/pg"))
 	n.queue = queue
-	recovery, registration, err := registerNotifications(ctx, db, queue, cfg.smtp, n.cache, console.masterKeys, console.master, console.hashes, exit, console.places, logger)
+	mailer, err := startMailer(ctx, db, queue, cfg.smtp, n.cache, console.masterKeys, console.master, logger)
 	if err != nil {
 		return err
 	}
-	n.recovery, n.registration = recovery, registration
+	recovery, registration, err := registerNotifications(db, queue, mailer, console.master, console.hashes, exit, console.places, logger)
+	if err != nil {
+		return err
+	}
+	n.recovery, n.registration, n.console.mailer = recovery, registration, mailer
 	if err := suppliers.RegisterSync(suppliers.SyncConfig{
 		DB: db, Scope: pg.PlatformScope(), Keys: console.master, Egress: exit, Queue: queue, Logger: logger, Rates: exchangeBases,
 		LowBalance: observability.LowBalanceLines,

@@ -352,6 +352,12 @@ type ServerInterface interface {
 	// GetSession The current session
 	// (GET /api/admin/v1/session)
 	GetSession(w http.ResponseWriter, r *http.Request)
+	// GetAdminActionSettings The platform-wide setting of admin operations, whether they must carry a reason.
+	// (GET /api/admin/v1/settings/admin-actions)
+	GetAdminActionSettings(w http.ResponseWriter, r *http.Request)
+	// SetAdminActionSettings Turn on or off the requirement that admin operations carry a reason. Takes effect for the next request.
+	// (PUT /api/admin/v1/settings/admin-actions)
+	SetAdminActionSettings(w http.ResponseWriter, r *http.Request, params SetAdminActionSettingsParams)
 	// GetFileParserSettings Saved file parser backend override; the key is never returned. Environment remains authoritative when absent.
 	// (GET /api/admin/v1/settings/file-parser)
 	GetFileParserSettings(w http.ResponseWriter, r *http.Request)
@@ -364,7 +370,7 @@ type ServerInterface interface {
 	// GetMailSettings Saved SMTP transport override; secrets are never returned. Environment remains authoritative when absent.
 	// (GET /api/admin/v1/settings/mail)
 	GetMailSettings(w http.ResponseWriter, r *http.Request)
-	// SetMailSettings Save an encrypted SMTP override. Restart nodes to apply. Omitted password retains the saved password; a destination change requires reentry.
+	// SetMailSettings Save an encrypted SMTP override, in effect at once. Omitted password retains the saved password; a destination change requires reentry.
 	// (PUT /api/admin/v1/settings/mail)
 	SetMailSettings(w http.ResponseWriter, r *http.Request, params SetMailSettingsParams)
 	// TestMailSettings Send one fixed test mail using the saved transport. Accepted means SMTP acceptance; failed may be an unknown result. No automatic resend. Ten tests per session per minute.
@@ -5849,6 +5855,65 @@ func (siw *ServerInterfaceWrapper) GetSession(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetAdminActionSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminActionSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminActionSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetAdminActionSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetAdminActionSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SetAdminActionSettingsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetAdminActionSettings(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetFileParserSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetFileParserSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -10970,6 +11035,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/settings/mail", wrapper.GetMailSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/settings/mail", wrapper.SetMailSettings)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/admin/v1/settings/mail/tests", wrapper.TestMailSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/settings/admin-actions", wrapper.GetAdminActionSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/settings/admin-actions", wrapper.SetAdminActionSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/settings/search", wrapper.GetSearchSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/settings/search", wrapper.SetSearchSettings)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/admin/v1/settings/search/tests", wrapper.TestSearchSettings)
@@ -23103,6 +23170,206 @@ type GetSessiondefaultJSONResponse struct {
 }
 
 func (response GetSessiondefaultJSONResponse) VisitGetSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminActionSettingsRequestObject struct {
+}
+
+type GetAdminActionSettingsResponseObject interface {
+	VisitGetAdminActionSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetAdminActionSettings200JSONResponse AdminActionSettings
+
+func (response GetAdminActionSettings200JSONResponse) VisitGetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminActionSettings400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetAdminActionSettings400JSONResponse) VisitGetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminActionSettings401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetAdminActionSettings401JSONResponse) VisitGetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminActionSettings403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetAdminActionSettings403JSONResponse) VisitGetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminActionSettingsdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetAdminActionSettingsdefaultJSONResponse) VisitGetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettingsRequestObject struct {
+	Params SetAdminActionSettingsParams
+	Body   *SetAdminActionSettingsJSONRequestBody
+}
+
+type SetAdminActionSettingsResponseObject interface {
+	VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error
+}
+
+type SetAdminActionSettings200ResponseHeaders struct {
+	IdempotencyReplayed *bool
+}
+
+type SetAdminActionSettings200JSONResponse struct {
+	Body    AdminActionSettings
+	Headers SetAdminActionSettings200ResponseHeaders
+}
+
+func (response SetAdminActionSettings200JSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.IdempotencyReplayed != nil {
+		w.Header().Set("Idempotency-Replayed", fmt.Sprint(*response.Headers.IdempotencyReplayed))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettings400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SetAdminActionSettings400JSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettings401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response SetAdminActionSettings401JSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettings403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SetAdminActionSettings403JSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettings409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SetAdminActionSettings409JSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettings422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response SetAdminActionSettings422JSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettingsdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response SetAdminActionSettingsdefaultJSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -35264,6 +35531,12 @@ type StrictServerInterface interface {
 	// GetSession The current session
 	// (GET /api/admin/v1/session)
 	GetSession(ctx context.Context, request GetSessionRequestObject) (GetSessionResponseObject, error)
+	// GetAdminActionSettings The platform-wide setting of admin operations, whether they must carry a reason.
+	// (GET /api/admin/v1/settings/admin-actions)
+	GetAdminActionSettings(ctx context.Context, request GetAdminActionSettingsRequestObject) (GetAdminActionSettingsResponseObject, error)
+	// SetAdminActionSettings Turn on or off the requirement that admin operations carry a reason. Takes effect for the next request.
+	// (PUT /api/admin/v1/settings/admin-actions)
+	SetAdminActionSettings(ctx context.Context, request SetAdminActionSettingsRequestObject) (SetAdminActionSettingsResponseObject, error)
 	// GetFileParserSettings Saved file parser backend override; the key is never returned. Environment remains authoritative when absent.
 	// (GET /api/admin/v1/settings/file-parser)
 	GetFileParserSettings(ctx context.Context, request GetFileParserSettingsRequestObject) (GetFileParserSettingsResponseObject, error)
@@ -35276,7 +35549,7 @@ type StrictServerInterface interface {
 	// GetMailSettings Saved SMTP transport override; secrets are never returned. Environment remains authoritative when absent.
 	// (GET /api/admin/v1/settings/mail)
 	GetMailSettings(ctx context.Context, request GetMailSettingsRequestObject) (GetMailSettingsResponseObject, error)
-	// SetMailSettings Save an encrypted SMTP override. Restart nodes to apply. Omitted password retains the saved password; a destination change requires reentry.
+	// SetMailSettings Save an encrypted SMTP override, in effect at once. Omitted password retains the saved password; a destination change requires reentry.
 	// (PUT /api/admin/v1/settings/mail)
 	SetMailSettings(ctx context.Context, request SetMailSettingsRequestObject) (SetMailSettingsResponseObject, error)
 	// TestMailSettings Send one fixed test mail using the saved transport. Accepted means SMTP acceptance; failed may be an unknown result. No automatic resend. Ten tests per session per minute.
@@ -38946,6 +39219,63 @@ func (sh *strictHandler) GetSession(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetSessionResponseObject); ok {
 		if err := validResponse.VisitGetSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAdminActionSettings operation middleware
+func (sh *strictHandler) GetAdminActionSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetAdminActionSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAdminActionSettings(ctx, request.(GetAdminActionSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAdminActionSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAdminActionSettingsResponseObject); ok {
+		if err := validResponse.VisitGetAdminActionSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetAdminActionSettings operation middleware
+func (sh *strictHandler) SetAdminActionSettings(w http.ResponseWriter, r *http.Request, params SetAdminActionSettingsParams) {
+	var request SetAdminActionSettingsRequestObject
+
+	request.Params = params
+
+	var body SetAdminActionSettingsJSONRequestBody
+	if err := jsonx.Decode(r.Body, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetAdminActionSettings(ctx, request.(SetAdminActionSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetAdminActionSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetAdminActionSettingsResponseObject); ok {
+		if err := validResponse.VisitSetAdminActionSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

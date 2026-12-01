@@ -3548,18 +3548,31 @@ type AccountKeyList struct {
 
 // AccountSuspension defines model for AccountSuspension.
 type AccountSuspension struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason    Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason    Reason `json:"reason,omitempty"`
 	Suspended bool   `json:"suspended"`
 }
 
 // AccountTierChange defines model for AccountTierChange.
 type AccountTierChange struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// TierId A tier's ID (TypeID).
 	TierId TierId `json:"tier_id"`
+}
+
+// AdminActionSettings defines model for AdminActionSettings.
+type AdminActionSettings struct {
+	// ReasonRequired Whether an admin operation must carry a reason. Off by default.
+	ReasonRequired bool `json:"reason_required"`
+}
+
+// AdminActionSettingsUpdate defines model for AdminActionSettingsUpdate.
+type AdminActionSettingsUpdate struct {
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason         Reason `json:"reason,omitempty"`
+	ReasonRequired bool   `json:"reason_required"`
 }
 
 // AdminAnnouncement defines model for AdminAnnouncement.
@@ -3737,8 +3750,8 @@ type AlertConfigurationRequest struct {
 	// LowBalanceThresholds Replaces every supplier's alert line; absent keeps the saved ones.
 	LowBalanceThresholds *[]LowBalanceThreshold `json:"low_balance_thresholds,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 	Rev    int64  `json:"rev"`
 	Rules  []struct {
 		// Channel Empty disables notification for this rule.
@@ -3822,8 +3835,8 @@ type AlertRuleMinimumSeverity string
 type AlertTestRequest struct {
 	Channel string `json:"channel"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // AlertTestResult defines model for AlertTestResult.
@@ -3834,8 +3847,8 @@ type AlertTestResult struct {
 
 // AlertWebhookSecretRequest defines model for AlertWebhookSecretRequest.
 type AlertWebhookSecretRequest struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 	Rev    int64  `json:"rev"`
 
 	// Secret A webhook's signing secret, 32 to 512 UTF-8 bytes shared with the receiver: rotation retains the old key for one hour, and another rotation during that hour returns conflict. A Feishu bot's signing secret or a Telegram bot's token, which replace the old one at once. Never returned.
@@ -3875,7 +3888,7 @@ type AnnouncementId = string
 type AnnouncementRequest struct {
 	Body   string    `json:"body"`
 	EndsAt time.Time `json:"ends_at"`
-	Reason string    `json:"reason"`
+	Reason string    `json:"reason,omitempty"`
 
 	// SiteId A site's ID (TypeID).
 	SiteId   SiteId    `json:"site_id"`
@@ -3940,8 +3953,8 @@ type AuthorList struct {
 type AuthorSave struct {
 	Name string `json:"name"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // AuthorSlug defines model for AuthorSlug.
@@ -3989,8 +4002,8 @@ type BasePriceConfirmation struct {
 		UpstreamName string         `json:"upstream_name"`
 	} `json:"items"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // BasePriceList defines model for BasePriceList.
@@ -4009,8 +4022,8 @@ type BasePriceList struct {
 type BasePriceRemoval struct {
 	Items []BaseModel `json:"items"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // BillingItem defines model for BillingItem.
@@ -4027,8 +4040,8 @@ type BindKey struct {
 	// GroupId An ID of a supplier, group, model, price row or rule, in the usual lower-case UUID text.
 	GroupId Uuid `json:"group_id"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason         Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason         Reason `json:"reason,omitempty"`
 	UpstreamKeyRef string `json:"upstream_key_ref"`
 }
 
@@ -4170,8 +4183,8 @@ type CloudCredentialReplace struct {
 	// MaxConcurrency For a region added here; absent is 4. A region kept keeps its limits.
 	MaxConcurrency *int `json:"max_concurrency,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Regions The regions to serve from now on; absent keeps the current ones. Not for `azure` (400).
 	Regions *[]CloudRegion `json:"regions,omitempty"`
@@ -4315,16 +4328,16 @@ type CredentialEgressUpdate struct {
 	// EgressId The proxy; absent or null is direct.
 	EgressId *EgressProxyId `json:"egress_id,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // CredentialEnabledUpdate defines model for CredentialEnabledUpdate.
 type CredentialEnabledUpdate struct {
 	Enabled bool `json:"enabled"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // CredentialLimits defines model for CredentialLimits.
@@ -4332,8 +4345,8 @@ type CredentialLimits struct {
 	// MaxConcurrency The calls the key has in flight at once. A new binding starts at 4.
 	MaxConcurrency int `json:"max_concurrency"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// RequestsPerMinute Stop selecting this credential when the shared upstream account's rolling-minute count reaches this; absent or null clears the ceiling. At most 100000.
 	RequestsPerMinute *int `json:"requests_per_minute,omitempty"`
@@ -4344,8 +4357,8 @@ type CredentialStatus string
 
 // CredentialTestsRequest defines model for CredentialTestsRequest.
 type CredentialTestsRequest struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// SupplierId The supplier whose credentials to test; absent tests every supplier's.
 	SupplierId *Uuid `json:"supplier_id,omitempty"`
@@ -4416,8 +4429,8 @@ type CreditGrantRequest struct {
 	// Payment Money received outside the payment channels. `amount` is what was paid, in its own currency, one an exchange rate can be kept for, and in whole minor units of it.
 	Payment *OfflinePayment `json:"payment,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Source Where the credit comes from. Absent in a request: gift.
 	Source *CreditSource `json:"source,omitempty"`
@@ -4542,8 +4555,8 @@ type EgressProxyCreate struct {
 	Name string        `json:"name"`
 	Port int           `json:"port"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason                  `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason                  `json:"reason,omitempty"`
 	Scheme EgressProxyCreateScheme `json:"scheme"`
 
 	// Status Absent is active.
@@ -4572,8 +4585,8 @@ type EgressProxyUpdate struct {
 	FallbackId *EgressProxyId `json:"fallback_id,omitempty"`
 	Name       string         `json:"name"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason                  `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason                  `json:"reason,omitempty"`
 	Status EgressProxyUpdateStatus `json:"status"`
 }
 
@@ -4609,8 +4622,8 @@ type EndpointEnabledUpdate struct {
 	// Enabled Whether the endpoint may be routed to.
 	Enabled bool `json:"enabled"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // EndpointQuantizationUpdate defines model for EndpointQuantizationUpdate.
@@ -4618,8 +4631,8 @@ type EndpointQuantizationUpdate struct {
 	// Quantization One of OpenRouter's levels, or null to clear the record.
 	Quantization *EndpointQuantizationUpdateQuantization `json:"quantization"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // EndpointQuantizationUpdateQuantization One of OpenRouter's levels, or null to clear the record.
@@ -4694,8 +4707,8 @@ type EndpointTestRequest struct {
 	// Format The format to test it in; it must be one the endpoint serves.
 	Format TestFormat `json:"format"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // Error The body of every failure. The request ID is in the `X-Request-ID` response header, as on every response.
@@ -4757,7 +4770,7 @@ type ExchangeRateInput struct {
 	// Numerator Positive integer at most 10^18
 	Numerator string `json:"numerator"`
 	Quote     string `json:"quote"`
-	Reason    string `json:"reason"`
+	Reason    string `json:"reason,omitempty"`
 }
 
 // ExchangeRateList defines model for ExchangeRateList.
@@ -4775,8 +4788,8 @@ type FactorChange struct {
 
 // FileParserConfigTest defines model for FileParserConfigTest.
 type FileParserConfigTest struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // FileParserSettings defines model for FileParserSettings.
@@ -4789,8 +4802,8 @@ type FileParserSettings struct {
 
 // FileParserSettingsUpdate defines model for FileParserSettingsUpdate.
 type FileParserSettingsUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason   Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason   Reason `json:"reason,omitempty"`
 	Settings struct {
 		Key *string `json:"key,omitempty"`
 		Url *string `json:"url,omitempty"`
@@ -4811,8 +4824,8 @@ type GroupConnection struct {
 	// KeySource `make`: the sync makes a key for the group at the supplier; `paste`: `key` is one the person made there.
 	KeySource GroupConnectionKeySource `json:"key_source"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // GroupConnectionKeySource `make`: the sync makes a key for the group at the supplier; `paste`: `key` is one the person made there.
@@ -4820,8 +4833,8 @@ type GroupConnectionKeySource string
 
 // GroupSelection defines model for GroupSelection.
 type GroupSelection struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason   Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason   Reason `json:"reason,omitempty"`
 	Selected bool   `json:"selected"`
 }
 
@@ -4830,8 +4843,8 @@ type InvalidCredentialsRemoval struct {
 	// CredentialIds The `rejected` credentials the person saw and confirmed.
 	CredentialIds []Uuid `json:"credential_ids"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // InvalidCredentialsRemoved defines model for InvalidCredentialsRemoved.
@@ -4880,8 +4893,8 @@ type KeyLimitsUpdate struct {
 	// Limits Limits on the call keys of an account: how many it may hold that are not deleted (`max_keys`), and how many it may make in an hour, deleted ones too (`creations_per_hour`). A limit that is absent is not set, and the level above applies: the site's for an account, the default in code for a site. Each is from 1 to 10,000.
 	Limits KeyLimits `json:"limits"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // KeyLimitsView defines model for KeyLimitsView.
@@ -4898,8 +4911,8 @@ type LayerRoutingDefaultUpdate struct {
 	// PresetId null clears the layer's default.
 	PresetId *openapi_types.UUID `json:"preset_id"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason  Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason  Reason `json:"reason,omitempty"`
 	Version int64  `json:"version"`
 }
 
@@ -4909,8 +4922,8 @@ type LayerRoutingPresetCreate struct {
 	Currency *string `json:"currency,omitempty"`
 	Name     string  `json:"name"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Rules A preset's rules (docs/domains/routing.md「规则内容」): `default`, the rule every model is held to, and `rules`, up to 100 overrides by model `author` or `model`, each only narrowing what it inherits; a member an override leaves out is what it inherits. At most 16 KiB. The server checks them whole, and refuses a member it does not know (400 naming `/rules`), so a member a newer node added and an older one cannot read keeps that preset unavailable there rather than half applied; a page that edits rules keeps every member it does not show. A member written `null`, and a `sort` written `""`, is the same as leaving it out, as the server has always read them, so rules stored that way can be written back unchanged.
 	Rules RoutingRules `json:"rules"`
@@ -4921,8 +4934,8 @@ type LayerRoutingPresetCreate struct {
 
 // LayerRoutingPresetDisable defines model for LayerRoutingPresetDisable.
 type LayerRoutingPresetDisable struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason   Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason   Reason `json:"reason,omitempty"`
 	Revision int64  `json:"revision"`
 }
 
@@ -4932,8 +4945,8 @@ type LayerRoutingPresetUpdate struct {
 	Currency *string `json:"currency,omitempty"`
 	Name     string  `json:"name"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason   Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason   Reason `json:"reason,omitempty"`
 	Revision int64  `json:"revision"`
 
 	// Rules A preset's rules (docs/domains/routing.md「规则内容」): `default`, the rule every model is held to, and `rules`, up to 100 overrides by model `author` or `model`, each only narrowing what it inherits; a member an override leaves out is what it inherits. At most 16 KiB. The server checks them whole, and refuses a member it does not know (400 naming `/rules`), so a member a newer node added and an older one cannot read keeps that preset unavailable there rather than half applied; a page that edits rules keeps every member it does not show. A member written `null`, and a `sort` written `""`, is the same as leaving it out, as the server has always read them, so rules stored that way can be written back unchanged.
@@ -4983,8 +4996,8 @@ type LegalDocumentPublish struct {
 	Kind   LegalDocumentKind    `json:"kind"`
 	Locale *LegalDocumentLocale `json:"locale,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // LegalDocumentVersion A legal document version named by an acceptance or the session's pending list. `locale` is optional for rolling compatibility: when an old node's response omits it, the page also omits it from the acceptance, and the server resolves the kind and version to the one current document. The page may use `zh` as the display fallback.
@@ -5011,8 +5024,8 @@ type LoginLimitsUpdate struct {
 	// Limits Site overrides. Absence selects code defaults. Refills use the existing IP, email and user windows.
 	Limits LoginLimits `json:"limits"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // LoginLimitsView defines model for LoginLimitsView.
@@ -5035,18 +5048,20 @@ type LowBalanceThreshold struct {
 
 // MailConfigTest defines model for MailConfigTest.
 type MailConfigTest struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 	To     string `json:"to"`
 }
 
 // MailSettings defines model for MailSettings.
 type MailSettings struct {
-	Enabled         *bool               `json:"enabled,omitempty"`
-	From            *string             `json:"from,omitempty"`
-	HasPassword     *bool               `json:"has_password,omitempty"`
-	Host            *string             `json:"host,omitempty"`
-	Port            *int                `json:"port,omitempty"`
+	Enabled     *bool   `json:"enabled,omitempty"`
+	From        *string `json:"from,omitempty"`
+	HasPassword *bool   `json:"has_password,omitempty"`
+	Host        *string `json:"host,omitempty"`
+	Port        *int    `json:"port,omitempty"`
+
+	// RestartRequired Always false, since a saved SMTP configuration is in effect at once on the node that saved it and within 30 seconds on the others (#1006). Kept so a page built before that still reads it.
 	RestartRequired *bool               `json:"restart_required,omitempty"`
 	Source          *MailSettingsSource `json:"source,omitempty"`
 	Username        *string             `json:"username,omitempty"`
@@ -5057,8 +5072,8 @@ type MailSettingsSource string
 
 // MailSettingsUpdate defines model for MailSettingsUpdate.
 type MailSettingsUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason   Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason   Reason `json:"reason,omitempty"`
 	Settings struct {
 		Enabled  bool    `json:"enabled"`
 		From     *string `json:"from,omitempty"`
@@ -5109,8 +5124,8 @@ type Merchant struct {
 type MerchantCreate struct {
 	Merchant MerchantInput `json:"merchant"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// SiteId A site's ID (TypeID).
 	SiteId SiteId `json:"site_id"`
@@ -5194,8 +5209,8 @@ type MerchantMethodInput struct {
 type MerchantUpdate struct {
 	Merchant MerchantInput `json:"merchant"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // MeteringItem A billing item of the catalog's table (docs/domains/catalog.md「计费项与用量」), each with one unit.
@@ -5244,8 +5259,8 @@ type Model struct {
 type ModelCreate struct {
 	PriceSource PriceSource `json:"price_source"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Slug `<author>/<model>`, with optional `:free` and `@<version>` when the vendor gives one; lower case, as the catalog stores it.
 	Slug ModelSlug `json:"slug"`
@@ -5265,8 +5280,8 @@ type ModelFamilyUpdate struct {
 	// Family The family; null takes the model out of its family.
 	Family *ModelFamily `json:"family"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 	Rev    int64  `json:"rev"`
 }
 
@@ -5294,8 +5309,8 @@ type ModelImportSource string
 
 // ModelImportRequest defines model for ModelImportRequest.
 type ModelImportRequest struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Source The public price list to import from, one of the catalog's datasets.
 	Source ModelImportRequestSource `json:"source"`
@@ -5320,8 +5335,8 @@ type ModelListingRequest struct {
 		Rev int64 `json:"rev"`
 	} `json:"models"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // ModelListingResult defines model for ModelListingResult.
@@ -5372,8 +5387,8 @@ type ModelMappingRequest struct {
 	// ModelId An ID of a supplier, group, model, price row or rule, in the usual lower-case UUID text.
 	ModelId Uuid `json:"model_id"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Rev Current revision for an explicit group correction; omit to create a new alias.
 	Rev          *int64 `json:"rev,omitempty"`
@@ -5406,8 +5421,8 @@ type ModelStatus string
 
 // ModelStatusUpdate defines model for ModelStatusUpdate.
 type ModelStatusUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason                  `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason                  `json:"reason,omitempty"`
 	Rev    int64                   `json:"rev"`
 	Status ModelStatusUpdateStatus `json:"status"`
 }
@@ -5508,8 +5523,8 @@ type MonitorWindow string
 type NameAdd struct {
 	Name string `json:"name"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason     Reason            `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason     Reason            `json:"reason,omitempty"`
 	Visibility NameAddVisibility `json:"visibility"`
 }
 
@@ -5595,7 +5610,7 @@ type OperationsAgentLimitsUpdate struct {
 	AlertsPerHour        int    `json:"alerts_per_hour"`
 	MoneyWritesPerHour   *int   `json:"money_writes_per_hour,omitempty"`
 	MoneyWritesPerMinute *int   `json:"money_writes_per_minute,omitempty"`
-	Reason               string `json:"reason"`
+	Reason               string `json:"reason,omitempty"`
 	RequestsPerMinute    *int   `json:"requests_per_minute,omitempty"`
 
 	// Rev The revision read; 0 when the limits were never set.
@@ -5792,7 +5807,7 @@ type OperationsCapPolicyUpdate struct {
 
 	// Limits The autonomous limits (a proposal within all of them needs nobody): one proposal, the UTC day, the ISO week, one object's UTC day, and the day's number of proposals. The hard limits refuse a proposal outright, approved or not: one proposal, the day and the week. Reserved and committed amounts both count.
 	Limits OperationsCapLimits `json:"limits"`
-	Reason string              `json:"reason"`
+	Reason string              `json:"reason,omitempty"`
 
 	// Rev The revision read; 0 makes the policy.
 	Rev int64 `json:"rev"`
@@ -5847,8 +5862,8 @@ type OperationsCredentialCreate struct {
 	// ProposerVendors The vendors of the models that propose through it, which an approving model must differ from.
 	ProposerVendors []string `json:"proposer_vendors"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Sites Absent for every site.
 	Sites *[]SiteId `json:"sites,omitempty"`
@@ -5873,8 +5888,8 @@ type OperationsCredentialRevoked struct {
 type OperationsCredentialRotate struct {
 	OverlapHours *int `json:"overlap_hours,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // OperationsCredentialToken defines model for OperationsCredentialToken.
@@ -6089,7 +6104,7 @@ type OperationsPriceEnvelopeSetting struct {
 type OperationsPriceEnvelopeUpdate struct {
 	// Limits How far the agent moves a site's sale prices without the owner, in basis points: every price it publishes keeps at least `min_margin_bps` of its price over its cost; one model's prices move at most `model_daily_change_bps` in a UTC day, up and down added together; a UTC day publishes at most `daily_changes` prices of at most `daily_models` models. Publications the owner approves count too.
 	Limits OperationsPriceEnvelope `json:"limits"`
-	Reason string                  `json:"reason"`
+	Reason string                  `json:"reason,omitempty"`
 
 	// Rev The revision read; 0 makes the envelope.
 	Rev int64 `json:"rev"`
@@ -6267,8 +6282,8 @@ type OperationsTargetsUpdate struct {
 	MonthlyRevenue *Money `json:"monthly_revenue,omitempty"`
 	PaidUsers      *int64 `json:"paid_users,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Retention Basis points, hundredths of a percent.
 	Retention *int `json:"retention,omitempty"`
@@ -6581,8 +6596,8 @@ type PaymentSettings struct {
 
 // PaymentSettingsUpdate defines model for PaymentSettingsUpdate.
 type PaymentSettingsUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason   Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason   Reason `json:"reason,omitempty"`
 	Settings struct {
 		// CreditsMax An exact amount of a site's accounting currency. `amount` is a signed integer in decimal text, in billionths of one unit of the currency (docs/domains/billing.md「钱的表示」). It is text because a JSON number would round above 2^53 (about 9 million units) in the browser. A report sums many stored amounts, so it can be wider than 64 bits; an amount that is written to the ledger must still fit 64 bits.
 		CreditsMax *Money `json:"credits_max,omitempty"`
@@ -6625,8 +6640,8 @@ type PlatformGrant struct {
 
 // PlatformGrantChange defines model for PlatformGrantChange.
 type PlatformGrantChange struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason  Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason  Reason `json:"reason,omitempty"`
 	Revoked bool   `json:"revoked"`
 }
 
@@ -6694,8 +6709,8 @@ type PricePolicyInput struct {
 	FloorMultiplier  string `json:"floor_multiplier"`
 	MaxIncreaseRatio string `json:"max_increase_ratio"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 	Rev    int64  `json:"rev"`
 }
 
@@ -6761,8 +6776,8 @@ type PricePublish struct {
 	// Evidence What supports a price, kept as it was sent. Its shape is the price source's: for `official`, OfficialPriceEvidence, which the server checks against the page's current snapshot and refuses otherwise; for any other source, any non-empty object, which the server keeps unread for the reviewer (the admin page sends `note` and, when given, `url`). `source` is beside it, not in it, so the schemas are `anyOf`.
 	Evidence Evidence `json:"evidence"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Schedule A price list in the canonical form the catalog stores (internal/catalog README「价目表」): prices per billing item, optional whole-request tiers by size, and a complete set of prices for each service tier other than the standard one. A tier that lists no price for an item has none, it does not inherit the standard one.
 	Schedule PriceSchedule `json:"schedule"`
@@ -6779,8 +6794,8 @@ type PricePublishInput struct {
 	CurrentId     *Uuid `json:"current_id,omitempty"`
 	OverrideFloor bool  `json:"override_floor"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // PriceSchedule A price list in the canonical form the catalog stores (internal/catalog README「价目表」): prices per billing item, optional whole-request tiers by size, and a complete set of prices for each service tier other than the standard one. A tier that lists no price for an item has none, it does not inherit the standard one.
@@ -6816,8 +6831,8 @@ type PriceSourceSelect struct {
 	// Prices The new source's schedule for each currency it has, one per currency.
 	Prices []SourcePrice `json:"prices"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason                  `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason                  `json:"reason,omitempty"`
 	Rev    int64                   `json:"rev"`
 	Source PriceSourceSelectSource `json:"source"`
 }
@@ -6950,8 +6965,8 @@ type PricingRule struct {
 
 // PricingRuleCreate defines model for PricingRuleCreate.
 type PricingRuleCreate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason           `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason           `json:"reason,omitempty"`
 	Rule   PricingRuleInput `json:"rule"`
 }
 
@@ -6978,8 +6993,8 @@ type PricingRuleList struct {
 
 // PricingRuleUpdate defines model for PricingRuleUpdate.
 type PricingRuleUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason           `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason           `json:"reason,omitempty"`
 	Rev    int64            `json:"rev"`
 	Rule   PricingRuleInput `json:"rule"`
 }
@@ -7005,8 +7020,8 @@ type ProbeSettings struct {
 
 // ProbeSettingsUpdate defines model for ProbeSettingsUpdate.
 type ProbeSettingsUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Settings The recovery probe budget, the fingerprint check's schedule, and the first probe delay. A value that is absent is the default in code. Times are seconds.
 	Settings ProbeSettings `json:"settings"`
@@ -7072,13 +7087,13 @@ type Rates struct {
 	WebSearch *UnitPrice `json:"web_search,omitempty"`
 }
 
-// Reason Why the person is doing this. It goes to the audit log.
+// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
 type Reason = string
 
 // ReasonRequest defines model for ReasonRequest.
 type ReasonRequest struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // RecoveryCodesRequest defines model for RecoveryCodesRequest.
@@ -7130,8 +7145,8 @@ type RedeemCodeBatchRequest struct {
 	// Note What the batch is for, shown beside each code. Absent: none.
 	Note *string `json:"note,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// SiteId A site's ID (TypeID).
 	SiteId SiteId `json:"site_id"`
@@ -7202,8 +7217,8 @@ type RegistrationCodeCreate struct {
 	// Note What the code is for. Absent: none.
 	Note *string `json:"note,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // RegistrationCodeId A registration code's ID (TypeID).
@@ -7239,8 +7254,8 @@ type RegistrationPolicyUpdate struct {
 	// Policy Open registration: `mode` is the site's registration mode; the proof of work the page solves; the domains allowed and denied (an entry covers its subdomains, the deny list wins, and an empty allow list takes every domain the syntax allows); and the per-domain burst and hourly limits.
 	Policy RegistrationPolicy `json:"policy"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // RegistrationPolicyView defines model for RegistrationPolicyView.
@@ -7265,8 +7280,8 @@ type Retention struct {
 type RetentionRequest struct {
 	HotDays int `json:"hot_days"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // RoutingAdvanced The platform's run-time settings, which only a platform preset may hold: `order`, supplier group codenames tried first (at most 20); `no_fallbacks`, only those groups (needs an order); `max_attempts` (0 to 4, 0 the router's default); `sticky_ttl` (0 to 86400 seconds) and `attempt_window` (0 to 600 seconds), 0 the router's defaults; `min_quality` and `min_confidence`, the operations quality floor (0 to 1).
@@ -7356,8 +7371,8 @@ type RoutingPresetLimitsUpdate struct {
 	// Limits What each layer may hold of routing presets, the rule versions a preset keeps, and the global budget. An absent value is the default in code. An account's limits count its workspaces' presets too.
 	Limits RoutingPresetLimits `json:"limits"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 	Rev    int64  `json:"rev"`
 }
 
@@ -7390,8 +7405,8 @@ type RoutingPresetSuspension struct {
 
 // RoutingPresetSuspensionUpdate defines model for RoutingPresetSuspensionUpdate.
 type RoutingPresetSuspensionUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason    Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason    Reason `json:"reason,omitempty"`
 	Suspended bool   `json:"suspended"`
 }
 
@@ -7513,8 +7528,8 @@ type SearchConfigTest struct {
 	// Engine The engine to test. Absent tests the saved default, which is what a page built before engines existed asks for.
 	Engine *SearchEngineInput `json:"engine,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // SearchEngine One configured search backend. Costs, markup and the published prices are exact decimal text, per search and per extra result; the key itself is never returned.
@@ -7591,8 +7606,8 @@ type SearchSettingsSource string
 type SearchSettingsUpdate struct {
 	Engines *[]SearchEngineInput `json:"engines,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Settings The old single-backend shape, still accepted from a page built before engines existed.
 	Settings *struct {
@@ -7609,8 +7624,8 @@ type SegmentSettings struct {
 
 // SegmentSettingsUpdate defines model for SegmentSettingsUpdate.
 type SegmentSettingsUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Settings How a reservation is split into segments. A value that is absent is the default in code. `output_tokens` is the output a segment covers; `overshoot_seconds` is the time the allowance covers at the endpoint's speed, and must be at least the node's extension wait (1 second).
 	Settings SegmentSettings `json:"settings"`
@@ -7667,6 +7682,9 @@ type Session struct {
 	// Permissions The permission names the session holds on its own scope (the user's account on the console, the platform on the admin), for showing or hiding what the user cannot do. The server decides again on every request.
 	Permissions []string `json:"permissions"`
 
+	// ReasonRequired Whether the platform requires a reason on every admin operation (`getAdminActionSettings`), so a form can say "required" or "optional" before it is sent. Absent on an older node, which a page reads as optional; the server decides again on every request.
+	ReasonRequired *bool `json:"reason_required,omitempty"`
+
 	// TotpEnabled Whether the user has a TOTP factor. Absent from a server older than this field; a page then reads mfa_enabled as before.
 	TotpEnabled *bool `json:"totp_enabled,omitempty"`
 	User        struct {
@@ -7718,8 +7736,8 @@ type SiteBrandUpdate struct {
 	// BrandColor The new brand colour as #rrggbb, or empty to return to the default palette. A value the console corrects for contrast is accepted: it picks the accent and the button's ink, not the site owner.
 	BrandColor string `json:"brand_color"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // SiteHelpLinks Where the console's help menu sends the site's users. A link is an https:// or mailto: address of at most 500 characters; an absent or empty link is not set (the console then opens the site's own `/docs` for the docs and shows no entry for the other two). A write that leaves `help_links` out keeps the stored links; one that sends it replaces all three.
@@ -7757,7 +7775,7 @@ type SiteLogoContentType string
 type SiteLogoUpdate struct {
 	// Logo The new logo; left out clears the site's logo.
 	Logo   *SiteLogoUpload `json:"logo,omitempty"`
-	Reason string          `json:"reason"`
+	Reason string          `json:"reason,omitempty"`
 }
 
 // SiteLogoUpload defines model for SiteLogoUpload.
@@ -7793,7 +7811,7 @@ type SiteOAuthProviderUpdate struct {
 
 	// ClientSecret Sealed at rest; never returned.
 	ClientSecret string `json:"client_secret"`
-	Reason       string `json:"reason"`
+	Reason       string `json:"reason,omitempty"`
 }
 
 // SiteSettings A site's own values for the sessions and keys its users get, and whether its model prices are public. An absent value is unset: the view's `defaults` says what applies, and a write that leaves out `model_prices_public` or `billing_preference` keeps the stored value. Turning `model_prices_public` off waits until every live gateway node supports hiding prices. Bounds: session times from 300 seconds; the console's idle time to 30 days and its longest session to 90 days; the admin's idle time to 12 hours and its longest session to 1 day; the daily limit of a new key from 0 to 1,000,000 units.
@@ -7818,8 +7836,8 @@ type SiteSettings struct {
 
 // SiteSettingsUpdate defines model for SiteSettingsUpdate.
 type SiteSettingsUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Settings A site's own values for the sessions and keys its users get, and whether its model prices are public. An absent value is unset: the view's `defaults` says what applies, and a write that leaves out `model_prices_public` or `billing_preference` keeps the stored value. Turning `model_prices_public` off waits until every live gateway node supports hiding prices. Bounds: session times from 300 seconds; the console's idle time to 30 days and its longest session to 90 days; the admin's idle time to 12 hours and its longest session to 1 day; the daily limit of a new key from 0 to 1,000,000 units.
 	Settings SiteSettings `json:"settings"`
@@ -7847,7 +7865,7 @@ type SiteSignInUpdate struct {
 	// LoginDomain One of the site's enabled console domains; empty clears it.
 	LoginDomain *string `json:"login_domain,omitempty"`
 	Passkeys    bool    `json:"passkeys"`
-	Reason      string  `json:"reason"`
+	Reason      string  `json:"reason,omitempty"`
 }
 
 // SourceClass defines model for SourceClass.
@@ -7892,16 +7910,16 @@ type SourceClassCreate struct {
 	NameZh      *string `json:"name_zh,omitempty"`
 	Position    *int    `json:"position,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason           `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason           `json:"reason,omitempty"`
 	Rules  SourceClassRules `json:"rules"`
 	Slug   string           `json:"slug"`
 }
 
 // SourceClassDelete defines model for SourceClassDelete.
 type SourceClassDelete struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 	Rev    int64  `json:"rev"`
 }
 
@@ -7926,8 +7944,8 @@ type SourceClassUpdate struct {
 	NameZh      *string `json:"name_zh,omitempty"`
 	Position    *int    `json:"position,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason            `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason            `json:"reason,omitempty"`
 	Rev    int64             `json:"rev"`
 	Rules  *SourceClassRules `json:"rules,omitempty"`
 }
@@ -7943,8 +7961,8 @@ type SourcePrice struct {
 
 // SpecUpdate defines model for SpecUpdate.
 type SpecUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 	Rev    int64  `json:"rev"`
 
 	// Spec The baseline facts about a model (context length, modalities, …), which are open for now, plus the two lists the review needs. `items` and `tiers` say which billing items and service tiers the upstream may report; a model goes on sale only if both are present, even if empty.
@@ -8008,8 +8026,8 @@ type SubscriptionGrantInput struct {
 	// PlanId An ID of a supplier, group, model, price row or rule, in the usual lower-case UUID text.
 	PlanId Uuid `json:"plan_id"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Source How the plan was paid for. Absent in a request: gift.
 	Source *SubscriptionSource `json:"source,omitempty"`
@@ -8064,8 +8082,8 @@ type SubscriptionPlanInput struct {
 	// Example: 5000000000
 	Quota CreditAmount `json:"quota"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// TermSeconds How long the whole subscription lasts, at least one window.
 	TermSeconds int `json:"term_seconds"`
@@ -8104,8 +8122,8 @@ type SubscriptionPlanUpdate struct {
 	// Example: 5000000000
 	Quota CreditAmount `json:"quota"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Rev The revision the caller read.
 	Rev           int `json:"rev"`
@@ -8142,8 +8160,8 @@ type SubscriptionRefund struct {
 
 // SubscriptionRefundApprovalInput defines model for SubscriptionRefundApprovalInput.
 type SubscriptionRefundApprovalInput struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // SubscriptionRefundInput defines model for SubscriptionRefundInput.
@@ -8153,8 +8171,8 @@ type SubscriptionRefundInput struct {
 	// Example: 5000000000
 	Credits CreditAmount `json:"credits"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // SubscriptionRefundProposal defines model for SubscriptionRefundProposal.
@@ -8300,8 +8318,8 @@ type SupplierCostRatioUpdate struct {
 	// Ratio Above 0 and at most 10, with at most 6 decimals.
 	Ratio Decimal `json:"ratio"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // SupplierCostReason Why the cost is unknown, as the sync's last catalog round decided it; absent when the cost is known or nothing says. `unpriced`: the supplier publishes no price for the model and no base is confirmed for the model the name maps to, the one case `confirmSupplierBasePrices` can price; `unexpressible`: it publishes a price the price table cannot express (per call, an expression), which a base never replaces; `over_limit`: a confirmed base times the group's ratio is beyond the unit price limit; `under_estimated`: reconciliation found the supplier charging more than the plan estimated and took the endpoint down until its price changes.
@@ -8316,8 +8334,8 @@ type SupplierCreate struct {
 	Name   string        `json:"name"`
 	Origin string        `json:"origin"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// SettlementCurrency The currency Axiom pays this supplier in, such as CNY or USD. The adapter cannot tell it from the supplier's unit, so the person says it; it is fixed, and the unit value is always in it. It must be the site's currency or one the manual exchange rates support (USD, CNY, EUR, GBP, JPY, HKD, SGD, AUD, CAD, CHF), else 422 pointing at this member: a supplier in any other would have no rate to convert its costs with.
 	SettlementCurrency string `json:"settlement_currency"`
@@ -8587,8 +8605,8 @@ type SupplierIntakeRuleUpdate struct {
 	// Mode See `setSupplierIntakeRule`.
 	Mode SupplierIntakeMode `json:"mode"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 	Rev    int64  `json:"rev"`
 }
 
@@ -8606,8 +8624,8 @@ type SupplierKeysAdd struct {
 	// MaxConcurrency The calls each key has in flight at once.
 	MaxConcurrency int `json:"max_concurrency"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// RequestsPerMinute Each key's rolling-minute ceiling; absent for none.
 	RequestsPerMinute *int `json:"requests_per_minute,omitempty"`
@@ -8637,8 +8655,8 @@ type SupplierLoginUpdate struct {
 	// Login What Axiom logs in with. Which members a kind needs is in `Detection.login_fields`; a member the kind does not use is a 400. It is sealed on arrival and never returned. For a site that asks for a CAPTCHA or two-step verification, a person signs in there by hand once and gives tokens instead of a password. A kind that can renew its login (sub2api) takes `access_token`, `refresh_token` and `access_token_expires_at`, and the refresh token keeps the login alive; a kind that cannot (new-api takes a personal access token) takes `access_token` and, if the token ends, `access_token_expires_at`; that token needs `api_key:read` and `api_key:write`, and `api_key:reveal` so the sync can make a key and read its text. `login_fields` lists what the kind takes.
 	Login SupplierLogin `json:"login"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // SupplierMode How Axiom reaches the supplier. `relay`: a relay or a pool Axiom logs in to, whose groups are its lines. `direct`: a provider's own API, or a compatible one, reached with pasted keys; one line. `cloud`: a cloud platform's model service reached with its credential; one line, one credential per region.
@@ -8779,8 +8797,8 @@ type SupplierStatus string
 
 // SupplierStatusUpdate defines model for SupplierStatusUpdate.
 type SupplierStatusUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason                     `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason                     `json:"reason,omitempty"`
 	Status SupplierStatusUpdateStatus `json:"status"`
 }
 
@@ -8948,8 +8966,8 @@ type SystemSettingsRegistration string
 
 // SystemSettingsUpdate defines model for SystemSettingsUpdate.
 type SystemSettingsUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason   Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason   Reason `json:"reason,omitempty"`
 	Settings struct {
 		Name         string                                    `json:"name"`
 		Registration *SystemSettingsUpdateSettingsRegistration `json:"registration,omitempty"`
@@ -8967,8 +8985,8 @@ type TierCreate struct {
 	// Name Trimmed; 1 to 100 characters.
 	Name string `json:"name"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// SiteId The tier's site. Absent: the main site.
 	SiteId *SiteId `json:"site_id,omitempty"`
@@ -8976,8 +8994,8 @@ type TierCreate struct {
 
 // TierDefault defines model for TierDefault.
 type TierDefault struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // TierId A tier's ID (TypeID).
@@ -9009,8 +9027,8 @@ type TierUpdate struct {
 	// Name Trimmed; 1 to 100 characters. Absent keeps it.
 	Name *string `json:"name,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // TotpConfirmRequest defines model for TotpConfirmRequest.
@@ -9065,8 +9083,8 @@ type TypedSupplierCreate struct {
 	// Origin Required for a type without price entries, refused for the others (400).
 	Origin *string `json:"origin,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Regions For a type with `regions`, each checked and limited on its own.
 	Regions *[]CloudRegion `json:"regions,omitempty"`
@@ -9083,8 +9101,8 @@ type UnitPrice = string
 
 // UnitValueUpdate defines model for UnitValueUpdate.
 type UnitValueUpdate struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Value What one unit of the supplier's balance is worth, in the supplier's `settlement_currency` (fixed when it was added); greater than 0 and at most 1000.
 	Value Decimal `json:"value"`
@@ -9116,8 +9134,8 @@ type UserList struct {
 type UserSignIn struct {
 	Disabled bool `json:"disabled"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // UserSummary defines model for UserSummary.
@@ -9190,8 +9208,8 @@ type WorkspaceLimitUpdate struct {
 	// MaxWorkspaces The limit to set at this level; absent clears it, so the level above applies.
 	MaxWorkspaces *WorkspaceLimit `json:"max_workspaces,omitempty"`
 
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 }
 
 // WorkspaceLimitView defines model for WorkspaceLimitView.
@@ -9766,8 +9784,8 @@ type UpdatePricingRuleParams struct {
 
 // SetRateLimitJSONBody defines parameters for SetRateLimit.
 type SetRateLimitJSONBody struct {
-	// Reason Why the person is doing this. It goes to the audit log.
-	Reason Reason `json:"reason"`
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
 
 	// Requests Absent/null inherits; zero is unlimited. Default rate window is one minute.
 	Requests *int `json:"requests,omitempty"`
@@ -9840,6 +9858,12 @@ type DisableLayerRoutingPresetParams struct {
 
 // UpdateLayerRoutingPresetParams defines parameters for UpdateLayerRoutingPreset.
 type UpdateLayerRoutingPresetParams struct {
+	// IdempotencyKey A UUID the caller chooses for one intended change. Sending the request again with the same key, after a lost response, returns the first result instead of doing it twice.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// SetAdminActionSettingsParams defines parameters for SetAdminActionSettings.
+type SetAdminActionSettingsParams struct {
 	// IdempotencyKey A UUID the caller chooses for one intended change. Sending the request again with the same key, after a lost response, returns the first result instead of doing it twice.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
@@ -10565,6 +10589,9 @@ type DisableLayerRoutingPresetJSONRequestBody = LayerRoutingPresetDisable
 
 // UpdateLayerRoutingPresetJSONRequestBody defines body for UpdateLayerRoutingPreset for application/json ContentType.
 type UpdateLayerRoutingPresetJSONRequestBody = LayerRoutingPresetUpdate
+
+// SetAdminActionSettingsJSONRequestBody defines body for SetAdminActionSettings for application/json ContentType.
+type SetAdminActionSettingsJSONRequestBody = AdminActionSettingsUpdate
 
 // SetFileParserSettingsJSONRequestBody defines body for SetFileParserSettings for application/json ContentType.
 type SetFileParserSettingsJSONRequestBody = FileParserSettingsUpdate

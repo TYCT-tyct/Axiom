@@ -31,7 +31,7 @@ test.describe("subscription plans", () => {
     await dialog.locator("input[name=quota]").fill("50");
     await dialog.locator("input[name=window_seconds]").fill("86400");
     await dialog.locator("input[name=term_seconds]").fill("7776000");
-    await dialog.getByLabel(words("change.reason")).fill("launch quarterly tier");
+    await dialog.getByLabel(words("change.reasonRequired")).fill("launch quarterly tier");
     await dialog.locator("button[type=submit]").click();
     await expect(dialog.getByText(/Enterprise Quarterly/)).toBeVisible();
     await dialog
@@ -51,14 +51,14 @@ test.describe("subscription plans", () => {
     pro.name = "Pro Monthly Updated";
 
     await edit.locator("input[name=price]").fill("35");
-    await edit.getByLabel(words("change.reason")).fill("adjust monthly price");
+    await edit.getByLabel(words("change.reasonRequired")).fill("adjust monthly price");
     await edit.locator("button[type=submit]").click();
     await expect(edit.getByRole("alert")).toContainText(zhText("change.stale"));
 
     await edit.getByRole("button", { name: zhText("change.reload") }).click();
     await expect(edit.locator("input[name=name]")).toHaveValue("Pro Monthly Updated");
     await edit.locator("input[name=price]").fill("35");
-    await edit.getByLabel(words("change.reason")).fill("adjust monthly price after reload");
+    await edit.getByLabel(words("change.reasonRequired")).fill("adjust monthly price after reload");
     await edit.locator("button[type=submit]").click();
     await expect(edit.getByText(/已保存套餐 Pro Monthly Updated/)).toBeVisible();
     await edit
@@ -95,7 +95,7 @@ test.describe("account subscriptions", () => {
     await grant.locator("select[name=source]").selectOption("offline_payment");
     await grant.locator("input[name=amount]").fill("29");
     await grant.locator("input[name=channel]").fill("Wire #4421");
-    await grant.getByLabel(words("change.reason")).fill("renew via wire transfer");
+    await grant.getByLabel(words("change.reasonRequired")).fill("renew via wire transfer");
     await grant.locator("button[type=submit]").click();
     await expect(grant.getByText(/Pro Monthly/)).toBeVisible();
     await grant
@@ -119,7 +119,7 @@ test.describe("account subscriptions", () => {
     const request = page.getByRole("dialog").last();
     await request.locator("input[name=grant_id]").fill(paidGrantId);
     await request.locator("input[name=credits]").fill("12.5");
-    await request.getByLabel(words("change.reason")).fill("customer downgraded mid-term");
+    await request.getByLabel(words("change.reasonRequired")).fill("customer downgraded mid-term");
     await request.locator("button[type=submit]").click();
     await expect(request.getByRole("button", { name: zhText("subscriptions.refund.copyProposalId") })).toBeVisible();
     await request
@@ -131,13 +131,13 @@ test.describe("account subscriptions", () => {
     await page.getByRole("button", { name: zhText("subscriptions.account.refundApprove") }).click();
     const approve = page.getByRole("dialog").last();
     await approve.locator("input[name=refund_id]").fill(pendingRefundSelfId);
-    await approve.getByLabel(words("change.reason")).fill("self approval check");
+    await approve.getByLabel(words("change.reasonRequired")).fill("self approval check");
     await approve.locator("button[type=submit]").click();
     await expect(approve.getByRole("alert")).toContainText(zhText("subscriptions.refund.conflict"));
 
     // Approving another operator's pending proposal succeeds (200).
     await approve.locator("input[name=refund_id]").fill(pendingRefundOtherId);
-    await approve.getByLabel(words("change.reason")).fill("verified bank refund");
+    await approve.getByLabel(words("change.reasonRequired")).fill("verified bank refund");
     await approve.locator("button[type=submit]").click();
     await expect(approve.getByText(/已批准订阅退款/)).toBeVisible();
     await approve

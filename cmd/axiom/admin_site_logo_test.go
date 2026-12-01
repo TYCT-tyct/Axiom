@@ -210,7 +210,7 @@ func TestAdminSiteBrand(t *testing.T) {
 		http.StatusNotFound, codeNotFound)
 }
 
-// TestSiteLogoRefusals: a site that is not there, or no reason, is answered as the contract says.
+// TestSiteLogoRefusals: a site that is not there, or a reason over 1000 characters, is answered as the contract says.
 func TestSiteLogoRefusals(t *testing.T) {
 	t.Parallel()
 	f := newAdminFixture(t)
@@ -219,7 +219,7 @@ func TestSiteLogoRefusals(t *testing.T) {
 		expectAdmin(t, "getSiteLogoAdmin of "+id, f.do(http.MethodGet, "/sites/"+id+"/logo", "", as(s)), http.StatusNotFound, codeNotFound)
 		expectAdmin(t, "updateSiteLogo of "+id, f.change(s, http.MethodPut, "/sites/"+id+"/logo", `{"reason":"r"}`, newKey()), http.StatusNotFound, codeNotFound)
 	}
-	expectAdmin(t, "no reason", f.change(s, http.MethodPut, "/sites/"+f.siteID()+"/logo", `{}`, newKey()), http.StatusBadRequest, codeInvalidRequest)
+	expectAdmin(t, "a reason of 1001 characters", f.change(s, http.MethodPut, "/sites/"+f.siteID()+"/logo", `{"reason":"`+strings.Repeat("r", 1001)+`"}`, newKey()), http.StatusBadRequest, codeInvalidRequest)
 	expectAdmin(t, "an empty file", f.change(s, http.MethodPut, "/sites/"+f.siteID()+"/logo",
 		`{"logo":{"content_type":"image/png","data_base64":""},"reason":"r"}`, newKey()), http.StatusBadRequest, codeInvalidRequest)
 }

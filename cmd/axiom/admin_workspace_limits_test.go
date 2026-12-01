@@ -20,7 +20,7 @@ func (f adminFixture) accountWorkspaceLimit(s session, account string) *adminapi
 
 // TestWorkspaceLimits: a site's limit on the workspaces of an account, and an account's own over it, are read and
 // replaced through their own operations, each change audited with its reason and the value it replaced; the key
-// limits' operation, which replaces those whole, leaves them as they are; out of bounds and without a reason is a 400
+// limits' operation, which replaces those whole, leaves them as they are; out of bounds is a 400
 // that changes nothing.
 func TestWorkspaceLimits(t *testing.T) {
 	t.Parallel()
@@ -62,7 +62,7 @@ func TestWorkspaceLimits(t *testing.T) {
 	}
 
 	for _, path := range []string{"/sites/" + site + "/workspace-limit", "/accounts/" + account + "/workspace-limit"} {
-		for _, body := range []string{`{"max_workspaces":0,"reason":"r"}`, `{"max_workspaces":1001,"reason":"r"}`, `{"max_workspaces":5}`} {
+		for _, body := range []string{`{"max_workspaces":0,"reason":"r"}`, `{"max_workspaces":1001,"reason":"r"}`} {
 			expectAdmin(t, body+" at "+path, f.change(s, http.MethodPut, path, body, newKey()), http.StatusBadRequest, codeInvalidRequest)
 		}
 	}

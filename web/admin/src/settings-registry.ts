@@ -74,6 +74,12 @@ export const settingsRegistry = {
     label: "setting.site.contactUrl",
     detail: "setting.site.contactUrlDetail",
   },
+  "site.reasonRequired": {
+    page: "site",
+    operation: "setAdminActionSettings",
+    label: "setting.site.reasonRequired",
+    detail: "setting.site.reasonRequiredDetail",
+  },
   "signin.domain": {
     page: "signin",
     operation: "updateSiteSignIn",

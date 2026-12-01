@@ -4736,6 +4736,12 @@ components:
             the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the
             admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an
             older node.
+        reason_required:
+          type: boolean
+          description: >-
+            Whether the platform requires a reason on every admin operation (`getAdminActionSettings`), so a form can
+            say "required" or "optional" before it is sent. Absent on an older node, which a page reads as optional;
+            the server decides again on every request.
         latest_announcement_at:
           type: string
           format: date-time

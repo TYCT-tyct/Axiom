@@ -355,8 +355,8 @@ export interface paths {
          */
         get: operations["getMailSettings"];
         /**
-         * Save an encrypted SMTP override. Restart nodes to apply. Omitted password retains the saved password; a destination change requires reentry.
-         * @description Save an encrypted SMTP override. Restart nodes to apply. Omitted password retains the saved password; a destination change requires reentry.
+         * Save an encrypted SMTP override, in effect at once. Omitted password retains the saved password; a destination change requires reentry.
+         * @description Save an encrypted SMTP override. It takes effect for the next message on the node that saved it and within 30 seconds on the other core nodes, with no restart; the messages already queued are sent with it. Omitted password retains the saved password; a destination change requires reentry.
          */
         put: operations["setMailSettings"];
         post?: never;
@@ -380,6 +380,30 @@ export interface paths {
          * @description Send one fixed test mail using the saved transport. Accepted means SMTP acceptance; failed may be an unknown result. No automatic resend. Ten tests per session per minute.
          */
         post: operations["testMailSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/settings/admin-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The platform-wide setting of admin operations, whether they must carry a reason.
+         * @description The platform-wide setting of admin operations, whether they must carry a reason (#1006). Off until an administrator turns it on.
+         */
+        get: operations["getAdminActionSettings"];
+        /**
+         * Turn on or off the requirement that admin operations carry a reason. Takes effect for the next request.
+         * @description Turn on or off the requirement that admin operations carry a reason. Takes effect for the next request on every node. The change is audited with the value it replaced.
+         */
+        put: operations["setAdminActionSettings"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3889,7 +3913,7 @@ export interface components {
         SiteBrandUpdate: {
             /** @description The new brand colour as #rrggbb, or empty to return to the default palette. A value the console corrects for contrast is accepted: it picks the accent and the button's ink, not the site owner. */
             brand_color: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SystemSettingsUpdate: {
             settings: {
@@ -3897,7 +3921,7 @@ export interface components {
                 /** @enum {string} */
                 registration?: "invite" | "closed";
             };
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         PaymentSettings: {
             open?: boolean;
@@ -3914,7 +3938,7 @@ export interface components {
                 /** @description The buffer in millionths, 0 to 10%. Omit to keep the current one. */
                 top_up_buffer_ppm?: number;
             };
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         MailSettings: {
             enabled?: boolean;
@@ -3923,9 +3947,18 @@ export interface components {
             username?: string;
             from?: string;
             has_password?: boolean;
+            /** @description Always false, since a saved SMTP configuration is in effect at once on the node that saved it and within 30 seconds on the others (#1006). Kept so a page built before that still reads it. */
             restart_required?: boolean;
             /** @enum {string} */
             source?: "environment" | "database";
+        };
+        AdminActionSettings: {
+            /** @description Whether an admin operation must carry a reason. Off by default. */
+            reason_required: boolean;
+        };
+        AdminActionSettingsUpdate: {
+            reason_required: boolean;
+            reason?: components["schemas"]["Reason"];
         };
         MailSettingsUpdate: {
             settings: {
@@ -3937,7 +3970,7 @@ export interface components {
                 from?: string;
                 password?: string;
             };
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         ConfigTestResult: {
             /** @enum {string} */
@@ -4008,12 +4041,12 @@ export interface components {
                 url?: string;
                 key?: string;
             };
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SearchConfigTest: {
             /** @description The engine to test. Absent tests the saved default, which is what a page built before engines existed asks for. */
             engine?: components["schemas"]["SearchEngineInput"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         FileParserSettings: {
             url?: string;
@@ -4026,14 +4059,14 @@ export interface components {
                 url?: string;
                 key?: string;
             };
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         FileParserConfigTest: {
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         MailConfigTest: {
             to: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         RateLimitView: {
             requests?: number | null;
@@ -4059,7 +4092,7 @@ export interface components {
             starts_at: string;
             /** Format: date-time */
             ends_at: string;
-            reason: string;
+            reason?: string;
         };
         AnnouncementResult: {
             id?: components["schemas"]["AnnouncementId"];
@@ -4305,11 +4338,11 @@ export interface components {
         MerchantCreate: {
             site_id: components["schemas"]["SiteId"];
             merchant: components["schemas"]["MerchantInput"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         MerchantUpdate: {
             merchant: components["schemas"]["MerchantInput"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         MerchantInput: {
             /**
@@ -4413,7 +4446,7 @@ export interface components {
         };
         RetentionRequest: {
             hot_days: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         AlertRule: {
             id?: string;
@@ -4451,7 +4484,7 @@ export interface components {
             rev: number;
             /** @description A webhook's signing secret, 32 to 512 UTF-8 bytes shared with the receiver: rotation retains the old key for one hour, and another rotation during that hour returns conflict. A Feishu bot's signing secret or a Telegram bot's token, which replace the old one at once. Never returned. */
             secret: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         AlertConfigurationRequest: {
             /** Format: int64 */
@@ -4461,7 +4494,7 @@ export interface components {
             spend_detection?: components["schemas"]["SpendDetection"];
             /** @description Replaces every supplier's alert line; absent keeps the saved ones. */
             low_balance_thresholds?: components["schemas"]["LowBalanceThreshold"][];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @description A supplier's line for the `suppliers.low_balance` alert, which fires once when a relay account's balance, or a pasted key's own wallet, falls under it, and resolves once the balance is back at or over it. The amount is in the unit the supplier's balances are read in: a relay's native unit (`quota` or `usd`), a key's wallet currency. A supplier without a line is held to 5 of its settlement currency, a relay's balance converted at its latest confirmed unit value. */
         LowBalanceThreshold: {
@@ -4471,7 +4504,7 @@ export interface components {
         };
         AlertTestRequest: {
             channel: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         AlertTestResult: {
             id?: components["schemas"]["Uuid"];
@@ -4519,7 +4552,7 @@ export interface components {
             /** Format: int64 */
             expected_version: number;
             kind: string;
-            reason: string;
+            reason?: string;
         };
         ExchangeRate: {
             id: components["schemas"]["Uuid"];
@@ -4643,7 +4676,7 @@ export interface components {
         OperationsTargetMetric: "calls" | "errors" | "revenue" | "cost" | "paid_users" | "monthly_revenue" | "gross_margin" | "retention";
         /** @description The whole set of targets for one month: leaving a target out clears it. `rev` is the value read from the matching GET; if it has moved, the write is refused with 409 `stale_revision`. Money is in the site's accounting currency; another currency is a 400. Counts are calls, errors and paid users; gross margin and retention are basis points from 0 to 10000. On `replaceOperationsTargets` both `X-Axiom-Target-Metrics: all` and `all_metrics: true` are required. `updateOperationsTargets` refuses both markers and commercial fields, leaving those metrics as stored. */
         OperationsTargetsUpdate: {
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
             /**
              * Format: int64
              * @description The revision the editor read; a changed revision is a 409 `stale_revision`.
@@ -4810,6 +4843,8 @@ export interface components {
              * @description The origin of the site's user console: its enabled HTTPS console domain, the login domain when it has one, the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an older node.
              */
             console_url?: string;
+            /** @description Whether the platform requires a reason on every admin operation (`getAdminActionSettings`), so a form can say "required" or "optional" before it is sent. Absent on an older node, which a page reads as optional; the server decides again on every request. */
+            reason_required?: boolean;
             /**
              * Format: date-time
              * @description When the newest announcement live on the account's site began, so the console can mark announcements it has not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an older node.
@@ -4895,7 +4930,7 @@ export interface components {
         Decimal: string;
         /** @description A price per billing unit (one token, or one use) in the currency of its schedule, as exact decimal text with at most 15 decimals and at most 1000 per unit. */
         UnitPrice: string;
-        /** @description Why the person is doing this. It goes to the audit log. */
+        /** @description Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422). */
         Reason: string;
         /** @description An operations credential's ID (TypeID). */
         OperationsCredentialId: string;
@@ -4998,7 +5033,7 @@ export interface components {
              * @description The revision read; 0 when the limits were never set.
              */
             rev: number;
-            reason: string;
+            reason?: string;
         };
         OperationsCapPolicyUpdate: {
             /** @description Fixed when the policy is made. */
@@ -5009,7 +5044,7 @@ export interface components {
              * @description The revision read; 0 makes the policy.
              */
             rev: number;
-            reason: string;
+            reason?: string;
         };
         /** @description How far the agent moves a site's sale prices without the owner, in basis points: every price it publishes keeps at least `min_margin_bps` of its price over its cost; one model's prices move at most `model_daily_change_bps` in a UTC day, up and down added together; a UTC day publishes at most `daily_changes` prices of at most `daily_models` models. Publications the owner approves count too. */
         OperationsPriceEnvelope: {
@@ -5040,7 +5075,7 @@ export interface components {
              * @description The revision read; 0 makes the envelope.
              */
             rev: number;
-            reason: string;
+            reason?: string;
         };
         OperationsCredentialList: {
             data: components["schemas"]["OperationsCredential"][];
@@ -5058,12 +5093,12 @@ export interface components {
             proposer_vendors: string[];
             /** Format: date-time */
             expires_at: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         OperationsCredentialRotate: {
             /** @default 24 */
             overlap_hours: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         OperationsCredentialToken: {
             credential_id: components["schemas"]["OperationsCredentialId"];
@@ -5350,7 +5385,7 @@ export interface components {
          */
         OperationsApprovalTier: "human";
         ReasonRequest: {
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         TierRef: {
             id: components["schemas"]["TierId"];
@@ -5365,17 +5400,17 @@ export interface components {
             site_id?: components["schemas"]["SiteId"];
             /** @description Trimmed; 1 to 100 characters. */
             name: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         TierUpdate: {
             /** @description Trimmed; 1 to 100 characters. Absent keeps it. */
             name?: string;
             /** @description Absent keeps it. */
             disabled?: boolean;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         TierDefault: {
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         TierList: {
             data: components["schemas"]["TierRef"][];
@@ -5401,13 +5436,13 @@ export interface components {
             /** @description One of the site's enabled console domains; empty clears it. */
             login_domain?: string;
             passkeys: boolean;
-            reason: string;
+            reason?: string;
         };
         SiteOAuthProviderUpdate: {
             client_id: string;
             /** @description Sealed at rest; never returned. */
             client_secret: string;
-            reason: string;
+            reason?: string;
         };
         /** @description A site's own values for the sessions and keys its users get, and whether its model prices are public. An absent value is unset: the view's `defaults` says what applies, and a write that leaves out `model_prices_public` or `billing_preference` keeps the stored value. Turning `model_prices_public` off waits until every live gateway node supports hiding prices. Bounds: session times from 300 seconds; the console's idle time to 30 days and its longest session to 90 days; the admin's idle time to 12 hours and its longest session to 1 day; the daily limit of a new key from 0 to 1,000,000 units. */
         SiteSettings: {
@@ -5435,7 +5470,7 @@ export interface components {
         BillingPreferenceName: "subscription_first" | "wallet_first" | "subscription_only" | "wallet_only";
         SubscriptionRefundInput: {
             credits: components["schemas"]["CreditAmount"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SubscriptionRefundProposal: {
             id: components["schemas"]["Uuid"];
@@ -5451,7 +5486,7 @@ export interface components {
             finished_at?: string;
         };
         SubscriptionRefundApprovalInput: {
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SubscriptionRefund: {
             id: components["schemas"]["Uuid"];
@@ -5483,7 +5518,7 @@ export interface components {
             data_url?: string;
         };
         SiteLogoUpdate: {
-            reason: string;
+            reason?: string;
             /** @description The new logo; left out clears the site's logo. */
             logo?: components["schemas"]["SiteLogoUpload"];
         };
@@ -5521,7 +5556,7 @@ export interface components {
             kind: components["schemas"]["LegalDocumentKind"];
             locale?: components["schemas"]["LegalDocumentLocale"];
             body: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SiteSettingsView: {
             settings: components["schemas"]["SiteSettings"];
@@ -5530,7 +5565,7 @@ export interface components {
         };
         SiteSettingsUpdate: {
             settings: components["schemas"]["SiteSettings"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @description How a reservation is split into segments. A value that is absent is the default in code. `output_tokens` is the output a segment covers; `overshoot_seconds` is the time the allowance covers at the endpoint's speed, and must be at least the node's extension wait (1 second). */
         SegmentSettings: {
@@ -5545,7 +5580,7 @@ export interface components {
         };
         SegmentSettingsUpdate: {
             settings: components["schemas"]["SegmentSettings"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SourceClassCondition: {
             /** @enum {string} */
@@ -5588,7 +5623,7 @@ export interface components {
             description?: string;
             position?: number;
             rules: components["schemas"]["SourceClassRules"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SourceClassUpdate: {
             name?: string;
@@ -5598,12 +5633,12 @@ export interface components {
             rules?: components["schemas"]["SourceClassRules"];
             /** Format: int64 */
             rev: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SourceClassDelete: {
             /** Format: int64 */
             rev: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @description A preset's rules (docs/domains/routing.md「规则内容」): `default`, the rule every model is held to, and `rules`, up to 100 overrides by model `author` or `model`, each only narrowing what it inherits; a member an override leaves out is what it inherits. At most 16 KiB. The server checks them whole, and refuses a member it does not know (400 naming `/rules`), so a member a newer node added and an older one cannot read keeps that preset unavailable there rather than half applied; a page that edits rules keeps every member it does not show. A member written `null`, and a `sort` written `""`, is the same as leaving it out, as the server has always read them, so rules stored that way can be written back unchanged. */
         RoutingRules: {
@@ -5744,7 +5779,7 @@ export interface components {
             /** @description The currency of a platform preset's price limits, required when it limits a price; a site's preset names none. */
             currency?: string;
             rules: components["schemas"]["RoutingRules"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         LayerRoutingPresetUpdate: {
             name: string;
@@ -5753,12 +5788,12 @@ export interface components {
             rules: components["schemas"]["RoutingRules"];
             /** Format: int64 */
             revision: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         LayerRoutingPresetDisable: {
             /** Format: int64 */
             revision: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         LayerRoutingDefaultUpdate: {
             /**
@@ -5768,7 +5803,7 @@ export interface components {
             preset_id: string | null;
             /** Format: int64 */
             version: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         RoutingLayerLimits: {
             /**
@@ -5816,7 +5851,7 @@ export interface components {
             limits: components["schemas"]["RoutingPresetLimits"];
             /** Format: int64 */
             rev: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         RoutingPresetSuspension: {
             suspended: boolean;
@@ -5828,7 +5863,7 @@ export interface components {
         };
         RoutingPresetSuspensionUpdate: {
             suspended: boolean;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @description The recovery probe budget, the fingerprint check's schedule, and the first probe delay. A value that is absent is the default in code. Times are seconds. */
         ProbeSettings: {
@@ -5846,7 +5881,7 @@ export interface components {
         };
         ProbeSettingsUpdate: {
             settings: components["schemas"]["ProbeSettings"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @description Site overrides. Absence selects code defaults. Refills use the existing IP, email and user windows. */
         LoginLimits: {
@@ -5862,7 +5897,7 @@ export interface components {
         };
         LoginLimitsUpdate: {
             limits: components["schemas"]["LoginLimits"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @description Open registration: `mode` is the site's registration mode; the proof of work the page solves; the domains allowed and denied (an entry covers its subdomains, the deny list wins, and an empty allow list takes every domain the syntax allows); and the per-domain burst and hourly limits. */
         RegistrationPolicy: {
@@ -5886,7 +5921,7 @@ export interface components {
         };
         RegistrationPolicyUpdate: {
             policy: components["schemas"]["RegistrationPolicy"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @description A registration code's ID (TypeID). */
         RegistrationCodeId: string;
@@ -5900,7 +5935,7 @@ export interface components {
              * @description In the future. Absent: never.
              */
             expires_at?: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         RegistrationCode: {
             id: components["schemas"]["RegistrationCodeId"];
@@ -5929,19 +5964,19 @@ export interface components {
         };
         AccountSuspension: {
             suspended: boolean;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         AccountTierChange: {
             tier_id: components["schemas"]["TierId"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         UserSignIn: {
             disabled: boolean;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         PlatformGrantChange: {
             revoked: boolean;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         PlatformGrant: {
             role?: string;
@@ -5976,11 +6011,11 @@ export interface components {
         WorkspaceLimitUpdate: {
             /** @description The limit to set at this level; absent clears it, so the level above applies. */
             max_workspaces?: components["schemas"]["WorkspaceLimit"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         KeyLimitsUpdate: {
             limits: components["schemas"]["KeyLimits"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         UserSummary: {
             id: components["schemas"]["UserId"];
@@ -6078,7 +6113,7 @@ export interface components {
              * @description UTC, in the future. Absent: the credit does not expire.
              */
             expires_at?: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /**
          * @description Where the credit comes from. Absent in a request: gift.
@@ -6111,7 +6146,7 @@ export interface components {
              * @description UTC, in the future. Absent: the codes never expire.
              */
             expires_at?: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         RedeemCode: {
             id: components["schemas"]["RedeemCodeId"];
@@ -6157,7 +6192,7 @@ export interface components {
             term_seconds: number;
             /** @description Absent: true. */
             active?: boolean;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SubscriptionPlanUpdate: {
             name: string;
@@ -6169,7 +6204,7 @@ export interface components {
             active?: boolean;
             /** @description The revision the caller read. */
             rev: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SubscriptionPlan: {
             id: components["schemas"]["Uuid"];
@@ -6198,7 +6233,7 @@ export interface components {
             plan_id: components["schemas"]["Uuid"];
             source?: components["schemas"]["SubscriptionSource"];
             payment?: components["schemas"]["OfflinePayment"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SubscriptionWindow: {
             seq: number;
@@ -6330,21 +6365,21 @@ export interface components {
             /** @description The currency Axiom pays this supplier in, such as CNY or USD. The adapter cannot tell it from the supplier's unit, so the person says it; it is fixed, and the unit value is always in it. It must be the site's currency or one the manual exchange rates support (USD, CNY, EUR, GBP, JPY, HKD, SGD, AUD, CAD, CHF), else 422 pointing at this member: a supplier in any other would have no rate to convert its costs with. */
             settlement_currency: string;
             login: components["schemas"]["SupplierLogin"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SupplierLoginUpdate: {
             login: components["schemas"]["SupplierLogin"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SupplierStatusUpdate: {
             /** @enum {string} */
             status: "active" | "paused";
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         UnitValueUpdate: {
             /** @description What one unit of the supplier's balance is worth, in the supplier's `settlement_currency` (fixed when it was added); greater than 0 and at most 1000. */
             value: components["schemas"]["Decimal"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SupplierGroup: {
             id: components["schemas"]["Uuid"];
@@ -6411,7 +6446,7 @@ export interface components {
         };
         GroupSelection: {
             selected: boolean;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SupplierCredential: {
             id: components["schemas"]["Uuid"];
@@ -6453,7 +6488,7 @@ export interface components {
             max_concurrency: number;
             /** @description Stop selecting this credential when the shared upstream account's rolling-minute count reaches this; absent or null clears the ceiling. At most 100000. */
             requests_per_minute?: number | null;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @description A key the supplier lists that Axiom has not bound to a group. */
         UpstreamKey: {
@@ -6492,12 +6527,12 @@ export interface components {
              * @enum {string|null}
              */
             quantization: "int4" | "int8" | "fp4" | "mxfp4" | "nvfp4" | "fp6" | "fp8" | "mxfp8" | "fp16" | "bf16" | "fp32" | "unknown" | null;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         EndpointEnabledUpdate: {
             /** @description Whether the endpoint may be routed to. */
             enabled: boolean;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SupplierDetail: {
             supplier: components["schemas"]["Supplier"];
@@ -6512,7 +6547,7 @@ export interface components {
         BindKey: {
             group_id: components["schemas"]["Uuid"];
             upstream_key_ref: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @enum {string} */
         ModelFormat: "messages" | "responses" | "chat" | "embeddings" | "rerank" | "completions";
@@ -6525,7 +6560,7 @@ export interface components {
             endpoint_id: components["schemas"]["Uuid"];
             /** @description The format to test it in; it must be one the endpoint serves. */
             format: components["schemas"]["TestFormat"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /**
          * @description `passed`: a 2xx read to its normal end. `failed`: a failure the endpoint is at fault for, or a stream that broke. `inconclusive`: another scope's failure, something the supplier refused, or the test's own limit — nothing the endpoint can be judged by.
@@ -6595,7 +6630,7 @@ export interface components {
             model_id: components["schemas"]["Uuid"];
             /** @description Call formats the name serves beyond the adapter's own, such as `completions` for an OpenAI-type new-api endpoint whose model accepts the legacy API. Omitted: leave an existing declaration as it is. An empty array clears it. The projection unions the declaration with the adapter's formats, so the next sync keeps it. */
             formats?: components["schemas"]["ModelFormat"][];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         ModelMapping: {
             /**
@@ -6623,7 +6658,7 @@ export interface components {
         };
         AuthorSave: {
             name: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /**
          * @description `draft`: seen by the platform only; `listed`: on sale; `retired`: out of use for good.
@@ -6761,26 +6796,26 @@ export interface components {
             version_basis: components["schemas"]["VersionBasis"];
             price_source: components["schemas"]["PriceSource"];
             spec: components["schemas"]["ModelSpec"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SpecUpdate: {
             /** Format: int64 */
             rev: number;
             spec: components["schemas"]["ModelSpec"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         NameAdd: {
             name: string;
             /** @enum {string} */
             visibility: "public" | "internal";
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         ModelStatusUpdate: {
             /** @enum {string} */
             status: "listed" | "retired";
             /** Format: int64 */
             rev: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @description What supports a price, kept as it was sent. Its shape is the price source's: for `official`, OfficialPriceEvidence, which the server checks against the page's current snapshot and refuses otherwise; for any other source, any non-empty object, which the server keeps unread for the reviewer (the admin page sends `note` and, when given, `url`). `source` is beside it, not in it, so the schemas are `anyOf`. */
         Evidence: components["schemas"]["OfficialPriceEvidence"] | components["schemas"]["NotedPriceEvidence"];
@@ -6810,7 +6845,7 @@ export interface components {
             evidence: components["schemas"]["Evidence"];
             /** @default false */
             confirm_basis_change: boolean;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SourcePrice: {
             schedule: components["schemas"]["PriceSchedule"];
@@ -6829,7 +6864,7 @@ export interface components {
             prices: components["schemas"]["SourcePrice"][];
             /** @default false */
             confirm_basis_change: boolean;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @description What a rule prices, from the most specific to the widest: an endpoint, a supplier group, a supplier, a model, a model author, a source type, or everything. `id` is that thing's ID (a model author's slug), and absent for `all`. */
         PricingTarget: {
@@ -6882,7 +6917,7 @@ export interface components {
             max_increase_ratio: string;
             /** @description The BYOK fee in basis points. Omitted keeps the site's current value, so a page that predates the field does not reset it. */
             byok_fee_bps?: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         PricePublication: {
             audience?: components["schemas"]["PricingAudience"];
@@ -6913,7 +6948,7 @@ export interface components {
             current_id?: components["schemas"]["Uuid"];
             confirmed: boolean;
             override_floor: boolean;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         PricingRuleInput: {
             enabled: boolean;
@@ -6939,13 +6974,13 @@ export interface components {
         };
         PricingRuleCreate: {
             rule: components["schemas"]["PricingRuleInput"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         PricingRuleUpdate: {
             /** Format: int64 */
             rev: number;
             rule: components["schemas"]["PricingRuleInput"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         PricingPreviewRequest: {
             model_ids: components["schemas"]["Uuid"][];
@@ -7086,12 +7121,12 @@ export interface components {
             cost_ratio?: components["schemas"]["Decimal"];
             /** @description The egress proxy every key or region it stores is checked and called through (`listEgressProxies`); absent is direct. One that is not there is 422; one disabled with no active fallback is 409. */
             egress_id?: components["schemas"]["EgressProxyId"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SupplierCostRatioUpdate: {
             /** @description Above 0 and at most 10, with at most 6 decimals. */
             ratio: components["schemas"]["Decimal"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @description A region of the cloud platform, in its own spelling, such as us-east5, global or eu-central-1. */
         CloudRegion: string;
@@ -7114,7 +7149,7 @@ export interface components {
             max_concurrency?: number;
             /** @description For a region added here; absent for none. */
             requests_per_minute?: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         SupplierConnected: {
             /** @description The supplier as connected or changed; absent when nothing passed and nothing was stored. */
@@ -7165,7 +7200,7 @@ export interface components {
             key_source: "make" | "paste";
             /** @description Required with `paste`, refused with `make` (400); sealed on arrival and never returned. */
             key?: string;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         GroupConnected: {
             group: components["schemas"]["SupplierGroup"];
@@ -7202,7 +7237,7 @@ export interface components {
             max_concurrency: number;
             /** @description Each key's rolling-minute ceiling; absent for none. */
             requests_per_minute?: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /** @description What credentials name a proxy by; `direct` is the exit without one and is never a proxy's id. */
         EgressProxyId: string;
@@ -7244,7 +7279,7 @@ export interface components {
              * @enum {string}
              */
             status?: "active" | "disabled";
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         EgressProxyUpdate: {
             name: string;
@@ -7253,26 +7288,26 @@ export interface components {
             /** @description Absent or null for none. */
             fallback_id?: components["schemas"]["EgressProxyId"] | null;
             auth?: components["schemas"]["EgressProxyAuth"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         CredentialEgressUpdate: {
             /** @description The proxy; absent or null is direct. */
             egress_id?: components["schemas"]["EgressProxyId"] | null;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         CredentialEnabledUpdate: {
             enabled: boolean;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         CredentialTestsRequest: {
             /** @description The supplier whose credentials to test; absent tests every supplier's. */
             supplier_id?: components["schemas"]["Uuid"];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         InvalidCredentialsRemoval: {
             /** @description The `rejected` credentials the person saw and confirmed. */
             credential_ids: components["schemas"]["Uuid"][];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         InvalidCredentialsRemoved: {
             /** @description The credentials erased. */
@@ -7502,7 +7537,7 @@ export interface components {
             exclude?: components["schemas"]["NamePattern"][];
             /** Format: int64 */
             rev: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         /**
          * @description See `listSupplierModels`.
@@ -7628,11 +7663,11 @@ export interface components {
                 /** @description The catalog model the person saw the name map to. When the name maps to another model now, or to none, the change is refused with 409 `stale_revision`; absent checks nothing. */
                 model_id?: components["schemas"]["Uuid"];
             })[];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         BasePriceRemoval: {
             items: components["schemas"]["BaseModel"][];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         BasePriceList: {
             data: (components["schemas"]["BaseModel"] & {
@@ -7649,7 +7684,7 @@ export interface components {
             family: components["schemas"]["ModelFamily"] | null;
             /** Format: int64 */
             rev: number;
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         ModelListingRequest: {
             models: {
@@ -7657,7 +7692,7 @@ export interface components {
                 /** Format: int64 */
                 rev: number;
             }[];
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         ModelListingResult: {
             data: {
@@ -7674,7 +7709,7 @@ export interface components {
              * @enum {string}
              */
             source: "litellm" | "openrouter";
-            reason: components["schemas"]["Reason"];
+            reason?: components["schemas"]["Reason"];
         };
         ModelImport: {
             /** @enum {string} */
@@ -8708,6 +8743,64 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getAdminActionSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminActionSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    setAdminActionSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the caller chooses for one intended change. Sending the request again with the same key, after a lost response, returns the first result instead of doing it twice. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminActionSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminActionSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
             default: components["responses"]["Failure"];
         };
     };
@@ -9961,7 +10054,7 @@ export interface operations {
                 "application/json": {
                     /** @description Absent/null inherits; zero is unlimited. Default rate window is one minute. */
                     requests?: number | null;
-                    reason: components["schemas"]["Reason"];
+                    reason?: components["schemas"]["Reason"];
                 };
             };
         };
