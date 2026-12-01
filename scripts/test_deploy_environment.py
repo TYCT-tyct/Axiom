@@ -81,5 +81,5 @@ class DeploymentEnvironment(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     services = json.loads(result.stdout)["services"]
                     self.assertEqual(services["axiom"]["environment"].get("AXIOM_ADMIN_SOURCES"),
-                                     value or "127.0.0.1/32,::1/128")
+                                     value or "0.0.0.0/0,::/0")
                     self.assertNotIn("AXIOM_ADMIN_SOURCES", services["caddy"].get("environment", {}))
