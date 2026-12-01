@@ -4757,6 +4757,11 @@ export interface components {
             /** @description Whether an administrator or a chargeback paused the account's calls: every key is refused with 403 until it is lifted, while signing in, keys and payments still work (docs/domains/billing.md「风控状态」). The reason is the staff's audit note and is not shown. Sent by the console once every factor passed; absent on a `pending_mfa` session, on the admin and on an older node. */
             calls_paused?: boolean;
             /**
+             * Format: uri
+             * @description The origin of the site's user console: its enabled HTTPS console domain, the login domain when it has one, the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an older node.
+             */
+            console_url?: string;
+            /**
              * Format: date-time
              * @description When the newest announcement live on the account's site began, so the console can mark announcements it has not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an older node.
              */
@@ -5366,6 +5371,13 @@ export interface components {
             model_prices_public?: boolean;
             /** @description The funding order an account gets until it chooses its own; absent is `subscription_first`. A page built before this field leaves it out, and the server keeps the stored value rather than clearing it. */
             billing_preference?: components["schemas"]["BillingPreferenceName"];
+            help_links?: components["schemas"]["SiteHelpLinks"];
+        };
+        /** @description Where the console's help menu sends the site's users. A link is an https:// or mailto: address of at most 500 characters; an absent or empty link is not set (the console then opens the site's own `/docs` for the docs and shows no entry for the other two). A write that leaves `help_links` out keeps the stored links; one that sends it replaces all three. */
+        SiteHelpLinks: {
+            docs_url?: string;
+            status_url?: string;
+            contact_url?: string;
         };
         /**
          * @description Which source a call uses first. `subscription_first` uses the plan and falls back to the wallet; `wallet_first` the reverse; `subscription_only` and `wallet_only` do not fall back (docs/domains/billing.md「资金来源」).

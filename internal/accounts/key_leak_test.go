@@ -142,7 +142,7 @@ func TestSecretScanningOneNoticePerKeyAndDay(t *testing.T) {
 
 // TestSecretScanningUnusableKeys: a key that is deleted or past its expiry is still a real credential, so it is a true
 // positive and is audited, but nobody is told; a disabled key can be switched on again, so its owner is told; and a
-// user who turned the switch off is not told of a live one.
+// user who turned the email switch off still has the notice written, for the inbox; the switch is read at dispatch.
 func TestSecretScanningUnusableKeys(t *testing.T) {
 	t.Parallel()
 	x := newScanning(t)
@@ -155,7 +155,7 @@ func TestSecretScanningUnusableKeys(t *testing.T) {
 		{"deleted", "deleted_at=now()", false, "0"},
 		{"expired", "expires_at=now()-interval '1 hour'", false, "0"},
 		{"disabled", "status='disabled'", false, "1"},
-		{"switch off", "status='active'", true, "0"},
+		{"email switch off", "status='active'", true, "1"},
 	} {
 		if err := pgtest.Run(t.Context(), x.database.Superuser, ids.Replace(`DELETE FROM accounts.user_notices;
 DELETE FROM accounts.notification_preferences;

@@ -17,12 +17,13 @@ func TestApplicationChangesOnlyUpdatableColumns(t *testing.T) {
 	db, _ := open(t)
 	updatable := map[string][]string{
 		"presets":                  {"name", "config", "updated_at", "deleted_at"},
-		"notification_preferences": {"low_balance", "top_up", "factor_changed", "spend_anomaly", "new_location", "key_leak", "key_expiring", "threshold", "webhook_url", "language"},
-		"user_notices":             {"email_done", "email_failed", "dispatched", "webhook_url", "webhook_state"},
+		"notification_preferences": {"low_balance", "top_up", "factor_changed", "spend_anomaly", "new_location", "key_leak", "key_expiring", "inbox_off", "threshold", "webhook_url", "language"},
+		"user_notices":             {"email_done", "email_failed", "dispatched", "webhook_url", "webhook_state", "read_at"},
 		"announcements":            {"withdrawn_at"},
+		"announcement_reads":       nil,
 		"sites":                    {"name", "status", "key_prefix", "registration", "brand_color", "default_tier_id", "logo_hash", "login_domain"},
 		"site_domains":             {"disabled_at"},
-		"site_settings":            {"console_idle_timeout", "console_max_age", "admin_idle_timeout", "admin_max_age", "new_key_daily_limit", "model_prices_public", "ip_attempt_burst", "ip_attempts_per_minute", "email_sign_in_failures", "user_code_failures", "challenge_code_attempts", "max_keys_per_account", "key_creations_per_hour", "registration_human_check", "registration_human_check_bits", "registration_domain_burst", "registration_domain_per_hour", "registration_domain_allow", "registration_domain_deny", "passkeys_enabled", "max_workspaces_per_account"},
+		"site_settings":            {"console_idle_timeout", "console_max_age", "admin_idle_timeout", "admin_max_age", "new_key_daily_limit", "model_prices_public", "ip_attempt_burst", "ip_attempts_per_minute", "email_sign_in_failures", "user_code_failures", "challenge_code_attempts", "max_keys_per_account", "key_creations_per_hour", "registration_human_check", "registration_human_check_bits", "registration_domain_burst", "registration_domain_per_hour", "registration_domain_allow", "registration_domain_deny", "passkeys_enabled", "max_workspaces_per_account", "docs_url", "status_url", "contact_url"},
 		"tiers":                    {"name", "rate_requests", "disabled"},
 		"roles":                    {"permissions", "additional_permissions"},
 		"accounts":                 {"name", "status", "tier_id", "max_keys", "key_creations_per_hour", "rate_requests", "billing_preference", "max_workspaces", "deactivated_at"},
@@ -103,7 +104,7 @@ func TestOnePolicyPerCommand(t *testing.T) {
 		WHERE n.nspname = 'accounts' AND c.relkind = 'r' GROUP BY c.relname ORDER BY c.relname`)
 	var want []string
 	for _, table := range []string{
-		"accounts", "agent_credential_tokens", "agent_credentials", "announcements", "api_keys", "email_changes", "legal_acceptances", "legal_documents", "members", "notification_preferences", "oauth_flows", "passkey_credentials",
+		"accounts", "agent_credential_tokens", "agent_credentials", "announcement_reads", "announcements", "api_keys", "email_changes", "legal_acceptances", "legal_documents", "members", "notification_preferences", "oauth_flows", "passkey_credentials",
 		"password_reset_requests", "password_reset_tokens", "platform_grants", "presets", "recovery_codes",
 		"registration_requests", "roles", "security_failures", "sessions", "site_billing_preferences", "site_domains", "site_logos",
 		"site_oauth_providers", "site_settings", "sites", "tiers", "user_identities", "user_notices", "users",
@@ -121,7 +122,7 @@ func policyCommands(table string) string {
 	switch {
 	case table == "user_identities":
 		return "DELETE, INSERT, SELECT"
-	case table == "members" || table == "site_logos" || table == "legal_documents" || table == "legal_acceptances":
+	case table == "members" || table == "announcement_reads" || table == "site_logos" || table == "legal_documents" || table == "legal_acceptances":
 		return "INSERT, SELECT"
 	case deletable(table):
 		return "DELETE, INSERT, SELECT, UPDATE"

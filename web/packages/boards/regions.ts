@@ -32,6 +32,9 @@ export type Region = {
   children?: string;
   // Elements whose content the page supplies, by prop name, as children does for its own.
   slots?: Record<string, string>;
+  // Content the page adds that the drawing leaves out, by prop name: placed before the first element each selector
+  // names. Left out, it draws nothing.
+  before?: Record<string, string>;
   repeats?: Record<string, string>;
   text?: Record<string, string>;
   attributes?: Record<string, { selector: string; attribute: string }>;

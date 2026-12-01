@@ -271,9 +271,7 @@ func recordLeaks(ctx context.Context, tx pg.Tx, now time.Time, findings []leakFi
  SELECT n.site_id,n.account_id,u.id,n.source,'key_leaked',0,n.detail
  FROM unnest($1::uuid[],$2::uuid[],$3::text[],$4::text[]) n(site_id,account_id,source,detail)
  JOIN accounts.users u ON u.site_id=n.site_id AND u.account_id=n.account_id AND u.status='active'
- LEFT JOIN accounts.notification_preferences p ON p.user_id=u.id
- WHERE coalesce(p.key_leak,$5)
- ON CONFLICT(user_id,kind,source) DO NOTHING`, sites, accounts, sources, details, notificationDefaults().KeyLeak)
+ ON CONFLICT(user_id,kind,source) DO NOTHING`, sites, accounts, sources, details)
 	return err
 }
 

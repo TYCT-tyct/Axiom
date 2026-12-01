@@ -18,10 +18,13 @@ import {
   buildDeliveryRows,
   buildMessageLanguageRows,
   buildNotificationSwitches,
+  inboxKinds,
+  inboxOffChange,
   initialSettings,
   type NotificationSettings,
   optionalSwitchChanges,
   putPreferences,
+  toggledInboxOff,
 } from "./notifications-data";
 
 export { initialSettings, optionalSwitchChanges, putPreferences };
@@ -72,6 +75,7 @@ function useNotificationForm(preferences: Schemas["NotificationPreferences"]) {
           top_up: settings.topUp,
           factor_changed: settings.factorChanged,
           ...optionalSwitchChanges(settings, preferences),
+          ...inboxOffChange(settings, preferences),
           threshold: amount ?? "0",
           webhook_url: settings.webhook.trim(),
           language: settings.language,
@@ -144,6 +148,11 @@ function NotificationsBoard({
             if (form.save.isPending) return;
             const key = switchKeys[clickedRowIndex(event.target)];
             if (key) form.editSettings((held) => ({ ...held, [key]: !held[key] }));
+          },
+          onToggleInApp: (event) => {
+            if (form.save.isPending) return;
+            const kind = inboxKinds[switchKeys[clickedRowIndex(event.target)] ?? ""];
+            if (kind) form.editSettings((held) => ({ ...held, inboxOff: toggledInboxOff(held.inboxOff, kind) }));
           },
         }}
         rows={{ notifications0: switchRows }}

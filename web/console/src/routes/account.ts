@@ -1,6 +1,6 @@
 import { siteQuery } from "@axiom/login";
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
-import { notificationPreferencesQuery } from "../queries";
+import { inboxUnreadQuery, notificationPreferencesQuery } from "../queries";
 import { asking, warming } from "../warm";
 import { app } from "./shell";
 
@@ -17,6 +17,12 @@ export const accountRoutes = [
     path: "/notifications",
     loader: asking(notificationPreferencesQuery, siteQuery),
     component: lazyRouteComponent(() => import("../pages/notifications")),
+  }),
+  createRoute({
+    getParentRoute: () => app,
+    path: "/notifications/inbox",
+    loader: asking(inboxUnreadQuery, siteQuery),
+    component: lazyRouteComponent(() => import("../pages/inbox")),
   }),
   createRoute({
     getParentRoute: () => app,

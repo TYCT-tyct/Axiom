@@ -25,12 +25,12 @@ const (
 // keyExpiryLead of now, and returns how many it wrote. A notice's source is the key and its expiry, so a key is
 // reminded once per expiry value and an owner who moves the expiry is reminded of the new one; running it again changes
 // nothing. A key is skipped when it cannot be used anyway (disabled, deleted, past its expiry), when its account or the
-// user is not active, when the user turned the reminder off, and when it was made less than keyExpiryLead before its
+// user is not active, and when it was made less than keyExpiryLead before its
 // expiry: such a key was given a short life on purpose. The reminder is for the day the expiry is within reach, not for
 // the day it was set, so a key moved to expire within three days is reminded at the next run.
 //
-// An unwritten notice uses up nothing: a user who turns the reminder on inside the window is still reminded.
-// tx must hold the platform scope.
+// The user's email switch is not read here: the notice is written for the inbox either way, and the switch decides at
+// dispatch whether it is mailed. tx must hold the platform scope.
 func RecordKeyExpiryNotices(ctx context.Context, tx pg.Tx, now time.Time) (int64, error) {
 	tag, err := tx.Exec(ctx, `INSERT INTO accounts.user_notices(site_id,account_id,user_id,source,kind,value,detail)
  SELECT k.site_id,k.account_id,u.id,k.id::text||':'||k.expiry,'key_expiring',k.expiry,k.label
@@ -41,9 +41,7 @@ func RecordKeyExpiryNotices(ctx context.Context, tx pg.Tx, now time.Time) (int64
         AND k.created_at<k.expires_at-make_interval(secs=>$2)) k
  JOIN accounts.accounts a ON a.id=k.account_id AND a.status='active'
  JOIN accounts.users u ON u.site_id=k.site_id AND u.account_id=k.account_id AND u.status='active'
- LEFT JOIN accounts.notification_preferences p ON p.user_id=u.id
- WHERE coalesce(p.key_expiring,$3)
- ON CONFLICT(user_id,kind,source) DO NOTHING`, now, keyExpiryLead.Seconds(), notificationDefaults().KeyExpiring)
+ ON CONFLICT(user_id,kind,source) DO NOTHING`, now, keyExpiryLead.Seconds())
 	if err != nil {
 		return 0, fmt.Errorf("record key expiry notices: %w", err)
 	}

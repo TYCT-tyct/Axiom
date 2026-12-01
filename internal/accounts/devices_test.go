@@ -3,6 +3,7 @@ package accounts_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/netip"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"axiom/internal/accounts"
+	"axiom/internal/platform/iplocationtest"
 	"axiom/internal/platform/pgtest"
 )
 
@@ -129,6 +131,50 @@ func TestSessionDevices(t *testing.T) {
 	}
 	if devices[0].CreatedAt.IsZero() || devices[0].LastSeenAt.Before(devices[0].CreatedAt) {
 		t.Errorf("times of the newest session: %+v", devices[0])
+	}
+}
+
+// TestSessionDevicePlace: each device carries where its recorded address is, from the node's location database, and
+// reads as unknown on a node without one. The place is a name in both languages: the list's address field is unchanged.
+func TestSessionDevicePlace(t *testing.T) {
+	t.Parallel()
+	x := newTestSite(t)
+	signInWith(t, x, console, x.email, netip.MustParseAddr("2001:db8:1:2:3:4:5:6"), "curl/8.5.0")
+	second := signInWith(t, x, console, x.email, netip.MustParseAddr("203.0.113.7"), "curl/8.5.0")
+	p := mustPrincipal(t, x, console, second)
+	places := iplocationtest.Open(t, []iplocationtest.Record{
+		{Prefix: "203.0.113.0/24", Place: iplocationtest.Place{Code: "CN", Country: iplocationtest.Names{EN: "China", ZH: "中国"}, City: iplocationtest.Names{EN: "Shenzhen", ZH: "深圳"}}},
+		{Prefix: "2001:db8::/32", Place: iplocationtest.Place{Code: "SG", Country: iplocationtest.Names{EN: "Singapore", ZH: "新加坡"}}},
+	})
+	located, err := accounts.NewService(x.db, accounts.Config{Platform: platform, Hashes: hashKeys(t, 1), Keyring: keyring(t), Places: places})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := located.Load(t.Context(), slog.New(slog.DiscardHandler)); err != nil {
+		t.Fatal(err)
+	}
+	for name, tc := range map[string]struct {
+		s      *accounts.Service
+		zh, en [2]string
+	}{
+		"with a database": {located, [2]string{"深圳", "新加坡"}, [2]string{"Shenzhen", "Singapore"}},
+		"without one":     {x.s, [2]string{"未知", "未知"}, [2]string{"Unknown", "Unknown"}},
+	} {
+		devices, err := tc.s.Sessions(t.Context(), p)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if len(devices) != 2 {
+			t.Fatalf("%s: %d devices", name, len(devices))
+		}
+		for i, device := range devices {
+			if got := device.Place.Label("zh"); got != tc.zh[i] {
+				t.Errorf("%s: device %d zh = %q, want %q", name, i, got, tc.zh[i])
+			}
+			if got := device.Place.Label("en"); got != tc.en[i] {
+				t.Errorf("%s: device %d en = %q, want %q", name, i, got, tc.en[i])
+			}
+		}
 	}
 }
 

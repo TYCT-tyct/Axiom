@@ -108,6 +108,11 @@ type Key struct {
 	CreatedAt time.Time
 	UpdatedAt *time.Time
 	ExpiresAt *time.Time
+	// RateRequests is the key's own request allowance per gateway window: nil inherits the account's, 0 is unlimited. It
+	// is not a KeySettings field, because changing the settings must not erase one an administrator set (SetKeyRate).
+	// AccountRate is the account's effective allowance, the ceiling a user may set. Both come with the metadata.
+	RateRequests *int32
+	AccountRate  int
 	KeySettings
 }
 
@@ -120,6 +125,9 @@ type KeyRequest struct {
 	Workspace *WorkspaceID
 	CreatedBy UserID
 	ExpiresAt *time.Time // changed after the key is made by SetKeyExpiry
+	// RateRequests is the key's own request allowance, nil to inherit the account's; a call key only, and no looser than
+	// the account's (KeyRateError). Changed after the key is made by SetKeyRate.
+	RateRequests *int32
 	KeySettings
 }
 
@@ -153,6 +161,9 @@ func (s *Service) createKey(ctx context.Context, tx pg.Tx, actor audit.Actor, r 
 	if err != nil {
 		return CreatedKey{}, fmt.Errorf("create an API key: %w", err)
 	}
+	if err := s.checkNewKeyRate(ctx, tx, r); err != nil {
+		return CreatedKey{}, err
+	}
 	limit, reset := r.SpendLimit, r.LimitReset
 	if limit == nil && defaults && r.Kind == CallKey {
 		limit, reset = &site.NewKeyDailyLimit, ResetDaily
@@ -166,6 +177,7 @@ func (s *Service) createKey(ctx context.Context, tx pg.Tx, actor audit.Actor, r 
 		WorkspaceID: uuid.UUID(workspace), Name: r.Name, Prefix: site.KeyPrefix, Last4: text[len(text)-4:],
 		SecretHash: hash[:], SecretVersion: int64(version), CreatedBy: uuid.UUID(r.CreatedBy),
 		ExpiresAt: r.ExpiresAt, SpendLimit: limit, LimitReset: nullable(reset), Models: nilIfEmpty(r.Models), IpAllow: nilIfEmpty(r.IPAllow),
+		RateRequests: r.RateRequests,
 	}
 	if err = s.insertKey(ctx, tx, &key, site.Currency, r.Preset); err != nil {
 		return CreatedKey{}, err

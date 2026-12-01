@@ -91,6 +91,8 @@ export function BedScreen({ wide }: { wide: boolean }) {
           pricingHref: pricesHref(prices),
           docsHref: links.docs,
           footDocsHref: links.docs,
+          statusHref: brand?.status_url ?? "#",
+          contactHref: brand?.contact_url ?? "#",
           termsHref: links.terms,
           privacyHref: links.privacy,
         }}

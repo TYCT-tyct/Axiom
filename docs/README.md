@@ -29,6 +29,7 @@
 | 出站 HTTP：地址策略、期限、代理、测试放行 | [internal/platform/egress/README.md](../internal/platform/egress/README.md) | 改动出站请求或加新的出站调用方之前 |
 | PostgreSQL：连接池、行级安全的范围表达式、策略迁移、行数估计与分页计划的实测、迁移执行与校验 | [internal/platform/pg/README.md](../internal/platform/pg/README.md) | 改写行级安全策略或排查范围过滤与查询计划之前 |
 | 对象存储：S3 客户端、配置、期限与重试、SeaweedFS 测试 | [internal/platform/objectstore/README.md](../internal/platform/objectstore/README.md) | 写归档、备份副本或对话正文之前 |
+| IP 归属地：本机城市库、署名、部署与更新、中文名的限制 | [internal/platform/iplocation/README.md](../internal/platform/iplocation/README.md) | 改动设备列表或新地点提醒，或部署城市库之前 |
 | 多个核心节点共用的计数与粘性：Valkey 里放什么、客户端与连接、键、期限与熔断、每种用途的兜底与恢复、部署、测试、PR 拆分 | [internal/platform/kv/README.md](../internal/platform/kv/README.md) | 改动限流、登录防爆破、会话粘性，或部署 Valkey 之前 |
 | 前端工程：目录、开发命令、共享包、性能预算、测试 | [web/README.md](../web/README.md) | 改动 `web/` 之前 |
 | 供应商：适配器、接入流程、管理操作、调用面、供应商别名与待映射、凭证、出口代理、同步、接入规则、待处理队列、对账 | [domains/suppliers.md](domains/suppliers.md) | 改动 `suppliers` 模块或接入新的供应商、中转系统之前 |

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"math"
 	"time"
 	"uuid"
 
@@ -153,7 +154,36 @@ func keyBody(k accounts.Key, currency platform.Currency, used map[uuid.UUID]keyS
 		body.IpAllow = &ips
 	}
 	keyPresetBody(&body, k, presets)
+	if k.Kind == accounts.CallKey {
+		body.RateRequests = intOf(k.RateRequests)
+		body.AccountRateRequests, body.EffectiveRateRequests = new(k.AccountRate), new(k.EffectiveRate())
+	}
 	return body
+}
+
+// intOf is an optional allowance as the contract's integer.
+func intOf(n *int32) *int {
+	if n == nil {
+		return nil
+	}
+	return new(int(*n))
+}
+
+// allowanceOf is the contract's optional allowance as the table's. The contract bounds it to the table's range; the
+// clamp only shows the conversion cannot overflow.
+func allowanceOf(n *int) *int32 {
+	if n == nil {
+		return nil
+	}
+	return new(int32(max(0, min(*n, math.MaxInt32))))
+}
+
+// keyRateRefusal is a refused allowance as the 400 naming the request field it came in, and any other error as it is.
+func keyRateRefusal(err error, pointer string) error {
+	if refusal, ok := errors.AsType[*accounts.KeyRateError](err); ok {
+		return invalidField(pointer, refusal.Reason)
+	}
+	return err
 }
 
 // keyFilterEcho is the filters a page was read with, so a page can tell a node that applied them from an old node
@@ -309,7 +339,7 @@ func (c consoleAPI) CreateKey(ctx context.Context, request consoleapi.CreateKeyR
 	var presets map[uuid.UUID]routing.StoredPreset
 	err = c.db.Tx(ctx, cl.scope, func(tx pg.Tx) error {
 		if created, err = c.accounts.CreateKey(ctx, tx, audit.User(uuid.UUID(cl.principal.UserID())), accounts.KeyRequest{
-			Kind: kind, Site: cl.site.ID, Account: cl.principal.AccountID(), Workspace: workspace, CreatedBy: cl.principal.UserID(), ExpiresAt: expires, KeySettings: settings,
+			Kind: kind, Site: cl.site.ID, Account: cl.principal.AccountID(), Workspace: workspace, CreatedBy: cl.principal.UserID(), ExpiresAt: expires, RateRequests: allowanceOf(request.Body.RateRequests), KeySettings: settings,
 		}); err != nil {
 			return err
 		}
@@ -320,7 +350,7 @@ func (c consoleAPI) CreateKey(ctx context.Context, request consoleapi.CreateKeyR
 		return err
 	})
 	if err != nil {
-		return nil, err
+		return nil, keyRateRefusal(err, "/rate_requests")
 	}
 	// A new key has used nothing, so no query is needed for its remaining limit.
 	return consoleapi.CreateKey201JSONResponse{Key: keyBody(key, cl.site.Currency, nil, presets, c.snapshot()), Secret: created.Text.Reveal()}, nil
@@ -396,6 +426,22 @@ func (c consoleAPI) readKey(ctx context.Context, cl call, get func(pg.Tx) (accou
 		return err
 	})
 	return key, used, presets, err
+}
+
+// SetKeyRateLimit replaces a call key's own request allowance; a user may only tighten it (accounts.SetKeyRate).
+func (c consoleAPI) SetKeyRateLimit(ctx context.Context, request consoleapi.SetKeyRateLimitRequestObject) (consoleapi.SetKeyRateLimitResponseObject, error) {
+	cl := callOf(ctx)
+	id, err := keyID(request.KeyId)
+	if err != nil {
+		return nil, err
+	}
+	key, used, presets, err := c.readKey(ctx, cl, func(tx pg.Tx) (accounts.Key, error) {
+		return c.accounts.SetKeyRate(ctx, tx, audit.User(uuid.UUID(cl.principal.UserID())), id, allowanceOf(request.Body.Requests))
+	}, false)
+	if err != nil {
+		return nil, keyRateRefusal(err, "/requests")
+	}
+	return consoleapi.SetKeyRateLimit200JSONResponse(keyBody(key, cl.site.Currency, used, presets, c.snapshot())), nil
 }
 
 // DeleteKey deletes a key for good.

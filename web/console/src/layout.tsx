@@ -28,6 +28,8 @@ import { type AnchorHTMLAttributes, type ReactNode, type SyntheticEvent, useEffe
 import { useTranslation } from "react-i18next";
 import { useWide } from "./board";
 import { phoneWidth } from "./board-interaction";
+import { externalLink, helpLinkValues } from "./help-links";
+import { InboxBell } from "./inbox-bell";
 import { balanceQuery, usageStatisticsQuery } from "./queries";
 import { type PalettePage, usePaletteSections } from "./shell-palette";
 import { historyDays, runway } from "./shell-runway";
@@ -88,6 +90,8 @@ const frameStyle = "overflow: clip; min-height: 100dvh";
 // The router's link where the board draws an <a>: it marks the current page with aria-current and loads the page's
 // chunk when pointed at.
 function RouterLink({ href, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) {
+  const outside = externalLink(href);
+  if (outside) return <a href={href} {...outside} {...props} />;
   return <Link to={href} activeOptions={{ exact: href === "/" }} {...props} />;
 }
 
@@ -99,7 +103,7 @@ function usePage(): Page | undefined {
   });
 }
 
-const popovers = ["bal", "help", "me", "more", "sps"] as const;
+const popovers = ["bal", "help", "inbox", "me", "more", "sps"] as const;
 type Popover = (typeof popovers)[number];
 
 // One popover is open at a time, on the page it was opened on: following a link closes it. A press outside every
@@ -135,6 +139,7 @@ function usePopover() {
     ...Object.fromEntries(popovers.map((name) => [`pop_${name}`, open === name ? "open" : ""])),
     balanceOpen: open === "bal",
     helpOpen: open === "help",
+    inboxOpen: open === "inbox",
     meOpen: open === "me",
     moreOpen: open === "more",
     spsOpen: open === "sps",
@@ -143,6 +148,7 @@ function usePopover() {
     moreC: open === "more" ? "on" : "",
     oBal: toggle("bal"),
     oHelp: toggle("help"),
+    oInbox: toggle("inbox"),
     oMe: toggle("me"),
     oMore: toggle("more"),
     segA: toggle("sps"),
@@ -276,9 +282,8 @@ function useBalanceText() {
   return { balance: shown, ...parts(shown) };
 }
 
-// The help entries drawn but not built (#816): the site configures no address for its docs, status or contact, and
-// there is no way to report a problem yet. They say so and do not answer.
-const unbuilt: string[] = ["me0b97e179f", "mc044f887b3", "m2687ccdbb1", "me8a4f7c09d"];
+// The help entry drawn but not built (#816): there is no way to report a problem yet. It says so and does not answer.
+const unbuilt: string[] = ["me0b97e179f"];
 
 const hourMs = 3_600_000;
 
@@ -384,6 +389,7 @@ function ConsoleShell({
 }) {
   const { t, i18n } = useTranslation();
   const { page, slot } = useKeptPage(children);
+  const site = useQuery(siteQuery);
   // drawn, the console is whole: a page left for it (signing in, the website) cross-fades into it now (crossing.ts)
   useEffect(() => arrivedWhole(), []);
   const phone = useBoardMedia(phoneWidth);
@@ -402,6 +408,7 @@ function ConsoleShell({
     ...popover,
     ...runway.values,
     ...useSidebarValues(),
+    ...helpLinkValues(site.data, window.location.origin),
     oK: () => setSearching(true),
     rootC: `${level} ${drawn}${dark}`,
     home: name ?? t("brand", { ns: "common" }),
@@ -432,6 +439,7 @@ function ConsoleShell({
     keyHint: searchKeys(),
   };
   const mark = <BoardMark name={name} logoUrl={logoUrl} />;
+  const bell = <InboxBell open={popover.inboxOpen} onToggle={popover.oInbox} />;
   // The page comes after the board, so the slot holds the page's element before the page's own effects run.
   return (
     <>
@@ -442,6 +450,7 @@ function ConsoleShell({
           text={{ language, lang: locale, frameStyle }}
           link={RouterLink}
           mark={mark}
+          bell={bell}
         >
           {slot}
         </Phone>
@@ -452,6 +461,7 @@ function ConsoleShell({
           text={{ language, lang: locale, frameStyle, ...balance, ...spaces }}
           link={RouterLink}
           mark={mark}
+          bell={bell}
         >
           {slot}
         </Wide>

@@ -134,8 +134,8 @@ func TestKeyExpiryReminderOncePerExpiry(t *testing.T) {
 	}
 }
 
-// TestKeyExpiryReminderRecipients: a disabled account or user gets nothing; the user's switch decides for the rest, and
-// one turned on inside the window still gets its reminder, since an unwritten reminder uses up nothing.
+// TestKeyExpiryReminderRecipients: a disabled account or user gets nothing; the user's email switch does not decide
+// whether the reminder is written, since the inbox shows it either way, and is read when the notice is dispatched.
 func TestKeyExpiryReminderRecipients(t *testing.T) {
 	t.Parallel()
 	j := newReminderJob(t)
@@ -154,13 +154,8 @@ func TestKeyExpiryReminderRecipients(t *testing.T) {
 	j.fresh(expiring)
 	j.setSwitch(false)
 	j.run()
-	if got := j.reminders(); got != "0" {
-		t.Fatalf("switch off: %s reminders", got)
-	}
-	j.setSwitch(true)
-	j.run()
 	if got := j.reminders(); got != "1" {
-		t.Fatalf("switch turned on again: %s reminders", got)
+		t.Fatalf("switch off: %s reminders, want it written for the inbox", got)
 	}
 }
 
@@ -229,8 +224,8 @@ func mailAndClosed(t *testing.T, db *pg.DB) string {
 }
 
 // TestKeyNoticesAreDispatchedAsMail: a reminder row reaches the user's mailbox in their language with the console link of
-// their site and the key's name and last four characters, and once the user has turned the switch off it is marked
-// dispatched with no mail.
+// their site and the key's name and last four characters, and once the user has turned the email switch off it is
+// marked dispatched with no mail.
 func TestKeyNoticesAreDispatchedAsMail(t *testing.T) {
 	t.Parallel()
 	db, database, q, mailer := mailNode(t)
@@ -242,7 +237,10 @@ func TestKeyNoticesAreDispatchedAsMail(t *testing.T) {
 		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, accounts.NotificationPreferences{Language: "zh"}, accounts.OptionalSwitches{})
 	})
 	noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.RecordKeyExpiryNotices(t.Context(), tx, now); return err })
-	noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, mailer); return err })
+	noticeTx(t, db, func(tx pg.Tx) error {
+		_, err := accounts.DispatchUserNotices(t.Context(), tx, q, mailer, nil)
+		return err
+	})
 	got := texts(t, db, platform, `SELECT subject||'|'||text_body FROM platform.mail_outbox`)
 	if len(got) != 1 || !strings.Contains(got[0], "Key 即将到期 (Key)") || !strings.Contains(got[0], "Key：Key（…abcd）") ||
 		!strings.Contains(got[0], "https://main.example/console/keys") {
@@ -256,7 +254,10 @@ func TestKeyNoticesAreDispatchedAsMail(t *testing.T) {
 	if _, err := exec(t, db, platform, ids.Replace(`INSERT INTO accounts.user_notices(site_id,account_id,user_id,source,kind,value,detail) VALUES(:s1,:a1,:u1,'other','key_expiring',1,E'Key\nabcd')`)); err != nil {
 		t.Fatal(err)
 	}
-	noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, mailer); return err })
+	noticeTx(t, db, func(tx pg.Tx) error {
+		_, err := accounts.DispatchUserNotices(t.Context(), tx, q, mailer, nil)
+		return err
+	})
 	if got := mailAndClosed(t, db); got != "12" {
 		t.Fatalf("mail and dispatched rows after the switch went off: %v", got)
 	}
@@ -274,7 +275,10 @@ func TestNoticesAreNotMailedToTheDeactivated(t *testing.T) {
 		if err := pgtest.Run(t.Context(), database.Superuser, ids.Replace(`INSERT INTO accounts.user_notices(site_id,account_id,user_id,source,kind,value,detail) VALUES(:s1,:a1,:u1,'later','key_expiring',1,E'Key\nabcd');`+c.deactivate)); err != nil {
 			t.Fatal(err)
 		}
-		noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, mailer); return err })
+		noticeTx(t, db, func(tx pg.Tx) error {
+			_, err := accounts.DispatchUserNotices(t.Context(), tx, q, mailer, nil)
+			return err
+		})
 		if got := mailAndClosed(t, db); got != "01" {
 			t.Errorf("%s deactivated: mail and dispatched rows %v, want none and one", c.name, got)
 		}

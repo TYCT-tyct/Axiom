@@ -2,11 +2,11 @@
 import type { Messages } from "@axiom/ui";
 
 export const zh = {
-  description: "决定邮件和 webhook 何时提醒，同开关控制两者。",
+  description: "决定邮件、webhook 和站内信何时提醒：邮件列同时控制 webhook，站内列只控制站内信。",
   title: "提醒",
   channelHeader: "邮件",
-  inAppHeader: "站内（待定）",
-  inAppPending: "站内 待定",
+  inAppHeader: "站内",
+  inApp: "站内",
   dismiss: "关闭",
   saved: "偏好已保存。",
   savedPartial: "其他偏好已保存；较新的提醒开关没有保存：这个控制台节点还不支持，请等升级完成后再试。",
@@ -54,11 +54,12 @@ export const zh = {
 };
 
 export const en: Messages<typeof zh> = {
-  description: "When Axiom alerts you by email and any configured webhook; each toggle controls both.",
+  description:
+    "When Axiom alerts you by email, webhook and in the inbox: the email switch controls both email and webhook; the in-app switch controls only the inbox.",
   title: "Alerts",
   channelHeader: "Email",
-  inAppHeader: "In-app (coming soon)",
-  inAppPending: "in-app, coming soon",
+  inAppHeader: "In-app",
+  inApp: "in-app",
   dismiss: "Close",
   saved: "Preferences saved.",
   savedPartial:

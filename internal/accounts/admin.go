@@ -36,12 +36,16 @@ type SiteSettings struct {
 	// BillingPreference is the funding order an account gets until it chooses its own (docs/domains/billing.md
 	// 「资金来源」); empty is unset, which means subscription_first.
 	BillingPreference string
+	// Help is where the console's help menu sends the site's users (HelpLinks); an empty link is not set.
+	Help HelpLinks
 	// KeepModelPricesPublic preserves the stored value when an older page omits the field. It is decided under the
 	// site lock, not by a read before it, so a concurrent change cannot be overwritten.
 	KeepModelPricesPublic bool
 	// KeepBillingPreference preserves the stored value when an older client omits the field. It is decided under the
 	// site lock, not by a read before it, so a concurrent change cannot be overwritten.
 	KeepBillingPreference bool
+	// KeepHelp preserves the stored links when an older page omits them, decided under the site lock like the others.
+	KeepHelp bool
 }
 
 // DefaultSiteSettings are the values that apply where a site sets none.
@@ -91,7 +95,7 @@ func (v SiteSettings) Check() error {
 	if v.BillingPreference != "" && !ValidBillingPreference(v.BillingPreference) {
 		return &SettingError{"billing_preference", "must be subscription_first, wallet_first, subscription_only or wallet_only"}
 	}
-	return nil
+	return v.Help.Check()
 }
 
 func (v SiteSettings) detail() map[string]any {
@@ -106,6 +110,7 @@ func (v SiteSettings) detail() map[string]any {
 		"admin_idle_timeout_seconds": seconds(v.AdminIdle), "admin_max_age_seconds": seconds(v.AdminMaxAge),
 		"new_key_daily_limit": v.NewKeyDailyLimit, "model_prices_public": v.ModelPricesPublic,
 		"billing_preference": v.BillingPreference,
+		"docs_url":           v.Help.Docs, "status_url": v.Help.Status, "contact_url": v.Help.Contact,
 	}
 }
 
@@ -144,6 +149,7 @@ func (s *Service) SiteSettings(ctx context.Context, tx pg.Tx, site SiteID) (Site
 		AdminIdle: time.Duration(r.AdminIdleSeconds) * time.Second, AdminMaxAge: time.Duration(r.AdminMaxAgeSeconds) * time.Second,
 		NewKeyDailyLimit: r.NewKeyDailyLimit, ModelPricesPublic: r.ModelPricesPublic,
 		BillingPreference: derefString(r.BillingPreference),
+		Help:              HelpLinks{Docs: derefString(r.DocsUrl), Status: derefString(r.StatusUrl), Contact: derefString(r.ContactUrl)},
 	}, nil
 }
 
@@ -174,6 +180,9 @@ func (s *Service) SetSiteSettings(ctx context.Context, tx pg.Tx, actor audit.Act
 	if set.KeepBillingPreference {
 		set.BillingPreference = before.BillingPreference
 	}
+	if set.KeepHelp {
+		set.Help = before.Help
+	}
 	if err := s.writeBillingPreference(ctx, tx, site, set.BillingPreference, !set.KeepBillingPreference); err != nil {
 		return err
 	}
@@ -181,6 +190,7 @@ func (s *Service) SetSiteSettings(ctx context.Context, tx pg.Tx, actor audit.Act
 		SiteID: uuid.UUID(site), ConsoleIdleSeconds: seconds64(set.ConsoleIdle), ConsoleMaxAgeSeconds: seconds64(set.ConsoleMaxAge),
 		AdminIdleSeconds: seconds64(set.AdminIdle), AdminMaxAgeSeconds: seconds64(set.AdminMaxAge), NewKeyDailyLimit: set.NewKeyDailyLimit,
 		ModelPricesPublic: set.ModelPricesPublic,
+		DocsUrl:           textOrNil(set.Help.Docs), StatusUrl: textOrNil(set.Help.Status), ContactUrl: textOrNil(set.Help.Contact),
 	}); err != nil {
 		return fmt.Errorf("write the site's settings: %w", err)
 	}
@@ -504,6 +514,14 @@ func (s *Service) SetSiteRegistration(ctx context.Context, tx pg.Tx, actor audit
 }
 
 // derefString reads an optional text setting, empty when unset.
+// textOrNil is s as a nullable column: an empty text is not set.
+func textOrNil(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
 func derefString(s *string) string {
 	if s == nil {
 		return ""

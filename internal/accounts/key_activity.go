@@ -90,6 +90,7 @@ func (s *Service) readKeyMetadata(ctx context.Context, tx pg.Tx, keys []Key) err
 	for i := range keys {
 		row := byID[ids[i]]
 		keys[i].CreatorName, keys[i].LastUsedAt = row.CreatorName, row.LastUsedAt
+		keys[i].RateRequests, keys[i].AccountRate = row.RateRequests, rateDefault(int(row.AccountRate))
 	}
 	return nil
 }

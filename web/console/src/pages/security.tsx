@@ -15,7 +15,7 @@ import DesktopSecurityZh from "@axiom/boards/AxApp/regions/Security.zh";
 import PhoneSecurity from "@axiom/boards/AxAppPhone/regions/Security";
 import PhoneSecurityEn from "@axiom/boards/AxAppPhone/regions/Security.en";
 import PhoneSecurityZh from "@axiom/boards/AxAppPhone/regions/Security.zh";
-import { Button, Cluster, DataState, FormError, Notice, useFormat, usePageTitle } from "@axiom/ui";
+import { Button, Cluster, DataState, FormError, Notice, Text, useFormat, usePageTitle } from "@axiom/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type SyntheticEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -122,7 +122,7 @@ function SecurityMainCard({
   onOpenRecovery: () => void;
   onOpenRevokeAll: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const SecurityRegion = wide ? DesktopSecurity : PhoneSecurity;
   const profile = useQuery(displayNameQuery);
   const authRows = buildAuthRows(t, status, {
@@ -132,6 +132,7 @@ function SecurityMainCard({
   const sessionRows = buildSessionRows(
     t,
     sessions.formatDateTime,
+    i18n.language,
     sessions.query.isSuccess ? { status: "ready", data: sessions.query.data } : { status: "pending" },
   );
 
@@ -160,6 +161,11 @@ function SecurityMainCard({
         rows={{ authRows0: authRows, sessions0: sessionRows }}
         text={{ sessionsTitle: t("security.sessions.title"), sessionsClearLabel: t("security.sessions.revokeAll") }}
       />
+      {sessions.query.data?.locationSource ? (
+        <Text tone="faint" size="sm">
+          {sessions.query.data.locationSource}
+        </Text>
+      ) : null}
       {sessions.query.isError ? (
         <DataState query={sessions.query} compact>
           {() => null}

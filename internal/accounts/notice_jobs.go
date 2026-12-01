@@ -15,6 +15,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"axiom/internal/platform/egress"
+	"axiom/internal/platform/iplocation"
 	"axiom/internal/platform/jsonx"
 	"axiom/internal/platform/mail"
 	"axiom/internal/platform/pg"
@@ -53,10 +54,12 @@ type userNotice struct {
 	console                     string // a console domain of the site, for the link a mail carries; empty when it has none
 	emailDone, active           bool   // active: the user and the account were still active when the notice was dispatched
 	preferences                 NotificationPreferences
+	place                       iplocation.Place // where a new-location notice's network is; set at dispatch, never stored
 }
 
-// DispatchUserNotices freezes destinations for at most 100 notices and returns how many were dispatched.
-func DispatchUserNotices(ctx context.Context, tx pg.Tx, q *pg.Queue, m *mail.Mailer) (int, error) {
+// DispatchUserNotices freezes destinations for at most 100 notices and returns how many were dispatched. places names
+// where a new-location notice's network is; nil leaves it unknown.
+func DispatchUserNotices(ctx context.Context, tx pg.Tx, q *pg.Queue, m *mail.Mailer, places *iplocation.Resolver) (int, error) {
 	p := notificationDefaults()
 	rows, err := tx.Query(ctx, `SELECT n.id,n.site_id,n.account_id,n.user_id,n.kind,n.value::text,n.detail,n.at,n.email_done,u.email,s.name,s.currency,coalesce(p.low_balance,$1),coalesce(p.top_up,$2),coalesce(p.factor_changed,$3),coalesce(p.spend_anomaly,$4),coalesce(p.new_location,$5),coalesce(p.key_leak,$6),coalesce(p.key_expiring,$8),coalesce(p.webhook_url,''),coalesce(p.language,$7),
  coalesce((SELECT d.domain FROM accounts.site_domains d WHERE d.site_id=n.site_id AND d.surface='console' AND d.disabled_at IS NULL AND d.origin='https://'||d.domain ORDER BY d.domain LIMIT 1),''),
@@ -83,6 +86,9 @@ func DispatchUserNotices(ctx context.Context, tx pg.Tx, q *pg.Queue, m *mail.Mai
 	}
 	dispatched := 0
 	for _, n := range notices {
+		if n.Kind == "new_location" {
+			n.place = places.LookupNetwork(n.Detail)
+		}
 		done, err := dispatchUserNotice(ctx, tx, q, m, n)
 		if err != nil {
 			return 0, err
@@ -152,8 +158,11 @@ func noticeMail(n userNotice) mail.Message {
 	}
 	detail := noticeDetail(n)
 	text := brand + "\n\n" + names[n.Kind]
+	if n.Kind == "new_location" {
+		text += locationLine(n.language, n.place)
+	}
 	if detail != "" {
-		text += noticeDetailLine(n.Kind, n.language, detail)
+		text += noticeDetailLine(n.language, detail)
 	}
 	if value, shown := noticeValue(n); shown {
 		text += "\n" + value
@@ -161,7 +170,7 @@ func noticeMail(n userNotice) mail.Message {
 	if advice := noticeAdvice(n); advice != "" {
 		text += "\n" + advice
 	}
-	return mail.Message{To: n.email, Subject: noticeSubject(brand, names[n.Kind], subjectDetail(n.Kind, detail)), Text: text, HTML: "<p>" + html.EscapeString(text) + "</p>"}
+	return mail.Message{To: n.email, Subject: noticeSubject(brand, names[n.Kind], detail), Text: text, HTML: "<p>" + html.EscapeString(text) + "</p>"}
 }
 
 // noticeValue is the line a notice shows after its title, and whether it shows one: an amount in the site's currency for
@@ -183,35 +192,30 @@ func noticeValue(n userNotice) (string, bool) {
 	return new(big.Rat).SetFrac(amount, big.NewInt(1_000_000_000)).FloatString(9) + " " + n.Currency, true
 }
 
-// noticeDetail is the changed secondary site's name for a site payment notice and the network of a new-location
-// sign-in; other kinds have none.
+// noticeDetail is the changed secondary site's name for a site payment notice; other kinds have none. A new-location
+// notice stores the network it was told apart by, but its text shows only the place that network resolves to.
 func noticeDetail(n userNotice) string {
-	if n.Kind != "site_payment_changed" && n.Kind != "new_location" {
+	if n.Kind != "site_payment_changed" {
 		return ""
 	}
 	return stripControl(n.Detail)
 }
 
-// noticeDetailLine names the changed site, or the network of the sign-in, after the notice title.
-func noticeDetailLine(kind, language, detail string) string {
-	switch {
-	case kind == "new_location" && language == "zh":
-		return "\n网络：" + detail
-	case kind == "new_location":
-		return "\nNetwork: " + detail
-	case language == "zh":
+// locationLine says where the sign-in network is, or that it is not known: a mail that stays silent about it would read
+// as a place the node never looked up.
+func locationLine(language string, place iplocation.Place) string {
+	if language == "zh" {
+		return "\n位置：" + place.Label(language)
+	}
+	return "\nLocation: " + place.Label(language)
+}
+
+// noticeDetailLine names the changed site after the notice title.
+func noticeDetailLine(language, detail string) string {
+	if language == "zh" {
 		return "\n站点：" + detail
 	}
 	return "\nSite: " + detail
-}
-
-// subjectDetail is what the subject adds: the site, which two child sites' mails need to be told apart by, and not a
-// network, which the body gives.
-func subjectDetail(kind, detail string) string {
-	if kind == "new_location" {
-		return ""
-	}
-	return detail
 }
 
 // noticeSubject adds the changed site to the subject so two child sites do not look identical in a mailbox.

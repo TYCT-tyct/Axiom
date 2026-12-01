@@ -16,7 +16,7 @@ import { useTranslation } from "react-i18next";
 import { identitiesQuery, passkeysQuery } from "../queries";
 import { ask, type Warm } from "../warm";
 
-export type SessionsState = { available: boolean; sessions: Schemas["SessionDevice"][] };
+export type SessionsState = { available: boolean; sessions: Schemas["SessionDevice"][]; locationSource?: string };
 export type PasskeyRegistrationAvailability = "ready" | "unsupported" | "site_disabled" | "wrong_domain";
 export type InvitationsPage = {
   available: boolean;
@@ -31,7 +31,7 @@ export const sessionsQuery = queryOptions({
     try {
       const data = await unwrap(consoleApi.GET("/api/console/v1/sessions", { signal }));
       if (!data.sessions) return { available: false, sessions: [] };
-      return { available: true, sessions: sortSessions(data.sessions) };
+      return { available: true, sessions: sortSessions(data.sessions), locationSource: data.location_source };
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
         return { available: false, sessions: [] };
@@ -207,6 +207,7 @@ export function buildAuthRows(
 export function buildSessionRows(
   t: TFunction,
   formatDateTime: (date: Date) => string,
+  language: string,
   state: { status: "pending" } | { status: "ready"; data: SessionsState },
 ): SessionRows {
   if (state.status === "pending") {
@@ -225,7 +226,8 @@ export function buildSessionRows(
     const lastSeen = device.last_seen_at ? formatDateTime(new Date(device.last_seen_at)) : "-";
     const created = device.created_at ? formatDateTime(new Date(device.created_at)) : "-";
     const title = device.client?.trim() || t("security.sessions.unknownClient");
-    const city = t("security.sessions.cityPending");
+    const city =
+      (language.startsWith("zh") ? device.location?.zh : device.location?.en) || t("security.sessions.unknownPlace");
     const meta = t("security.sessions.meta", { network, city, lastSeen, created });
     if (device.current) {
       return {
