@@ -9,7 +9,6 @@ import PhoneProfileZh from "@axiom/boards/AxAppPhone/regions/Profile.zh";
 import {
   Button,
   Cluster,
-  chooseLanguage,
   DataState,
   Dialog,
   Field,
@@ -17,6 +16,7 @@ import {
   Notice,
   Stack,
   SubmitButton,
+  switchLanguage,
   useFormat,
   usePageTitle,
   usePreferences,
@@ -300,7 +300,9 @@ function AppearanceSection({ wide, english }: { wide: boolean; english: boolean 
         wide={wide}
         english={english}
         title={t("settings.appearance.languageTitle")}
-        onRowAction={(event) => chooseLanguage(clickedRowIndex(event.target) === 0 ? "zh" : "en")}
+        onRowAction={(event) =>
+          switchLanguage(clickedRowIndex(event.target) === 0 ? "zh" : "en", english ? "en" : "zh")
+        }
         rows={buildLanguageRows(t, english)}
       />
       <AccountActionCard

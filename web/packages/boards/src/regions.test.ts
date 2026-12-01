@@ -227,6 +227,14 @@ describe("region generation", () => {
       edit(drawn.firstElementChild as Element, manifest.find((region) => region.name === "Shell") as Region);
       edit(overview, manifest.find((region) => region.name === "Overview") as Region);
       const original = fragment(drawn.innerHTML.replace(/\{\{[^}]*\}\}/g, ""));
+      // a named slot's demo is the drawing's own content as text (scripts/boards/regions.ts), as the account menu's is
+      const shellRegion = manifest.find((region) => region.name === "Shell") as Region;
+      for (const selector of Object.values(shellRegion.slots ?? {})) {
+        const drawnSlots = [...drawn.querySelectorAll(selector)];
+        original.querySelectorAll(selector).forEach((slot, i) => {
+          slot.textContent = drawnSlots[i]?.textContent ?? "";
+        });
+      }
       (original.querySelector(".qpages") as Element).replaceChildren(
         fragment(overview.outerHTML.replace(/\{\{[^}]*\}\}/g, "")).firstChild as Node,
       );

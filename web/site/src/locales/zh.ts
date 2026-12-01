@@ -9,6 +9,7 @@ export default {
   navigation: "主导航",
   models: "模型与价格",
   signIn: "登录",
+  topbar: { models: "模型", pricing: "价格", docs: "文档", signUp: "注册", console: "控制台", menu: "菜单" },
   // the home page's words, by the keys the board's regions give them (packages/boards/manifest/site.ts)
   board: { ...wide, ...narrow, ...first, ...headline },
   // the language as its own switch names it

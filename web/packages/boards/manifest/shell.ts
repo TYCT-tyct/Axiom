@@ -89,8 +89,9 @@ const frame = (app: string) => ({
 });
 
 // The bar's menus, the same on both boards.
+// The mark leads to the website, as the topbar board's does: the bar changes in place between the two.
 const menus = {
-  ".glogo": { tag: "link", set: { href: "{{to_ov}}", "aria-label": "{{home}}" } },
+  ".glogo": { set: { href: "{{to_site}}", "aria-label": "{{home}}" } },
   ".ghlp": { set: expanded("helpOpen") },
   ".qhlp > [onclick*=soonM]": { tag: "link", set: { href: "{{to_models}}" } },
   // The help entries the site configures (docs, status, contact) are links, left out while it sets none; reporting a
@@ -101,12 +102,6 @@ const menus = {
   ".qhlp > [onclick*=soonS]": { tag: "link", set: { href: "{{to_status}}", hidden: "{{hide_status}}" } },
   ".qhlp > .pmd:nth-of-type(2)": { unless: "hide_status" },
   ".qgav": { set: expanded("meOpen") },
-  ".qme [data-pg=prefs]": { set: { ...button, lang: "{{languageTag}}" } },
-  ".qme .pmi.mut2": { set: button },
-  ".tseg > button:nth-of-type(1)": { set: { "aria-pressed": "{{themeSystem}}" } },
-  ".tseg > button:nth-of-type(2)": { set: { "aria-pressed": "{{themeLight}}" } },
-  ".tseg > button:nth-of-type(3)": { set: { "aria-pressed": "{{themeDark}}" } },
-  ...links(".qme .pmi", account),
 };
 
 const wide = {
@@ -167,6 +162,10 @@ const bell: NonNullable<Region["css"]> = {
   ".ov .qinbox": "width:min(360px,calc(100vw - 24px));max-height:min(480px,70dvh);overflow:auto",
 };
 
+// Going between the website and the console, the avatar stays where it is and the sidebar slides in or out
+// (css/base.css); the website's bar gives its avatar the same name (site/src/home/topbar.module.css).
+const stays: NonNullable<Region["css"]> = { ".ov .qgav": "view-transition-name:ax-avatar" };
+
 const shell = (board: string): Region => ({
   board,
   name: "Shell",
@@ -189,14 +188,14 @@ const shell = (board: string): Region => ({
     ".otabs.onS2",
   ],
   children: ".qpages",
-  // The inbox's bell, which the drawing leaves out: the page puts it in the bar, before the help entry.
-  before: { bell: ".pw:has(> .ghlp)" },
-  // The site's logo, or its initial where the board draws an A.
-  slots: { mark: ".glogo .bm" },
+  // The inbox's bell, which the drawing leaves out: the page puts it in the bar, before the help entry; on the wide board
+  // the website's models and docs come before the balance (the topbar board's .tbql).
+  before: { bell: ".pw:has(> .ghlp)", ...(board === "AxApp" ? { quick: ".g11r > .pw:first-child" } : {}) },
+  // The site's logo, or its initial where the board draws an A; the account menu, which the topbar board redrew and
+  // the website shares (AccountMenu in @axiom/ui).
+  slots: { mark: ".glogo .bm", menu: ".qme" },
   english: shellEnglish,
   text: {
-    // The language entry names the language it switches to.
-    language: ".qme [data-pg=prefs] > span",
     ...(board === "AxApp"
       ? {
           balance: ".gbal .sxP",
@@ -227,7 +226,15 @@ const shell = (board: string): Region => ({
       : {}),
   },
   elements: { ...menus, ...(board === "AxApp" ? wide : phone) },
-  css: { ...disabled, ...bell, ...(board === "AxApp" ? {} : phoneTabs) },
+  css: {
+    ...disabled,
+    ...bell,
+    ...stays,
+    // on a phone the account menu is a sheet across the window, as the topbar board's is
+    ...(board === "AxApp"
+      ? { ".ov .sbar": "view-transition-name:ax-side" }
+      : { ...phoneTabs, ".ov .phn .qme": "width:auto" }),
+  },
 });
 
 /** @public loaded by regions.ts from the directory listing */

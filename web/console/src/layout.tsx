@@ -10,10 +10,14 @@ import phoneZh from "@axiom/boards/AxAppPhone/regions/Shell.zh";
 import { arrivedWhole } from "@axiom/fx";
 import { siteQuery } from "@axiom/login";
 import {
+  AccountMenu,
+  BarLinks,
   BoardMark,
   BoardShell,
   CommandPalette,
+  followSystem,
   type GlyphName,
+  LanguageToast,
   Notice,
   paletteText,
   pressBoardButton,
@@ -154,6 +158,11 @@ function usePopover() {
     oMe: toggle("me"),
     oMore: toggle("more"),
     segA: toggle("sps"),
+    // the account menu closes itself when a language is picked in it
+    closeMe: () => {
+      setState(null);
+      opener.current?.focus();
+    },
   };
 }
 
@@ -229,31 +238,39 @@ function usePageValues() {
     meBack: () => navigate({ to: "/" }),
     payOpen: () => navigate({ to: "/balance" }),
     meN: email.split("@")[0],
-    meE: email,
     meI: email.slice(0, 1).toUpperCase(),
     meC: 0,
   };
 }
 
-// The account menu's theme switch and language entry, showing the page's own.
-function usePreferenceValues() {
-  const preferences = usePreferences();
-  const theme = preferences.themes.indexOf(preferences.theme);
-  return {
-    locale: preferences.locale,
-    dark: preferences.dark ? " thD" : "",
-    tsi: theme,
-    ...Object.fromEntries(preferences.themes.map((_, i) => [`tsg${i}`, i === theme ? "on" : ""])),
-    th0: () => preferences.chooseTheme("system"),
-    th1: () => preferences.chooseTheme("light"),
-    th2: () => preferences.chooseTheme("dark"),
-    themeSystem: theme === 0,
-    themeLight: theme === 1,
-    themeDark: theme === 2,
-    go_prefs: preferences.other.choose,
-    languageTag: preferences.other.locale,
-    language: preferences.other.name,
-  };
+// The account menu (AccountMenu, which the website's bar shares): who is signed in, the account's pages, the language
+// and the appearance, signing out. The menu's popover is the board's; what is in it is the shared component's.
+function useAccountMenu(open: boolean, close: () => void, signOut: () => void, ask: string | undefined) {
+  const { i18n } = useTranslation();
+  // the account's pages by the names the board's sidebar gives them on its account level
+  const words = i18n.language === "en" ? wideEn : wideZh;
+  const names = { profile: words.mb94d13a45e, security: words.mdfe0487d70, notify: words.m4b6ded8a7f };
+  const email = useSession().user.email;
+  const page = usePage();
+  const { dark } = usePreferences();
+  return (
+    <AccountMenu
+      open={open}
+      user={{ initial: email.slice(0, 1).toUpperCase(), name: email.split("@")[0] ?? email, email }}
+      entries={account.map((key) => ({
+        href: pages[key].to,
+        label: names[key as keyof typeof names],
+        icon: named[key].icon,
+        current: key === page,
+      }))}
+      link={RouterLink}
+      ask={ask}
+      dark={dark}
+      onClose={close}
+      // the menu stays open while signing out, so a sign-out that failed (its notice says so) can be pressed again
+      onSignOut={signOut}
+    />
+  );
 }
 
 // The wide sidebar folds below 1024px until the person unfolds it.
@@ -436,6 +453,24 @@ function shellWords(t: TFunction, name: string | undefined, signOut: () => void)
   };
 }
 
+// What the page puts into the bar, beside the site's mark: the help menu's addresses, the mark's way to the website, the
+// account menu it shares with the website (the topbar board), the inbox's bell, and the links to the website's models
+// and docs before the balance. The theme follows the system's turn with the tide (preferences.ts).
+function useBarParts(popover: ReturnType<typeof usePopover>, signOut: () => void, mark: ReactNode) {
+  const { t } = useTranslation("common");
+  const site = useQuery(siteQuery);
+  const origin = window.location.origin;
+  const help = helpLinkValues(site.data, origin);
+  const menu = useAccountMenu(popover.meOpen, popover.closeMe, signOut, help.to_contact || undefined);
+  useEffect(followSystem, []);
+  const links = [
+    { href: `${origin}/models`, label: t("account.models") },
+    { href: help.to_docs, label: t("account.docs") },
+  ];
+  const bell = <InboxBell open={popover.inboxOpen} onToggle={popover.oInbox} />;
+  return { values: { ...help, to_site: `${origin}/` }, parts: { mark, menu, bell }, quick: <BarLinks links={links} /> };
+}
+
 function ConsoleShell({
   name,
   logoUrl,
@@ -449,14 +484,14 @@ function ConsoleShell({
 }) {
   const { t, i18n } = useTranslation();
   const { page, slot } = useKeptPage(children);
-  const site = useQuery(siteQuery);
   // drawn, the console is whole: a page left for it (signing in, the website) cross-fades into it now (crossing.ts)
   useEffect(() => arrivedWhole(), []);
   const phone = useBoardMedia(phoneWidth);
   const { level, ...pageValues } = usePageValues();
-  const { dark, language, locale, ...preferenceValues } = usePreferenceValues();
+  const { dark, locale } = usePreferences();
   const balance = useBalanceText();
   const popover = usePopover();
+  const bar = useBarParts(popover, signOut, <BoardMark name={name} logoUrl={logoUrl} />);
   const runway = useRunway(popover.balanceOpen);
   const [searching, setSearching] = useState(false);
   const current = usePage();
@@ -464,20 +499,17 @@ function ConsoleShell({
   const values = {
     ...frame,
     ...pageValues,
-    ...preferenceValues,
     ...popover,
     ...runway.values,
     ...useSidebarValues(),
-    ...helpLinkValues(site.data, window.location.origin),
+    ...bar.values,
     ...shellWords(t, name, signOut),
     oK: () => setSearching(true),
-    rootC: `${level} ${drawn}${dark}`,
+    rootC: `${level} ${drawn}${dark ? " thD" : ""}`,
   };
   const english = i18n.language === "en";
   const dictionary = boardDictionary(t, runway.labels);
   const spaces = spacesText(t, pageValues.meN, balance.balance);
-  const mark = <BoardMark name={name} logoUrl={logoUrl} />;
-  const bell = <InboxBell open={popover.inboxOpen} onToggle={popover.oInbox} />;
   // The page comes after the board, so the slot holds the page's element before the page's own effects run.
   return (
     <>
@@ -485,10 +517,9 @@ function ConsoleShell({
         <Phone
           t={dictionary(english ? phoneEn : phoneZh)}
           values={values}
-          text={{ language, lang: locale, frameStyle }}
+          text={{ lang: locale, frameStyle }}
           link={RouterLink}
-          mark={mark}
-          bell={bell}
+          {...bar.parts}
         >
           {slot}
         </Phone>
@@ -496,16 +527,17 @@ function ConsoleShell({
         <Wide
           t={dictionary(english ? wideEn : wideZh)}
           values={values}
-          text={{ language, lang: locale, frameStyle, ...balance, ...spaces, ...runway.bar }}
+          text={{ lang: locale, frameStyle, ...balance, ...spaces, ...runway.bar }}
           link={RouterLink}
-          mark={mark}
-          bell={bell}
+          {...bar.parts}
+          quick={bar.quick}
         >
           {slot}
         </Wide>
       )}
       {page}
       <CommandPalette open={searching} onOpenChange={setSearching} sections={sections} text={paletteText(t)} />
+      <LanguageToast />
     </>
   );
 }

@@ -2,8 +2,7 @@
 /* jscpd:ignore-start */
 import type { Props } from "./Shell.tsx";
 import type en from "./Shell.en.ts";
-export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {}, text: {language: t("m81e531c3b1"),
-balance: "¥215.40",
+export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {}, text: {balance: "¥215.40",
 balanceCurrency: "¥",
 balanceWhole: "215",
 balanceFraction: ".40",
@@ -18,5 +17,5 @@ lang: "zh-CN",
 frameStyle: "height: 900px;",
 runFill: "width: 57.1%;",
 runMark0: "left: 19%;",
-runMark1: "left: 90.5%;"}, mark: "A", });
+runMark1: "left: 90.5%;"}, mark: "A", menu: t("me4caeeb097"), });
 /* jscpd:ignore-end */

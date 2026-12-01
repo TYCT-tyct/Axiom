@@ -1,0 +1,303 @@
+/* The website's bar (topbar board: .tbbar and its controls). The pages sit in the middle of the bar, the controls at its
+   end; below 640px the pages move into a menu and the globe drops its name. The avatar keeps the console's name for
+   the page change, so it stays in place while the rest cross-fades (css/base.css). */
+.bar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 56px;
+  padding: 0 8px 0 16px;
+  font-size: var(--fs16);
+  line-height: var(--lh16);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  border-radius: var(--r8);
+}
+
+.brand:focus-visible,
+.page:focus-visible,
+.icon:focus-visible,
+.globe:focus-visible,
+.quiet:focus-visible,
+.primary:focus-visible,
+.primaryWide:focus-visible,
+.avatar:focus-visible,
+.menuItem:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.middle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: none;
+  gap: 4px;
+  transform: translate(-50%, -50%);
+}
+
+.page,
+.icon,
+.globe,
+.quiet {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r8);
+  background: transparent;
+  font: inherit;
+  color: var(--t2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 250ms ease-out,
+    color 250ms ease-out;
+}
+
+.page:hover,
+.icon:hover,
+.globe:hover,
+.quiet:hover,
+.icon[aria-expanded="true"],
+.globe[aria-expanded="true"],
+.page[aria-current="page"] {
+  color: var(--t1);
+}
+
+.page:hover,
+.icon:hover,
+.globe:hover,
+.quiet:hover,
+.icon[aria-expanded="true"],
+.globe[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.icon,
+.globe {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.globeName {
+  display: none;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.right[data-pending] {
+  visibility: hidden;
+}
+
+.primary,
+.primaryWide {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  margin: 0 4px;
+  padding: 0 14px;
+  border-radius: var(--r8);
+  background: var(--priBg);
+  font-weight: 500;
+  color: var(--priFg);
+  white-space: nowrap;
+  transition: background-color 250ms ease-out;
+}
+
+.primary:hover,
+.primaryWide:hover {
+  background: var(--priHover);
+}
+
+.primaryWide {
+  display: none;
+}
+
+.quiet {
+  margin: 0 4px;
+  padding: 0 14px;
+  background: var(--priBg);
+  font-weight: 500;
+  color: var(--priFg);
+}
+
+.quiet:hover {
+  background: var(--priHover);
+  color: var(--priFg);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  view-transition-name: ax-avatar;
+}
+
+.avatar span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--selected);
+  font-size: var(--fs14);
+  color: var(--t1);
+  outline-offset: 2px;
+}
+
+/* a thin ring a little off the avatar, as the board's .tbav draws it on hover */
+.avatar:hover span,
+.avatar[aria-expanded="true"] span {
+  outline: var(--bw) solid var(--line2);
+}
+
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.hint {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  z-index: 7;
+  padding: 4px 10px;
+  border-radius: var(--rPill);
+  background: var(--pop);
+  box-shadow: 0 0 0 var(--bw) var(--line2);
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 250ms ease-out;
+}
+
+.hint[data-on] {
+  opacity: 1;
+}
+
+.panel {
+  width: 288px;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  width: min(280px, calc(100vw - 24px));
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--r6);
+  font-size: var(--fs16);
+  line-height: 22px;
+  color: var(--t1);
+  transition: background-color 150ms ease-out;
+}
+
+.menuItem:hover {
+  background: var(--hover);
+}
+
+.rule {
+  display: block;
+  height: var(--bw);
+  margin: 6px -6px;
+  background: var(--line);
+}
+
+.phoneOnly {
+  display: inline-flex;
+}
+
+@media (min-width: 640px) {
+  .bar {
+    padding: 0 24px 0 28px;
+  }
+
+  .middle {
+    display: flex;
+  }
+
+  .icon,
+  .globe {
+    width: 36px;
+    height: 36px;
+  }
+
+  .globe {
+    width: auto;
+    padding: 0 10px;
+  }
+
+  .globeName {
+    display: inline;
+  }
+
+  .hint {
+    top: 44px;
+  }
+
+  .quiet {
+    margin: 0;
+    padding: 0 12px;
+    background: transparent;
+    font-weight: 400;
+    color: var(--t2);
+  }
+
+  .quiet:hover {
+    background: var(--hover);
+    color: var(--t1);
+  }
+
+  .primaryWide {
+    display: inline-flex;
+  }
+
+  .right {
+    gap: 4px;
+  }
+
+  .avatar {
+    width: auto;
+    height: auto;
+    margin-left: 8px;
+  }
+
+  .phoneOnly {
+    display: none;
+  }
+}

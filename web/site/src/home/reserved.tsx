@@ -14,7 +14,7 @@ export type ReservedKind = "docs" | "terms" | "privacy";
 export function Reserved({ kind }: { kind: ReservedKind }) {
   useEffect(() => arrivedWhole(), []);
   return (
-    <SiteShell>
+    <SiteShell page={kind === "docs" ? "docs" : "other"}>
       <div className={styles.page}>{kind === "docs" ? <Soon kind={kind} /> : <Legal kind={kind} />}</div>
     </SiteShell>
   );

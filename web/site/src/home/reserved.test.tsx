@@ -41,10 +41,12 @@ afterEach(() => {
 });
 
 async function mount(kind: ReservedKind, documents: unknown[]) {
-  request.mockImplementation(async (path: string) => ({
-    data: path.endsWith("/legal") ? { documents } : {},
-    response: new Response(),
-  }));
+  // nobody is signed in (the session answers 401): the bar shows the ways in
+  request.mockImplementation(async (path: string) =>
+    path.endsWith("/session")
+      ? { data: undefined, response: new Response(null, { status: 401 }) }
+      : { data: path.endsWith("/legal") ? { documents } : {}, response: new Response() },
+  );
   await act(async () =>
     root.render(
       <I18nextProvider i18n={i18next}>

@@ -1,7 +1,10 @@
 // The redesign's primitives (#747) live beside the current components until every page has moved; the three whose
 // names the current ones still hold are ActionButton, SegmentedControl and DataTable.
+
+export { type MenuState, menuStep } from "./account-menu-state";
 export { boardMedia, pressBoardButton, useBoardMedia } from "./board-interaction";
 export { brandPreview, useBrandStyle } from "./brand";
+export { AccountMenu } from "./components/account-menu";
 export { ActionButton, Button, SubmitButton } from "./components/action-button";
 export {
   AdminShell,
@@ -16,6 +19,7 @@ export { focusPage, PageHeader, routerDefaults } from "./components/app-shell";
 export { AuthPage } from "./components/auth-page";
 export { Avatar } from "./components/avatar";
 export { BarBell } from "./components/bar-bell";
+export { BarLinks } from "./components/bar-links";
 export { BarRows } from "./components/bar-rows";
 export { BoardDialog } from "./components/board-dialog";
 export { BoardMark, BoardShell, focusHeading, useKeptPage, usePreferences } from "./components/board-shell";
@@ -60,6 +64,8 @@ export { Icon } from "./components/icon";
 export { Id, IdText } from "./components/id";
 export { ImageBox } from "./components/image-box";
 export { InlineError } from "./components/inline-error";
+export { LanguageList } from "./components/language-list";
+export { LanguageToast } from "./components/language-toast";
 export { Cluster, Grid, Stack } from "./components/layout";
 export { LinkButton } from "./components/link-button";
 export { List, ListItem } from "./components/list";
@@ -89,7 +95,7 @@ export { type PageTab, PageTabs } from "./components/page-tabs";
 export { usePageTitle } from "./components/page-title";
 export { Panel } from "./components/panel";
 export { Popover } from "./components/popover";
-export { PreferenceSwitches } from "./components/preferences";
+export { Globe, SeaIcon } from "./components/pref-icons";
 export { ProposalCard } from "./components/proposal-card";
 export { QrMatrix } from "./components/qr-matrix";
 export { ReasonPicks } from "./components/reason-picks";
@@ -125,9 +131,18 @@ export { Toast } from "./components/toast";
 export { Tooltip } from "./components/tooltip";
 export { UnsavedBar } from "./components/unsaved-bar";
 export { moneyInput, parseMoney, setViewerTimeZone, useFormat } from "./format";
-export { type CommonMessages, chooseLanguage, type Messages } from "./i18n";
+export { type CommonMessages, chooseLanguage, type Language, type Messages } from "./i18n";
 export { type GuideClient, type GuideProtocol, keyGuide } from "./key-guide";
-export { chooseTheme, currentTheme, subscribeTheme } from "./preferences";
+export { switchLanguage } from "./language";
+export {
+  chooseTheme,
+  currentTheme,
+  followSystem,
+  subscribeTheme,
+  switchTheme,
+  systemScheme,
+  toggledTheme,
+} from "./preferences";
 export { startApp } from "./start";
 export { readStored, writeStored } from "./storage";
 export { useUrlParams, useUrlSelection } from "./url-state";

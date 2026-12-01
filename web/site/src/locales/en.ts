@@ -10,6 +10,7 @@ export default {
   navigation: "Main navigation",
   models: "Models & prices",
   signIn: "Sign in",
+  topbar: { models: "Models", pricing: "Pricing", docs: "Docs", signUp: "Sign up", console: "Console", menu: "Menu" },
   board: { ...wide, ...narrow, ...first, ...headline },
   language: "English",
   sections: {
