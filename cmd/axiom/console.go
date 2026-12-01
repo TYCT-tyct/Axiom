@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"net/url"
 
 	"axiom/internal/accounts"
 	"axiom/internal/billing"
@@ -149,7 +150,11 @@ func sendAPIHostToConsole(hosts siteHosts, pages http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet || r.Method == http.MethodHead {
 			if site, surface, err := hosts.SiteForHost(r.Host); err == nil && surface == accounts.API && site.ConsoleBase != "" {
-				http.Redirect(w, r, site.ConsoleBase+r.URL.RequestURI(), http.StatusPermanentRedirect)
+				// The target is the registered origin with only the request's path and query: the request never
+				// chooses the scheme or host, so the redirect cannot leave the site.
+				target := url.URL{Path: r.URL.Path, RawPath: r.URL.RawPath, RawQuery: r.URL.RawQuery}
+				w.Header().Set("Location", site.ConsoleBase+target.RequestURI())
+				w.WriteHeader(http.StatusPermanentRedirect)
 				return
 			}
 		}
