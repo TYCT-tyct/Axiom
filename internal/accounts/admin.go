@@ -171,17 +171,9 @@ func (s *Service) SetSiteSettings(ctx context.Context, tx pg.Tx, actor audit.Act
 	if err != nil {
 		return err
 	}
-	if set.KeepModelPricesPublic {
-		set.ModelPricesPublic = before.ModelPricesPublic
-	}
+	set = set.keepingStored(before)
 	if err := requireModelPricesPublicReady(ctx, tx, before, set); err != nil {
 		return err
-	}
-	if set.KeepBillingPreference {
-		set.BillingPreference = before.BillingPreference
-	}
-	if set.KeepHelp {
-		set.Help = before.Help
 	}
 	if err := s.writeBillingPreference(ctx, tx, site, set.BillingPreference, !set.KeepBillingPreference); err != nil {
 		return err
@@ -210,6 +202,20 @@ func (s *Service) SetSiteSettings(ctx context.Context, tx pg.Tx, actor audit.Act
 		Target: audit.Target{Module: "accounts", Kind: "site", ID: site.TypeID(), Site: uuid.UUID(site)},
 		Detail: map[string]any{"before": before.detail(), "after": set.detail()},
 	})
+}
+
+// keepingStored is set with the stored value in place of each setting the request marked to keep.
+func (v SiteSettings) keepingStored(before SiteSettings) SiteSettings {
+	if v.KeepModelPricesPublic {
+		v.ModelPricesPublic = before.ModelPricesPublic
+	}
+	if v.KeepBillingPreference {
+		v.BillingPreference = before.BillingPreference
+	}
+	if v.KeepHelp {
+		v.Help = before.Help
+	}
+	return v
 }
 
 // requireModelPricesPublicReady refuses to hide prices while a node of the previous release, which returns them

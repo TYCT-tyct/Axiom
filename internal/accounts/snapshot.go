@@ -318,10 +318,10 @@ func readDomains(next *snapshot, domains []ListSiteDomainsRow) {
 // the lowest name, so the unordered query cannot change the address between reloads.
 func preferConsoleDomain(candidate string, site Site) bool {
 	current := strings.TrimPrefix(site.ConsoleBase, "https://")
-	switch {
-	case current == "":
+	switch current {
+	case "":
 		return true
-	case current == site.LoginDomain:
+	case site.LoginDomain:
 		return false
 	}
 	return candidate == site.LoginDomain || candidate < current

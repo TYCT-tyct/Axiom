@@ -31,7 +31,7 @@ func (c consoleAPI) SetRoutingFailover(ctx context.Context, r consoleapi.SetRout
 	}
 	var f routing.StoredFailover
 	err := c.db.Tx(ctx, cl.scope, func(tx pg.Tx) (err error) {
-		f, err = routing.SetFailover(ctx, tx, actor(ctx), layer.Site, layer.Account, want, r.Body.Version, "")
+		f, err = routing.SetFailover(ctx, tx, actor(ctx), layer.Site, routing.FailoverRule{Account: layer.Account, Failover: want}, r.Body.Version, "")
 		return err
 	})
 	return consoleapi.SetRoutingFailover200JSONResponse(failoverBody(f)), err

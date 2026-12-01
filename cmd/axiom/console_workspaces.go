@@ -88,8 +88,10 @@ func (c consoleAPI) UpdateWorkspace(ctx context.Context, r consoleapi.UpdateWork
 	}
 	var w accounts.WorkspaceInfo
 	err = c.db.Tx(ctx, cl.scope, func(tx pg.Tx) (err error) {
-		w, err = c.accounts.UpdateWorkspace(ctx, tx, audit.User(uuid.UUID(cl.principal.UserID())), cl.principal.AccountID(), id, r.Body.Name, r.Body.Disabled,
-			accounts.LookChange{Description: r.Body.Description, Icon: r.Body.Icon, Color: r.Body.Color})
+		w, err = c.accounts.UpdateWorkspace(ctx, tx, audit.User(uuid.UUID(cl.principal.UserID())), cl.principal.AccountID(), id, accounts.WorkspaceChange{
+			Name: r.Body.Name, Disabled: r.Body.Disabled,
+			Look: accounts.LookChange{Description: r.Body.Description, Icon: r.Body.Icon, Color: r.Body.Color},
+		})
 		return err
 	})
 	if err != nil {

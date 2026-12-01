@@ -40,7 +40,7 @@ func (r workspaceRig) create(name string) (accounts.WorkspaceInfo, error) {
 func (r workspaceRig) update(id accounts.WorkspaceID, name string, disabled bool) (accounts.WorkspaceInfo, error) {
 	var w accounts.WorkspaceInfo
 	err := r.inA1(func(tx pg.Tx) (err error) {
-		w, err = r.s.UpdateWorkspace(r.t.Context(), tx, system, accounts.AccountID(a1), id, name, disabled, accounts.LookChange{})
+		w, err = r.s.UpdateWorkspace(r.t.Context(), tx, system, accounts.AccountID(a1), id, accounts.WorkspaceChange{Name: name, Disabled: disabled})
 		return err
 	})
 	return w, err

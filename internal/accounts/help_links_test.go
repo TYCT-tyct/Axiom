@@ -1,6 +1,7 @@
 package accounts
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -37,7 +38,7 @@ func TestHelpLinkCheck(t *testing.T) {
 				t.Fatalf("Check(%q) = %v, want ok=%v", c.link, err, c.ok)
 			}
 			if err != nil {
-				if e, ok := err.(*SettingError); !ok || e.Field != "help_links/docs_url" {
+				if e := (*SettingError)(nil); !errors.As(err, &e) || e.Field != "help_links/docs_url" {
 					t.Fatalf("error = %#v, want a *SettingError on help_links/docs_url", err)
 				}
 			}
@@ -51,7 +52,7 @@ func TestHelpLinkFieldNames(t *testing.T) {
 		"help_links/contact_url": {Contact: "ftp://x"},
 	} {
 		err := links.Check()
-		if e, ok := err.(*SettingError); !ok || e.Field != field {
+		if e := (*SettingError)(nil); !errors.As(err, &e) || e.Field != field {
 			t.Fatalf("Check = %#v, want a *SettingError on %s", err, field)
 		}
 	}

@@ -50,6 +50,13 @@ func (l Look) changed(set LookChange) Look {
 	return Look{Description: *cmp.Or(set.Description, &l.Description), Icon: *cmp.Or(set.Icon, &l.Icon), Color: *cmp.Or(set.Color, &l.Color)}
 }
 
+// WorkspaceChange is what an update of a workspace sets: its name, whether it is disabled and its look.
+type WorkspaceChange struct {
+	Name     string
+	Disabled bool
+	Look     LookChange
+}
+
 // LookChange is the parts of a workspace's look an update sets; nil keeps the stored one.
 type LookChange struct {
 	Description, Icon, Color *string
@@ -192,7 +199,8 @@ func (s *Service) CreateWorkspace(ctx context.Context, tx pg.Tx, actor audit.Act
 // changed in the audit log in the same transaction, in the shape a key's change has; a change that changes nothing is
 // not recorded. Disabling refuses the next call of each of its keys on every node, because admission reads the
 // workspace's state; the default workspace cannot be disabled (ErrDefaultWorkspace).
-func (s *Service) UpdateWorkspace(ctx context.Context, tx pg.Tx, actor audit.Actor, account AccountID, id WorkspaceID, name string, disabled bool, set LookChange) (WorkspaceInfo, error) {
+func (s *Service) UpdateWorkspace(ctx context.Context, tx pg.Tx, actor audit.Actor, account AccountID, id WorkspaceID, set WorkspaceChange) (WorkspaceInfo, error) {
+	name, disabled := set.Name, set.Disabled
 	rows, err := s.queries.LockWorkspace(ctx, tx, LockWorkspaceParams{AccountID: uuid.UUID(account), ID: uuid.UUID(id)})
 	switch {
 	case err != nil:
@@ -202,7 +210,7 @@ func (s *Service) UpdateWorkspace(ctx context.Context, tx pg.Tx, actor audit.Act
 	}
 	before := rows[0]
 	after := lockedWorkspace(id, before)
-	after.Name, after.Disabled, after.Look = name, disabled, after.changed(set)
+	after.Name, after.Disabled, after.Look = name, disabled, after.changed(set.Look)
 	if disabled && before.IsDefault {
 		return WorkspaceInfo{}, ErrDefaultWorkspace
 	}
