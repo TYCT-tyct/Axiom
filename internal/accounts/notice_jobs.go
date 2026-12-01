@@ -157,7 +157,7 @@ func noticeMail(n userNotice) mail.Message {
 		text += locationLine(n.language, n.place)
 	}
 	if detail != "" {
-		text += noticeDetailLine(n.Kind, n.language, detail)
+		text += noticeDetailLine(n.language, detail)
 	}
 	if value, shown := noticeValue(n); shown {
 		text += "\n" + value
@@ -165,7 +165,7 @@ func noticeMail(n userNotice) mail.Message {
 	if advice := noticeAdvice(n); advice != "" {
 		text += "\n" + advice
 	}
-	return mail.Message{To: n.email, Subject: noticeSubject(brand, names[n.Kind], subjectDetail(n.Kind, detail)), Text: text, HTML: "<p>" + html.EscapeString(text) + "</p>"}
+	return mail.Message{To: n.email, Subject: noticeSubject(brand, names[n.Kind], detail), Text: text, HTML: "<p>" + html.EscapeString(text) + "</p>"}
 }
 
 // noticeValue is the line a notice shows after its title, and whether it shows one: an amount in the site's currency for
@@ -187,10 +187,10 @@ func noticeValue(n userNotice) (string, bool) {
 	return new(big.Rat).SetFrac(amount, big.NewInt(1_000_000_000)).FloatString(9) + " " + n.Currency, true
 }
 
-// noticeDetail is the changed secondary site's name for a site payment notice and the network of a new-location
-// sign-in; other kinds have none.
+// noticeDetail is the changed secondary site's name for a site payment notice; other kinds have none. A new-location
+// notice stores the network it was told apart by, but its text shows only the place that network resolves to.
 func noticeDetail(n userNotice) string {
-	if n.Kind != "site_payment_changed" && n.Kind != "new_location" {
+	if n.Kind != "site_payment_changed" {
 		return ""
 	}
 	return strings.Map(func(r rune) rune {
@@ -210,26 +210,12 @@ func locationLine(language string, place iplocation.Place) string {
 	return "\nLocation: " + place.Label(language)
 }
 
-// noticeDetailLine names the changed site, or the network of the sign-in, after the notice title.
-func noticeDetailLine(kind, language, detail string) string {
-	switch {
-	case kind == "new_location" && language == "zh":
-		return "\n网络：" + detail
-	case kind == "new_location":
-		return "\nNetwork: " + detail
-	case language == "zh":
+// noticeDetailLine names the changed site after the notice title.
+func noticeDetailLine(language, detail string) string {
+	if language == "zh" {
 		return "\n站点：" + detail
 	}
 	return "\nSite: " + detail
-}
-
-// subjectDetail is what the subject adds: the site, which two child sites' mails need to be told apart by, and not a
-// network, which the body gives.
-func subjectDetail(kind, detail string) string {
-	if kind == "new_location" {
-		return ""
-	}
-	return detail
 }
 
 // noticeSubject adds the changed site to the subject so two child sites do not look identical in a mailbox.

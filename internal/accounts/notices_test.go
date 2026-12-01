@@ -158,8 +158,8 @@ func TestNewLocationNoticeNamesThePlace(t *testing.T) {
 				return err
 			})
 			got := texts(t, x.db, platform, "SELECT text_body FROM platform.mail_outbox WHERE subject LIKE '%new location%'")
-			if len(got) != 1 || !strings.Contains(got[0], tc.want) || !strings.Contains(got[0], "Network: 198.51.100.0/24") || strings.Contains(got[0], "198.51.100.9") {
-				t.Fatalf("want one mail with %q and the network but not the address: %q", tc.want, got)
+			if len(got) != 1 || !strings.Contains(got[0], tc.want) || strings.Contains(got[0], "198.51.100") || strings.Contains(got[0], "Network") {
+				t.Fatalf("want one mail with %q and no network or address: %q", tc.want, got)
 			}
 		})
 	}
