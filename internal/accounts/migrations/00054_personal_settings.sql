@@ -20,8 +20,14 @@ ALTER TABLE accounts.user_notices ADD CONSTRAINT user_notices_kind_check CHECK (
 
 -- Display only: neither admission nor billing reads them. An empty string is "not set"; the icon is a name from the
 -- console's own icon set and the colour a #rrggbb value, so the console never renders an arbitrary string as markup.
+-- The checks are added NOT VALID and validated in 00065, so the table is not scanned under the strong lock inline
+-- CHECKs would take.
 ALTER TABLE accounts.workspaces
-    ADD COLUMN description text NOT NULL DEFAULT '' CONSTRAINT workspaces_description_check CHECK (char_length(description) <= 500),
-    ADD COLUMN icon text NOT NULL DEFAULT '' CONSTRAINT workspaces_icon_check CHECK (icon ~ '^[a-z0-9-]{0,40}$'),
-    ADD COLUMN color text NOT NULL DEFAULT '' CONSTRAINT workspaces_color_check CHECK (color ~ '^(#[0-9a-f]{6})?$');
+    ADD COLUMN description text NOT NULL DEFAULT '',
+    ADD COLUMN icon text NOT NULL DEFAULT '',
+    ADD COLUMN color text NOT NULL DEFAULT '';
+ALTER TABLE accounts.workspaces
+    ADD CONSTRAINT workspaces_description_check CHECK (char_length(description) <= 500) NOT VALID,
+    ADD CONSTRAINT workspaces_icon_check CHECK (icon ~ '^[a-z0-9-]{0,40}$') NOT VALID,
+    ADD CONSTRAINT workspaces_color_check CHECK (color ~ '^(#[0-9a-f]{6})?$') NOT VALID;
 GRANT UPDATE(description), UPDATE(icon), UPDATE(color) ON TABLE accounts.workspaces TO axiom_app;
