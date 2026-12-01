@@ -21,7 +21,7 @@
 | 官网 | 访客 | 站点的控制台域名 | 页面在 `/`；它用的是控制台契约里不需会话的接口（`getSite`、`listPublicModels`、`getLegalDocuments`、`getVersion`） |
 | 控制台 | 用户 | 站点的控制台域名 | 页面在 `/console/`；接口在 `/api/console/v1/…` |
 | 管理后台 | 平台管理员 | 站点的管理域名，只在管理监听上 | 页面在 `/`；接口在 `/api/admin/v1/…`；按 `AXIOM_ADMIN_SOURCES` 限制来源 |
-| 模型调用 | 用户的程序 | 站点的 API 域名 | `/v1/…`；这个域名上控制台的路径一律 404 |
+| 模型调用 | 用户的程序 | 站点的 API 域名 | `/v1/…`；这个域名上控制台的接口一律 404，官网和控制台的页面（GET、HEAD）以 308 跳到站点控制台域名的同一路径 |
 
 - **站点由 `Host` 决定。** 一个站点登记三个域名，各属一个面（`console`、`api`、`admin`），程序按请求的 `Host` 认站点和面；不认识的主机、或者别的面的主机，一律 404。反向代理要原样传 `Host`（非默认端口带端口）。登记见[平台的「监听」](../internal/platform/README.md#监听)和 `deploy/.env.example` 的入口一节。
 - **接口不发 CORS 头，页面必须与接口同源。** 改数据的请求要带站点登记的 `Origin`，会话 Cookie 是 `SameSite=Lax`，所以别的源上的页面既调不通、也拿不到会话。新前端要从控制台域名（和管理域名）本身提供，或者由同一个域名的反向代理把 `/api/` 转给程序。现有做法是把构建产物嵌入程序（`just web-embed`），机制见[平台的「前端文件」](../internal/platform/README.md#前端文件)；外部静态目录和代理的支持范围还没定，记在 [#695](https://github.com/TYCT-tyct/Axiom/issues/695)。

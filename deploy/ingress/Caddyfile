@@ -79,8 +79,8 @@
 }
 
 # The API hostname: the site's model API, which streams. A domain belongs to one surface, so this is a domain of its own
-# in the site's registration (axiom site init --api); under it the program answers the console's paths with 404 and the
-# model API with 401 until a key is given.
+# in the site's registration (axiom site init --api); under it the program redirects the site's pages to the console
+# hostname (308), answers the console's API with 404 and the model API with 401 until a key is given.
 {$AXIOM_EDGE_API_HOST} {
   tls {
     issuer {$AXIOM_EDGE_TLS_ISSUER:acme}

@@ -4,6 +4,8 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"axiom/internal/accounts"
 	"axiom/internal/billing"
@@ -130,7 +132,39 @@ func publicRoutes(api consoleapi.StrictServerInterface, g *guard, frontend *webu
 		})
 		return consoleapi.HandlerWithOptions(console, consoleapi.StdHTTPServerOptions{BaseRouter: m.mux, ErrorHandlerFunc: invalidRequest})
 	})
-	return servedRoutes(apiHandler, frontend.Secured, frontend.Public())
+	pages := frontend.Public()
+	if g.accounts != nil {
+		pages = sendAPIHostToConsole(g.accounts, pages)
+	}
+	return servedRoutes(apiHandler, frontend.Secured, pages)
+}
+
+// siteHosts finds the site and surface of a request's Host.
+type siteHosts interface {
+	SiteForHost(host string) (accounts.Site, accounts.Surface, error)
+}
+
+// sendAPIHostToConsole answers a page asked for on a site's API domain with a redirect to the same path on the site's
+// console origin: the pages are served for any host, but the console's API answers 404 on an API domain, so a sign-in
+// started there could not finish. Only GET and HEAD move; a site with no HTTPS console domain keeps today's answer.
+func sendAPIHostToConsole(hosts siteHosts, pages http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet || r.Method == http.MethodHead {
+			if site, surface, err := hosts.SiteForHost(r.Host); err == nil && surface == accounts.API && site.ConsoleBase != "" {
+				// The target is the registered origin with only the request's path and query: the request never
+				// chooses the scheme or host, so the redirect cannot leave the site.
+				target := url.URL{Path: r.URL.Path, RawPath: r.URL.RawPath, RawQuery: r.URL.RawQuery}
+				uri := target.RequestURI()
+				if !strings.HasPrefix(uri, "/") { // the asterisk form, `GET *`, names no page
+					uri = "/"
+				}
+				w.Header().Set("Location", site.ConsoleBase+uri)
+				w.WriteHeader(http.StatusPermanentRedirect)
+				return
+			}
+		}
+		pages.ServeHTTP(w, r)
+	})
 }
 
 // withModelCalls puts the model API in front of the public listener's routes: /v1 and /api/v1, the same calls under

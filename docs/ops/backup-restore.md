@@ -112,7 +112,7 @@ retire 先提交墓碑后删文件，中断可重复；启动、check、在线�
 3. migrate 建 NOLOGIN 的 axiom_owner/lookup 和 schema，角色定义不在脚本重复。
 4. 下载解密转储，先删 owner 所有 schema（不含 public），single-transaction 恢复对象/属主/授权，避免分区继承约束的逐个 clean 冲突；解密密钥到卷，属主 65532、0400。
 5. 再 migrate 核对/补迁移。
-6. up --wait 后验证请求；带入口时必须经入口：控制台域名 site=200、API 域名同路径=404、无 key 的 /v1/models=401；无入口才查两个回环端口，回环成功不能证明外部路由可用。
+6. up --wait 后验证请求；带入口时必须经入口：控制台域名 site=200、API 域名的 /api/console/v1/site=404、无 key 的 /v1/models=401；无入口才查两个回环端口，回环成功不能证明外部路由可用。
 
 `--time-migrations <release.json>` 是发布前给迁移计时的副本模式：先验签导出的 `DEPLOY_IMAGE`，第 5 步后停、不启动程序、删掉装回的环境文件（[发布前](release.md#选择和核对)）。
 
