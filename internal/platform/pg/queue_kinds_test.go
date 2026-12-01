@@ -21,6 +21,7 @@ import (
 func TestEveryJobKindNamesOneOfTheQueues(t *testing.T) {
 	t.Parallel()
 	want := map[string]string{
+		"accounts.key_expiry_notices":     QueueNotifications,
 		"accounts.user_notices":           QueueNotifications,
 		"accounts.notice_webhook":         QueueNotifications,
 		"accounts.password_reset":         QueueNotifications,

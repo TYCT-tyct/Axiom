@@ -124,7 +124,7 @@ func TestWorkspaceLook(t *testing.T) {
 	update := func(set accounts.LookChange) accounts.Look {
 		var w accounts.WorkspaceInfo
 		if err := r.inA1(func(tx pg.Tx) (err error) {
-			w, err = r.s.UpdateWorkspace(t.Context(), tx, system, accounts.AccountID(a1), prod.ID, "Prod", false, set)
+			w, err = r.s.UpdateWorkspace(t.Context(), tx, system, accounts.AccountID(a1), prod.ID, accounts.WorkspaceChange{Name: "Prod", Look: set})
 			return err
 		}); err != nil {
 			t.Fatal(err)

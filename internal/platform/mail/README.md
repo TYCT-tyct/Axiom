@@ -2,7 +2,7 @@
 
 出站邮件：调用方写好正文，这里把它经 SMTP 发出。普通投递每次是一个 River 任务（`mail.send`，`notifications` 队列），按失败能否重试分别重试或放弃，队列投递对同一收件人一分钟最多一封。
 
-投递放在 `platform` 而不是 accounts：收件人、模板、站点品牌和多语言属于账户流程（[accounts 的「给用户的邮件」](../../../docs/domains/accounts.md#给用户的邮件)），这里只有各模块共用的发送能力。走队列而不是进程内的 channel：任务和触发它的写入在同一个事务里入队，重启不丢，重试次数和最后错误由 River 记下（sub2api 的 `email_queue_service.go` 用 channel，重启即丢，2026-10）。
+投递放在 `platform` 而不是 accounts：收件人、模板、站点品牌和多语言属于账户流程（[用户通知的「给用户的邮件」](../../../docs/domains/user-notifications.md#给用户的邮件)），这里只有各模块共用的发送能力。走队列而不是进程内的 channel：任务和触发它的写入在同一个事务里入队，重启不丢，重试次数和最后错误由 River 记下（sub2api 的 `email_queue_service.go` 用 channel，重启即丢，2026-10）。
 
 ## 配置
 

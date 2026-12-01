@@ -64,7 +64,8 @@ func ReadFailover(ctx context.Context, tx pg.Tx, account AccountID) (StoredFailo
 
 // SetFailover replaces the account's setting if it is still at version (ErrPresetStale when it moved on), and records
 // the change with the actor's reason. Writing what is already there changes nothing and keeps the version.
-func SetFailover(ctx context.Context, tx pg.Tx, actor audit.Actor, site SiteID, account AccountID, f Failover, version int64, reason string) (StoredFailover, error) {
+func SetFailover(ctx context.Context, tx pg.Tx, actor audit.Actor, site SiteID, rule FailoverRule, version int64, reason string) (StoredFailover, error) {
+	account, f := rule.Account, rule.Failover
 	if f.Timeout != 0 && (f.Timeout < minFailoverTimeout || f.Timeout > maxFailoverTimeout || f.Timeout%time.Second != 0) {
 		return StoredFailover{}, ErrFailoverTimeout
 	}

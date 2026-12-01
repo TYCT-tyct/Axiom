@@ -3,6 +3,7 @@ package observability
 import (
 	"context"
 	"fmt"
+	"math"
 	"time"
 	"uuid"
 
@@ -96,9 +97,10 @@ func planOwnQuery(ctx context.Context, tx pg.Tx) error {
 	return nil
 }
 
-// slowerThanMs is SlowerThan in the query's unit; the console bounds it to an hour, far inside int32.
+// slowerThanMs is SlowerThan in the query's unit; the console bounds it to an hour, far inside int32, and the clamp
+// keeps a value from elsewhere from wrapping into a smaller threshold.
 func (q OwnQuery) slowerThanMs() int32 {
-	return int32(q.SlowerThan.Milliseconds()) //nolint:gosec // see above
+	return int32(min(max(q.SlowerThan.Milliseconds(), 0), math.MaxInt32))
 }
 
 func uuidFilter(id *uuid.UUID) string {

@@ -73,7 +73,7 @@ func setFailover(t *testing.T, m manager, f routing.Failover, version int64) (ro
 	t.Helper()
 	var out routing.StoredFailover
 	err := m.db.Tx(t.Context(), pg.AccountScopeIn(m.site, m.account), func(tx pg.Tx) (err error) {
-		out, err = routing.SetFailover(t.Context(), tx, m.actor, routing.SiteID(m.site), routing.AccountID(m.account), f, version, "")
+		out, err = routing.SetFailover(t.Context(), tx, m.actor, routing.SiteID(m.site), routing.FailoverRule{Account: routing.AccountID(m.account), Failover: f}, version, "")
 		return err
 	})
 	return out, err

@@ -1,7 +1,7 @@
 // Package mail delivers outbound email over SMTP through the job queue: one message per job, retried while the
 // failure may pass and given up when the server rejects it, and at most one message per recipient per minute. Callers
 // write the plain-text and HTML bodies themselves; the account flows that decide what an email says live elsewhere
-// (docs/domains/accounts.md「给用户的邮件」). The rules and the choices behind them are in this directory's README.
+// (docs/domains/user-notifications.md「给用户的邮件」). The rules and the choices behind them are in this directory's README.
 package mail
 
 import "errors"

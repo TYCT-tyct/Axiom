@@ -120,7 +120,7 @@ func explainKeys(t *testing.T, db *pg.DB, q ListKeysParams) string {
 			}
 		}
 		rows, err := tx.Query(t.Context(), "EXPLAIN (ANALYZE, BUFFERS) "+listKeys,
-			q.AccountID, q.Before, q.Name, q.Prefix, q.Status, q.CreatedAfter, q.CreatedBefore, q.Workspace, q.PageSize)
+			q.AccountID, q.Before, q.Name, q.Prefix, q.Status, q.CreatedAfter, q.CreatedBefore, q.Workspace, q.Kind, q.PageSize)
 		if err != nil {
 			return err
 		}

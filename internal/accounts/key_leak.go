@@ -111,7 +111,10 @@ func (e *scanEndpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(encoded) //nolint:errcheck // GitHub went away; it sends the report again if it wants the answer
+	if _, err := w.Write(encoded); err != nil {
+		// GitHub went away; it sends the report again if it wants the answer.
+		e.logger.DebugContext(ctx, "accounts: key leak answer was not delivered", "err", err)
+	}
 }
 
 // signedBody reads the request's body and returns it with 200 when GitHub's signature holds for it, and otherwise the

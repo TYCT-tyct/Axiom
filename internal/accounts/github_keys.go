@@ -139,11 +139,11 @@ func (g *githubKeys) fetch(ctx context.Context) (map[string]*ecdsa.PublicKey, er
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close() //nolint:errcheck // the answer is read in full or the fetch has failed
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
+	err = errors.Join(err, resp.Body.Close())
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("GitHub answered %d", resp.StatusCode)
 	}
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
 	if err != nil {
 		return nil, err
 	}

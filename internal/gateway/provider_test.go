@@ -62,7 +62,7 @@ func TestOverride(t *testing.T) {
 		"performance wishes":       {`{"preferred_min_throughput":50.5,"preferred_max_latency":1.5}`, routing.Override{MinThroughput: 50.5, MaxLatency: 1500 * time.Millisecond}},
 		"throughput percentiles":   {`{"preferred_min_throughput":{"p50":100,"p99":10}}`, routing.Override{MinThroughputPercentiles: routing.Cutoffs{Values: [4]float64{100, 0, 0, 10}, Set: 1<<routing.P50 | 1<<routing.P99}}},
 		"latency percentiles":      {`{"preferred_max_latency":{"p75":2,"p90":1.5}}`, routing.Override{MaxLatencyPercentiles: routing.Cutoffs{Values: [4]float64{0, 2, 1.5, 0}, Set: 1<<routing.P75 | 1<<routing.P90}}},
-		"the defaults, written":    {`{"order":[],"only":[],"ignore":[],"allow_fallbacks":true,"require_parameters":false}`, routing.Override{}},
+		"the defaults, written":    {`{"order":[],"only":[],"ignore":[],"allow_fallbacks":true,"require_parameters":false}`, routing.Override{FallbacksAllowed: true}},
 		"a prompt price":           {`{"max_price":{"prompt":1.5}}`, routing.Override{MaxPrice: limit(catalog.ItemInput, "0.0000015")}},
 		"a price with an exponent": {`{"max_price":{"completion":2e-1}}`, routing.Override{MaxPrice: limit(catalog.ItemOutput, "0.0000002")}},
 		"a price of nothing":       {`{"max_price":{"prompt":0}}`, routing.Override{MaxPrice: limit(catalog.ItemInput, "0")}},

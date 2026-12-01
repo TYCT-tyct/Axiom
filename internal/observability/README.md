@@ -11,13 +11,13 @@ func Module() pg.Module
 // 写
 func NewRecorder(ctx, db *pg.DB, scope pg.Scope, cfg Config, logger *slog.Logger) (*Recorder, error)
 type Ledger func(ctx, tx pg.Tx, ids []uuid.UUID) (map[uuid.UUID]Amounts, error) // Config.Ledger，cmd 接 gateway.LedgerAmounts
-func (r *Recorder) Admit() (*Slot, error)        // ErrBacklog：spill 满；ErrBroken：已无法记录
-func (s *Slot) Commit(rec CallRecord) error      // 返回时已 fsync；待定记录改为停放，Slot 不关
-func (s *Slot) Release()                         // 没有记录时归还位置；有停放的待定记录时把它移进 spill
+func (r *Recorder) Admit() (*Slot, error) // ErrBacklog：spill 满；ErrBroken：已无法记录
+func (s *Slot) Commit(rec CallRecord) error // 返回时已 fsync；待定记录改为停放，Slot 不关
+func (s *Slot) Release() // 没有记录时归还位置；有停放的待定记录时把它移进 spill
 func (r *Recorder) Enqueue(rec CallRecord) error // Admit + Commit
-func (r *Recorder) Close(ctx) error              // 写完 spill；ctx 到期返回 ErrPending
+func (r *Recorder) Close(ctx) error // 写完 spill；ctx 到期返回 ErrPending
 func (r *Recorder) Done() <-chan struct{}
-func (r *Recorder) AlertSample() (int, int64)    // 待写数、累计丢失数
+func (r *Recorder) AlertSample() (int, int64) // 待写数、累计丢失数
 func SpillBacklog(dir string) (int64, error)
 func HashEndUser(key []byte, account uuid.UUID, id string) EndUserHash
 // 用户读（账户范围事务）
@@ -26,11 +26,11 @@ func GetOwn(ctx, tx, id uuid.UUID) (OwnCall, error)
 func ReadOwnDetail(ctx, tx, call OwnCall, logger) (OwnCallDetail, error)
 func ActivityOwn(ctx, tx, ActivityQuery) ([]ActivityItem, error)
 func AggregateOwn(ctx, tx, OwnQuery, groupBy string) ([]OwnAggregate, error) // ErrAggregateSize
-func ListOwnSessions(ctx, tx, OwnQuery) ([]OwnSession, *Cursor, error)     // ErrSessionSize
-func CheckOwnExportSize(ctx, tx, OwnQuery) error                           // ErrExportSize；MaxOwnExportRows
+func ListOwnSessions(ctx, tx, OwnQuery) ([]OwnSession, *Cursor, error) // ErrSessionSize
+func CheckOwnExportSize(ctx, tx, OwnQuery) error // ErrExportSize；MaxOwnExportRows
 func ReadUsageStatistics(ctx, tx, UsageQuery) (UsageStatistics, error)
 func ValidateUsageWindow(since, until time.Time, granularity string) error // ErrUsageWindow
-func ParseCursor(s string) (Cursor, error)                                 // ErrBadCursor
+func ParseCursor(s string) (Cursor, error) // ErrBadCursor
 // 运营与管理读（平台范围事务）
 func GetTrace(ctx, tx, id uuid.UUID) (CallRecord, error)
 func ListAdmin(ctx, tx, AdminQuery) ([]CallSummary, *Cursor, Coverage, error)
