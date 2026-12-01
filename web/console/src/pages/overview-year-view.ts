@@ -170,14 +170,24 @@ export function useYear(
       hideYearSpend: metric !== "spend",
     },
     tip: tipText,
-    text: {
-      yearViewBox: drawing?.viewBox ?? "0 0 1000 151.4",
-      yearRequests: t("overview.yearRequests", { formatted: format.number(totals?.requests ?? 0) }),
-      yearSpend: t("overview.yearSpend", {
-        amount: totals && currency ? format.money({ amount: totals.spend.toString(), currency }) : "—",
-      }),
-    },
+    text: yearTexts(drawing?.viewBox, totals, currency, format, t),
     rows: rowsOf(drawing, mixed, format, t),
+  };
+}
+
+function yearTexts(
+  viewBox: string | undefined,
+  totals: ReturnType<typeof yearTotals> | undefined,
+  currency: string | undefined,
+  format: Format,
+  t: TFunction,
+) {
+  return {
+    yearViewBox: viewBox ?? "0 0 1000 151.4",
+    yearRequests: t("overview.yearRequests", { formatted: format.number(totals?.requests ?? 0) }),
+    yearSpend: t("overview.yearSpend", {
+      amount: totals && currency ? format.money({ amount: totals.spend.toString(), currency }) : "—",
+    }),
   };
 }
 

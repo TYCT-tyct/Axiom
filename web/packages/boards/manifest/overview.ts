@@ -67,6 +67,45 @@ const phoneYearEnglish = {
   mdfff9f3e3c: "10,719 requests in total",
 };
 
+// The rows the page repeats from the board's own, by prop name.
+const overviewRepeats = (year: boolean) => ({
+  models: ".ovmr",
+  requests: ".qrq:not(.qrqh)",
+  bars: ".qch2 > svg > rect:not(.fut)",
+  forecast: ".qch2 > svg > rect.fut",
+  liveBars: ".qlvbars > i",
+  ...(year
+    ? {
+        yearCells: ".yrsv > g[data-i]",
+        yearMonths: ".yrsv > text.mo",
+        yearWeekdays: ".yrsv > text.wd",
+      }
+    : {
+        yearCells: ".yrsv.ph > rect",
+        yearMonths: ".yrsv.ph > text",
+      }),
+});
+
+// The words the page supplies, by prop name; the year's totals differ by board.
+const overviewText = (year: boolean) => ({
+  spendWhole: ".qkpi:nth-child(1) > b",
+  spendFraction: ".qkpi:nth-child(1) > b > .ct",
+  spendNote: ".qkpi:nth-child(1) > em",
+  requestTotal: ".qkpi:nth-child(2) > b",
+  requestAverage: ".qkpi:nth-child(2) > em",
+  ttft: ".qkpi:nth-child(3) > b",
+  ttftNote: ".qkpi:nth-child(3) > em",
+  balance: ".qkpi:nth-child(4) > b",
+  balanceNote: ".qkpi:nth-child(4) > em",
+  chartDate: ".qbl span",
+  liveState: ".qlvl b",
+  liveNote: ".qlvl div > span",
+  liveDay: ".qlvs span:nth-child(1) b",
+  liveAverage: ".qlvs span:nth-child(2) b",
+  liveAxis: ".qlvx span",
+  ...(year ? { yearRequests: ".yrR", yearSpend: ".yrC" } : { yearRequests: ".yrTot" }),
+});
+
 // The team workspaces' views, the key-limit strip and the budget stay out (#816, O23; the budget waits for the
 // guardrails). The chart's currency axis goes because the board writes ¥ in its CSS; the page's money comes from the
 // account's currency. The live bar, the month-end forecast and the year heatmap are the page's own data.
@@ -91,41 +130,8 @@ function overviewRegion(board: string): Region {
       ".wv.w0",
       ".wv.w1",
     ],
-    repeats: {
-      models: ".ovmr",
-      requests: ".qrq:not(.qrqh)",
-      bars: ".qch2 > svg > rect:not(.fut)",
-      forecast: ".qch2 > svg > rect.fut",
-      liveBars: ".qlvbars > i",
-      ...(year
-        ? {
-            yearCells: ".yrsv > g[data-i]",
-            yearMonths: ".yrsv > text.mo",
-            yearWeekdays: ".yrsv > text.wd",
-          }
-        : {
-            yearCells: ".yrsv.ph > rect",
-            yearMonths: ".yrsv.ph > text",
-          }),
-    },
-    text: {
-      spendWhole: ".qkpi:nth-child(1) > b",
-      spendFraction: ".qkpi:nth-child(1) > b > .ct",
-      spendNote: ".qkpi:nth-child(1) > em",
-      requestTotal: ".qkpi:nth-child(2) > b",
-      requestAverage: ".qkpi:nth-child(2) > em",
-      ttft: ".qkpi:nth-child(3) > b",
-      ttftNote: ".qkpi:nth-child(3) > em",
-      balance: ".qkpi:nth-child(4) > b",
-      balanceNote: ".qkpi:nth-child(4) > em",
-      chartDate: ".qbl span",
-      liveState: ".qlvl b",
-      liveNote: ".qlvl div > span",
-      liveDay: ".qlvs span:nth-child(1) b",
-      liveAverage: ".qlvs span:nth-child(2) b",
-      liveAxis: ".qlvx span",
-      ...(year ? { yearRequests: ".yrR", yearSpend: ".yrC" } : { yearRequests: ".yrTot" }),
-    },
+    repeats: overviewRepeats(year),
+    text: overviewText(year),
     attributes: {
       chartDateLeft: { selector: ".qbl span", attribute: "style" },
       liveDot: { selector: ".qlvd", attribute: "class" },

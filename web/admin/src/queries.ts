@@ -8,15 +8,15 @@ import { parseJSONLossless } from "./lossless";
 // Account data is under accountKey, which the end of the session clears, and which a change invalidates as a whole: the
 // admin's data is small, and a change that leaves a list stale is worse than one that asks again.
 
-const pageSize = 50;
+export const pageSize = 50;
 const base = "/api/admin/v1";
 
 // A page of a list is asked for with the cursor the previous page gave, unchanged; the last page has none.
-function nextCursor(page: { next_cursor: string | null }) {
+export function nextCursor(page: { next_cursor: string | null }) {
   return page.next_cursor ?? undefined;
 }
 
-const firstPage = undefined as string | undefined;
+export const firstPage = undefined as string | undefined;
 
 // The site's public brand, for the sign-in pages and the shell. It is not account data: it must survive signing in,
 // which clears accountKey, and it is needed before there is a session. A logo change invalidates it explicitly.
@@ -55,27 +55,6 @@ export const accountQuery = (id: AdminSchemas["AccountId"]) =>
     queryKey: [accountKey, "account", id],
     queryFn: ({ signal }) =>
       unwrap(adminApi.GET(`${base}/accounts/{account_id}`, { params: { path: { account_id: id } }, signal })),
-  });
-
-export const accountKeysQuery = (id: AdminSchemas["AccountId"]) =>
-  infiniteQueryOptions({
-    queryKey: [accountKey, "account-keys", id],
-    queryFn: ({ pageParam, signal }) =>
-      unwrap(
-        adminApi.GET(`${base}/accounts/{account_id}/keys`, {
-          params: { path: { account_id: id }, query: { cursor: pageParam, limit: pageSize } },
-          signal,
-        }),
-      ),
-    initialPageParam: firstPage,
-    getNextPageParam: nextCursor,
-  });
-
-export const accountFailoverQuery = (id: AdminSchemas["AccountId"]) =>
-  queryOptions({
-    queryKey: [accountKey, "account-failover", id],
-    queryFn: ({ signal }) =>
-      unwrap(adminApi.GET(`${base}/accounts/{account_id}/failover`, { params: { path: { account_id: id } }, signal })),
   });
 
 // A window is the server's: the page a cursor leads to keeps the since/until of the answer it came from, so the end

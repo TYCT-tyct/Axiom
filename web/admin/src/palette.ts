@@ -1,6 +1,6 @@
 import { can, useSession } from "@axiom/app";
 import type { PaletteItem, PaletteSection, ShellEntry, ShellGroup } from "@axiom/ui";
-import { usePreferences, useRecentPages } from "@axiom/ui";
+import { appearanceActions, usePreferences, useRecentPages } from "@axiom/ui";
 import { useNavigate } from "@tanstack/react-router";
 import i18next from "i18next";
 import { useEffect, useState } from "react";
@@ -38,23 +38,7 @@ function useActions(signOut: () => void): PaletteItem[] {
   const preferences = usePreferences();
   const meta = t("shell.palette.action");
   return [
-    ...preferences.themes
-      .filter((theme) => theme !== preferences.theme)
-      .map((theme) => ({
-        key: `theme:${theme}`,
-        label: t("shell.palette.themeTo", { theme: t(`shell.themes.${theme}`) }),
-        meta,
-        icon: "appearance" as const,
-        onSelect: () => preferences.chooseTheme(theme),
-      })),
-    {
-      key: "language",
-      label: preferences.other.name,
-      meta,
-      icon: "link",
-      keywords: t("shell.palette.language"),
-      onSelect: preferences.other.choose,
-    },
+    ...appearanceActions(t, preferences, (theme) => t(`shell.themes.${theme}`)),
     { key: "sign-out", label: t("shell.signOut"), meta, icon: "security", onSelect: signOut },
   ];
 }

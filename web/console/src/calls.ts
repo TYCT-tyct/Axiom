@@ -30,24 +30,33 @@ export function filtersUnsupported(filters: CallFilters, pages: Schemas["CallLis
   if (!status && !fell_back && !slower_than_ms && !key_id && !workspace_id && !request_id) {
     return false;
   }
-  return pages.some((page) => {
-    if (status && page.status_filter !== status) {
-      return true;
-    }
-    if (fell_back && page.fell_back_filter !== true) {
-      return true;
-    }
-    if (slower_than_ms && page.slower_than_ms_filter !== slower_than_ms) {
-      return true;
-    }
-    return page.data.some(
-      (call) =>
-        (status !== undefined && (call.error_kind !== "") !== (status === "error")) ||
-        (fell_back && (call.attempt_count ?? 0) <= 1) ||
-        (slower_than_ms !== undefined && call.latency_ms <= slower_than_ms) ||
-        (key_id !== undefined && call.key_id !== key_id) ||
-        (workspace_id !== undefined && call.workspace_id !== workspace_id) ||
-        (request_id !== undefined && call.id !== request_id),
-    );
-  });
+  return pages.some((page) => echoDiffers(page, filters) || page.data.some((call) => rowDiffers(call, filters)));
+}
+
+// echoDiffers: the page names a filter other than the one asked for, or none where one was asked.
+function echoDiffers(page: Schemas["CallList"], { status, fell_back, slower_than_ms }: CallFilters) {
+  return (
+    (status && page.status_filter !== status) ||
+    (fell_back && page.fell_back_filter !== true) ||
+    (slower_than_ms && page.slower_than_ms_filter !== slower_than_ms)
+  );
+}
+
+// rowDiffers: a row the filters should have left out.
+function rowDiffers(call: Schemas["Call"], filters: CallFilters) {
+  const { status, fell_back, slower_than_ms } = filters;
+  return (
+    (status !== undefined && (call.error_kind !== "") !== (status === "error")) ||
+    (fell_back && (call.attempt_count ?? 0) <= 1) ||
+    (slower_than_ms !== undefined && call.latency_ms <= slower_than_ms) ||
+    ownerDiffers(call, filters)
+  );
+}
+
+function ownerDiffers(call: Schemas["Call"], { key_id, workspace_id, request_id }: CallFilters) {
+  return (
+    (key_id !== undefined && call.key_id !== key_id) ||
+    (workspace_id !== undefined && call.workspace_id !== workspace_id) ||
+    (request_id !== undefined && call.id !== request_id)
+  );
 }

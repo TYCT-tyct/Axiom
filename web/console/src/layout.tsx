@@ -15,6 +15,7 @@ import {
   CommandPalette,
   type GlyphName,
   Notice,
+  paletteText,
   pressBoardButton,
   searchKeys,
   useBoardMedia,
@@ -24,6 +25,7 @@ import {
 } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkProps, Outlet, useLocation, useMatchRoute, useNavigate } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
 import { type AnchorHTMLAttributes, type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useWide } from "./board";
@@ -293,8 +295,13 @@ const hourMs = 3_600_000;
 // by the computed ones, which `labels` carries by the board's own keys.
 function useRunway(open: boolean) {
   const { t } = useTranslation();
-  const session = useSession();
   const format = useFormat();
+  return runwayParts(useSpendHistory(open), format, t);
+}
+
+// The balance and the last days' spend, once the popover has been opened and the session may see both.
+function useSpendHistory(open: boolean) {
+  const session = useSession();
   const [asked, setAsked] = useState(false);
   if (open && !asked) setAsked(true);
   const allowed = asked && can(session, "balance.view") && can(session, "calls.view");
@@ -305,9 +312,20 @@ function useRunway(open: boolean) {
     usageStatisticsQuery({ since, until: new Date(until).toISOString(), granularity: "day" }, allowed),
   );
   const available = balance.data?.available;
-  const spend = statistics.data?.totals?.find((total) => total.spend?.currency === available?.currency)?.spend;
+  return {
+    available,
+    spend: statistics.data?.totals?.find((total) => total.spend?.currency === available?.currency)?.spend,
+    complete: statistics.data?.backfill_complete !== false,
+  };
+}
+
+function runwayParts(
+  { available, spend, complete }: ReturnType<typeof useSpendHistory>,
+  format: ReturnType<typeof useFormat>,
+  t: TFunction,
+) {
   const found =
-    available && spend && statistics.data?.backfill_complete !== false
+    available && spend && complete
       ? runway(BigInt(available.amount), BigInt(spend.amount ?? "0"), new Date())
       : undefined;
   if (!found || !spend)
@@ -378,6 +396,46 @@ function usePalettePages(): PalettePage[] {
 // ConsoleShell is the AxApp board's shell with the session's data: the bar with the path, the balance, help and the
 // account menu, the sidebar on wide windows and the tabs on phones. What fails to load is said in its place; the rest
 // of the shell works without it.
+const pendingLabel = (t: TFunction, label: string) => `${label} · ${t("shell.pending")}`;
+
+// The space switch's words: the personal space, and the team space and its entry, drawn and named as not built (O1).
+function spacesText(t: TFunction, user: string, balance: string) {
+  return {
+    spUser: user,
+    spBalance: balance,
+    teamName: t("shell.space.other"),
+    teamNote: t("shell.space.otherNote"),
+    teamBalance: t("shell.pending"),
+    newTeam: pendingLabel(t, t("shell.space.newTeam")),
+    keyHint: searchKeys(),
+  };
+}
+
+// What the board names differently here: the console's names, the computed runway, and the entries drawn but not built,
+// which say so.
+function boardDictionary(t: TFunction, runwayLabels: Record<string, string>) {
+  const labels: Record<string, string> = {
+    mf1de1e2621: t("requestPresets.copy.title"),
+    mb9670c85a4: t("nav.routingPresets"),
+    ...runwayLabels,
+  };
+  return <K extends string>(board: Record<K, string>) =>
+    (key: K) =>
+      labels[key] ?? (unbuilt.includes(key) ? pendingLabel(t, board[key]) : board[key]);
+}
+
+// The words and the one press the shell takes from the console rather than the board: the home link's name, the
+// labels of the frame's landmarks, signing out, and the help entry that is drawn but not built.
+function shellWords(t: TFunction, name: string | undefined, signOut: () => void) {
+  return {
+    reportUnbuilt: true,
+    home: name ?? t("brand", { ns: "common" }),
+    path: t("shell.path"),
+    navigation: t("shell.navigation", { ns: "common" }),
+    fnOut: signOut,
+  };
+}
+
 function ConsoleShell({
   name,
   logoUrl,
@@ -411,36 +469,13 @@ function ConsoleShell({
     ...runway.values,
     ...useSidebarValues(),
     ...helpLinkValues(site.data, window.location.origin),
-    reportUnbuilt: true,
+    ...shellWords(t, name, signOut),
     oK: () => setSearching(true),
     rootC: `${level} ${drawn}${dark}`,
-    home: name ?? t("brand", { ns: "common" }),
-    path: t("shell.path"),
-    navigation: t("shell.navigation", { ns: "common" }),
-    fnOut: signOut,
   };
   const english = i18n.language === "en";
-  // What the board names differently here: the console's names, the computed runway, and the entries drawn but not
-  // built, which say so.
-  const pending = (label: string) => `${label} · ${t("shell.pending")}`;
-  const labels: Record<string, string> = {
-    mf1de1e2621: t("requestPresets.copy.title"),
-    mb9670c85a4: t("nav.routingPresets"),
-    ...runway.labels,
-  };
-  const dictionary =
-    <K extends string>(board: Record<K, string>) =>
-    (key: K) =>
-      labels[key] ?? (unbuilt.includes(key) ? pending(board[key]) : board[key]);
-  const spaces = {
-    spUser: pageValues.meN,
-    spBalance: balance.balance,
-    teamName: t("shell.space.other"),
-    teamNote: t("shell.space.otherNote"),
-    teamBalance: t("shell.pending"),
-    newTeam: pending(t("shell.space.newTeam")),
-    keyHint: searchKeys(),
-  };
+  const dictionary = boardDictionary(t, runway.labels);
+  const spaces = spacesText(t, pageValues.meN, balance.balance);
   const mark = <BoardMark name={name} logoUrl={logoUrl} />;
   const bell = <InboxBell open={popover.inboxOpen} onToggle={popover.oInbox} />;
   // The page comes after the board, so the slot holds the page's element before the page's own effects run.
@@ -470,19 +505,7 @@ function ConsoleShell({
         </Wide>
       )}
       {page}
-      <CommandPalette
-        open={searching}
-        onOpenChange={setSearching}
-        sections={sections}
-        text={{
-          label: t("shell.palette.label"),
-          placeholder: t("shell.palette.placeholder"),
-          empty: (query) => t("shell.palette.empty", { query }),
-          move: t("shell.palette.move"),
-          open: t("shell.palette.open"),
-          close: t("shell.palette.close"),
-        }}
-      />
+      <CommandPalette open={searching} onOpenChange={setSearching} sections={sections} text={paletteText(t)} />
     </>
   );
 }

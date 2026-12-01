@@ -36,19 +36,21 @@ export function yearDays(
   }
   const days: YearDay[] = Array.from({ length: YEAR_DAYS }, () => ({ requests: 0, spend: 0n, failed: false }));
   for (const bucket of statistics.buckets ?? []) {
-    const i = Math.round((Date.parse(bucket.at ?? "") - start) / DAY_MS);
-    const day = days[i];
-    if (!day || !bucket.metrics) {
-      continue;
-    }
-    const requests = BigInt(bucket.metrics.requests ?? "0");
-    day.requests += Number(requests);
-    day.failed ||= BigInt(bucket.metrics.successes ?? "0") < requests;
-    if (bucket.metrics.spend?.currency === currency) {
-      day.spend += BigInt(bucket.metrics.spend.amount ?? "0");
+    const day = days[Math.round((Date.parse(bucket.at ?? "") - start) / DAY_MS)];
+    if (day && bucket.metrics) {
+      addMetrics(day, bucket.metrics, currency);
     }
   }
   return days;
+}
+
+function addMetrics(day: YearDay, metrics: NonNullable<Statistics["buckets"]>[number]["metrics"], currency: string) {
+  const requests = BigInt(metrics?.requests ?? "0");
+  day.requests += Number(requests);
+  day.failed ||= BigInt(metrics?.successes ?? "0") < requests;
+  if (metrics?.spend?.currency === currency) {
+    day.spend += BigInt(metrics.spend.amount ?? "0");
+  }
 }
 
 export function yearTotals(days: YearDay[]) {

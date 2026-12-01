@@ -67,6 +67,6 @@ export function noticeFacts(t: TFunction, notice: Notice, formats: Formats, curr
 }
 
 // The most a count shows before it says "99+"; the server stops counting there.
-export const countCap = 99;
+const countCap = 99;
 
 export const shownCount = (n: number, more: string) => (n > countCap ? more : String(n));

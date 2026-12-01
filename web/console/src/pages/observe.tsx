@@ -7,8 +7,13 @@ import phoneZh from "@axiom/boards/AxAppPhone/regions/Observe.zh";
 import { PageFrame, Tag, Text, usePageTitle } from "@axiom/ui";
 import { type SyntheticEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useWide } from "../board";
+import { type BoardSlice, DrawnSlice, useWide } from "../board";
 import { ConnectDialog, destinations } from "../observe-dialog";
+
+const slice: BoardSlice = {
+  wide: { Region: Wide, en: wideEn, zh: wideZh },
+  phone: { Region: Phone, en: phoneEn, zh: phoneZh },
+};
 
 // Observe is the board's observability page (#816, owner decision 3): the six destinations as drawn. Connecting is
 // coming, so a button opens the dialog the board draws with every field disabled, and nothing is read from it or sent
@@ -19,8 +24,6 @@ export default function Observe() {
   const english = (i18n.resolvedLanguage ?? i18n.language).startsWith("en");
   const [open, setOpen] = useState<string | null>(null);
   usePageTitle(t("nav.observe"));
-  const words = (en: Record<string, string>, zh: Record<string, string>) => (key: string) =>
-    (english ? en : zh)[key] as string;
   const props = {
     badge: <Tag>{t("observe.pending")}</Tag>,
     values: {
@@ -32,11 +35,7 @@ export default function Observe() {
   };
   return (
     <PageFrame>
-      {wide ? (
-        <Wide t={words(wideEn, wideZh) as never} {...props} />
-      ) : (
-        <Phone t={words(phoneEn, phoneZh) as never} {...props} />
-      )}
+      <DrawnSlice slice={slice} wide={wide} english={english} props={props} />
       <Text tone="muted">{t("observe.pendingNote")}</Text>
       {open ? <ConnectDialog name={open} onClose={() => setOpen(null)} /> : null}
     </PageFrame>

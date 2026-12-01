@@ -3,8 +3,8 @@ import { LoadMore } from "@axiom/app";
 import { DataState, DrawerFacts, DrawerSection, Text, useFormat } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { accountFailoverQuery, accountKeysQuery } from "./account-queries";
 import { State } from "./parts";
-import { accountFailoverQuery, accountKeysQuery } from "./queries";
 
 type Account = AdminSchemas["AccountDetail"];
 

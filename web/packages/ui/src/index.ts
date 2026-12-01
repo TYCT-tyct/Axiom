@@ -15,6 +15,7 @@ export { Announcement } from "./components/announcement";
 export { focusPage, PageHeader, routerDefaults } from "./components/app-shell";
 export { AuthPage } from "./components/auth-page";
 export { Avatar } from "./components/avatar";
+export { BarBell } from "./components/bar-bell";
 export { BarRows } from "./components/bar-rows";
 export { BoardDialog } from "./components/board-dialog";
 export { BoardMark, BoardShell, focusHeading, useKeptPage, usePreferences } from "./components/board-shell";
@@ -24,7 +25,14 @@ export { Card } from "./components/card";
 export { BarChart, LineChart } from "./components/chart";
 export { ChipField } from "./components/chip-field";
 export { CodeBlock } from "./components/code-block";
-export { CommandPalette, type PaletteItem, type PaletteSection, useRecentPages } from "./components/command-palette";
+export {
+  appearanceActions,
+  CommandPalette,
+  type PaletteItem,
+  type PaletteSection,
+  paletteText,
+  useRecentPages,
+} from "./components/command-palette";
 export { CopyButton } from "./components/copy-button";
 export { DataTable } from "./components/data-table";
 export { Delta } from "./components/delta";
@@ -71,6 +79,7 @@ export {
 export { Mono } from "./components/mono";
 export { Note } from "./components/note";
 export { Notice } from "./components/notice";
+export { NoticeActions, NoticeList, NoticeNote, NoticeRow } from "./components/notice-row";
 export { NumberField } from "./components/number-field";
 export { PaceBar } from "./components/pace-bar";
 export { PageBody } from "./components/page-body";

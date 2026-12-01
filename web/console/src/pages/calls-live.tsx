@@ -7,7 +7,7 @@ import { type CallFilters, callsLiveQuery } from "../queries";
 
 // How often live mode asks for the newest calls. The browser pauses the timer while the tab is hidden and asks at once
 // when it is shown again.
-export const liveIntervalMs = 10_000;
+const liveIntervalMs = 10_000;
 
 const newestFirst = (a: Schemas["Call"], b: Schemas["Call"]) =>
   a.at === b.at ? (a.id < b.id ? 1 : -1) : a.at < b.at ? 1 : -1;

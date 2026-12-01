@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { usePreferences } from "./board-shell";
 import s from "./command-palette.module.css";
 import { Glyph, type GlyphName } from "./glyph";
 import { moves } from "./menu";
@@ -26,6 +27,53 @@ export type CommandPaletteText = {
   open: string;
   close: string;
 };
+
+// The apps' translate functions are typed by their own messages, which this package does not have: a shell passes its own,
+// and the palette's keys (shell.palette.*) are looked up in it by name.
+type AppTranslate = (key: never, options?: never) => unknown;
+type Say = (key: string, options?: object) => string;
+
+// The actions both shells give: the other themes, and the other language.
+export function appearanceActions(
+  translate: AppTranslate,
+  preferences: ReturnType<typeof usePreferences>,
+  themeName: (theme: ReturnType<typeof usePreferences>["themes"][number]) => string,
+): PaletteItem[] {
+  const t = translate as Say;
+  const meta = t("shell.palette.action");
+  return [
+    ...preferences.themes
+      .filter((theme) => theme !== preferences.theme)
+      .map((theme) => ({
+        key: `theme:${theme}`,
+        label: t("shell.palette.themeTo", { theme: themeName(theme) }),
+        meta,
+        icon: "appearance" as const,
+        onSelect: () => preferences.chooseTheme(theme),
+      })),
+    {
+      key: "language",
+      label: preferences.other.name,
+      meta,
+      icon: "link" as const,
+      keywords: t("shell.palette.language"),
+      onSelect: preferences.other.choose,
+    },
+  ];
+}
+
+// The apps word the palette alike, under shell.palette in their own messages.
+export function paletteText(translate: AppTranslate): CommandPaletteText {
+  const t = translate as Say;
+  return {
+    label: t("shell.palette.label"),
+    placeholder: t("shell.palette.placeholder"),
+    empty: (query) => t("shell.palette.empty", { query }),
+    move: t("shell.palette.move"),
+    open: t("shell.palette.open"),
+    close: t("shell.palette.close"),
+  };
+}
 
 // A row of the list: the item, the heading of its source above it when it is the first, and a key unique in the list
 // (an item can be in two sources, such as a page that is also among the recent ones).

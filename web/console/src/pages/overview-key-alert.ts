@@ -33,27 +33,28 @@ function dailyPace(key: ApiKey): bigint {
   return total / BigInt(BURN_DAYS);
 }
 
+// alertOf is what a key says when it is callable and has used the share of its limit that is named.
+function alertOf(key: ApiKey, now: Date): { alert: KeyAlert; share: number } | undefined {
+  const { spend_limit: limit, limit_remaining: remaining } = key;
+  const share = limit && remaining ? usedShare(limit, remaining) : undefined;
+  if (!limit || !remaining || share === undefined || share < NEAR_LIMIT || !callable(key, now.getTime())) {
+    return undefined;
+  }
+  const pace = dailyPace(key);
+  // with a reset, the count starts over before a slow pace would use it up, so no date is promised
+  const days = pace > 0n && !key.limit_reset ? Number(BigInt(remaining.amount) / pace) : undefined;
+  const percent = Math.min(100, Math.floor(share * 100));
+  const runsOutOn = days === undefined ? undefined : new Date(now.getTime() + days * 86_400_000);
+  return { alert: { key, limit, remaining, percent, runsOutOn }, share };
+}
+
 export function keyAlertOf(keys: ApiKey[], now = new Date()): KeyAlert | undefined {
   let best: KeyAlert | undefined;
   for (const key of keys) {
-    const { spend_limit: limit, limit_remaining: remaining } = key;
-    const share = limit && remaining ? usedShare(limit, remaining) : undefined;
-    if (!limit || !remaining || share === undefined || share < NEAR_LIMIT || !callable(key, now.getTime())) {
-      continue;
+    const found = alertOf(key, now);
+    if (found && (!best || found.share > best.percent / 100)) {
+      best = found.alert;
     }
-    if (best && share <= best.percent / 100) {
-      continue;
-    }
-    const pace = dailyPace(key);
-    // with a reset, the count starts over before a slow pace would use it up, so no date is promised
-    const days = pace > 0n && !key.limit_reset ? Number(BigInt(remaining.amount) / pace) : undefined;
-    best = {
-      key,
-      limit,
-      remaining,
-      percent: Math.min(100, Math.floor(share * 100)),
-      runsOutOn: days === undefined ? undefined : new Date(now.getTime() + days * 86_400_000),
-    };
   }
   return best;
 }

@@ -360,95 +360,139 @@ function boardQueries(period: MonthWindow) {
 
 export const warmOverview: Warm = (client) => ask(client, Object.values(boardQueries(monthWindow())));
 
-export function useBoardData(t: TFunction) {
-  const format = useFormat();
-  const { period, advance } = useMonthWindow();
-  useLocalMidnight();
-  const windows = statisticsWindows(period);
+// useBoardQueries reads every query of the board's frame.
+function useBoardQueries(period: MonthWindow) {
   const q = boardQueries(period);
-  const keys = useInfiniteQuery(q.keys);
-  const errors = useQuery(q.errors);
-  const days = useQuery(q.days);
-  const models = useQuery(q.models);
-  const byModel = useQuery(q.byModel);
-  const month = useQuery(q.month);
-  const lastMonth = useQuery(q.lastMonth);
-  const balance = useQuery(q.balance);
-  const site = useQuery(q.site);
-  const recent = useQuery(q.recent);
-  const lastHour = useQuery(q.lastHour);
-  const liveDay = useQuery(q.liveDay);
-  const liveWeek = useQuery(q.liveWeek);
-  const yearStatistics = useQuery(q.year);
-  const currency = balance.data?.balance.currency ?? site.data?.currency;
-  const keyList = keys.data?.pages[0]?.data ?? [];
-  const dayRowsData = answer(days)?.data;
-  const totals = sumTotals(dayRowsData, currency);
-  const modelTotals = sumTotals(answer(models)?.data, currency);
-  const daily = dailyTotals(dayRowsData, currency);
-  const ranked = answer(models) && rankedModels(answer(models)?.data, currency);
+  return {
+    keys: useInfiniteQuery(q.keys),
+    errors: useQuery(q.errors),
+    days: useQuery(q.days),
+    models: useQuery(q.models),
+    byModel: useQuery(q.byModel),
+    month: useQuery(q.month),
+    lastMonth: useQuery(q.lastMonth),
+    balance: useQuery(q.balance),
+    site: useQuery(q.site),
+    recent: useQuery(q.recent),
+    lastHour: useQuery(q.lastHour),
+    liveDay: useQuery(q.liveDay),
+    liveWeek: useQuery(q.liveWeek),
+    yearStatistics: useQuery(q.year),
+  };
+}
+
+const forecastAmount = (forecast: { projected: bigint }, currency: string, format: Format) =>
+  format.money({ amount: forecast.projected.toString(), currency });
+
+type Results = ReturnType<typeof useBoardQueries>;
+type Context = {
+  period: MonthWindow;
+  advance: ReturnType<typeof useMonthWindow>["advance"];
+  format: Format;
+  t: TFunction;
+};
+
+// monthChartOf is the month's spend as the board draws it: the days, the models ranked by spend, the forecast and the
+// chart that carries them.
+function monthChartOf(r: Results, currency: string | undefined, period: MonthWindow) {
+  const daily = dailyTotals(answer(r.days)?.data, currency);
+  const ranked = answer(r.models) && rankedModels(answer(r.models)?.data, currency);
   const forecast = monthForecast(daily, new Date(period.until).getUTCDate(), period.days);
   const chart = spendChart(
     daily,
-    { byModel: answer(byModel), month: answer(month), lastMonth: answer(lastMonth) },
-    answer(balance)?.spent_this_month,
+    { byModel: answer(r.byModel), month: answer(r.month), lastMonth: answer(r.lastMonth) },
+    answer(r.balance)?.spent_this_month,
     currency,
     ranked,
     period.days,
     forecast,
   );
+  return { daily, ranked, forecast, chart };
+}
+
+export function useBoardData(t: TFunction) {
+  const format = useFormat();
+  const { period, advance } = useMonthWindow();
+  useLocalMidnight();
+  return boardOf(useBoardQueries(period), { period, advance, format, t });
+}
+
+function boardOf(r: Results, { period, advance, format, t }: Context) {
+  const currency = r.balance.data?.balance.currency ?? r.site.data?.currency;
+  const keyList = r.keys.data?.pages[0]?.data ?? [];
+  const month = monthChartOf(r, currency, period);
   const live = liveOf(
-    { day: answer(liveDay), week: answer(liveWeek), hour: { data: answer(lastHour) }, currency },
+    { day: answer(r.liveDay), week: answer(r.liveWeek), hour: { data: answer(r.lastHour) }, currency },
     format,
     t,
   );
   const year = yearWindow(new Date(period.until));
-  const { dayNote, modelNote } = notesOf(t, days, models, totals, modelTotals?.calls ?? 0n);
-  const errorCalls = errorCallsOf(errors.data);
+  const { forecast } = month;
   return {
-    balance,
-    apiBase: site.data?.api_base_url,
-    siteError: site.isError,
+    balance: r.balance,
+    apiBase: r.site.data?.api_base_url,
+    siteError: r.site.isError,
     period,
-    keys,
-    errors,
-    recent,
-    liveDay,
+    keys: r.keys,
+    errors: r.errors,
+    recent: r.recent,
+    liveDay: r.liveDay,
     keyAlert: keyAlertOf(keyList),
-    forecast:
-      forecast && currency
-        ? { ...forecast, amount: format.money({ amount: forecast.projected.toString(), currency }) }
-        : undefined,
+    forecast: forecast && currency ? { ...forecast, amount: forecastAmount(forecast, currency, format) } : undefined,
     liveMidStyle: live.liveMidStyle,
     year: {
-      days: yearDays(answer(yearStatistics), currency, year.start),
+      days: yearDays(answer(r.yearStatistics), currency, year.start),
       start: year.start,
       currency,
-      query: yearStatistics,
+      query: r.yearStatistics,
     },
-    aggregate: aggregateFailure(days, models, advance),
+    aggregate: aggregateFailure(r.days, r.models, advance),
+    ...textAndRows(r, { currency, keyList, month, live }, { period, format, t }),
+    dayTable: dayTableOf(dailyRows(answer(r.days)?.data, currency), period, currency, format),
+    errorList: errorListOf(errorCallsOf(r.errors.data), format, t),
+  };
+}
+
+// textAndRows are the board's words and rows from the answers.
+function textAndRows(
+  r: Results,
+  figures: {
+    currency: string | undefined;
+    keyList: Schemas["Key"][];
+    month: ReturnType<typeof monthChartOf>;
+    live: ReturnType<typeof liveOf>;
+  },
+  { period, format, t }: Omit<Context, "advance">,
+) {
+  const { currency, keyList, month, live } = figures;
+  const dayRowsData = answer(r.days)?.data;
+  const totals = sumTotals(dayRowsData, currency);
+  const modelTotals = sumTotals(answer(r.models)?.data, currency);
+  const { dayNote, modelNote } = notesOf(t, r.days, r.models, totals, modelTotals?.calls ?? 0n);
+  return {
     text: {
-      ...spendOf(balance.data, format, t, period.month, { value: chart.change, lastMonth: windows.lastMonthNumber }),
+      ...spendOf(r.balance.data, format, t, period.month, {
+        value: month.chart.change,
+        lastMonth: statisticsWindows(period).lastMonthNumber,
+      }),
       ...requestsOf(totals, currency, format, t),
-      ...balanceOf(balance.data, format, t),
-      ...ttftOf(answer(byModel), t),
+      ...balanceOf(r.balance.data, format, t),
+      ...ttftOf(answer(r.byModel), t),
       ...live.text,
-      ...chartOf(daily, dayNote, period),
+      ...chartOf(month.daily, dayNote, period),
     },
     rows: {
-      models0: modelRowsOf(ranked, currency, modelNote, format, t),
+      models0: modelRowsOf(month.ranked, currency, modelNote, format, t),
       requests0: recentRowsOf(
-        answer(recent)?.data,
-        recentNoteOf(t, recent),
+        answer(r.recent)?.data,
+        recentNoteOf(t, r.recent),
         new Map(keyList.map((key) => [key.id, key.name])),
         format,
         t,
       ),
-      bars0: chart.bars,
-      forecast0: chart.forecast,
+      bars0: month.chart.bars,
+      forecast0: month.chart.forecast,
       liveBars0: live.liveBars0,
     },
-    dayTable: dayTableOf(dailyRows(dayRowsData, currency), period, currency, format),
-    errorList: errorListOf(errorCalls, format, t),
   };
 }

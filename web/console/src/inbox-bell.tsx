@@ -1,13 +1,12 @@
 import { siteQuery } from "@axiom/login";
-import { ActionButton, Glyph } from "@axiom/ui";
+import { ActionButton, BarBell, NoticeActions, NoticeList, NoticeNote, TextLink } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useInboxMarks } from "./inbox-actions";
 import { shownCount } from "./inbox-data";
-import { NoticeList, NoticeRow } from "./inbox-row";
-import s from "./inbox-row.module.css";
+import { NoticeRow } from "./inbox-row";
 import { inboxQuery, inboxUnreadQuery } from "./queries";
 
 // How many of the latest notices the dropdown shows; the page has the rest.
@@ -21,27 +20,17 @@ export function InboxBell({ open, onToggle }: { open: boolean; onToggle: (event:
   const { t } = useTranslation();
   const counts = useQuery(inboxUnreadQuery).data;
   const unread = (counts?.notices ?? 0) + (counts?.announcements ?? 0);
-  const more = t("inbox.more");
   return (
-    <div className="pw">
-      <button
-        className="ib qbell"
-        type="button"
-        onClick={onToggle}
-        aria-label={unread > 0 ? t("inbox.bellUnread", { count: unread }) : t("inbox.bell")}
-        aria-expanded={open}
-      >
-        <Glyph name="bell" size={20} />
-        {unread > 0 ? (
-          <span className="qbdg" aria-hidden="true">
-            {shownCount(unread, more)}
-          </span>
-        ) : null}
-      </button>
-      <div className={`pm r qinbox ${open ? "open" : ""}`} data-shell="popover">
-        {open ? <Latest unread={counts?.notices ?? 0} /> : null}
-      </div>
-    </div>
+    <BarBell
+      open={open}
+      onToggle={onToggle}
+      label={unread > 0 ? t("inbox.bellUnread", { count: unread }) : t("inbox.bell")}
+      count={unread}
+      countText={shownCount(unread, t("inbox.more"))}
+      heading={t("inbox.latest")}
+    >
+      <Latest unread={counts?.notices ?? 0} />
+    </BarBell>
   );
 }
 
@@ -53,27 +42,25 @@ function Latest({ unread }: { unread: number }) {
   const notices = list.data?.pages[0]?.data ?? [];
   return (
     <>
-      <span className="pmh">{t("inbox.latest")}</span>
-      {list.isPending ? <p className={s.facts}>{t("inbox.loading")}</p> : null}
+      {list.isPending ? <NoticeNote>{t("inbox.loading")}</NoticeNote> : null}
       {list.isError ? (
-        <p role="alert" className={s.facts}>
+        <NoticeNote role="alert">
           {t("inbox.loadFailed")}{" "}
           <ActionButton size="sm" variant="gho" onClick={() => list.refetch()}>
             {t("inbox.retry")}
           </ActionButton>
-        </p>
+        </NoticeNote>
       ) : null}
-      {list.isSuccess && notices.length === 0 ? <p className={s.facts}>{t("inbox.empty")}</p> : null}
+      {list.isSuccess && notices.length === 0 ? <NoticeNote>{t("inbox.empty")}</NoticeNote> : null}
       <NoticeList>
         {notices.map((notice) => (
           <NoticeRow key={notice.id} notice={notice} currency={currency} compact />
         ))}
       </NoticeList>
-      <i className="pmd" />
-      <div className={s.actions}>
-        <Link to="/notifications/inbox" className={s.link}>
-          {t("inbox.seeAll")}
-        </Link>
+      <NoticeActions>
+        <TextLink>
+          <Link to="/notifications/inbox">{t("inbox.seeAll")}</Link>
+        </TextLink>
         <ActionButton
           size="sm"
           variant="gho"
@@ -83,7 +70,7 @@ function Latest({ unread }: { unread: number }) {
         >
           {unread === 0 ? t("inbox.allRead") : t("inbox.markAllRead")}
         </ActionButton>
-      </div>
+      </NoticeActions>
     </>
   );
 }

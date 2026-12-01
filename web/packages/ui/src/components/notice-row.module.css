@@ -4,7 +4,7 @@
   gap: 4px 12px;
   align-items: start;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--bw) solid var(--line);
 }
 
 .row:last-child {
@@ -55,11 +55,9 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   grid-column: 2 / -1;
-}
-
-.link {
   font-size: 13px;
 }
 

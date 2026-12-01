@@ -7,6 +7,7 @@ import {
   DataState,
   EmptyState,
   FormError,
+  NoticeList,
   PageFrame,
   PageHead,
   type PageTab,
@@ -21,7 +22,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useInboxMarks } from "../inbox-actions";
-import { NoticeList, NoticeRow } from "../inbox-row";
+import { NoticeRow } from "../inbox-row";
 import { announcementsQuery, inboxQuery, inboxUnreadQuery } from "../queries";
 
 type Tab = "notices" | "announcements";

@@ -6,6 +6,7 @@ import {
   type AdminShellText,
   BoardShell,
   CommandPalette,
+  paletteText,
   type ShellEntry,
   type ShellGroup,
   type ShellLink,
@@ -190,19 +191,7 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
       text={text}
     >
       {children}
-      <CommandPalette
-        open={searching}
-        onOpenChange={setSearching}
-        sections={sections}
-        text={{
-          label: t("shell.palette.label"),
-          placeholder: t("shell.palette.placeholder"),
-          empty: (query) => t("shell.palette.empty", { query }),
-          move: t("shell.palette.move"),
-          open: t("shell.palette.open"),
-          close: t("shell.palette.close"),
-        }}
-      />
+      <CommandPalette open={searching} onOpenChange={setSearching} sections={sections} text={paletteText(t)} />
     </AdminShell>
   );
 }

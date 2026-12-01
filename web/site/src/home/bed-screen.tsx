@@ -26,6 +26,21 @@ const vars = screenVars(
 const zh = { ...wideZh, ...narrowZh };
 const en = { ...wideEn, ...narrowEn };
 
+// Which language and which appearance are chosen, as the class the board marks them with and as pressed.
+function choiceValues(english: boolean, scheme: "light" | "dark") {
+  const on = (yes: boolean) => (yes ? "on" : "");
+  return {
+    m6_zhOn: on(!english),
+    m6_enOn: on(english),
+    m6_sunOn: on(scheme === "light"),
+    m6_moonOn: on(scheme === "dark"),
+    m6_zhP: !english,
+    m6_enP: english,
+    m6_sunP: scheme === "light",
+    m6_moonP: scheme === "dark",
+  };
+}
+
 // The sea bed (Site.dc.html M6): the page's closing words over a dune of glyphs, and the page's footer under them. The
 // footer's language and appearance switches are the header's, from down here (switches.ts); the screen only shows which
 // choice is made. The credit for the Chinese font is the footer's own line (docs/frontend.md「字体」).
@@ -57,20 +72,12 @@ export function BedScreen({ wide }: { wide: boolean }) {
   }, [script, floor]);
   // a site that takes nobody new, or has not said yet, is entered by signing in
   const way = join === "open" || join === "invite" ? join : "signIn";
-  const on = (yes: boolean) => (yes ? "on" : "");
   const v = {
     ...values,
     m6_vars: vars,
     m6_setStage: setStage,
     m6_in: entered ? "in" : "",
-    m6_zhOn: on(!english),
-    m6_enOn: on(english),
-    m6_sunOn: on(scheme === "light"),
-    m6_moonOn: on(scheme === "dark"),
-    m6_zhP: !english,
-    m6_enP: english,
-    m6_sunP: scheme === "light",
-    m6_moonP: scheme === "dark",
+    ...choiceValues(english, scheme),
   };
   const Region = wide ? Wide : Narrow;
   // the board's footer, amended where its narrow layout would cut the site's words (bed-screen.module.css)

@@ -269,6 +269,19 @@ function Help({
   );
 }
 
+// Who is signed in, at the head of the account menu.
+function Who({ account }: { account: AdminShellProps["account"] }) {
+  return (
+    <div className={s.who}>
+      <Avatar name={account.name} size="lg" />
+      <span className={s.alertText}>
+        <b>{account.name}</b>
+        <span>{account.email}</span>
+      </span>
+    </div>
+  );
+}
+
 function Account({ account, text, onSignOut, link: Link }: AdminShellProps) {
   const preferences = usePreferences();
   return (
@@ -283,13 +296,7 @@ function Account({ account, text, onSignOut, link: Link }: AdminShellProps) {
     >
       {(close) => (
         <div className={s.menu} data-wide="">
-          <div className={s.who}>
-            <Avatar name={account.name} size="lg" />
-            <span className={s.alertText}>
-              <b>{account.name}</b>
-              <span>{account.email}</span>
-            </span>
-          </div>
+          <Who account={account} />
           <i className={s.rule} />
           {account.href ? (
             <Link href={account.href} className={s.item} onClick={close}>

@@ -129,57 +129,29 @@ const inboxOn = (settings: NotificationSettings, key: string) => {
   return kind === undefined || !settings.inboxOff.includes(kind);
 };
 
+const switchOrder: NotificationSwitchKey[] = [
+  "lowBalance",
+  "topUp",
+  "factorChanged",
+  "spendAnomaly",
+  "newLocation",
+  "keyLeak",
+  "keyExpiring",
+];
+
 export function buildNotificationSwitches(
   t: TFunction,
   settings: NotificationSettings,
 ): { keys: NotificationSwitchKey[]; rows: NotifyRows } {
-  const specs: { key: NotificationSwitchKey; title: string; hint: string; on: boolean }[] = [
-    {
-      key: "lowBalance",
-      title: t("notifications.lowBalance"),
-      hint: t("notifications.lowBalanceHint"),
-      on: settings.lowBalance,
-    },
-    { key: "topUp", title: t("notifications.topUp"), hint: t("notifications.topUpHint"), on: settings.topUp },
-    {
-      key: "factorChanged",
-      title: t("notifications.factorChanged"),
-      hint: t("notifications.factorChangedHint"),
-      on: settings.factorChanged,
-    },
-  ];
-  if (settings.spendAnomaly !== undefined) {
-    specs.push({
-      key: "spendAnomaly",
-      title: t("notifications.spendAnomaly"),
-      hint: t("notifications.spendAnomalyHint"),
-      on: settings.spendAnomaly,
-    });
-  }
-  if (settings.newLocation !== undefined) {
-    specs.push({
-      key: "newLocation",
-      title: t("notifications.newLocation"),
-      hint: t("notifications.newLocationHint"),
-      on: settings.newLocation,
-    });
-  }
-  if (settings.keyLeak !== undefined) {
-    specs.push({
-      key: "keyLeak",
-      title: t("notifications.keyLeak"),
-      hint: t("notifications.keyLeakHint"),
-      on: settings.keyLeak,
-    });
-  }
-  if (settings.keyExpiring !== undefined) {
-    specs.push({
-      key: "keyExpiring",
-      title: t("notifications.keyExpiring"),
-      hint: t("notifications.keyExpiringHint"),
-      on: settings.keyExpiring,
-    });
-  }
+  // The first three are always there; a node adds the others, which the page then shows after them.
+  const specs = switchOrder
+    .filter((key) => settings[key] !== undefined)
+    .map((key) => ({
+      key,
+      title: t(`notifications.${key}`),
+      hint: t(`notifications.${key}Hint`),
+      on: settings[key] === true,
+    }));
   const rows: Parameters<typeof DesktopNotify>[0]["rows"]["notifications0"][number][] = specs.map((item) => ({
     key: item.key,
     kind: "0",

@@ -9,6 +9,7 @@ import {
   isAbnormal,
   type LastHour,
   LIVE_CALLS,
+  type LiveHour,
   lastHour,
   liveBars,
   midStyle,
@@ -72,30 +73,42 @@ const RECENT_ROWS = 5;
 // count, and the 7 daily rollups give the daily spend average. A part whose query has not answered stays blank.
 export function liveOf(input: LiveInput, format: Format, t: TFunction, now = new Date()) {
   const hours = hourlyRequests(input.day, now);
-  const last =
-    input.hour.data && lastHour(input.hour.data.data.slice(0, LIVE_CALLS), input.hour.data.next_cursor !== null);
   const axis = hours && axisLabels(hours, t, now);
-  const day = hours?.reduce((sum, hour) => sum + hour.requests, 0n);
-  const spend = input.week?.totals?.find((row) => row.spend?.currency === input.currency)?.spend?.amount;
   return {
-    text: {
-      liveState: last && isAbnormal(last) ? t("overview.liveAbnormal") : t("overview.liveNormal"),
-      liveNote: last ? noteOf(last, t) : HELD,
-      liveDot: last ? dotOf(last) : "qlvd idle",
-      liveDay: day === undefined ? "—" : t("overview.liveDay", { formatted: format.number(day) }),
-      liveAverage:
-        input.week && input.currency
-          ? format.money({ amount: (BigInt(spend ?? "0") / 7n).toString(), currency: input.currency })
-          : "—",
-      liveAxis0: axis?.first ?? HELD,
-      liveAxis1: axis?.middle ?? HELD,
-      liveAxis2: axis?.now ?? HELD,
-    },
+    text: { ...hourText(input, t), ...dayText(input, hours, format, t), ...axisText(axis) },
     liveBars0: hours
       ? liveBars(hours).map((bar) => ({ key: bar.key, kind: "0" as const, f0: bar.style, f1: bar.cls }))
       : [],
     liveMidStyle: axis ? midStyle(axis.midnightShare) : "",
   };
+}
+
+// The rolling hour's state, its note and its dot.
+function hourText(input: LiveInput, t: TFunction) {
+  const last =
+    input.hour.data && lastHour(input.hour.data.data.slice(0, LIVE_CALLS), input.hour.data.next_cursor !== null);
+  return {
+    liveState: last && isAbnormal(last) ? t("overview.liveAbnormal") : t("overview.liveNormal"),
+    liveNote: last ? noteOf(last, t) : HELD,
+    liveDot: last ? dotOf(last) : "qlvd idle",
+  };
+}
+
+// The day's count and the week's daily spend average.
+function dayText(input: LiveInput, hours: LiveHour[] | undefined, format: Format, t: TFunction) {
+  const day = hours?.reduce((sum, hour) => sum + hour.requests, 0n);
+  const spend = input.week?.totals?.find((row) => row.spend?.currency === input.currency)?.spend?.amount;
+  return {
+    liveDay: day === undefined ? "—" : t("overview.liveDay", { formatted: format.number(day) }),
+    liveAverage:
+      input.week && input.currency
+        ? format.money({ amount: (BigInt(spend ?? "0") / 7n).toString(), currency: input.currency })
+        : "—",
+  };
+}
+
+function axisText(axis: ReturnType<typeof axisLabels> | undefined) {
+  return { liveAxis0: axis?.first ?? HELD, liveAxis1: axis?.middle ?? HELD, liveAxis2: axis?.now ?? HELD };
 }
 
 // recentRowsOf are the newest calls of any status as the board draws them. A failure keeps its reason in the model cell,

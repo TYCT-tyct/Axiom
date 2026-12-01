@@ -67,6 +67,35 @@ export function UsersTab() {
   );
 }
 
+// Deactivated, or active or stopped.
+function UserStatus({ user }: { user: User }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  if (user.deactivated_at) {
+    return (
+      <State tone="warn">{t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}</State>
+    );
+  }
+  return (
+    <State tone={user.status === "active" ? "good" : "warn"}>
+      {t(user.status === "active" ? "users.active" : "users.disabled")}
+    </State>
+  );
+}
+
+// Whether the user may sign in; a node that does not say leaves it unknown.
+function SignInStatus({ user }: { user: User }) {
+  const { t } = useTranslation();
+  if (user.sign_in_disabled === undefined) {
+    return <>{t("users.account.unavailable")}</>;
+  }
+  return (
+    <State tone={user.sign_in_disabled ? "warn" : "good"}>
+      {t(user.sign_in_disabled ? "users.account.signInDisabled" : "users.account.signInActive")}
+    </State>
+  );
+}
+
 function UserBody({ user }: { user: User }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -83,28 +112,8 @@ function UserBody({ user }: { user: User }) {
               </Link>
             </TextLink>,
           ],
-          [
-            t("users.col.status"),
-            user.deactivated_at ? (
-              <State key="status" tone="warn">
-                {t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}
-              </State>
-            ) : (
-              <State key="status" tone={user.status === "active" ? "good" : "warn"}>
-                {t(user.status === "active" ? "users.active" : "users.disabled")}
-              </State>
-            ),
-          ],
-          [
-            t("users.account.signIn"),
-            user.sign_in_disabled === undefined ? (
-              t("users.account.unavailable")
-            ) : (
-              <State key="sign-in" tone={user.sign_in_disabled ? "warn" : "good"}>
-                {t(user.sign_in_disabled ? "users.account.signInDisabled" : "users.account.signInActive")}
-              </State>
-            ),
-          ],
+          [t("users.col.status"), <UserStatus key="status" user={user} />],
+          [t("users.account.signIn"), <SignInStatus key="sign-in" user={user} />],
           [t("users.col.tier"), user.tier.name],
           [
             t("users.col.mfa"),

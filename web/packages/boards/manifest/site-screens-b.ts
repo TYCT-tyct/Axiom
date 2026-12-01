@@ -95,6 +95,21 @@ const bedEnglish: Record<string, string> = {
   ma6b75d0680: "Dark",
 };
 
+// What the site leaves out of the screen's board.
+const faqOmitted = (wide: boolean) => [
+  ".hfm5 .frame > canvas",
+  // the source tags and the official-only switch of the second picture, and the last-change line of the sixth: the
+  // site shows no source label, has no such switch, and no change time (docs/product.md「售卖形式」)
+  ".hfm5 .w1 .rt .tag",
+  ".hfm5 .w1 .rth > span:nth-child(2)",
+  ".hfm5 .w1 .wf",
+  ".hfm5 .w5 .wf",
+  // the ninth question, its pane and its patch point
+  ...(wide
+    ? [".hfm5 .qs > .q:nth-child(10)", ".hfm5 .card > .pane:nth-child(9)", ".hfm5 .patch > .pad:nth-child(9)"]
+    : [".hfm5 .qs > .fq:nth-child(9)"]),
+];
+
 // In this screen's own window headers .wh is a class of its own; the sea's whale canvas is the frame's .tr > .wh, so
 // every selector here starts from the screen.
 const faq = (board: string): Region => {
@@ -103,19 +118,7 @@ const faq = (board: string): Region => {
     board,
     name: "Faq",
     roots: [".under > .hfm5"],
-    omit: [
-      ".hfm5 .frame > canvas",
-      // the source tags and the official-only switch of the second picture, and the last-change line of the sixth: the
-      // site shows no source label, has no such switch, and no change time (docs/product.md「售卖形式」)
-      ".hfm5 .w1 .rt .tag",
-      ".hfm5 .w1 .rth > span:nth-child(2)",
-      ".hfm5 .w1 .wf",
-      ".hfm5 .w5 .wf",
-      // the ninth question, its pane and its patch point
-      ...(wide
-        ? [".hfm5 .qs > .q:nth-child(10)", ".hfm5 .card > .pane:nth-child(9)", ".hfm5 .patch > .pad:nth-child(9)"]
-        : [".hfm5 .qs > .fq:nth-child(9)"]),
-    ],
+    omit: faqOmitted(wide),
     // the address the reader's tools are set to is the site's own; the answers are the page's words, which say what
     // the product does today (script.faq), and so is the last picture's billing line, as not every endpoint bills by
     // the token (docs/domains/billing.md「计费项」)

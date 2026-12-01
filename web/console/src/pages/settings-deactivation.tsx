@@ -109,6 +109,111 @@ export function deactivationIssue(f: {
   return null;
 }
 
+// useDeactivate sends the request. A 409 says the balance or the plan moved since the preview: the form says so and the
+// balance is read again.
+function useDeactivate(onChanged: () => void) {
+  const client = useQueryClient();
+  const read = useReadSession();
+  return useMutation({
+    mutationFn: (body: Schemas["DeactivationRequest"]) =>
+      unwrapEmpty(consoleApi.POST("/api/console/v1/account/deactivation", { body })),
+    // The cookie is cleared: reading the session again finds none, and the console goes to the sign-in page.
+    onSuccess: () => read(),
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        onChanged();
+        void client.invalidateQueries({ queryKey: [accountKey, "balance"] });
+      }
+    },
+  });
+}
+
+// What is forfeited, what the user owes, that it cannot be undone, and what stands in the way.
+function DeactivationFacts({ preview }: { preview: Preview }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const debt = preview.balance.amount.startsWith("-");
+  return (
+    <>
+      <p>{t("deactivation.warning")}</p>
+      <DrawerFacts
+        rows={[
+          [
+            t("deactivation.balance"),
+            debt ? format.money({ ...preview.balance, amount: "0" }) : format.money(preview.balance),
+          ],
+          [t("deactivation.plan"), format.money(preview.plan_remaining)],
+        ]}
+      />
+      {debt ? (
+        <p>
+          {t("deactivation.debt", {
+            amount: format.money({ ...preview.balance, amount: preview.balance.amount.slice(1) }),
+          })}
+        </p>
+      ) : null}
+      <p>{t("deactivation.irreversible")}</p>
+      {preview.blockers.length > 0 ? (
+        <FormError>
+          {t("deactivation.blocked")} {preview.blockers.map((b) => t(`deactivation.blockers.${b}`)).join(" ")}
+        </FormError>
+      ) : null}
+    </>
+  );
+}
+
+type Draft = { email: string; password: string; code: string };
+
+// The three things the user types: their address again, their password and, with a second step on, its code.
+function DeactivationFields({
+  draft,
+  onDraft,
+  totp,
+  blocked,
+  email,
+  passwordError,
+}: {
+  draft: Draft;
+  onDraft: (draft: Draft) => void;
+  totp: boolean;
+  blocked: boolean;
+  email: string;
+  passwordError: string | undefined;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Field
+        label={t("deactivation.confirmEmail", { email })}
+        type="email"
+        autoComplete="off"
+        value={draft.email}
+        disabled={blocked}
+        onChange={(event) => onDraft({ ...draft, email: event.target.value })}
+      />
+      <Field
+        label={t("deactivation.password")}
+        type="password"
+        autoComplete="current-password"
+        value={draft.password}
+        disabled={blocked}
+        onChange={(event) => onDraft({ ...draft, password: event.target.value })}
+        error={passwordError}
+      />
+      {totp ? (
+        <Field
+          label={t("deactivation.code")}
+          autoComplete="one-time-code"
+          inputMode="numeric"
+          value={draft.code}
+          disabled={blocked}
+          onChange={(event) => onDraft({ ...draft, code: event.target.value })}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function DeactivationForm({
   preview,
   changed,
@@ -121,34 +226,18 @@ function DeactivationForm({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const format = useFormat();
   const errors = useErrors();
   const session = useSession();
-  const client = useQueryClient();
-  const read = useReadSession();
   const totp = session.totp_enabled ?? session.mfa_enabled;
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
+  const [draft, setDraft] = useState<Draft>({ email: "", password: "", code: "" });
   const [issue, setIssue] = useState<Issue | null>(null);
-  const deactivate = useMutation({
-    mutationFn: (body: Schemas["DeactivationRequest"]) =>
-      unwrapEmpty(consoleApi.POST("/api/console/v1/account/deactivation", { body })),
-    // The cookie is cleared: reading the session again finds none, and the console goes to the sign-in page.
-    onSuccess: () => read(),
-    onError: (error) => {
-      if (error instanceof ApiError && error.status === 409) {
-        onChanged();
-        void client.invalidateQueries({ queryKey: [accountKey, "balance"] });
-      }
-    },
-  });
+  const deactivate = useDeactivate(onChanged);
   const blocked = preview.blockers.length > 0;
-  const debt = preview.balance.amount.startsWith("-");
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (deactivate.isPending || blocked) return;
+    const { email, password, code } = draft;
     const found = deactivationIssue({ email, password, code, totp, own: session.user.email });
     setIssue(found);
     if (found) return;
@@ -172,57 +261,16 @@ function DeactivationForm({
     <form onSubmit={submit} noValidate>
       <Stack gap={16}>
         {changed || conflict ? <Notice>{t("deactivation.changed")}</Notice> : null}
-        <p>{t("deactivation.warning")}</p>
-        <DrawerFacts
-          rows={[
-            [
-              t("deactivation.balance"),
-              debt ? format.money({ ...preview.balance, amount: "0" }) : format.money(preview.balance),
-            ],
-            [t("deactivation.plan"), format.money(preview.plan_remaining)],
-          ]}
-        />
-        {debt ? (
-          <p>
-            {t("deactivation.debt", {
-              amount: format.money({ ...preview.balance, amount: preview.balance.amount.slice(1) }),
-            })}
-          </p>
-        ) : null}
-        <p>{t("deactivation.irreversible")}</p>
-        {blocked ? (
-          <FormError>
-            {t("deactivation.blocked")} {preview.blockers.map((b) => t(`deactivation.blockers.${b}`)).join(" ")}
-          </FormError>
-        ) : null}
+        <DeactivationFacts preview={preview} />
         {problem ? <FormError>{problem}</FormError> : null}
-        <Field
-          label={t("deactivation.confirmEmail", { email: session.user.email })}
-          type="email"
-          autoComplete="off"
-          value={email}
-          disabled={blocked}
-          onChange={(event) => setEmail(event.target.value)}
+        <DeactivationFields
+          draft={draft}
+          onDraft={setDraft}
+          totp={Boolean(totp)}
+          blocked={blocked}
+          email={session.user.email}
+          passwordError={errors.field(deactivate.error, "current_password")}
         />
-        <Field
-          label={t("deactivation.password")}
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          disabled={blocked}
-          onChange={(event) => setPassword(event.target.value)}
-          error={errors.field(deactivate.error, "current_password")}
-        />
-        {totp ? (
-          <Field
-            label={t("deactivation.code")}
-            autoComplete="one-time-code"
-            inputMode="numeric"
-            value={code}
-            disabled={blocked}
-            onChange={(event) => setCode(event.target.value)}
-          />
-        ) : null}
         <Cluster justify="end" gap={8}>
           <Button onClick={onClose} disabled={deactivate.isPending}>
             {t("deactivation.cancel")}

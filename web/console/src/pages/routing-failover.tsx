@@ -10,7 +10,7 @@ type Failover = Schemas["RoutingFailover"];
 type Update = Schemas["RoutingFailoverUpdate"];
 
 // The timeouts the design offers, in its order (docs/domains/routing.md「账户的失败换线路」).
-export const TIMEOUTS = [5, 8, 15] as const;
+const TIMEOUTS = [5, 8, 15] as const;
 
 // What the last write said, for the line under the card.
 type Note = "saved" | "saveFailed" | "stale" | null;
