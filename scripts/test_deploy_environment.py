@@ -55,7 +55,7 @@ class DeploymentEnvironment(unittest.TestCase):
                     self.assertEqual({name: node_env.get(name) for name in settings},
                                      given or dict.fromkeys(settings, ""))
 
-    def test_edge_admin_sources_reach_the_node_and_default_to_loopback(self):
+    def test_edge_admin_sources_reach_the_node_and_default_to_every_source(self):
         required = ["AXIOM_POSTGRES_PASSWORD=fixture", "AXIOM_APP_PASSWORD=fixture",
                     "AXIOM_MIGRATOR_PASSWORD=fixture"]
         with tempfile.TemporaryDirectory() as tmp:

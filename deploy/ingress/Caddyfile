@@ -99,8 +99,8 @@
 }
 
 # The admin hostname. The program's admin listener enforces AXIOM_ADMIN_SOURCES, reading the client address from the
-# X-Forwarded-For that this proxy adds, so the allowed ranges live in one place and Caddy only terminates TLS. The default
-# there is this machine alone, so a forgotten value closes the admin site instead of publishing it.
+# X-Forwarded-For that this proxy adds, so an allowlist lives in one place and Caddy only terminates TLS. Unset, every
+# source may reach the admin site, which answers its operations only to a two-step-verified session.
 {$AXIOM_EDGE_ADMIN_HOST} {
   tls {
     issuer {$AXIOM_EDGE_TLS_ISSUER:acme}
