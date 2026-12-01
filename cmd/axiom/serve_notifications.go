@@ -53,6 +53,9 @@ func registerNotifications(ctx context.Context, db *pg.DB, queue *pg.Queue, smtp
 	if err := accounts.RegisterUserNotices(db, pg.PlatformScope(), queue, exit); err != nil {
 		return nil, nil, err
 	}
+	if err := accounts.RegisterKeyExpiryNotices(db, pg.PlatformScope(), queue, logger); err != nil {
+		return nil, nil, err
+	}
 	if err := river.AddWorkerSafely(queue.Workers(), river.WorkFunc(func(ctx context.Context, _ *river.Job[userNoticeArgs]) error {
 		if err := runUserNotices(ctx, db, queue, mailer, 30*time.Second); err != nil {
 			logger.ErrorContext(ctx, "user notice processing failed", "err", err)

@@ -13,6 +13,7 @@ export type NotificationSettings = {
   spendAnomaly?: boolean;
   newLocation?: boolean;
   keyLeak?: boolean;
+  keyExpiring?: boolean;
   webhook: string;
   language: "en" | "zh";
 };
@@ -23,13 +24,15 @@ export type NotificationSwitchKey =
   | "factorChanged"
   | "spendAnomaly"
   | "newLocation"
-  | "keyLeak";
+  | "keyLeak"
+  | "keyExpiring";
 
 // The switches a node may not have yet: each is a field of its own in the request, and a setting of this page.
 const optionalSwitches = [
   { field: "spend_anomaly", setting: "spendAnomaly" },
   { field: "new_location", setting: "newLocation" },
   { field: "key_leak", setting: "keyLeak" },
+  { field: "key_expiring", setting: "keyExpiring" },
 ] as const;
 
 // optionalSwitchChanges asks to change a switch only when the node advertised the preference and the value differs
@@ -81,6 +84,7 @@ export function initialSettings(preferences: Schemas["NotificationPreferences"])
     spendAnomaly: preferences.spend_anomaly,
     newLocation: preferences.new_location,
     keyLeak: preferences.key_leak,
+    keyExpiring: preferences.key_expiring,
     webhook: preferences.webhook_url ?? "",
     language: preferences.language ?? "en",
   };
@@ -131,6 +135,14 @@ export function buildNotificationSwitches(
       title: t("notifications.keyLeak"),
       hint: t("notifications.keyLeakHint"),
       on: settings.keyLeak,
+    });
+  }
+  if (settings.keyExpiring !== undefined) {
+    specs.push({
+      key: "keyExpiring",
+      title: t("notifications.keyExpiring"),
+      hint: t("notifications.keyExpiringHint"),
+      on: settings.keyExpiring,
     });
   }
   const rows: Parameters<typeof DesktopNotify>[0]["rows"]["notifications0"][number][] = specs.map((item) => ({

@@ -29,7 +29,9 @@ export const zh = {
   newLocation: "新地点登录",
   newLocationHint: "从没登录过的网络（IPv4 的 /24、IPv6 的 /48）登录时发邮件和 webhook。",
   keyLeak: "Key 泄露",
-  keyLeakHint: "待定：还没有检测来源，开关先存下，功能上线后按它发送。",
+  keyLeakHint: "GitHub 公开仓库里发现你账户下的 Key 时发邮件和 webhook；Axiom 不会自动停用它，请自行停用或删除。",
+  keyExpiring: "Key 到期提醒",
+  keyExpiringHint: "Key 到期前 3 天发邮件和 webhook；之后改了到期时间，会按新时间再提醒一次。",
   delivery: { title: "发送方式" },
   webhook: "Webhook 地址",
   webhookHint: "仅支持 HTTPS，留空表示不调用 webhook。",
@@ -83,7 +85,11 @@ export const en: Messages<typeof zh> = {
   newLocationHint:
     "Notify by email and configured webhook when you sign in from a network you have not used before (an IPv4 /24 or IPv6 /48).",
   keyLeak: "Key leak",
-  keyLeakHint: "Coming soon: nothing detects leaks yet. The switch is stored and applies once detection ships.",
+  keyLeakHint:
+    "Notify by email and configured webhook when GitHub finds a key of your account in a public place. Axiom does not disable it for you: disable or delete it yourself.",
+  keyExpiring: "Key expiring",
+  keyExpiringHint:
+    "Notify by email and configured webhook 3 days before a key expires; if you change its expiry, you are reminded once more for the new date.",
   delivery: { title: "Delivery" },
   webhook: "Webhook URL",
   webhookHint: "HTTPS only. Leave empty to turn webhooks off.",

@@ -9,7 +9,6 @@ import (
 	"math/big"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 	"uuid"
 
@@ -51,6 +50,7 @@ type userNotice struct {
 	Detail                      string    `json:"detail,omitempty"`
 	site, account, user         uuid.UUID
 	email, brand, url, language string
+	console                     string // a console domain of the site, for the link a mail carries; empty when it has none
 	emailDone                   bool
 	preferences                 NotificationPreferences
 }
@@ -58,16 +58,17 @@ type userNotice struct {
 // DispatchUserNotices freezes destinations for at most 100 notices and returns how many were dispatched.
 func DispatchUserNotices(ctx context.Context, tx pg.Tx, q *pg.Queue, m *mail.Mailer) (int, error) {
 	p := notificationDefaults()
-	rows, err := tx.Query(ctx, `SELECT n.id,n.site_id,n.account_id,n.user_id,n.kind,n.value::text,n.detail,n.at,n.email_done,u.email,s.name,s.currency,coalesce(p.low_balance,$1),coalesce(p.top_up,$2),coalesce(p.factor_changed,$3),coalesce(p.spend_anomaly,$4),coalesce(p.new_location,$5),coalesce(p.key_leak,$6),coalesce(p.webhook_url,''),coalesce(p.language,$7)
+	rows, err := tx.Query(ctx, `SELECT n.id,n.site_id,n.account_id,n.user_id,n.kind,n.value::text,n.detail,n.at,n.email_done,u.email,s.name,s.currency,coalesce(p.low_balance,$1),coalesce(p.top_up,$2),coalesce(p.factor_changed,$3),coalesce(p.spend_anomaly,$4),coalesce(p.new_location,$5),coalesce(p.key_leak,$6),coalesce(p.key_expiring,$8),coalesce(p.webhook_url,''),coalesce(p.language,$7),
+ coalesce((SELECT d.domain FROM accounts.site_domains d WHERE d.site_id=n.site_id AND d.surface='console' AND d.disabled_at IS NULL AND d.origin='https://'||d.domain ORDER BY d.domain LIMIT 1),'')
  FROM accounts.user_notices n JOIN accounts.users u ON u.id=n.user_id JOIN accounts.sites s ON s.id=n.site_id LEFT JOIN accounts.notification_preferences p ON p.user_id=n.user_id
- WHERE NOT n.dispatched ORDER BY n.id FOR UPDATE OF n SKIP LOCKED LIMIT 100`, p.LowBalance, p.TopUp, p.FactorChanged, p.SpendAnomaly, p.NewLocation, p.KeyLeak, p.Language)
+ WHERE NOT n.dispatched ORDER BY n.id FOR UPDATE OF n SKIP LOCKED LIMIT 100`, p.LowBalance, p.TopUp, p.FactorChanged, p.SpendAnomaly, p.NewLocation, p.KeyLeak, p.Language, p.KeyExpiring)
 	if err != nil {
 		return 0, err
 	}
 	var notices []userNotice
 	for rows.Next() {
 		var n userNotice
-		if err = rows.Scan(&n.ID, &n.site, &n.account, &n.user, &n.Kind, &n.Value, &n.Detail, &n.At, &n.emailDone, &n.email, &n.brand, &n.Currency, &n.preferences.LowBalance, &n.preferences.TopUp, &n.preferences.FactorChanged, &n.preferences.SpendAnomaly, &n.preferences.NewLocation, &n.preferences.KeyLeak, &n.preferences.WebhookURL, &n.preferences.Language); err != nil {
+		if err = rows.Scan(&n.ID, &n.site, &n.account, &n.user, &n.Kind, &n.Value, &n.Detail, &n.At, &n.emailDone, &n.email, &n.brand, &n.Currency, &n.preferences.LowBalance, &n.preferences.TopUp, &n.preferences.FactorChanged, &n.preferences.SpendAnomaly, &n.preferences.NewLocation, &n.preferences.KeyLeak, &n.preferences.KeyExpiring, &n.preferences.WebhookURL, &n.preferences.Language, &n.console); err != nil {
 			break
 		}
 		notices = append(notices, n)
@@ -130,6 +131,10 @@ func noticeEnabled(kind string, p NotificationPreferences) bool {
 		return p.SpendAnomaly
 	case "new_location":
 		return p.NewLocation
+	case "key_expiring":
+		return p.KeyExpiring
+	case "key_leaked":
+		return p.KeyLeak
 	case "site_payment_changed":
 		return true // a site owner's record of who changed its payment settings is not optional
 	default:
@@ -139,12 +144,10 @@ func noticeEnabled(kind string, p NotificationPreferences) bool {
 
 func noticeMail(n userNotice) mail.Message {
 	names := noticeNames(n.language)
-	brand := strings.Map(func(r rune) rune {
-		if r < ' ' || r == 127 {
-			return -1
-		}
-		return r
-	}, n.brand)
+	brand := stripControl(n.brand)
+	if m, ok := keyNoticeMail(n, brand, names[n.Kind]); ok {
+		return m
+	}
 	detail := noticeDetail(n)
 	text := brand + "\n\n" + names[n.Kind]
 	if detail != "" {
@@ -184,12 +187,7 @@ func noticeDetail(n userNotice) string {
 	if n.Kind != "site_payment_changed" && n.Kind != "new_location" {
 		return ""
 	}
-	return strings.Map(func(r rune) rune {
-		if r < ' ' || r == 127 {
-			return -1
-		}
-		return r
-	}, n.Detail)
+	return stripControl(n.Detail)
 }
 
 // noticeDetailLine names the changed site, or the network of the sign-in, after the notice title.
@@ -225,9 +223,9 @@ func noticeSubject(brand, title, detail string) string {
 // noticeNames is the localized title of every notice kind.
 func noticeNames(language string) map[string]string {
 	if language == "zh" {
-		return map[string]string{"low_balance": "余额不足", "top_up": "充值到账", "factor_changed": "认证因素已变更", "spend_anomaly": "账户异常活动", "site_payment_changed": "收款配置已变更", "new_location": "新地点登录"}
+		return map[string]string{"low_balance": "余额不足", "top_up": "充值到账", "factor_changed": "认证因素已变更", "spend_anomaly": "账户异常活动", "site_payment_changed": "收款配置已变更", "new_location": "新地点登录", "key_expiring": "Key 即将到期", "key_leaked": "Key 已在公开位置发现"}
 	}
-	return map[string]string{"low_balance": "Low balance", "top_up": "Top-up credited", "factor_changed": "Authentication factors changed", "spend_anomaly": "Unusual account activity", "site_payment_changed": "Payment settings changed", "new_location": "Sign-in from a new location"}
+	return map[string]string{"low_balance": "Low balance", "top_up": "Top-up credited", "factor_changed": "Authentication factors changed", "spend_anomaly": "Unusual account activity", "site_payment_changed": "Payment settings changed", "new_location": "Sign-in from a new location", "key_expiring": "API key expiring soon", "key_leaked": "API key found in public"}
 }
 
 // noticeAdvice is the one line a security reminder adds after its facts; other notices have none.

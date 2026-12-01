@@ -4107,7 +4107,8 @@ components:
         factor_changed: {type: boolean, description: "Controls background factor-change email and webhooks. Password-change security email is always sent."}
         spend_anomaly: {type: boolean, description: "Controls account spend-anomaly email and webhooks. Absent from a node that predates the preference; a client must then neither show the switch nor send the field."}
         new_location: {type: boolean, description: "Controls the email and webhook for a sign-in from a network (an IPv4 /24 or IPv6 /48) the user has not signed in from before. Absent from a node that predates the preference."}
-        key_leak: {type: boolean, description: "Stored for the key-leak notice, which nothing sends yet. Absent from a node that predates the preference."}
+        key_leak: {type: boolean, description: "Controls the email and webhook for a key of the user's account found in a public place (GitHub secret scanning). Absent from a node that predates the preference."}
+        key_expiring: {type: boolean, description: "Controls the email and webhook sent three days before an API key of the user's account expires. Absent from a node that predates the preference."}
         threshold: {type: string, pattern: '^[0-9]+$', maxLength: 19, description: "Billionths of site credits."}
         webhook_url: {type: string, maxLength: 2048}
         language: {type: string, enum: [en, zh]}
@@ -4121,7 +4122,8 @@ components:
         factor_changed: {type: boolean, description: "Controls background factor-change email and webhooks. Password-change security email is always sent."}
         spend_anomaly: {type: boolean, description: "Controls account spend-anomaly email and webhooks. Omit to keep the stored value."}
         new_location: {type: boolean, description: "Controls the email and webhook for a sign-in from a new network. Omit to keep the stored value."}
-        key_leak: {type: boolean, description: "Stored for the key-leak notice, which nothing sends yet. Omit to keep the stored value."}
+        key_leak: {type: boolean, description: "Controls the email and webhook for a key found in a public place. Omit to keep the stored value."}
+        key_expiring: {type: boolean, description: "Controls the email and webhook sent three days before an API key expires. Omit to keep the stored value."}
         threshold: {type: string, pattern: '^[0-9]+$', maxLength: 19, description: "Billionths of site credits."}
         webhook_url: {type: string, maxLength: 2048}
         language: {type: string, enum: [en, zh]}

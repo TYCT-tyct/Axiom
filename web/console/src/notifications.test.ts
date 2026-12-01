@@ -21,7 +21,13 @@ describe("notification settings", () => {
       newLocation: false,
       keyLeak: true,
     });
-    expect(initialSettings({})).toMatchObject({ spendAnomaly: undefined, newLocation: undefined, keyLeak: undefined });
+    expect(initialSettings({})).toMatchObject({
+      spendAnomaly: undefined,
+      newLocation: undefined,
+      keyLeak: undefined,
+      keyExpiring: undefined,
+    });
+    expect(initialSettings({ key_expiring: false })).toMatchObject({ keyExpiring: false });
   });
 
   it("asks to change a switch only when the node supports it and the user changed it", () => {
@@ -34,6 +40,9 @@ describe("notification settings", () => {
       spend_anomaly: false,
       key_leak: true,
     });
+    expect(
+      optionalSwitchChanges(initialSettings({ ...stored, key_expiring: true }), { ...stored, key_expiring: false }),
+    ).toEqual({ key_expiring: true });
     // a node that advertises only the older switch is never sent the newer ones
     expect(optionalSwitchChanges(initialSettings({ spend_anomaly: true }), { spend_anomaly: false })).toEqual({
       spend_anomaly: true,

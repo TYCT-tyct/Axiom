@@ -2270,8 +2270,10 @@ export interface components {
             spend_anomaly?: boolean;
             /** @description Controls the email and webhook for a sign-in from a network (an IPv4 /24 or IPv6 /48) the user has not signed in from before. Absent from a node that predates the preference. */
             new_location?: boolean;
-            /** @description Stored for the key-leak notice, which nothing sends yet. Absent from a node that predates the preference. */
+            /** @description Controls the email and webhook for a key of the user's account found in a public place (GitHub secret scanning). Absent from a node that predates the preference. */
             key_leak?: boolean;
+            /** @description Controls the email and webhook sent three days before an API key of the user's account expires. Absent from a node that predates the preference. */
+            key_expiring?: boolean;
             /** @description Billionths of site credits. */
             threshold?: string;
             webhook_url?: string;
@@ -2287,8 +2289,10 @@ export interface components {
             spend_anomaly?: boolean;
             /** @description Controls the email and webhook for a sign-in from a new network. Omit to keep the stored value. */
             new_location?: boolean;
-            /** @description Stored for the key-leak notice, which nothing sends yet. Omit to keep the stored value. */
+            /** @description Controls the email and webhook for a key found in a public place. Omit to keep the stored value. */
             key_leak?: boolean;
+            /** @description Controls the email and webhook sent three days before an API key expires. Omit to keep the stored value. */
+            key_expiring?: boolean;
             /** @description Billionths of site credits. */
             threshold: string;
             webhook_url: string;

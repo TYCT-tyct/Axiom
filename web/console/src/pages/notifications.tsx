@@ -84,7 +84,13 @@ function useNotificationForm(preferences: Schemas["NotificationPreferences"]) {
       setFailure(null);
       if (context.version === draftVersion.current) setOutcome(optionalSaved ? "saved" : "partial");
       if (!optionalSaved) {
-        setSettings((held) => ({ ...held, spendAnomaly: undefined, newLocation: undefined, keyLeak: undefined }));
+        setSettings((held) => ({
+          ...held,
+          spendAnomaly: undefined,
+          newLocation: undefined,
+          keyLeak: undefined,
+          keyExpiring: undefined,
+        }));
       }
     },
     onError: (err, _vars, context) => {

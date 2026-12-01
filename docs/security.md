@@ -86,10 +86,19 @@ new-api 的 15 条安全公告和 sub2api 的 2 条高危公告（GitHub，2026-
 | 注册防刷 | 开放注册先验证邮箱；可开启自托管工作量证明，配置邮箱域名黑白名单，并按 IP 和邮箱域名限流；邀请码站点沿用邀请码 | 开放默认关闭；数值由站点设定（见[账户与租户的「登录与会话」](domains/accounts.md#登录与会话)） |
 | 赠送额度的条件 | 要求先验证邮箱，并设总量上限 | 由站点设定 |
 | 账户异常花费检测 | 由 `observability` 按调用记录离线检测每个账户自己的基线（按 key 的指标会让标签基数失控，记录里有 IP、模型和花费的完整组合）：最近一小时花费相对基线暴涨、出现基线里没有的来源网段、调用基线里没有的模型时，告警给平台运维，用户提醒可开关（等全部节点认识该种类后由 `notify_users` 打开）；没有 GeoIP 依赖，来源用 IPv4 /16、IPv6 /32 网段近似；自动暂停 key 尚未实现 | 告警开启；用户提醒默认关闭、由 `notify_users` 在全部节点升级后打开；自动暂停关闭 |
-| 泄露的 key | 主站的 key 前缀固定，以后接入 GitHub 的密钥扫描；发现泄露时通知用户，可选自动吊销。二级站点的前缀各不相同，需要各自登记后才能扫描 | 通知开启，自动吊销关闭 |
+| 泄露的 key | 主站的 key 前缀固定，GitHub 在公开位置发现 key 时回调本站，通知用户，见下「泄露的 key」；可选自动吊销未做。二级站点的前缀各不相同，需要各自登记后才能扫描 | 通知开启，自动吊销关闭 |
 | 平台消耗告警 | 按供应商和全平台统计上游消耗的速度，异常升高时告警给平台运维；只告警，不影响任何用户 | 开启 |
 
 上表里发给用户的提醒，收件人、模板和站点品牌由[账户与租户的「给用户的邮件」](domains/accounts.md#给用户的邮件)负责。
+
+### 泄露的 key
+
+key 是前缀加 49 个 base62 字符（[账户的「格式与哈希」](../internal/accounts/README.md#格式与哈希)）；主站前缀 `sk-ax-v1-` 带版本号，整体足够特别，可以直接作 GitHub 的匹配模式，不需要改格式。
+
+- **协议**（[GitHub secret scanning partner program](https://docs.github.com/en/code-security/tutorials/secret-scanning-partner-program)）：GitHub 向登记的地址 `POST` 一个 JSON 数组 `[{token, type, url, source}]`，头 `Github-Public-Key-Identifier` 指明用 [`api.github.com/meta/public_keys/secret_scanning`](https://api.github.com/meta/public_keys/secret_scanning) 里的哪把公钥，`Github-Public-Key-Signature` 是 ECDSA P-256 对**原始正文** SHA-256 的 ASN.1 签名（base64）。我们的回复是反馈格式 `[{token_raw, token_type, label}]`，`label` 只能是 `true_positive` 或 `false_positive`，要求 15 秒内 2xx。
+- **实现**（`accounts.Service.SecretScanning`，路径 `/api/accounts/v1/secret-scanning/github`，只在公开监听上）：没有会话，只认 GitHub 的签名；缺头或签名不对 401，取不到 GitHub 的公钥而又不认识这把 503（让 GitHub 重发），正文超过 1 MiB 413，签名对而格式错 400。公钥列表缓存 1 小时，标识不在其中最多每分钟重取一次，所以匿名发送者不能让本站每个请求都去问 GitHub。令牌只按哈希查，明文不入库、不进日志、不进审计。
+- **结果**：我们签发过的 key，无论后来删除或过期都答 `true_positive`，并写审计 `api_key.leak_reported`（来源类别和是否仍可用，不含地址）；仍可用的（未删除、未过期，停用的算）给该账户的活跃用户写 `key_leaked` 提醒，内容有 key 名称、末四位和 GitHub 报的地址，同一 key 同一 UTC 日只写一条，受 `key_leak` 开关控制。其余令牌答 `false_positive`。**不自动停用 key**；要做自动吊销，在 `reportLeaks` 写通知的同一事务里置 `status=disabled` 并按站点开关控制。
+- **负责人要做的登记**：向 secret-scanning@github.com 发邮件，附：类型名 `axiom_api_key`；正则 `sk-ax-v1-[0-9A-Za-z]{49}`；接收地址 `https://<主站 API 域名>/api/accounts/v1/secret-scanning/github`；一个测试账户。二级站点的 key 前缀不同（`站点前缀 + 49 个字符`），各自登记自己的正则，地址相同，回调不看前缀。
 
 ## 防攻击
 
@@ -171,7 +180,7 @@ new-api 的 15 条安全公告和 sub2api 的 2 条高危公告（GitHub，2026-
 ## 待定问题
 
 - 外部渗透测试的时间，取决于预算
-- 接入 GitHub 密钥扫描需要先公开 key 前缀并完成登记，上线后再做
+- 向 GitHub 登记密钥扫描（资料见「泄露的 key」）要负责人发邮件，上线后做；登记前回调端点已可用，没有 GitHub 的请求到达
 - 安全问题的报告渠道（联系邮箱等），待有公司主体后确定
 - 生产站点是否开启开放注册、采用何种难度和域名名单，由运营按站点配置；代码默认关闭，不预置站点数据。
 - 账户异常花费的可选自动暂停 key 尚未实现：先交付告警和用户提醒，是否自动暂停、按什么条件暂停由负责人决定。
