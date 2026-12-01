@@ -110,9 +110,9 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("./fonts/axiom-cjk-console-400.eb404b2d.woff2") format("woff2");
+  src: url("./fonts/axiom-cjk-console-400.72c1e555.woff2") format("woff2");
   unicode-range:
-    U+516B, U+51B5, U+51C0, U+5212, U+53C2, U+53E5, U+53F3, U+5B98, U+5DE6, U+62B9, U+66FF, U+673A, U+67D0, U+6A2A, U+6B64, U+6BCD, U+6DA6, U+6E29, U+771F, U+7D2F, U+7EB2, U+7EE7, U+7FFB, U+81F3, U+8861, U+89C4, U+89C6, U+8BC6, U+8DC3, U+8FB9, U+9759;
+    U+50A8, U+5212, U+53C2, U+5B98, U+62B9, U+66FF, U+673A, U+67D0, U+6B64, U+6BCD, U+753B, U+76D1, U+76D6, U+79BB, U+81F3, U+8861, U+89C4, U+8B66, U+8BC6, U+8BCD, U+8C61, U+8DC3, U+8DD1, U+9694, U+9AA4;
 }
 
 @font-face {
@@ -140,9 +140,20 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("./fonts/axiom-cjk-console-400.e467951d.woff2") format("woff2");
+  src: url("./fonts/axiom-cjk-console-400.1699dfea.woff2") format("woff2");
   unicode-range:
-    U+504F, U+50A8, U+51D1, U+51FB, U+5417, U+5C4F, U+5DDE, U+6545, U+676D, U+679A, U+6837, U+6D77, U+7126, U+7535, U+753B, U+754C, U+76D1, U+76D6, U+77EE, U+79BB, U+7B80, U+7D27, U+7EB9, U+8111, U+8212, U+82F1, U+83DC, U+85CF, U+8B66, U+8BBF, U+8BC9, U+8BCD, U+8C61, U+8DD1, U+9608, U+9694, U+969C, U+975E, U+9876, U+9AA4;
+    U+516B, U+51B5, U+51C0, U+53E5, U+53F3, U+5DE6, U+6A2A, U+6DA6, U+6E29, U+771F, U+7D2F, U+7EB2, U+7EE7, U+7FFB,
+    U+89C6, U+8FB9, U+9759;
+}
+
+@font-face {
+  font-family: "Axiom CJK Console";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/axiom-cjk-console-400.b7ca9255.woff2") format("woff2");
+  unicode-range:
+    U+4ED3, U+504F, U+51D1, U+51FB, U+5417, U+5C4F, U+5DDE, U+5E93, U+6545, U+676D, U+679A, U+6837, U+6D77, U+7126, U+7535, U+754C, U+77EE, U+7B80, U+7D27, U+7EB9, U+8111, U+8212, U+82F1, U+83DC, U+85CF, U+8BBF, U+8BC9, U+9608, U+969C, U+975E, U+9876;
 }
 
 @font-face {

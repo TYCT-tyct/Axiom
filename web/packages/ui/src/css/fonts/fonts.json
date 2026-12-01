@@ -209,22 +209,20 @@
           "chars": "九买交但依冻司固宝审尾幂微批核桐永渠王珂票税笔谁财购赠途道钮陈雨"
         },
         {
-          "file": "axiom-cjk-console-400.eb404b2d.woff2",
+          "file": "axiom-cjk-console-400.72c1e555.woff2",
           "pages": [
             "console/pages/call",
             "console/pages/calls",
-            "console/pages/models",
-            "console/pages/overview",
+            "console/pages/observe",
+            "console/pages/plugins",
             "console/pages/provider-keys",
             "console/pages/request-presets",
             "console/pages/routing-presets",
-            "console/pages/security",
-            "console/pages/statement",
-            "console/pages/usage"
+            "console/pages/security"
           ],
-          "bytes": 5124,
-          "sha256": "9dfcb289365c59df349e317d0f1a19a62c9c674c2c196a362a22dc31a416afd2",
-          "chars": "八况净划参句右官左抹替机某横此母润温真累纲继翻至衡规视识跃边静"
+          "bytes": 4580,
+          "sha256": "ac661977ea6510e43f383b0ce9110f7cb12d266e9818226c4d29f6f7b6afbd27",
+          "chars": "储划参官抹替机某此母画监盖离至衡规警识词象跃跑隔骤"
         },
         {
           "file": "axiom-cjk-console-400.b4ecedbf.woff2",
@@ -246,17 +244,25 @@
           "chars": "严久亿伪几副办勾匙卡吊吐吞善块妥宽层延形括挑普沿滑灰牌珀琥白盾着粉紫红练绩绿缀署脚营落蓝让训说质身运迟钟锁青靠颜"
         },
         {
-          "file": "axiom-cjk-console-400.e467951d.woff2",
+          "file": "axiom-cjk-console-400.1699dfea.woff2",
           "pages": [
-            "console/pages/notifications",
-            "console/pages/observe",
-            "console/pages/plugins",
-            "console/pages/security",
-            "console/pages/settings"
+            "console/pages/models",
+            "console/pages/overview",
+            "console/pages/request-presets",
+            "console/pages/routing-presets",
+            "console/pages/statement",
+            "console/pages/usage"
           ],
-          "bytes": 6940,
-          "sha256": "12cd330b81aa06af72cba391cbd35c929d13f53393f2b2e91a4c57938befd472",
-          "chars": "偏储凑击吗屏州故杭枚样海焦电画界监盖矮离简紧纹脑舒英菜藏警访诉词象跑阈隔障非顶骤"
+          "bytes": 3208,
+          "sha256": "60007416fc0f0940fe5d7e9d65dbf184fc3ec9c2e2ebc6e65ba87e8ed1ee757c",
+          "chars": "八况净句右左横润温真累纲继翻视边静"
+        },
+        {
+          "file": "axiom-cjk-console-400.b7ca9255.woff2",
+          "pages": ["console/pages/notifications", "console/pages/security", "console/pages/settings"],
+          "bytes": 5360,
+          "sha256": "f5ba65f86564101154bb04561e9e92f50d7fad9210b8bd95416e97556c3defc8",
+          "chars": "仓偏凑击吗屏州库故杭枚样海焦电界矮简紧纹脑舒英菜藏访诉阈障非顶"
         }
       ]
     },
