@@ -13,7 +13,7 @@ import {
   statisticsWindows,
 } from "./overview-chart";
 import { dailyRows, dailyTotals, modelRowsOf, monthWindow, rankedModels, splitMoney, sumTotals } from "./overview-data";
-import { recentRowsOf } from "./overview-extras";
+import { liveOf, recentRowsOf } from "./overview-extras";
 
 type Money = Schemas["Money"];
 type Call = Schemas["Call"];
@@ -165,6 +165,27 @@ describe("the figures", () => {
     expect(rows.map((row) => [row.f9, row.f10, row.f11])).toEqual([
       ["writer", "qsd retry", "callsBoard.status.retry"],
       ["writer", "qsd ok", "callsBoard.status.ok"],
+    ]);
+  });
+
+  // The frame is drawn at its final size before the answers come, so they fill it instead of pushing the page down.
+  it("holds the recent list's rows and the live bar's lines open until their answers come", () => {
+    const pending = recentRowsOf(undefined, "", new Map(), format, t);
+    expect(pending).toHaveLength(5);
+    expect(pending.every((row) => row.f2 === "\u00a0" && row.f7 === "\u00a0")).toBe(true);
+    // a failed or empty list says so in one row instead
+    expect(recentRowsOf(undefined, "none", new Map(), format, t)).toHaveLength(1);
+    expect(modelRowsOf(undefined, "USD", "", format, t)).toHaveLength(4);
+    const { text } = liveOf(
+      { day: undefined, week: undefined, hour: { data: undefined }, currency: undefined },
+      format as never,
+      t,
+    );
+    expect([text.liveNote, text.liveAxis0, text.liveAxis1, text.liveAxis2]).toEqual([
+      "\u00a0",
+      "\u00a0",
+      "\u00a0",
+      "\u00a0",
     ]);
   });
 

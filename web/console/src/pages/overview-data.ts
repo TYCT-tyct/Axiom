@@ -17,7 +17,7 @@ import {
 import { ask, type Warm } from "../warm";
 import { monthForecast } from "./month-forecast";
 import { chartOf, spendChart, statisticsWindows } from "./overview-chart";
-import { liveOf, recentRowsOf, ttftOf } from "./overview-extras";
+import { HELD, liveOf, recentRowsOf, ttftOf } from "./overview-extras";
 import { keyAlertOf } from "./overview-key-alert";
 import { liveWindows } from "./overview-live";
 import { yearDays, yearWindow } from "./overview-year";
@@ -147,7 +147,7 @@ function spendOf(
   change: { value: string | undefined; lastMonth: number },
 ) {
   if (!balance) {
-    return { spendWhole: "—", spendFraction: "", spendNote: "" };
+    return { spendWhole: "—", spendFraction: "", spendNote: HELD };
   }
   const [whole, fraction] = splitMoney(format.money(balance.spent_this_month));
   const note = change.value
@@ -162,7 +162,7 @@ function spendOf(
 
 function requestsOf(totals: Totals | undefined, currency: string | undefined, format: Format, t: TFunction) {
   if (!totals) {
-    return { requestTotal: "—", requestAverage: "" };
+    return { requestTotal: "—", requestAverage: HELD };
   }
   const average =
     totals.calls > 0n && currency ? format.money({ amount: (totals.amount / totals.calls).toString(), currency }) : "";
@@ -196,6 +196,9 @@ export function rankedModels(rows: Aggregate[] | undefined, currency: string | u
     });
 }
 
+// The rows a model card holds open while its answer comes: the board's own four.
+const HELD_MODELS = 4;
+
 // modelRowsOf keeps the models with calls even when their calls cost nothing: a free or failed call is still a call, and
 // the card shows its zero spend rather than saying the month is empty.
 export function modelRowsOf(
@@ -209,7 +212,8 @@ export function modelRowsOf(
     return [placeholderModel(note)];
   }
   if (!called || !currency) {
-    return [];
+    // the card keeps the room of its rows while they come, so they fill it instead of pushing what follows down
+    return Array.from({ length: HELD_MODELS }, (_, i) => ({ ...placeholderModel(HELD), key: `held${i}` }));
   }
   if (called.length === 0) {
     return [placeholderModel(t("overview.chartEmpty"))];

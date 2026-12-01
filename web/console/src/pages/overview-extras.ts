@@ -28,7 +28,7 @@ type Format = Pick<ReturnType<typeof useFormat>, "money" | "number" | "hour">;
 // window of the rollups, all currencies together (a call's success has no currency).
 export function ttftOf(statistics: Statistics | undefined, t: TFunction) {
   if (!statistics) {
-    return { ttft: "—", ttftNote: "" };
+    return { ttft: "—", ttftNote: HELD };
   }
   const requests = (statistics.totals ?? []).reduce((sum, row) => sum + BigInt(row.requests ?? "0"), 0n);
   const successes = (statistics.totals ?? []).reduce((sum, row) => sum + BigInt(row.successes ?? "0"), 0n);
@@ -63,6 +63,11 @@ function noteOf(hour: LastHour, t: TFunction) {
   });
 }
 
+// HELD is a blank that keeps its line: a line of the board with no text draws no height, so the answer would push the
+// page down when it comes (the overview's CLS, e2e/vitals.spec.ts). The same goes for the recent list's rows.
+export const HELD = "\u00a0";
+const RECENT_ROWS = 5;
+
 // liveOf is the status bar: the rolling hour's calls say the state, the 24 hourly rollups draw the bars and the day's
 // count, and the 7 daily rollups give the daily spend average. A part whose query has not answered stays blank.
 export function liveOf(input: LiveInput, format: Format, t: TFunction, now = new Date()) {
@@ -75,16 +80,16 @@ export function liveOf(input: LiveInput, format: Format, t: TFunction, now = new
   return {
     text: {
       liveState: last && isAbnormal(last) ? t("overview.liveAbnormal") : t("overview.liveNormal"),
-      liveNote: last ? noteOf(last, t) : "",
+      liveNote: last ? noteOf(last, t) : HELD,
       liveDot: last ? dotOf(last) : "qlvd idle",
       liveDay: day === undefined ? "—" : t("overview.liveDay", { formatted: format.number(day) }),
       liveAverage:
         input.week && input.currency
           ? format.money({ amount: (BigInt(spend ?? "0") / 7n).toString(), currency: input.currency })
           : "—",
-      liveAxis0: axis?.first ?? "",
-      liveAxis1: axis?.middle ?? "",
-      liveAxis2: axis?.now ?? "",
+      liveAxis0: axis?.first ?? HELD,
+      liveAxis1: axis?.middle ?? HELD,
+      liveAxis2: axis?.now ?? HELD,
     },
     liveBars0: hours
       ? liveBars(hours).map((bar) => ({ key: bar.key, kind: "0" as const, f0: bar.style, f1: bar.cls }))
@@ -105,6 +110,9 @@ export function recentRowsOf(
 ): RequestRow[] {
   if (note) {
     return [recentRow("empty", "", note, "", "", "", "")];
+  }
+  if (calls === undefined) {
+    return Array.from({ length: RECENT_ROWS }, (_, i) => recentRow(`held${i}`, HELD, HELD, "", "", "", ""));
   }
   const colors = new Map<string, number>();
   return (calls ?? []).map((call) => {
