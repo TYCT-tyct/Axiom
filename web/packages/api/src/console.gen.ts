@@ -2510,6 +2510,8 @@ export interface components {
         SessionList: {
             /** @description Newest first, at most 100. A page that gets no `sessions` shows the list as unavailable. */
             sessions?: components["schemas"]["SessionDevice"][];
+            /** @description The credit the location database's licence asks to be shown beside the places, in the licence's own words. Present only when at least one device in the list has a `location`. */
+            location_source?: string;
         };
         /** @description One signed-in console session. Every field is optional so a page built before it reads an older node that does not send it. */
         SessionDevice: {
@@ -2528,6 +2530,13 @@ export interface components {
             last_seen_at?: string;
             /** @description The network the session was signed in from, grouped as the sign-in limits count it: an IPv4 address as it is, an IPv6 allocation as its /64. Empty when no address was recorded. */
             ip_group?: string;
+            /** @description Where that address is, named from a database on the node (no address is sent to a lookup service): the city, else the province, else the country, with the country added outside mainland China. Absent when the place is unknown (a private address, no database on the node, an older node), which the page shows as unknown. A name the database has only in English is given in English under `zh` too. */
+            location?: {
+                /** @description The place in Chinese, such as `深圳`. */
+                zh?: string;
+                /** @description The place in English, such as `Shenzhen`. */
+                en?: string;
+            };
             /** @description A short browser and platform summary derived from the User-Agent recorded at sign-in, such as `Chrome on macOS`, or `Unknown client`. The raw header is not returned. */
             client?: string;
         };

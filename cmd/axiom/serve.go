@@ -16,6 +16,7 @@ import (
 	"axiom/internal/payments"
 	"axiom/internal/platform/alert"
 	"axiom/internal/platform/egress"
+	"axiom/internal/platform/iplocation"
 	"axiom/internal/platform/kv"
 	"axiom/internal/platform/objectstore"
 	"axiom/internal/platform/pg"
@@ -98,7 +99,8 @@ type consoleParts struct {
 	// operationsContract is read even when the operations listener is off, so a contract this program cannot enforce
 	// fails every start, not the first one that opens the listener.
 	operationsContract *contract
-	frontend           *webui.Frontend // the pages of the three apps
+	frontend           *webui.Frontend      // the pages of the three apps
+	places             *iplocation.Resolver // names where a session's address is; knows no place without a database file
 	alerts             alert.Sink
 	paymentSignals     *payments.SignalState
 	datasets           *catalog.Fetcher // the price job's reader of the public price lists, which importModels reads too; nil without it
@@ -138,6 +140,10 @@ func loadConsole(cfg nodeSettings, limits gateway.Config) (consoleParts, error) 
 	if err != nil {
 		return consoleParts{}, err
 	}
+	places, err := iplocation.Open(cfg.ipLocation)
+	if err != nil {
+		return consoleParts{}, err
+	}
 	console, err := consoleContract()
 	if err != nil {
 		return consoleParts{}, err
@@ -155,7 +161,7 @@ func loadConsole(cfg nodeSettings, limits gateway.Config) (consoleParts, error) 
 		return consoleParts{}, err
 	}
 	return consoleParts{
-		cfg: cfg, gate: limits, masterKeys: master, master: master.Keyring(), loginKey: loginKey, sessionCursorKey: sessionCursorKey, hashes: hashes, identity: identity, contract: console, adminContract: admin, operationsContract: operations, frontend: frontend,
+		places: places, cfg: cfg, gate: limits, masterKeys: master, master: master.Keyring(), loginKey: loginKey, sessionCursorKey: sessionCursorKey, hashes: hashes, identity: identity, contract: console, adminContract: admin, operationsContract: operations, frontend: frontend,
 	}, nil
 }
 

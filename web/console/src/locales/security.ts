@@ -96,7 +96,7 @@ export const zh = {
     unavailable: "已登录设备列表暂不可用（当前节点尚未提供此接口）。",
     unknownClient: "未知设备或浏览器",
     unknownNetwork: "未知网络",
-    cityPending: "城市：待定",
+    unknownPlace: "位置未知",
     meta: "{{network}} · {{city}} · 最近活跃 {{lastSeen}} · 登录于 {{created}}",
   },
   invitations: {
@@ -228,7 +228,7 @@ export const en: Messages<typeof zh> = {
     unavailable: "Signed-in devices are not available on this node yet.",
     unknownClient: "Unknown device or browser",
     unknownNetwork: "Unknown network",
-    cityPending: "City: coming soon",
+    unknownPlace: "Location unknown",
     meta: "{{network}} · {{city}} · Last seen {{lastSeen}} · Signed in {{created}}",
   },
   invitations: {

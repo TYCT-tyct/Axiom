@@ -5,11 +5,15 @@ import (
 	"errors"
 	"log/slog"
 	"net/mail"
+	"net/netip"
+	"strings"
 	"testing"
 	"time"
 	"uuid"
 
 	"axiom/internal/accounts"
+	"axiom/internal/platform/iplocation"
+	"axiom/internal/platform/iplocationtest"
 	axmail "axiom/internal/platform/mail"
 	"axiom/internal/platform/page"
 	"axiom/internal/platform/pg"
@@ -113,10 +117,51 @@ func TestFactorNoticeAtomicForEveryWriterAndMailDedupe(t *testing.T) {
 	}
 	defer q.Stop(t.Context()) //nolint:errcheck // Fixture queue is paused; only insertion is used.
 	for range 2 {
-		noticeTx(t, x.db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, m); return err })
+		noticeTx(t, x.db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, m, nil); return err })
 	}
 	if got := texts(t, x.db, platform, "SELECT count(*)::text FROM platform.mail_outbox WHERE account_id='"+uuid.UUID(p.AccountID()).String()+"'"); got[0] != "3" {
 		t.Fatalf("one mail per factor version, password not duplicated: %v", got)
+	}
+}
+
+// TestNewLocationNoticeNamesThePlace: a sign-in from a network the user has not used is mailed with where the node's
+// database puts that network, and the same notice on a node without a database says it is unknown.
+func TestNewLocationNoticeNamesThePlace(t *testing.T) {
+	t.Parallel()
+	known := iplocationtest.Open(t, []iplocationtest.Record{{Prefix: "198.51.100.0/24", Place: iplocationtest.Place{
+		Code: "CN", Country: iplocationtest.Names{EN: "China", ZH: "中国"}, City: iplocationtest.Names{EN: "Shenzhen", ZH: "深圳"},
+	}}})
+	for name, tc := range map[string]struct {
+		places *iplocation.Resolver
+		want   string
+	}{
+		"a database that knows the network": {known, "Location: Shenzhen"},
+		"no database":                       {nil, "Location: Unknown"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			x := newTestSite(t)
+			signInWith(t, x, console, x.email, netip.MustParseAddr("203.0.113.7"), "curl/8.5.0")
+			signInWith(t, x, console, x.email, netip.MustParseAddr("198.51.100.9"), "curl/8.5.0")
+			logger := slog.New(slog.DiscardHandler)
+			q := x.db.NewQueue(logger, platform, nil)
+			m, err := axmail.Register(t.Context(), x.db, q, axmail.Config{Host: "localhost", Port: 1, From: mail.Address{Address: "notices@example.com"}}, nil, nil, logger)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = q.Start(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			defer q.Stop(t.Context()) //nolint:errcheck // The fixture queue only inserts.
+			noticeTx(t, x.db, func(tx pg.Tx) error {
+				_, err := accounts.DispatchUserNotices(t.Context(), tx, q, m, tc.places)
+				return err
+			})
+			got := texts(t, x.db, platform, "SELECT text_body FROM platform.mail_outbox WHERE subject LIKE '%new location%'")
+			if len(got) != 1 || !strings.Contains(got[0], tc.want) || !strings.Contains(got[0], "Network: 198.51.100.0/24") || strings.Contains(got[0], "198.51.100.9") {
+				t.Fatalf("want one mail with %q and the network but not the address: %q", tc.want, got)
+			}
+		})
 	}
 }
 
@@ -248,7 +293,10 @@ func TestUserNoticesWaitForMailConfiguration(t *testing.T) {
 	if _, err = exec(t, db, platform, ids.Replace(`UPDATE accounts.users SET factor_version=factor_version+1 WHERE id=:u1`)); err != nil {
 		t.Fatal(err)
 	}
-	noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, disabled); return err })
+	noticeTx(t, db, func(tx pg.Tx) error {
+		_, err := accounts.DispatchUserNotices(t.Context(), tx, q, disabled, nil)
+		return err
+	})
 	if got := texts(t, db, platform, "SELECT dispatched::text FROM accounts.user_notices"); len(got) != 1 || got[0] != "false" {
 		t.Fatalf("mail disabled lost notice: %v", got)
 	}
@@ -269,14 +317,20 @@ func TestUserNoticesWaitForMailConfiguration(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, enabled); return err })
+	noticeTx(t, db, func(tx pg.Tx) error {
+		_, err := accounts.DispatchUserNotices(t.Context(), tx, q, enabled, nil)
+		return err
+	})
 	if got := texts(t, db, platform, "SELECT count(*)::text FROM platform.mail_outbox"); got[0] != "1" {
 		t.Fatalf("configured node did not enqueue: %v", got)
 	}
 	if err = pgtest.Run(t.Context(), database.Superuser, ids.Replace(`UPDATE accounts.users SET email='first,last@x.com',factor_version=factor_version+1 WHERE id=:u1`)); err != nil {
 		t.Fatal(err)
 	}
-	noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, enabled); return err })
+	noticeTx(t, db, func(tx pg.Tx) error {
+		_, err := accounts.DispatchUserNotices(t.Context(), tx, q, enabled, nil)
+		return err
+	})
 	if got := texts(t, db, platform, "SELECT count(*)::text FROM accounts.user_notices WHERE dispatched AND email_failed"); got[0] != "1" {
 		t.Fatalf("invalid legacy mailbox was not isolated: %v", got)
 	}

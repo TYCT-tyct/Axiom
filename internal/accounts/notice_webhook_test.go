@@ -21,6 +21,7 @@ import (
 
 	"axiom/internal/platform/egress"
 	"axiom/internal/platform/egresstest"
+	"axiom/internal/platform/iplocationtest"
 )
 
 func TestUserWebhookPayloadRetryAndEgress(t *testing.T) {
@@ -227,5 +228,28 @@ func TestNewLocationNoticeMail(t *testing.T) {
 	m = noticeMail(n)
 	if !strings.Contains(m.Text, "新地点登录") || !strings.Contains(m.Text, "网络：198.51.100.0/24") || !strings.Contains(m.Text, "修改密码") || strings.Contains(m.Text, "CNY") {
 		t.Fatalf("Chinese: %q", m.Text)
+	}
+}
+
+// TestNewLocationNoticeMailPlace: the mail says where the network is in the user's language, says it is unknown when
+// the node cannot tell, and still shows only the network, never an address of the session.
+func TestNewLocationNoticeMailPlace(t *testing.T) {
+	t.Parallel()
+	places := iplocationtest.Open(t, []iplocationtest.Record{{Prefix: "198.51.100.0/24", Place: iplocationtest.Place{
+		Code: "CN", Country: iplocationtest.Names{EN: "China", ZH: "中国"}, City: iplocationtest.Names{EN: "Shenzhen", ZH: "深圳"},
+	}}})
+	for _, tc := range []struct {
+		name, language, network, want string
+	}{
+		{"English", "en", "198.51.100.0/24", "\nLocation: Shenzhen\nNetwork: 198.51.100.0/24"},
+		{"Chinese", "zh", "198.51.100.0/24", "\n位置：深圳\n网络：198.51.100.0/24"},
+		{"an unknown network in English", "en", "192.0.2.0/24", "\nLocation: Unknown\nNetwork: 192.0.2.0/24"},
+		{"an unknown network in Chinese", "zh", "192.0.2.0/24", "\n位置：未知\n网络：192.0.2.0/24"},
+	} {
+		n := userNotice{Kind: "new_location", Value: "0", Detail: tc.network, language: tc.language, brand: "Site", email: "user@example.com"}
+		n.place = places.LookupNetwork(n.Detail)
+		if m := noticeMail(n); !strings.Contains(m.Text, tc.want) || strings.Contains(m.Subject, "Shenzhen") {
+			t.Errorf("%s: subject %q text %q, want %q in the text only", tc.name, m.Subject, m.Text, tc.want)
+		}
 	}
 }

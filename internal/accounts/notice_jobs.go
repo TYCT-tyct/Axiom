@@ -16,6 +16,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"axiom/internal/platform/egress"
+	"axiom/internal/platform/iplocation"
 	"axiom/internal/platform/jsonx"
 	"axiom/internal/platform/mail"
 	"axiom/internal/platform/pg"
@@ -53,10 +54,12 @@ type userNotice struct {
 	email, brand, url, language string
 	emailDone                   bool
 	preferences                 NotificationPreferences
+	place                       iplocation.Place // where a new-location notice's network is; set at dispatch, never stored
 }
 
-// DispatchUserNotices freezes destinations for at most 100 notices and returns how many were dispatched.
-func DispatchUserNotices(ctx context.Context, tx pg.Tx, q *pg.Queue, m *mail.Mailer) (int, error) {
+// DispatchUserNotices freezes destinations for at most 100 notices and returns how many were dispatched. places names
+// where a new-location notice's network is; nil leaves it unknown.
+func DispatchUserNotices(ctx context.Context, tx pg.Tx, q *pg.Queue, m *mail.Mailer, places *iplocation.Resolver) (int, error) {
 	p := notificationDefaults()
 	rows, err := tx.Query(ctx, `SELECT n.id,n.site_id,n.account_id,n.user_id,n.kind,n.value::text,n.detail,n.at,n.email_done,u.email,s.name,s.currency,coalesce(p.low_balance,$1),coalesce(p.top_up,$2),coalesce(p.factor_changed,$3),coalesce(p.spend_anomaly,$4),coalesce(p.new_location,$5),coalesce(p.key_leak,$6),coalesce(p.webhook_url,''),coalesce(p.language,$7)
  FROM accounts.user_notices n JOIN accounts.users u ON u.id=n.user_id JOIN accounts.sites s ON s.id=n.site_id LEFT JOIN accounts.notification_preferences p ON p.user_id=n.user_id
@@ -81,6 +84,9 @@ func DispatchUserNotices(ctx context.Context, tx pg.Tx, q *pg.Queue, m *mail.Mai
 	}
 	dispatched := 0
 	for _, n := range notices {
+		if n.Kind == "new_location" {
+			n.place = places.LookupNetwork(n.Detail)
+		}
 		done, err := dispatchUserNotice(ctx, tx, q, m, n)
 		if err != nil {
 			return 0, err
@@ -147,6 +153,9 @@ func noticeMail(n userNotice) mail.Message {
 	}, n.brand)
 	detail := noticeDetail(n)
 	text := brand + "\n\n" + names[n.Kind]
+	if n.Kind == "new_location" {
+		text += locationLine(n.language, n.place)
+	}
 	if detail != "" {
 		text += noticeDetailLine(n.Kind, n.language, detail)
 	}
@@ -190,6 +199,15 @@ func noticeDetail(n userNotice) string {
 		}
 		return r
 	}, n.Detail)
+}
+
+// locationLine says where the sign-in network is, or that it is not known: a mail that stays silent about it would read
+// as a place the node never looked up.
+func locationLine(language string, place iplocation.Place) string {
+	if language == "zh" {
+		return "\n位置：" + place.Label(language)
+	}
+	return "\nLocation: " + place.Label(language)
 }
 
 // noticeDetailLine names the changed site, or the network of the sign-in, after the notice title.

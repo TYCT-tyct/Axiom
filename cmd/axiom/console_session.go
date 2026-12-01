@@ -218,14 +218,37 @@ func (c consoleAPI) ListSessions(ctx context.Context, _ consoleapi.ListSessionsR
 	if err != nil {
 		return nil, err
 	}
+	return consoleapi.ListSessions200JSONResponse(sessionList(devices, c.accounts.PlaceAttribution())), nil
+}
+
+// sessionList is the devices as the page gets them, with the location database's credit when a place is shown.
+func sessionList(devices []accounts.SessionDevice, attribution string) consoleapi.SessionList {
 	sessions := make([]consoleapi.SessionDevice, 0, len(devices))
+	shown := false
 	for _, device := range devices {
-		id, current, createdAt, lastSeenAt, ipGroup, client := device.ID.TypeID(), device.Current, device.CreatedAt, device.LastSeenAt, device.IPGroup, device.Client
-		sessions = append(sessions, consoleapi.SessionDevice{
-			Id: &id, Current: &current, CreatedAt: &createdAt, LastSeenAt: &lastSeenAt, IpGroup: &ipGroup, Client: &client,
-		})
+		sessions = append(sessions, sessionDevice(device))
+		shown = shown || device.Place.Known()
 	}
-	return consoleapi.ListSessions200JSONResponse(consoleapi.SessionList{Sessions: &sessions}), nil
+	list := consoleapi.SessionList{Sessions: &sessions}
+	if shown && attribution != "" {
+		list.LocationSource = &attribution
+	}
+	return list
+}
+
+// sessionDevice is one device as the page gets it: the grouped network, never the address behind it, and the place
+// only when the node's database knows it.
+func sessionDevice(device accounts.SessionDevice) consoleapi.SessionDevice {
+	id, current, createdAt, lastSeenAt, ipGroup, client := device.ID.TypeID(), device.Current, device.CreatedAt, device.LastSeenAt, device.IPGroup, device.Client
+	out := consoleapi.SessionDevice{Id: &id, Current: &current, CreatedAt: &createdAt, LastSeenAt: &lastSeenAt, IpGroup: &ipGroup, Client: &client}
+	if device.Place.Known() {
+		zh, en := device.Place.Label("zh"), device.Place.Label("en")
+		out.Location = &struct {
+			En *string `json:"en,omitempty"`
+			Zh *string `json:"zh,omitempty"`
+		}{En: &en, Zh: &zh}
+	}
+	return out
 }
 
 // RevokeSession ends one other console session; a malformed or unknown ID is the same 404.
