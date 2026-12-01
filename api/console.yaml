@@ -4739,6 +4739,11 @@ components:
           type: array
           description: Newest first, at most 100. A page that gets no `sessions` shows the list as unavailable.
           items: {$ref: "#/components/schemas/SessionDevice"}
+        location_source:
+          type: string
+          description: >-
+            The credit the location database's licence asks to be shown beside the places, in the licence's own words.
+            Present only when at least one device in the list has a `location`.
     SessionDevice:
       type: object
       description: >-
@@ -4754,6 +4759,16 @@ components:
           description: >-
             The network the session was signed in from, grouped as the sign-in limits count it: an IPv4 address as it
             is, an IPv6 allocation as its /64. Empty when no address was recorded.
+        location:
+          type: object
+          description: >-
+            Where that address is, named from a database on the node (no address is sent to a lookup service): the city,
+            else the province, else the country, with the country added outside mainland China. Absent when the place is
+            unknown (a private address, no database on the node, an older node), which the page shows as unknown. A name
+            the database has only in English is given in English under `zh` too.
+          properties:
+            zh: {type: string, description: "The place in Chinese, such as `深圳`."}
+            en: {type: string, description: "The place in English, such as `Shenzhen`."}
         client:
           type: string
           description: >-

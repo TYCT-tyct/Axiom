@@ -227,6 +227,23 @@ func TestServeRefusesBadKeysAndSettings(t *testing.T) {
 			[]string{"AXIOM_VALKEY_PASSWORD_FILE: open: file not found"},
 		},
 		{
+			// The IP location database is optional, but a configured path that cannot be used is no silent "unknown".
+			"an IP location database that is not there",
+			[]string{
+				database, "AXIOM_MASTER_KEY_FILE=" + good, "AXIOM_KEY_HASH_FILE=" + good, "AXIOM_IDENTITY_KEY_FILE=" + good,
+				"AXIOM_IP_LOCATION_DB=/planted-value/city.mmdb",
+			},
+			[]string{"AXIOM_IP_LOCATION_DB: the file does not exist"},
+		},
+		{
+			"an IP location file that is no database",
+			[]string{
+				database, "AXIOM_MASTER_KEY_FILE=" + good, "AXIOM_KEY_HASH_FILE=" + good, "AXIOM_IDENTITY_KEY_FILE=" + good,
+				"AXIOM_IP_LOCATION_DB=" + good,
+			},
+			[]string{"AXIOM_IP_LOCATION_DB: not a readable MaxMind database"},
+		},
+		{
 			// Email is optional, but setting one of its variables arms all of them (#321).
 			"half an email configuration",
 			[]string{

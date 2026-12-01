@@ -160,7 +160,7 @@ func TestSitePaymentNoticeNamesTheChangedChild(t *testing.T) {
 	}
 	defer q.Stop(t.Context()) //nolint:errcheck // the test only inserts into the outbox.
 	if err = w.tx(pg.PlatformScope(), func(tx pg.Tx) error {
-		_, err := accounts.DispatchUserNotices(t.Context(), tx, q, m)
+		_, err := accounts.DispatchUserNotices(t.Context(), tx, q, m, nil)
 		return err
 	}); err != nil {
 		t.Fatal(err)

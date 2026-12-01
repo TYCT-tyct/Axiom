@@ -9,17 +9,20 @@ import (
 
 	"axiom/internal/platform/audit"
 	"axiom/internal/platform/clientip"
+	"axiom/internal/platform/iplocation"
 	"axiom/internal/platform/pg"
 )
 
 // SessionDevice is one signed-in console session as the device list shows it: when it was made and last used, the
-// network it was signed in from, and a short client description. The token and its CSRF secret are never part of it.
+// network it was signed in from, where that network is, and a short client description. The token and its CSRF secret
+// are never part of it.
 type SessionDevice struct {
 	ID         SessionID
 	Current    bool
 	CreatedAt  time.Time
 	LastSeenAt time.Time
 	IPGroup    string
+	Place      iplocation.Place // resolved from the recorded address, which is not itself returned
 	Client     string
 }
 
@@ -46,11 +49,15 @@ func (s *Service) Sessions(ctx context.Context, p Principal) ([]SessionDevice, e
 		id := SessionID(row.ID)
 		devices = append(devices, SessionDevice{
 			ID: id, Current: id == p.session, CreatedAt: row.CreatedAt.Time, LastSeenAt: row.LastSeenAt.Time,
-			IPGroup: ipGroup(row.Ip), Client: clientSummary(row.UserAgent),
+			IPGroup: ipGroup(row.Ip), Place: s.places.LookupNetwork(row.Ip), Client: clientSummary(row.UserAgent),
 		})
 	}
 	return devices, nil
 }
+
+// PlaceAttribution is the credit the location database's licence asks to be shown beside the places of Sessions; empty
+// when the node has none to show.
+func (s *Service) PlaceAttribution() string { return s.places.Attribution() }
 
 // RevokeSession ends one other console session of p's user, as ErrNotFound when the ID names no such live session:
 // another user's, another surface's, the asking session itself and one already ended are alike.

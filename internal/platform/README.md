@@ -11,13 +11,14 @@
 | `privfile`、`secret`、`nodetls` | 私密文件的唯一打开入口；密钥加载、信封加密与脱敏；节点间双向 TLS（[nodetls](nodetls/README.md)） |
 | `httpserver` | 监听中间件、`Compress`、健康检查 |
 | `clientip` | 客户端地址的唯一读法与来源分组 `Group`（IPv6 按 /64） |
+| `iplocation` | 本机城市库把 IP 解析成地名，不外发地址；没配库全部未知，配了读不了拒绝启动（[iplocation](iplocation/README.md)） |
 | `webui`、`egress`、`egresstest`、`*api` | 嵌入的前端、出站 HTTP、测试用回环放行、由 `api/*.yaml` 生成的接口，见下文 |
 | `textshape` | 不分配地数十类字符特征，乘 [billing](../billing/README.md) 的权重估 token，不超过字节数 |
 | `jsonx` | 唯一的 JSON 策略：`Validate`、`Unmarshal`、`Decode`、`UnmarshalKnown`、`MarshalCanonical`（RFC 8785，整数原样） |
 | `pg` | 连接池、范围事务、迁移、启动检查、任务队列（下文与 [pg](pg/README.md)） |
 | `kv`、`mail`、`objectstore` | [Valkey 与节点心跳](kv/README.md)、[出站邮件](mail/README.md)、[S3 客户端](objectstore/README.md) |
 | `audit`、`idem`、`page`、`typeid`、`alert`、`telemetry` | 审计日志、幂等键、时间/UUID 游标、对外 ID（`前缀_` 加 26 字符的 TypeID v0.3.0）、告警信号、遥测，见下文 |
-| `containertest`、`pgtest`、`kvtest`、`alloctest`、`backup`、`telemetrytest` | 测试设施，见[存档](../../docs/archive/platform.md#测试设施) |
+| `containertest`、`pgtest`、`kvtest`、`iplocationtest`、`alloctest`、`backup`、`telemetrytest` | 测试设施，见[存档](../../docs/archive/platform.md#测试设施) |
 
 ## 不变量
 

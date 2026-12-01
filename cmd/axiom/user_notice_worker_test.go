@@ -35,7 +35,7 @@ func TestUserNoticeRunDrainsWithoutBalanceJournal(t *testing.T) {
 	})
 	f.run(`INSERT INTO accounts.user_notices(site_id,account_id,user_id,source,kind,value)
  SELECT site_id,account_id,id,'backlog-'||n,'factor_changed',1 FROM accounts.users CROSS JOIN generate_series(1,260) n WHERE email='owner@example.com'`)
-	if err := runUserNotices(t.Context(), f.db, q, mailer, time.Hour); err != nil {
+	if err := runUserNotices(t.Context(), f.db, q, mailer, nil, time.Hour); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.text(`SELECT count(*)::text FROM accounts.user_notices WHERE NOT dispatched`); got != "0" {
@@ -48,12 +48,12 @@ func TestUserNoticeRunDrainsWithoutBalanceJournal(t *testing.T) {
 
 func TestUserNoticeBudgetIsNormalCompletion(t *testing.T) {
 	t.Parallel()
-	if err := runUserNotices(t.Context(), nil, nil, nil, 0); err != nil {
+	if err := runUserNotices(t.Context(), nil, nil, nil, nil, 0); err != nil {
 		t.Fatalf("exhausted before starting: %v", err)
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if err := runUserNotices(ctx, nil, nil, nil, 0); !errors.Is(err, context.Canceled) {
+	if err := runUserNotices(ctx, nil, nil, nil, nil, 0); !errors.Is(err, context.Canceled) {
 		t.Fatalf("parent cancellation: %v", err)
 	}
 	f := newConsoleFixture(t)
@@ -81,7 +81,7 @@ func TestUserNoticeBudgetIsNormalCompletion(t *testing.T) {
 	case err := <-finished:
 		t.Fatalf("lock: %v", err)
 	}
-	err := runUserNotices(t.Context(), f.db, nil, nil, 1500*time.Millisecond)
+	err := runUserNotices(t.Context(), f.db, nil, nil, nil, 1500*time.Millisecond)
 	close(release)
 	lockErr := <-finished
 	if err != nil || lockErr != nil {

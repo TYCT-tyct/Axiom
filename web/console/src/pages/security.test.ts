@@ -146,12 +146,16 @@ describe("password row and device rows", () => {
     expect(buildAuthRows(t, "off")[0]?.f3).toContain("security.password.changedUnknown");
   });
 
-  it("marks the city a device row cannot show yet as pending", () => {
-    const rows = buildSessionRows(t, formatDateTime, {
-      status: "ready",
-      data: { available: true, sessions: [{ id: "s1", client: "Chrome", ip_group: "203.0.113.7" }] },
-    });
-    expect(rows[0]?.f2).toContain("security.sessions.meta");
-    expect(rows[0]?.f2).toContain('"city":"security.sessions.cityPending"');
+  it("shows where a device is in the active language, and that it is unknown when the node cannot tell", () => {
+    const sessions = [
+      { id: "s1", client: "Chrome", ip_group: "203.0.113.7", location: { zh: "深圳", en: "Shenzhen" } },
+      { id: "s2", client: "curl", ip_group: "10.0.0.5" },
+    ];
+    const rowsIn = (language: string) =>
+      buildSessionRows(t, formatDateTime, language, { status: "ready", data: { available: true, sessions } });
+    expect(rowsIn("zh-CN")[0]?.f2).toContain('"city":"深圳"');
+    expect(rowsIn("en")[0]?.f2).toContain('"city":"Shenzhen"');
+    expect(rowsIn("en")[1]?.f2).toContain('"city":"security.sessions.unknownPlace"');
+    expect(rowsIn("zh-CN")[1]?.f2).toContain('"city":"security.sessions.unknownPlace"');
   });
 });
