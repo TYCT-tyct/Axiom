@@ -14,7 +14,7 @@ import (
 )
 
 func preferencesJSON(p accounts.NotificationPreferences) consoleapi.NotificationPreferences {
-	return consoleapi.NotificationPreferences{LowBalance: new(p.LowBalance), TopUp: new(p.TopUp), FactorChanged: new(p.FactorChanged), SpendAnomaly: new(p.SpendAnomaly), NewLocation: new(p.NewLocation), KeyLeak: new(p.KeyLeak), Threshold: new(strconv.FormatInt(p.Threshold, 10)), WebhookUrl: new(p.WebhookURL), Language: new(consoleapi.NotificationPreferencesLanguage(p.Language))}
+	return consoleapi.NotificationPreferences{LowBalance: new(p.LowBalance), TopUp: new(p.TopUp), FactorChanged: new(p.FactorChanged), SpendAnomaly: new(p.SpendAnomaly), NewLocation: new(p.NewLocation), KeyLeak: new(p.KeyLeak), InboxOff: &p.InboxOff, Threshold: new(strconv.FormatInt(p.Threshold, 10)), WebhookUrl: new(p.WebhookURL), Language: new(consoleapi.NotificationPreferencesLanguage(p.Language))}
 }
 
 func (c consoleAPI) GetNotificationPreferences(ctx context.Context, _ consoleapi.GetNotificationPreferencesRequestObject) (consoleapi.GetNotificationPreferencesResponseObject, error) {
@@ -42,7 +42,7 @@ func (c consoleAPI) SetNotificationPreferences(ctx context.Context, r consoleapi
 	}
 	// A client that omits an optional switch leaves whatever is stored; the update decides that in the same statement
 	// rather than writing a value read in an earlier transaction.
-	optional := accounts.OptionalSwitches{SpendAnomaly: r.Body.SpendAnomaly, NewLocation: r.Body.NewLocation, KeyLeak: r.Body.KeyLeak}
+	optional := accounts.OptionalSwitches{SpendAnomaly: r.Body.SpendAnomaly, NewLocation: r.Body.NewLocation, KeyLeak: r.Body.KeyLeak, InboxOff: r.Body.InboxOff}
 	if p, err = c.accounts.UpdateNotificationPreferences(ctx, callOf(ctx).principal, p, optional); err != nil {
 		return nil, err
 	}
@@ -90,7 +90,10 @@ func (c consoleAPI) ListAnnouncements(ctx context.Context, _ consoleapi.ListAnno
 	}
 	items := make([]map[string]any, len(data))
 	for i, n := range data {
-		items[i] = announcementJSON(n)
+		items[i] = announcementJSON(n.Announcement)
+		if n.ReadAt != nil {
+			items[i]["read_at"] = *n.ReadAt
+		}
 	}
 	return adminJSON[consoleapi.ListAnnouncements200JSONResponse](map[string]any{"data": items})
 }
