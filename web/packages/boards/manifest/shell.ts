@@ -159,6 +159,14 @@ const disabled: NonNullable<Region["css"]> = {
   ".ov .pmi[aria-disabled=true], .ov .pmi[aria-disabled=true]:hover": "opacity:.55;cursor:default;background:none",
 };
 
+// The inbox's bell, which the page adds to the bar: the count on the button and the width of its dropdown.
+const bell: NonNullable<Region["css"]> = {
+  ".ov .qbell": "position:relative",
+  ".ov .qbell .qbdg":
+    "position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--warn);color:#fff;font-size:11px;font-weight:600;line-height:16px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--page)",
+  ".ov .qinbox": "width:min(360px,calc(100vw - 24px));max-height:min(480px,70dvh);overflow:auto",
+};
+
 const shell = (board: string): Region => ({
   board,
   name: "Shell",
@@ -181,6 +189,8 @@ const shell = (board: string): Region => ({
     ".otabs.onS2",
   ],
   children: ".qpages",
+  // The inbox's bell, which the drawing leaves out: the page puts it in the bar, before the help entry.
+  before: { bell: ".pw:has(> .ghlp)" },
   // The site's logo, or its initial where the board draws an A.
   slots: { mark: ".glogo .bm" },
   english: shellEnglish,
@@ -210,7 +220,7 @@ const shell = (board: string): Region => ({
     frameStyle: { selector: ".frame", attribute: "style" },
   },
   elements: { ...menus, ...(board === "AxApp" ? wide : phone) },
-  css: { ...disabled, ...(board === "AxApp" ? {} : phoneTabs) },
+  css: { ...disabled, ...bell, ...(board === "AxApp" ? {} : phoneTabs) },
 });
 
 /** @public loaded by regions.ts from the directory listing */

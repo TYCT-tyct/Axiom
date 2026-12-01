@@ -89,6 +89,8 @@ const slots = (region: Region): Record<string, string> => ({
   ...(region.children ? { children: region.children } : {}),
   ...region.slots,
 });
+// What a page adds beside the drawing: the names of the slots placed before an element, as well as those inside one.
+const slotNames = (region: Region) => [...Object.keys(region.slots ?? {}), ...Object.keys(region.before ?? {})];
 const slotProps = (names: string[]) => names.map((name) => `${name}?: import("react").ReactNode;`).join(" ");
 
 function propsType(region: Region, state: ReturnType<typeof emitter>, repeated: ReturnType<typeof rows>) {
@@ -100,7 +102,7 @@ function propsType(region: Region, state: ReturnType<typeof emitter>, repeated: 
     : "";
   return {
     fields,
-    props: `t: (key: keyof typeof zh) => string; values?: { ${fields} }; ${repeated.length ? `rows: { ${rowFields} };` : ""} ${state.texts.size ? `text: { ${textFields} };` : ""}${link}${region.slots ? ` ${slotProps(Object.keys(region.slots))}` : ""}`,
+    props: `t: (key: keyof typeof zh) => string; values?: { ${fields} }; ${repeated.length ? `rows: { ${rowFields} };` : ""} ${state.texts.size ? `text: { ${textFields} };` : ""}${link}${slotNames(region).length ? ` ${slotProps(slotNames(region))}` : ""}`,
   };
 }
 
@@ -120,6 +122,7 @@ function source(
     hasRows ? "rows" : "",
     state.texts.size ? "text" : "",
     ...Object.keys(slots(region)),
+    ...Object.keys(region.before ?? {}),
     state.links.size ? 'link: Link = "a"' : "",
   ]
     .filter(Boolean)
@@ -200,6 +203,16 @@ export function collectMarkup(markup: string, sheet: SheetCollector) {
   }
 }
 
+// A placed slot is an addition: with no value it draws nothing, so the region still is the drawing.
+function place(document: Document, region: Region, state: ReturnType<typeof emitter>) {
+  for (const [name, selector] of Object.entries(region.before ?? {}))
+    for (const el of document.querySelectorAll(selector)) {
+      const marker = document.createComment(`region ${name}`);
+      el.before(marker);
+      state.replacements.set(marker, `{${name}}`);
+    }
+}
+
 export function convertRegion(
   markup: string,
   css: string,
@@ -230,6 +243,7 @@ export function convertRegion(
         el.append(document.createComment(`region ${name}`));
         state.replacements.set(el.firstChild as Node, `{${name}}`);
       }
+    place(document, region, state);
     expose(roots, state);
     const repeated = rows(roots, state);
     const body = roots.map((root) => jsx(root, state)).join("\n");

@@ -50,7 +50,10 @@ export default ["AxApp", "AxAppPhone"].map(
       ".qnt": { set: { style: "{{rowStyle}}" } },
       ".qnt.hd > span:nth-child(3)": { unless: "singleChannel" },
       ".qnt:not(.hd) > button:nth-of-type(1)": { set: { onclick: "{{onToggle}}", disabled: "{{toggleDisabled}}" } },
-      ".qnt:not(.hd) > button:nth-of-type(2)": { unless: "singleChannel" },
+      ".qnt:not(.hd) > button:nth-of-type(2)": {
+        unless: "singleChannel",
+        set: { onclick: "{{onToggleInApp}}", disabled: "{{toggleDisabled}}" },
+      },
     },
     english,
   }),

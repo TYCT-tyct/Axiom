@@ -13,6 +13,8 @@ export type NotificationSettings = {
   spendAnomaly?: boolean;
   newLocation?: boolean;
   keyLeak?: boolean;
+  // The kinds kept out of the inbox (the 站内 column): a kind not in the list is on.
+  inboxOff: string[];
   webhook: string;
   language: "en" | "zh";
 };
@@ -24,6 +26,33 @@ export type NotificationSwitchKey =
   | "spendAnomaly"
   | "newLocation"
   | "keyLeak";
+
+// The notice kind each row's 站内 switch stands for; the email switches are the preferences' own fields. A row not named
+// here (a switch a node adds later) has an email switch only.
+export const inboxKinds: Record<string, string> = {
+  lowBalance: "low_balance",
+  topUp: "top_up",
+  factorChanged: "factor_changed",
+  spendAnomaly: "spend_anomaly",
+  newLocation: "new_location",
+  keyLeak: "key_leaked",
+  keyExpiring: "key_expiring",
+};
+
+// toggledInboxOff turns a kind's inbox switch the other way, keeping the list sorted so two writers compare equal.
+export function toggledInboxOff(off: readonly string[], kind: string): string[] {
+  return (off.includes(kind) ? off.filter((k) => k !== kind) : [...off, kind]).sort();
+}
+
+// inboxOffChange asks to change the set only when the user did: an echo of a stored value would overwrite another tab.
+export function inboxOffChange(
+  settings: NotificationSettings,
+  stored: Schemas["NotificationPreferences"],
+): { inbox_off?: string[] } {
+  const was = [...(stored.inbox_off ?? [])].sort();
+  const now = [...settings.inboxOff].sort();
+  return was.length === now.length && was.every((kind, i) => kind === now[i]) ? {} : { inbox_off: now };
+}
 
 // The switches a node may not have yet: each is a field of its own in the request, and a setting of this page.
 const optionalSwitches = [
@@ -81,6 +110,7 @@ export function initialSettings(preferences: Schemas["NotificationPreferences"])
     spendAnomaly: preferences.spend_anomaly,
     newLocation: preferences.new_location,
     keyLeak: preferences.key_leak,
+    inboxOff: [...(preferences.inbox_off ?? [])],
     webhook: preferences.webhook_url ?? "",
     language: preferences.language ?? "en",
   };
@@ -89,6 +119,11 @@ export function initialSettings(preferences: Schemas["NotificationPreferences"])
 type NotifyRows = Parameters<typeof DesktopNotify>[0]["rows"]["notifications0"];
 type DeliveryRows = Parameters<typeof DesktopProfile>[0]["rows"]["rows0"];
 type SessionRows = Parameters<typeof DesktopSecurity>[0]["rows"]["sessions0"];
+
+const inboxOn = (settings: NotificationSettings, key: string) => {
+  const kind = inboxKinds[key];
+  return kind === undefined || !settings.inboxOff.includes(kind);
+};
 
 export function buildNotificationSwitches(
   t: TFunction,
@@ -142,10 +177,10 @@ export function buildNotificationSwitches(
     f3: "button",
     f4: item.on ? "sw2 qsw on" : "sw2 qsw ",
     f5: `${item.title} ${t(item.on ? "notifications.switchStateOn" : "notifications.switchStateOff")}`,
-    // The in-app column is not built yet: it shows off, takes no clicks, and its header says so.
+    // The in-app column: on until the kind is in the user's list of kinds kept out of the inbox.
     f6: "button",
-    f7: "sw2 qsw ",
-    f8: `${item.title} ${t("notifications.inAppPending")}`,
+    f7: inboxOn(settings, item.key) ? "sw2 qsw on" : "sw2 qsw ",
+    f8: `${item.title} ${t("notifications.inApp")} ${t(inboxOn(settings, item.key) ? "notifications.switchStateOn" : "notifications.switchStateOff")}`,
   }));
   return { keys: specs.map((item) => item.key), rows };
 }
