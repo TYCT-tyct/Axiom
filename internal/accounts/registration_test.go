@@ -33,7 +33,9 @@ type registrationWorld struct {
 type mailbox struct {
 	mu       sync.Mutex
 	messages []axmail.Message
-	refuse   error
+	// refuse fails a send that delivers nothing; crash delivers the mail and then fails, as a node that stops after the
+	// server accepted a mail but before the job finished.
+	refuse, crash error
 }
 
 func (m *mailbox) deliver(_ context.Context, msg axmail.Message) error {
@@ -43,7 +45,7 @@ func (m *mailbox) deliver(_ context.Context, msg axmail.Message) error {
 		return m.refuse
 	}
 	m.messages = append(m.messages, msg)
-	return nil
+	return m.crash
 }
 
 // registrationSite is a seeded site whose node sends mail into the test's mailbox. The queue is paused: the test runs
@@ -146,6 +148,12 @@ func (x registrationWorld) mail(t *testing.T, email string) axmail.Message {
 	if err := x.registration.MailCodes(t.Context()); err != nil {
 		t.Fatal(err)
 	}
+	return x.delivered(t, email)
+}
+
+// delivered is the latest mail delivered to email, without running a job.
+func (x registrationWorld) delivered(t *testing.T, email string) axmail.Message {
+	t.Helper()
 	x.sent.mu.Lock()
 	defer x.sent.mu.Unlock()
 	for _, msg := range slices.Backward(x.sent.messages) {
@@ -159,10 +167,17 @@ func (x registrationWorld) mail(t *testing.T, email string) axmail.Message {
 
 var sixDigits = regexp.MustCompile(`(?m)^[0-9]{6}$`)
 
-// code is the code in the latest mail for email.
+// code is the code in the latest mail for email, once the mail jobs waiting have run.
 func (x registrationWorld) code(t *testing.T, email string) string {
 	t.Helper()
-	body := x.mail(t, email).Text
+	x.mail(t, email)
+	return x.receivedCode(t, email)
+}
+
+// receivedCode is the code in the latest mail delivered to email.
+func (x registrationWorld) receivedCode(t *testing.T, email string) string {
+	t.Helper()
+	body := x.delivered(t, email).Text
 	code := sixDigits.FindString(body)
 	if code == "" {
 		t.Fatalf("the mail for %s has no code: %q", email, body)
@@ -288,11 +303,13 @@ func TestEmailCodeRegistration(t *testing.T) {
 	}
 }
 
-// TestEmailCodeMailFailure: a mail that fails to go out stores no code and keeps the request for the job's next try.
+// TestEmailCodeMailFailure: a code's hash is committed before its mail is sent, and the address kept until the mail
+// went out; a send that fails leaves both, and the retry sends another code, which replaces the unsent one.
 func TestEmailCodeMailFailure(t *testing.T) {
 	t.Parallel()
 	x := registrationSite(t)
 	x.rules(t, "open", true)
+	x.registration.DrawCodes("111111", "222222")
 	const email = "retry@example.com"
 	if err := x.sendCode(t, email); err != nil {
 		t.Fatal(err)
@@ -301,12 +318,61 @@ func TestEmailCodeMailFailure(t *testing.T) {
 	if err := x.registration.MailCodes(t.Context()); err == nil {
 		t.Fatal("a failed send was not reported to the job")
 	}
-	if n := count(t, x.db, "SELECT count(*) FROM accounts.registration_email_codes WHERE email IS NOT NULL AND code_hash IS NULL"); n != 1 {
-		t.Fatalf("the request after a failed send: %d waiting, want 1", n)
+	if n := count(t, x.db, "SELECT count(*) FROM accounts.registration_email_codes WHERE email IS NOT NULL AND code_hash IS NOT NULL"); n != 1 {
+		t.Fatalf("the request after a failed send: %d with a hash and the address, want 1", n)
 	}
 	x.sent.refuse = nil
-	if _, err := x.register(t, email, "", x.code(t, email)); err != nil {
-		t.Fatalf("the code of the retried mail: %v", err)
+	if code := x.code(t, email); code != "222222" {
+		t.Fatalf("the retry sent %s, want a new code", code)
+	}
+	if n := count(t, x.db, "SELECT count(*) FROM accounts.registration_email_codes WHERE email IS NOT NULL"); n != 0 {
+		t.Errorf("rows still naming an address after the mail went out: %d", n)
+	}
+	if _, err := x.register(t, email, "", "111111"); !errors.Is(err, accounts.ErrInvalidEmailCode) {
+		t.Errorf("the unsent code: %v", err)
+	}
+	if _, err := x.register(t, email, "", "222222"); err != nil {
+		t.Errorf("the retried mail's code: %v", err)
+	}
+}
+
+// TestEmailCodeReceivedBeforeACrash: a node that stops after the server accepted a mail but before its job finished
+// leaves the user with a code that works; the retry then sends another, which works and replaces it, and a code the
+// user already registered with brings no second mail.
+func TestEmailCodeReceivedBeforeACrash(t *testing.T) {
+	t.Parallel()
+	x := registrationSite(t)
+	x.rules(t, "open", true)
+	x.registration.DrawCodes("333333", "444444", "555555")
+	x.sent.crash = errors.New("the node stopped")
+	if err := x.sendCode(t, "used@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	if err := x.registration.MailCodes(t.Context()); err == nil {
+		t.Fatal("the crash was not reported to the job")
+	}
+	if _, err := x.register(t, "used@example.com", "", x.receivedCode(t, "used@example.com")); err != nil {
+		t.Fatalf("the code received before the crash: %v", err)
+	}
+	if err := x.sendCode(t, "again@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	if err := x.registration.MailCodes(t.Context()); err == nil {
+		t.Fatal("the crash was not reported to the job")
+	}
+	first := x.receivedCode(t, "again@example.com")
+	x.sent.crash = nil
+	second := x.code(t, "again@example.com")
+	if first != "444444" || second != "555555" {
+		t.Fatalf("codes %s then %s, want 444444 then 555555", first, second)
+	}
+	if _, err := x.register(t, "again@example.com", "", second); err != nil {
+		t.Errorf("the retry's code: %v", err)
+	}
+	x.sent.mu.Lock()
+	defer x.sent.mu.Unlock()
+	if len(x.sent.messages) != 3 {
+		t.Errorf("mails sent = %d, want 3: none again to the address that registered", len(x.sent.messages))
 	}
 }
 

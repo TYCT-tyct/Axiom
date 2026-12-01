@@ -11,6 +11,7 @@ import (
 	"math/big"
 	"net/netip"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"uuid"
@@ -197,35 +198,47 @@ func (r *Registration) work(ctx context.Context, job *river.Job[emailCodeArgs]) 
 	}
 }
 
-// process draws the code, keeps its hash in place of the address and sends the mail, in one transaction under the
-// request's lock: a send that fails rolls the code back and leaves the address for the next attempt, and a code is
-// stored only once its mail went out. A request replaced, served or expired since sends nothing. A resend's code is
-// never the one it replaces, so the earlier mail stops working.
+// process mails one request's code in three steps. Under the request's lock it draws a code and commits its hash, so
+// the code is valid before any mail carries it; then it sends the mail outside the transaction; then it clears the
+// address. A send that fails, or a node that stops before the address is cleared, leaves the address for the job's
+// retry, which draws another code and replaces the hash: every code a user receives was valid when it was sent, and a
+// later one may replace it, as a resend does. A request replaced, served or expired since sends nothing. A code is
+// never the one it replaces or an earlier attempt's, so a replaced mail stops working.
 func (r *Registration) process(ctx context.Context, a emailCodeArgs) error {
-	return r.db.Tx(ctx, pg.SiteScope(a.Site), func(tx pg.Tx) error {
+	var msg *mail.Message
+	var hash []byte
+	err := r.db.Tx(ctx, pg.SiteScope(a.Site), func(tx pg.Tx) error {
 		q := New()
 		rows, err := q.LockEmailCodeRequest(ctx, tx, a.ID)
 		if err != nil || len(rows) == 0 || rows[0].Email == nil {
 			return err
 		}
 		request := rows[0]
-		if !request.Unexpired {
+		if !request.Pending {
 			return q.ForgetEmailCodeRequest(ctx, tx, a.ID)
 		}
-		code, hash := r.drawCode(SiteID(a.Site), request.EmailHash, request.PreviousCodeHash)
-		if err := q.IssueEmailCode(ctx, tx, IssueEmailCodeParams{ID: a.ID, CodeHash: hash}); err != nil {
-			return err
-		}
-		return r.deliver(ctx, codeMail(*request.Email, request.Name, request.Language, code))
+		var code string
+		code, hash = r.drawCode(SiteID(a.Site), request.EmailHash, request.PreviousCodeHash, request.CodeHash)
+		msg = new(codeMail(*request.Email, request.Name, request.Language, code))
+		return q.IssueEmailCode(ctx, tx, IssueEmailCodeParams{ID: a.ID, CodeHash: hash})
+	})
+	if err != nil || msg == nil {
+		return err
+	}
+	if err := r.deliver(ctx, *msg); err != nil {
+		return err
+	}
+	return r.db.Tx(ctx, pg.SiteScope(a.Site), func(tx pg.Tx) error {
+		return New().EmailCodeSent(ctx, tx, EmailCodeSentParams{ID: a.ID, CodeHash: hash})
 	})
 }
 
-// drawCode draws until the code differs from the one it replaces.
-func (r *Registration) drawCode(site SiteID, email, previous []byte) (string, []byte) {
+// drawCode draws until the code differs from every one it must not repeat.
+func (r *Registration) drawCode(site SiteID, email []byte, avoid ...[]byte) (string, []byte) {
 	for {
 		code := r.draw()
 		hash := codeHash(r.hashes, site, email, code)
-		if !hmac.Equal(hash, previous) {
+		if !slices.ContainsFunc(avoid, func(other []byte) bool { return hmac.Equal(hash, other) }) {
 			return code, hash
 		}
 	}

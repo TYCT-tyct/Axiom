@@ -14,9 +14,9 @@ ALTER TABLE accounts.site_settings ADD COLUMN registration_email_verification bo
 GRANT UPDATE(registration_email_verification) ON TABLE accounts.site_settings TO axiom_app;
 
 -- The code that proves an address, one per (site, address), named by the SHA-256 of the address. A request stores the
--- address (email) and the mail job, found by id, draws the code, keeps only its keyed hash (six digits are found by trying
--- every one against a plain hash), clears the address and sends the mail itself: the code is never written anywhere,
--- the mail outbox included. A resend replaces the row and keeps the code it replaces (previous_code_hash) until the job
+-- address (email) and the mail job, found by id, draws the code, commits only its keyed hash (six digits are found by
+-- trying every one against a plain hash), then sends the mail itself and clears the address: the code is never written
+-- anywhere, the mail outbox included, and a failed send's retry draws another. A resend replaces the row and keeps the code it replaces (previous_code_hash) until the job
 -- has drawn a different one; a wrong code counts a failure, and the fifth spends it; a registration marks the code used
 -- and keeps the row, so the minute between sends holds after it too.
 CREATE TABLE accounts.registration_email_codes (

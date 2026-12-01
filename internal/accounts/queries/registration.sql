@@ -39,14 +39,22 @@ FROM accounts.registration_email_codes WHERE site_id = @site_id AND email_hash =
 
 -- name: LockEmailCodeRequest :many
 -- The request the mail job serves, with the site's name for the mail. A job whose request was replaced finds no row.
-SELECT c.email, c.language, c.email_hash, c.previous_code_hash, c.expires_at > clock_timestamp() AS unexpired, s.name
+-- code_hash is set when an earlier attempt drew a code whose mail may not have gone out; a code used or expired since
+-- needs no mail.
+SELECT c.email, c.language, c.email_hash, c.code_hash, c.previous_code_hash,
+    (c.expires_at > clock_timestamp() AND c.used_at IS NULL)::boolean AS pending, s.name
 FROM accounts.registration_email_codes c JOIN accounts.sites s ON s.id = c.site_id
 WHERE c.id = @id FOR UPDATE OF c;
 
 -- name: IssueEmailCode :exec
--- The drawn code's hash replaces the request's address: from here the row names no address and no code.
-UPDATE accounts.registration_email_codes SET code_hash = @code_hash, previous_code_hash = NULL, email = NULL
-WHERE id = @id;
+-- The drawn code's hash, committed before its mail is sent, so every code a mail carries was valid when it went out. The
+-- address stays until the mail is sent: a failed send's retry needs it.
+UPDATE accounts.registration_email_codes SET code_hash = @code_hash WHERE id = @id;
+
+-- name: EmailCodeSent :exec
+-- The mail went out: the row keeps the code's hash and no longer names the address. A request replaced since keeps its own.
+UPDATE accounts.registration_email_codes SET email = NULL, previous_code_hash = NULL
+WHERE id = @id AND code_hash = @code_hash;
 
 -- name: ForgetEmailCodeRequest :exec
 -- A request whose mail cannot be sent for good, or that expired before it was: the address is not kept.

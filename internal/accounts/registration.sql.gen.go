@@ -30,6 +30,22 @@ func (q *Queries) CountEmailCodeFailure(ctx context.Context, db DBTX, arg CountE
 	return failures, err
 }
 
+const emailCodeSent = `-- name: EmailCodeSent :exec
+UPDATE accounts.registration_email_codes SET email = NULL, previous_code_hash = NULL
+WHERE id = $1 AND code_hash = $2
+`
+
+type EmailCodeSentParams struct {
+	ID       uuid.UUID
+	CodeHash []byte
+}
+
+// The mail went out: the row keeps the code's hash and no longer names the address. A request replaced since keeps its own.
+func (q *Queries) EmailCodeSent(ctx context.Context, db DBTX, arg EmailCodeSentParams) error {
+	_, err := db.Exec(ctx, emailCodeSent, arg.ID, arg.CodeHash)
+	return err
+}
+
 const emailCodeWait = `-- name: EmailCodeWait :one
 SELECT ceil(greatest(extract(epoch FROM sent_at + make_interval(secs => $1::int) - clock_timestamp()), 0))::int AS wait
 FROM accounts.registration_email_codes WHERE site_id = $2 AND email_hash = $3
@@ -91,8 +107,7 @@ func (q *Queries) InsertRegistrationCode(ctx context.Context, db DBTX, arg Inser
 }
 
 const issueEmailCode = `-- name: IssueEmailCode :exec
-UPDATE accounts.registration_email_codes SET code_hash = $1, previous_code_hash = NULL, email = NULL
-WHERE id = $2
+UPDATE accounts.registration_email_codes SET code_hash = $1 WHERE id = $2
 `
 
 type IssueEmailCodeParams struct {
@@ -100,7 +115,8 @@ type IssueEmailCodeParams struct {
 	ID       uuid.UUID
 }
 
-// The drawn code's hash replaces the request's address: from here the row names no address and no code.
+// The drawn code's hash, committed before its mail is sent, so every code a mail carries was valid when it went out. The
+// address stays until the mail is sent: a failed send's retry needs it.
 func (q *Queries) IssueEmailCode(ctx context.Context, db DBTX, arg IssueEmailCodeParams) error {
 	_, err := db.Exec(ctx, issueEmailCode, arg.CodeHash, arg.ID)
 	return err
@@ -208,7 +224,8 @@ func (q *Queries) LockEmailCode(ctx context.Context, db DBTX, arg LockEmailCodeP
 }
 
 const lockEmailCodeRequest = `-- name: LockEmailCodeRequest :many
-SELECT c.email, c.language, c.email_hash, c.previous_code_hash, c.expires_at > clock_timestamp() AS unexpired, s.name
+SELECT c.email, c.language, c.email_hash, c.code_hash, c.previous_code_hash,
+    (c.expires_at > clock_timestamp() AND c.used_at IS NULL)::boolean AS pending, s.name
 FROM accounts.registration_email_codes c JOIN accounts.sites s ON s.id = c.site_id
 WHERE c.id = $1 FOR UPDATE OF c
 `
@@ -217,12 +234,15 @@ type LockEmailCodeRequestRow struct {
 	Email            *string
 	Language         string
 	EmailHash        []byte
+	CodeHash         []byte
 	PreviousCodeHash []byte
-	Unexpired        bool
+	Pending          bool
 	Name             string
 }
 
 // The request the mail job serves, with the site's name for the mail. A job whose request was replaced finds no row.
+// code_hash is set when an earlier attempt drew a code whose mail may not have gone out; a code used or expired since
+// needs no mail.
 func (q *Queries) LockEmailCodeRequest(ctx context.Context, db DBTX, id uuid.UUID) ([]LockEmailCodeRequestRow, error) {
 	rows, err := db.Query(ctx, lockEmailCodeRequest, id)
 	if err != nil {
@@ -236,8 +256,9 @@ func (q *Queries) LockEmailCodeRequest(ctx context.Context, db DBTX, id uuid.UUI
 			&i.Email,
 			&i.Language,
 			&i.EmailHash,
+			&i.CodeHash,
 			&i.PreviousCodeHash,
-			&i.Unexpired,
+			&i.Pending,
 			&i.Name,
 		); err != nil {
 			return nil, err
