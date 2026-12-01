@@ -90,7 +90,9 @@ export function useStage(): Stage {
 // which on a phone sits over the sea beside it, and the name wraps in the room left, anywhere if it must, whole on a
 // wide window. A phone's sea is a band 208px high, with the pitch under the brand: three lines are what fits, so there a
 // name longer than about 36 characters ends in an ellipsis rather than run into the pitch.
-const brandStyle = "right: 128px";
+// The reserve is the switch's widest extent plus a gap: "简体中文" (4 × 16px + 24px padding) and "EN" (about 46px)
+// from 24px off the edge on a wide window, so 158px, rounded up to 168px; a phone sets the switch 8px off the edge.
+const brandStyle = "right: 168px";
 const brandNameStyle = (phone: boolean) =>
   `min-width: 0; overflow-wrap: anywhere${phone ? "; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden" : ""}`;
 
