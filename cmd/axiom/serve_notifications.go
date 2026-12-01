@@ -22,7 +22,7 @@ import (
 
 // Consumers and delivery-receipt callbacks must share the mailer and be registered before the queue starts.
 func registerNotifications(ctx context.Context, db *pg.DB, queue *pg.Queue, smtp mail.Config,
-	cache *kv.Client, master *secret.MasterKeys, keys *secret.Keyring, exit *egress.Client, places *iplocation.Resolver, logger *slog.Logger,
+	cache *kv.Client, master *secret.MasterKeys, keys *secret.Keyring, hashes *secret.MACKeys, exit *egress.Client, places *iplocation.Resolver, logger *slog.Logger,
 ) (*accounts.PasswordRecovery, *accounts.Registration, error) {
 	if err := db.ReadTx(ctx, pg.PlatformScope(), func(tx pg.Tx) error {
 		stored, found, err := mail.StoredConfig(ctx, tx, keys)
@@ -41,7 +41,7 @@ func registerNotifications(ctx context.Context, db *pg.DB, queue *pg.Queue, smtp
 	if err != nil {
 		return nil, nil, err
 	}
-	registration, err := accounts.RegisterRegistration(db, queue, mailer, pg.PlatformScope(), logger)
+	registration, err := accounts.RegisterRegistration(db, queue, mailer, hashes, pg.PlatformScope(), logger)
 	if err != nil {
 		return nil, nil, err
 	}

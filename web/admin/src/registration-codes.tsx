@@ -16,6 +16,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNow } from "./approval-parts";
 import { ChangeDialog } from "./change";
 import type { Columns, Format } from "./list-table";
 import { Code, NewButton, State, SubLine } from "./parts";
@@ -97,7 +98,8 @@ function codeColumns(
 export function RegistrationCodes({ siteId }: { siteId: AdminSchemas["SiteId"] }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const [now] = useState(() => Date.now());
+  // a code's state follows the clock: one that expires while the page is open reads expired within 15 seconds
+  const now = useNow();
   const [revoking, setRevoking] = useState<RegistrationCode>();
   const query = useInfiniteQuery(registrationCodesQuery(siteId));
   const rows = query.data?.pages.flatMap((page) => page.data) ?? [];

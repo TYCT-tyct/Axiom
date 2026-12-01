@@ -7,8 +7,10 @@ import (
 	"net/mail"
 	"net/netip"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -24,15 +26,36 @@ const openBits = 12
 type registrationWorld struct {
 	site
 	registration *accounts.Registration
+	sent         *mailbox
 }
 
-// registrationSite is a seeded site whose node sends mail: the mail stays in the outbox, where the test reads it.
+// mailbox is where the test's mail job delivers: the code exists nowhere else.
+type mailbox struct {
+	mu       sync.Mutex
+	messages []axmail.Message
+	refuse   error
+}
+
+func (m *mailbox) deliver(_ context.Context, msg axmail.Message) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.refuse != nil {
+		return m.refuse
+	}
+	m.messages = append(m.messages, msg)
+	return nil
+}
+
+// registrationSite is a seeded site whose node sends mail into the test's mailbox. The queue is paused: the test runs
+// the mail job itself (mail, code).
 func registrationSite(t *testing.T) registrationWorld {
 	t.Helper()
 	x := newTestSite(t)
 	registration := registrationFor(t, x)
+	sent := &mailbox{}
+	registration.DeliverTo(sent.deliver)
 	x.s.UseRegistration(registration)
-	return registrationWorld{x, registration}
+	return registrationWorld{x, registration, sent}
 }
 
 // registrationFor makes a mailer and the registration cleanup on a queue started with the notifications queue paused:
@@ -47,7 +70,7 @@ func registrationFor(t *testing.T, x site) *accounts.Registration {
 	if err != nil {
 		t.Fatal(err)
 	}
-	registration, err := accounts.RegisterRegistration(x.db, queue, mailer, platform, logger)
+	registration, err := accounts.RegisterRegistration(x.db, queue, mailer, hashKeys(t, 1), platform, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,27 +140,32 @@ func (x site) sendCode(t *testing.T, email string) error {
 	return x.s.SendRegistrationCode(t.Context(), accounts.SendCodeRequest{Host: console, Email: email, Language: "en", ClientIP: client})
 }
 
-// mail is the text of the latest mail queued for email.
-func (x site) mail(t *testing.T, email string) string {
+// mail runs the mail jobs waiting and is the latest mail they delivered to email.
+func (x registrationWorld) mail(t *testing.T, email string) axmail.Message {
 	t.Helper()
-	var body string
-	if err := x.db.Tx(t.Context(), platform, func(tx pg.Tx) error {
-		return tx.QueryRow(t.Context(), `SELECT text_body FROM platform.mail_outbox
-			WHERE recipient = $1 ORDER BY created_at DESC LIMIT 1`, "<"+strings.ToLower(strings.TrimSpace(email))+">").Scan(&body)
-	}); err != nil {
+	if err := x.registration.MailCodes(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	return body
+	x.sent.mu.Lock()
+	defer x.sent.mu.Unlock()
+	for _, msg := range slices.Backward(x.sent.messages) {
+		if msg.To == strings.ToLower(strings.TrimSpace(email)) {
+			return msg
+		}
+	}
+	t.Fatalf("no mail for %s", email)
+	return axmail.Message{}
 }
 
 var sixDigits = regexp.MustCompile(`(?m)^[0-9]{6}$`)
 
 // code is the code in the latest mail for email.
-func (x site) code(t *testing.T, email string) string {
+func (x registrationWorld) code(t *testing.T, email string) string {
 	t.Helper()
-	code := sixDigits.FindString(x.mail(t, email))
+	body := x.mail(t, email).Text
+	code := sixDigits.FindString(body)
 	if code == "" {
-		t.Fatalf("the mail for %s has no code: %q", email, x.mail(t, email))
+		t.Fatalf("the mail for %s has no code: %q", email, body)
 	}
 	return code
 }
@@ -156,8 +184,8 @@ func (x site) adminCode(t *testing.T, n accounts.NewRegistrationCode) accounts.R
 }
 
 // TestRegistrationModesAndCodes: what each mode does with each kind of code. A user's code records its user as the
-// inviter; an operator's code takes a use and records none; a code that is given and matches nothing is refused in
-// every mode, never ignored; no code is refused only on an invite-only site; a closed site refuses everything. Every
+// inviter; an operator's code takes a use and records none; a code that is given and matches nothing, separators alone
+// included, is refused in every mode, never ignored; no code is refused only on an invite-only site; a closed site refuses everything. Every
 // success signs the user in.
 func TestRegistrationModesAndCodes(t *testing.T) {
 	t.Parallel()
@@ -170,13 +198,15 @@ func TestRegistrationModesAndCodes(t *testing.T) {
 		operator
 		unknown
 		otherSite
+		separators
 	)
 	codeOf := map[kind]func() string{
-		none:      func() string { return "" },
-		user:      func() string { return strings.ToUpper(userCode) },
-		operator:  func() string { return x.adminCode(t, accounts.NewRegistrationCode{}).Code },
-		unknown:   func() string { return "nosuchcode0000aa" },
-		otherSite: func() string { return inviteCode(t, x.db, ":u2") },
+		none:       func() string { return "" },
+		user:       func() string { return strings.ToUpper(userCode) },
+		operator:   func() string { return x.adminCode(t, accounts.NewRegistrationCode{}).Code },
+		unknown:    func() string { return "nosuchcode0000aa" },
+		otherSite:  func() string { return inviteCode(t, x.db, ":u2") },
+		separators: func() string { return "- -" },
 	}
 	for i, c := range []struct {
 		mode string
@@ -188,6 +218,7 @@ func TestRegistrationModesAndCodes(t *testing.T) {
 		{"open", operator, nil},
 		{"open", unknown, accounts.ErrInvalidInvite},
 		{"open", otherSite, accounts.ErrInvalidInvite},
+		{"open", separators, accounts.ErrInvalidInvite},
 		{"invite", none, accounts.ErrInvalidInvite},
 		{"invite", user, nil},
 		{"invite", operator, nil},
@@ -229,10 +260,11 @@ func TestEmailCodeRegistration(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := x.mail(t, email)
-	if strings.Contains(body, "http") || strings.Contains(body, "/console/") {
-		t.Errorf("the mail carries a link: %q", body)
+	if strings.Contains(body.Text+body.HTML, "http") || strings.Contains(body.Text, "/console/") {
+		t.Errorf("the mail carries a link: %q", body.Text)
 	}
 	code := x.code(t, email)
+	x.codeStoredNowhere(t)
 	for name, typed := range map[string]string{"none": "", "malformed": "12ab56", "wrong": wrongCode(code)} {
 		if _, err := x.register(t, email, "", typed); !errors.Is(err, accounts.ErrInvalidEmailCode) {
 			t.Errorf("%s: %v, want ErrInvalidEmailCode", name, err)
@@ -251,8 +283,59 @@ func TestEmailCodeRegistration(t *testing.T) {
 	if _, err := x.register(t, "other"+email, "", code); !errors.Is(err, accounts.ErrEmailCodeExpired) {
 		t.Errorf("the code for another address: %v", err)
 	}
-	if n := count(t, x.db, "SELECT count(*) FROM accounts.registration_email_codes"); n != 0 {
-		t.Errorf("codes left = %d, want the spent one gone", n)
+	if n := count(t, x.db, "SELECT count(*) FROM accounts.registration_email_codes WHERE used_at IS NOT NULL"); n != 1 {
+		t.Errorf("used codes = %d, want the spent one kept as used", n)
+	}
+}
+
+// TestEmailCodeMailFailure: a mail that fails to go out stores no code and keeps the request for the job's next try.
+func TestEmailCodeMailFailure(t *testing.T) {
+	t.Parallel()
+	x := registrationSite(t)
+	x.rules(t, "open", true)
+	const email = "retry@example.com"
+	if err := x.sendCode(t, email); err != nil {
+		t.Fatal(err)
+	}
+	x.sent.refuse = errors.New("the server is away")
+	if err := x.registration.MailCodes(t.Context()); err == nil {
+		t.Fatal("a failed send was not reported to the job")
+	}
+	if n := count(t, x.db, "SELECT count(*) FROM accounts.registration_email_codes WHERE email IS NOT NULL AND code_hash IS NULL"); n != 1 {
+		t.Fatalf("the request after a failed send: %d waiting, want 1", n)
+	}
+	x.sent.refuse = nil
+	if _, err := x.register(t, email, "", x.code(t, email)); err != nil {
+		t.Fatalf("the code of the retried mail: %v", err)
+	}
+}
+
+// TestEmailCodeCooldownOutlivesTheRegistration: registering with a code does not reopen the minute between sends.
+func TestEmailCodeCooldownOutlivesTheRegistration(t *testing.T) {
+	t.Parallel()
+	x := registrationSite(t)
+	x.rules(t, "open", true)
+	const email = "quick@example.com"
+	if err := x.sendCode(t, email); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := x.register(t, email, "", x.code(t, email)); err != nil {
+		t.Fatal(err)
+	}
+	var wait *accounts.TooManyAttempts
+	if err := x.sendCode(t, email); !errors.As(err, &wait) || wait.RetryAfter <= 0 || wait.RetryAfter > time.Minute {
+		t.Fatalf("a send within the minute after registering: %v", err)
+	}
+}
+
+// codeStoredNowhere checks that the codes mailed are in no outbox, and their rows keep a hash and no address.
+func (x registrationWorld) codeStoredNowhere(t *testing.T) {
+	t.Helper()
+	if n := count(t, x.db, "SELECT count(*) FROM platform.mail_outbox"); n != 0 {
+		t.Errorf("the outbox holds %d messages; the code's mail is sent without it", n)
+	}
+	if n := count(t, x.db, "SELECT count(*) FROM accounts.registration_email_codes WHERE email IS NOT NULL OR code_hash IS NULL"); n != 0 {
+		t.Errorf("a mailed code's row still names its address or has no hash")
 	}
 }
 
@@ -264,11 +347,12 @@ func wrongCode(code string) string {
 }
 
 // TestEmailCodeResend: a resend within the minute is refused with the wait left and keeps the code; one after it
-// replaces the code; a code past its ten minutes is spent.
+// replaces the code with a different one, even when the draw repeats it; a code past its ten minutes is spent.
 func TestEmailCodeResend(t *testing.T) {
 	t.Parallel()
 	x := registrationSite(t)
 	x.rules(t, "invite", true)
+	x.registration.DrawCodes("111111", "111111", "222222")
 	invite := inviteCode(t, x.db, ":u1")
 	const email = "life@example.com"
 	if err := x.sendCode(t, email); err != nil {
@@ -284,10 +368,11 @@ func TestEmailCodeResend(t *testing.T) {
 		t.Fatalf("a resend after the minute: %v", err)
 	}
 	second := x.code(t, email)
-	if first != second {
-		if _, err := x.register(t, email, invite, first); !errors.Is(err, accounts.ErrInvalidEmailCode) {
-			t.Errorf("the replaced code: %v", err)
-		}
+	if first != "111111" || second != "222222" {
+		t.Fatalf("codes %s then %s, want 111111 then the redrawn 222222", first, second)
+	}
+	if _, err := x.register(t, email, invite, first); !errors.Is(err, accounts.ErrInvalidEmailCode) {
+		t.Errorf("the replaced code: %v", err)
 	}
 	x.backdateCodes(t, "expires_at", "10 minutes")
 	if _, err := x.register(t, email, invite, second); !errors.Is(err, accounts.ErrEmailCodeExpired) {
@@ -316,6 +401,10 @@ func TestEmailCodeFailures(t *testing.T) {
 	}
 	if _, err := x.register(t, email, invite, code); !errors.Is(err, accounts.ErrEmailCodeExpired) {
 		t.Errorf("the right code after five wrong ones: %v", err)
+	}
+	if n := count(t, x.db, `SELECT count(*) FROM platform.audit_log WHERE action = 'security.registration_failed'
+		AND detail->>'outcome' = 'invalid_email_code'`); n != 5 {
+		t.Errorf("failed guesses recorded = %d, want all 5", n)
 	}
 }
 
@@ -365,6 +454,7 @@ func TestExpiredEmailCodesArePurged(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	x.mail(t, "old@example.com")
 	if err := pgtest.Run(t.Context(), x.database.Superuser,
 		"UPDATE accounts.registration_email_codes SET expires_at = now() - interval '1 second' WHERE email_hash = sha256('old@example.com')"); err != nil {
 		t.Fatal(err)

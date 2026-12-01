@@ -49,6 +49,16 @@ func (q *Queries) EmailCodeWait(ctx context.Context, db DBTX, arg EmailCodeWaitP
 	return wait, err
 }
 
+const forgetEmailCodeRequest = `-- name: ForgetEmailCodeRequest :exec
+UPDATE accounts.registration_email_codes SET email = NULL WHERE id = $1
+`
+
+// A request whose mail cannot be sent for good, or that expired before it was: the address is not kept.
+func (q *Queries) ForgetEmailCodeRequest(ctx context.Context, db DBTX, id uuid.UUID) error {
+	_, err := db.Exec(ctx, forgetEmailCodeRequest, id)
+	return err
+}
+
 const insertRegistrationCode = `-- name: InsertRegistrationCode :one
 INSERT INTO accounts.registration_codes (id, site_id, code_hash, prefix, note, max_uses, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -78,6 +88,22 @@ func (q *Queries) InsertRegistrationCode(ctx context.Context, db DBTX, arg Inser
 	var created_at pgtype.Timestamptz
 	err := row.Scan(&created_at)
 	return created_at, err
+}
+
+const issueEmailCode = `-- name: IssueEmailCode :exec
+UPDATE accounts.registration_email_codes SET code_hash = $1, previous_code_hash = NULL, email = NULL
+WHERE id = $2
+`
+
+type IssueEmailCodeParams struct {
+	CodeHash []byte
+	ID       uuid.UUID
+}
+
+// The drawn code's hash replaces the request's address: from here the row names no address and no code.
+func (q *Queries) IssueEmailCode(ctx context.Context, db DBTX, arg IssueEmailCodeParams) error {
+	_, err := db.Exec(ctx, issueEmailCode, arg.CodeHash, arg.ID)
+	return err
 }
 
 const listRegistrationCodes = `-- name: ListRegistrationCodes :many
@@ -143,7 +169,8 @@ func (q *Queries) ListRegistrationCodes(ctx context.Context, db DBTX, arg ListRe
 }
 
 const lockEmailCode = `-- name: LockEmailCode :many
-SELECT code_hash, failures, expires_at > clock_timestamp() AS unexpired
+SELECT code_hash, failures,
+    (code_hash IS NOT NULL AND used_at IS NULL AND expires_at > clock_timestamp() AND failures < 5)::boolean AS usable
 FROM accounts.registration_email_codes WHERE site_id = $1 AND email_hash = $2 FOR UPDATE
 `
 
@@ -153,12 +180,13 @@ type LockEmailCodeParams struct {
 }
 
 type LockEmailCodeRow struct {
-	CodeHash  []byte
-	Failures  int32
-	Unexpired bool
+	CodeHash []byte
+	Failures int32
+	Usable   bool
 }
 
-// The address's code as the check of a typed code sees it, locked so two checks count their failures in turn.
+// The address's code as the check of a typed code sees it, locked so two checks count their failures in turn. A code
+// not yet mailed, used, expired or failed five times is not usable.
 func (q *Queries) LockEmailCode(ctx context.Context, db DBTX, arg LockEmailCodeParams) ([]LockEmailCodeRow, error) {
 	rows, err := db.Query(ctx, lockEmailCode, arg.SiteID, arg.EmailHash)
 	if err != nil {
@@ -168,7 +196,50 @@ func (q *Queries) LockEmailCode(ctx context.Context, db DBTX, arg LockEmailCodeP
 	var items []LockEmailCodeRow
 	for rows.Next() {
 		var i LockEmailCodeRow
-		if err := rows.Scan(&i.CodeHash, &i.Failures, &i.Unexpired); err != nil {
+		if err := rows.Scan(&i.CodeHash, &i.Failures, &i.Usable); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockEmailCodeRequest = `-- name: LockEmailCodeRequest :many
+SELECT c.email, c.language, c.email_hash, c.previous_code_hash, c.expires_at > clock_timestamp() AS unexpired, s.name
+FROM accounts.registration_email_codes c JOIN accounts.sites s ON s.id = c.site_id
+WHERE c.id = $1 FOR UPDATE OF c
+`
+
+type LockEmailCodeRequestRow struct {
+	Email            *string
+	Language         string
+	EmailHash        []byte
+	PreviousCodeHash []byte
+	Unexpired        bool
+	Name             string
+}
+
+// The request the mail job serves, with the site's name for the mail. A job whose request was replaced finds no row.
+func (q *Queries) LockEmailCodeRequest(ctx context.Context, db DBTX, id uuid.UUID) ([]LockEmailCodeRequestRow, error) {
+	rows, err := db.Query(ctx, lockEmailCodeRequest, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LockEmailCodeRequestRow
+	for rows.Next() {
+		var i LockEmailCodeRequestRow
+		if err := rows.Scan(
+			&i.Email,
+			&i.Language,
+			&i.EmailHash,
+			&i.PreviousCodeHash,
+			&i.Unexpired,
+			&i.Name,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -222,35 +293,26 @@ func (q *Queries) LockRegistrationCode(ctx context.Context, db DBTX, arg LockReg
 	return items, nil
 }
 
-const lockRegistrationSettings = `-- name: LockRegistrationSettings :one
-SELECT s.registration, s.default_tier_id, t.registration_email_verification AS email_verification
-FROM accounts.sites s LEFT JOIN accounts.site_settings t ON t.site_id = s.id
-WHERE s.id = $1 FOR SHARE OF s
+const lockRegistrationSite = `-- name: LockRegistrationSite :exec
+SELECT 1 FROM accounts.sites WHERE id = $1 FOR SHARE
 `
 
-type LockRegistrationSettingsRow struct {
-	Registration      string
-	DefaultTierID     uuid.UUID
-	EmailVerification *bool
-}
-
-// What a registration's transaction decides by, under a share lock on the site row: a change of default tier and the
-// disabling of a tier lock that row first (tiers.go), so the account never joins a disabled tier, and a mode or email
-// check changed meanwhile is the one this registration obeys. NULL email_verification is the default in code.
-func (q *Queries) LockRegistrationSettings(ctx context.Context, db DBTX, siteID uuid.UUID) (LockRegistrationSettingsRow, error) {
-	row := db.QueryRow(ctx, lockRegistrationSettings, siteID)
-	var i LockRegistrationSettingsRow
-	err := row.Scan(&i.Registration, &i.DefaultTierID, &i.EmailVerification)
-	return i, err
+// A registration's transaction takes a share lock on the site row first: an administrator's change of mode or email
+// check and a change of default tier lock it too (admin.go, tiers.go), so what RegistrationSettings reads next, in a
+// statement of its own, is what every committed change left, and the account never joins a disabled tier.
+func (q *Queries) LockRegistrationSite(ctx context.Context, db DBTX, siteID uuid.UUID) error {
+	_, err := db.Exec(ctx, lockRegistrationSite, siteID)
+	return err
 }
 
 const purgeEmailCodes = `-- name: PurgeEmailCodes :exec
 DELETE FROM accounts.registration_email_codes WHERE (site_id, email_hash) IN (
     SELECT site_id, email_hash FROM accounts.registration_email_codes
     WHERE expires_at <= clock_timestamp() ORDER BY expires_at LIMIT 1000
-)
+) AND expires_at <= clock_timestamp()
 `
 
+// The outer condition is checked again: a request renewed between the two reads is not expired.
 func (q *Queries) PurgeEmailCodes(ctx context.Context, db DBTX) error {
 	_, err := db.Exec(ctx, purgeEmailCodes)
 	return err
@@ -306,18 +368,6 @@ func (q *Queries) RegistrationCode(ctx context.Context, db DBTX, arg Registratio
 	return items, nil
 }
 
-const registrationEmailVerification = `-- name: RegistrationEmailVerification :one
-SELECT t.registration_email_verification AS email_verification
-FROM accounts.sites s LEFT JOIN accounts.site_settings t ON t.site_id = s.id WHERE s.id = $1
-`
-
-func (q *Queries) RegistrationEmailVerification(ctx context.Context, db DBTX, siteID uuid.UUID) (*bool, error) {
-	row := db.QueryRow(ctx, registrationEmailVerification, siteID)
-	var email_verification *bool
-	err := row.Scan(&email_verification)
-	return email_verification, err
-}
-
 const registrationInviter = `-- name: RegistrationInviter :many
 SELECT id FROM accounts.users WHERE site_id = $1 AND invite_code = $2 AND status = 'active'
 `
@@ -348,6 +398,26 @@ func (q *Queries) RegistrationInviter(ctx context.Context, db DBTX, arg Registra
 	return items, nil
 }
 
+const registrationSettings = `-- name: RegistrationSettings :one
+SELECT s.registration, s.default_tier_id, t.registration_email_verification AS email_verification
+FROM accounts.sites s LEFT JOIN accounts.site_settings t ON t.site_id = s.id WHERE s.id = $1
+`
+
+type RegistrationSettingsRow struct {
+	Registration      string
+	DefaultTierID     uuid.UUID
+	EmailVerification *bool
+}
+
+// What a registration decides by. NULL email_verification is the default in code. Read after LockRegistrationSite in a
+// statement of its own: a read joined to the locking statement would see the settings row as the statement began.
+func (q *Queries) RegistrationSettings(ctx context.Context, db DBTX, siteID uuid.UUID) (RegistrationSettingsRow, error) {
+	row := db.QueryRow(ctx, registrationSettings, siteID)
+	var i RegistrationSettingsRow
+	err := row.Scan(&i.Registration, &i.DefaultTierID, &i.EmailVerification)
+	return i, err
+}
+
 const registrationSite = `-- name: RegistrationSite :one
 
 SELECT t.site_id::uuid AS site_id, t.default_tier_id::uuid AS default_tier_id, t.registration::text AS registration
@@ -360,7 +430,7 @@ type RegistrationSiteRow struct {
 	Registration  string
 }
 
-// Registration (README.md「注册」): the site's mode and settings from the database, the mailed code that proves an
+// Registration (README.md「注册、登录与会话」): the site's mode and settings from the database, the mailed code that proves an
 // address, the invite codes of users and operators, and the expired codes' cleanup.
 // The site a console domain serves when its site is enabled; no row means no such console domain. The registration
 // mode comes from the database so a disabled or closed site cannot be admitted from a stale snapshot.
@@ -423,8 +493,8 @@ func (q *Queries) RevokeRegistrationCode(ctx context.Context, db DBTX, arg Revok
 }
 
 const spendEmailCode = `-- name: SpendEmailCode :execrows
-DELETE FROM accounts.registration_email_codes
-WHERE site_id = $1 AND email_hash = $2 AND code_hash = $3
+UPDATE accounts.registration_email_codes SET used_at = clock_timestamp()
+WHERE site_id = $1 AND email_hash = $2 AND code_hash = $3 AND used_at IS NULL
     AND expires_at > clock_timestamp() AND failures < 5
 `
 
@@ -434,7 +504,8 @@ type SpendEmailCodeParams struct {
 	CodeHash  []byte
 }
 
-// The registration's transaction spends the code it checked: none deleted is a code replaced, spent or expired since.
+// The registration's transaction spends the code it checked, keeping the row so the next code still waits for the
+// minute: none marked is a code replaced, used, failed out or expired since.
 func (q *Queries) SpendEmailCode(ctx context.Context, db DBTX, arg SpendEmailCodeParams) (int64, error) {
 	result, err := db.Exec(ctx, spendEmailCode, arg.SiteID, arg.EmailHash, arg.CodeHash)
 	if err != nil {
@@ -443,30 +514,37 @@ func (q *Queries) SpendEmailCode(ctx context.Context, db DBTX, arg SpendEmailCod
 	return result.RowsAffected(), nil
 }
 
-const storeEmailCode = `-- name: StoreEmailCode :many
-INSERT INTO accounts.registration_email_codes (site_id, email_hash, code_hash, sent_at, expires_at, failures)
-VALUES ($1, $2, $3, clock_timestamp(), clock_timestamp() + make_interval(secs => $4::int), 0)
-ON CONFLICT (site_id, email_hash) DO UPDATE SET code_hash = excluded.code_hash, sent_at = excluded.sent_at,
-    expires_at = excluded.expires_at, failures = 0
-WHERE accounts.registration_email_codes.sent_at <= clock_timestamp() - make_interval(secs => $5::int)
-RETURNING true AS stored
+const storeEmailCodeRequest = `-- name: StoreEmailCodeRequest :many
+INSERT INTO accounts.registration_email_codes (site_id, email_hash, id, email, language, sent_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, clock_timestamp(),
+    clock_timestamp() + make_interval(secs => $6::int))
+ON CONFLICT (site_id, email_hash) DO UPDATE SET id = excluded.id, email = excluded.email, language = excluded.language,
+    previous_code_hash = coalesce(accounts.registration_email_codes.code_hash, accounts.registration_email_codes.previous_code_hash),
+    code_hash = NULL, sent_at = excluded.sent_at, expires_at = excluded.expires_at, failures = 0, used_at = NULL
+WHERE accounts.registration_email_codes.sent_at <= clock_timestamp() - make_interval(secs => $7::int)
+RETURNING id
 `
 
-type StoreEmailCodeParams struct {
+type StoreEmailCodeRequestParams struct {
 	SiteID          uuid.UUID
 	EmailHash       []byte
-	CodeHash        []byte
+	ID              uuid.UUID
+	Email           *string
+	Language        string
 	LifetimeSeconds int32
 	CooldownSeconds int32
 }
 
-// A new code for the address, or the replacement of one sent at least cooldown seconds ago; no row is a resend inside
-// the cooldown, which keeps the code already sent.
-func (q *Queries) StoreEmailCode(ctx context.Context, db DBTX, arg StoreEmailCodeParams) ([]bool, error) {
-	rows, err := db.Query(ctx, storeEmailCode,
+// A request for the address's code, or the replacement of one asked for at least cooldown seconds ago; no row is a
+// request inside the cooldown. A replacement drops the current code at once, keeping its hash until the mail job has
+// drawn a different one, and opens the address again (used_at) for a registration.
+func (q *Queries) StoreEmailCodeRequest(ctx context.Context, db DBTX, arg StoreEmailCodeRequestParams) ([]uuid.UUID, error) {
+	rows, err := db.Query(ctx, storeEmailCodeRequest,
 		arg.SiteID,
 		arg.EmailHash,
-		arg.CodeHash,
+		arg.ID,
+		arg.Email,
+		arg.Language,
 		arg.LifetimeSeconds,
 		arg.CooldownSeconds,
 	)
@@ -474,13 +552,13 @@ func (q *Queries) StoreEmailCode(ctx context.Context, db DBTX, arg StoreEmailCod
 		return nil, err
 	}
 	defer rows.Close()
-	var items []bool
+	var items []uuid.UUID
 	for rows.Next() {
-		var stored bool
-		if err := rows.Scan(&stored); err != nil {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
 			return nil, err
 		}
-		items = append(items, stored)
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

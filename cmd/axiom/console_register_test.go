@@ -44,11 +44,7 @@ func TestRegistrationHTTP(t *testing.T) {
 	if wait := again.Header().Get("Retry-After"); wait == "" || wait == "0" {
 		t.Errorf("Retry-After %q", wait)
 	}
-	body := f.text(`SELECT text_body FROM platform.mail_outbox WHERE recipient = '<` + email + `>' ORDER BY created_at DESC LIMIT 1`)
-	code := regexp.MustCompile(`(?m)^[0-9]{6}$`).FindString(body)
-	if code == "" {
-		t.Fatalf("no code in the mail: %q", body)
-	}
+	code := f.mailedCode(t)
 	register := func(extra string) *httptest.ResponseRecorder {
 		return f.do(http.MethodPost, "/auth/register", `{"email":"`+email+`","password":"`+chosen+`"`+extra+`}`)
 	}
@@ -73,9 +69,48 @@ func TestRegistrationHTTP(t *testing.T) {
 	expect(t, "register again", register(`,"email_code":"`+code+`"`), http.StatusUnprocessableEntity, consoleapi.ErrorCodeEmailCodeExpired)
 }
 
+// mailedCode is the code in the next mail the node sends, which goes out without the outbox.
+func (f consoleFixture) mailedCode(t *testing.T) string {
+	t.Helper()
+	var body string
+	select {
+	case msg := <-f.codes:
+		body = msg.Text
+	case <-t.Context().Done():
+		t.Fatal("the code's mail never went out")
+	}
+	if outbox := f.text(`SELECT count(*)::text FROM platform.mail_outbox`); outbox != "0" {
+		t.Errorf("%s messages in the outbox; the code's mail is sent without it", outbox)
+	}
+	code := regexp.MustCompile(`(?m)^[0-9]{6}$`).FindString(body)
+	if code == "" {
+		t.Fatalf("no code in the mail: %q", body)
+	}
+	return code
+}
+
 func wrongDigits(code string) string {
 	if code == "000000" {
 		return "000001"
 	}
 	return "000000"
+}
+
+// TestRegisterWithASessionIsLikeSignIn: like signIn, register reads no session, so a browser already signed in needs no
+// CSRF token for it: the answer's cookie replaces the session, as a sign-in's does (docs/domains/accounts.md「登录与会话」).
+func TestRegisterWithASessionIsLikeSignIn(t *testing.T) {
+	t.Parallel()
+	f := newConsoleFixture(t)
+	owner := f.owner()
+	var info consoleapi.Session
+	decode(t, f.do(http.MethodGet, "/session", "", as(owner)), &info)
+	cookieOnly := func(r *http.Request) { r.AddCookie(owner.cookie) }
+	signIn := f.do(http.MethodPost, "/auth/sign-in", `{"email":"`+ownerEmail+`","password":"`+ownerPassword+`"}`, cookieOnly)
+	expect(t, "signIn with a session and no CSRF token", signIn, http.StatusOK, "")
+	rec := f.do(http.MethodPost, "/auth/register",
+		`{"invite_code":"`+info.User.InviteCode+`","email":"second@example.com","password":"another horse battery"}`, cookieOnly)
+	expect(t, "register with a session and no CSRF token", rec, http.StatusCreated, "")
+	if s := f.sessionOf(rec); s.cookie.Value == owner.cookie.Value {
+		t.Error("the registration kept the session the browser had")
+	}
 }

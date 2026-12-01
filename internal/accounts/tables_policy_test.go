@@ -49,10 +49,12 @@ func TestApplicationChangesOnlyUpdatableColumns(t *testing.T) {
 		"password_reset_requests":  {"id", "email", "domain", "language", "expires_at"},
 		"password_reset_tokens":    {"used_at"},
 		"email_changes":            {"email", "token_hash", "factor_version", "language", "expires_at"},
-		"registration_email_codes": {"code_hash", "sent_at", "expires_at", "failures"},
-		"registration_codes":       {"uses", "revoked_at"},
-		"agent_credentials":        {"revoked_at", "last_used_at"},
-		"agent_credential_tokens":  {"retires_at"},
+		"registration_email_codes": {"id", "email", "language", "code_hash", "previous_code_hash", "sent_at", "expires_at", "failures", "used_at"},
+		// the previous release's link flow, kept unused until no node runs it (migration 00066)
+		"registration_requests":   {"tier_id", "domain", "language", "expires_at", "token_hash", "inviter_user_id"},
+		"registration_codes":      {"uses", "revoked_at"},
+		"agent_credentials":       {"revoked_at", "last_used_at"},
+		"agent_credential_tokens": {"retires_at"},
 	}
 	assertUpdatableColumns(t, db, updatable)
 	assertDeniedDeletes(t, db, updatable)
@@ -88,7 +90,7 @@ func assertDeniedDeletes(t *testing.T, db *pg.DB, updatable map[string][]string)
 // deletable is the tables a site's data may delete from: reset data, dispatched notices, and the records of a
 // credential or a one-time flow. Everything else must refuse DELETE.
 func deletable(table string) bool {
-	return strings.HasPrefix(table, "password_reset_") || table == "registration_email_codes" || table == "email_changes" || table == "user_notices" ||
+	return strings.HasPrefix(table, "password_reset_") || table == "registration_email_codes" || table == "registration_requests" || table == "email_changes" || table == "user_notices" ||
 		table == "site_oauth_providers" || table == "user_identities" || table == "passkey_credentials" ||
 		table == "oauth_flows" || table == "webauthn_flows" || table == "site_billing_preferences"
 }
@@ -107,7 +109,7 @@ func TestOnePolicyPerCommand(t *testing.T) {
 	for _, table := range []string{
 		"accounts", "agent_credential_tokens", "agent_credentials", "announcement_reads", "announcements", "api_keys", "email_changes", "legal_acceptances", "legal_documents", "members", "notification_preferences", "oauth_flows", "passkey_credentials",
 		"password_reset_requests", "password_reset_tokens", "platform_grants", "presets", "recovery_codes",
-		"registration_codes", "registration_email_codes", "roles", "security_failures", "sessions", "site_billing_preferences", "site_domains", "site_logos",
+		"registration_codes", "registration_email_codes", "registration_requests", "roles", "security_failures", "sessions", "site_billing_preferences", "site_domains", "site_logos",
 		"site_oauth_providers", "site_settings", "sites", "tiers", "user_identities", "user_notices", "users",
 		"webauthn_flows", "workspaces",
 	} {

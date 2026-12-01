@@ -216,6 +216,23 @@ func (m *Mailer) forget(ctx context.Context, job *river.Job[sendArgs], to string
 // Configured reports whether this node can enqueue mail, without sending a message.
 func (m *Mailer) Configured() bool { return m.sender != nil }
 
+// Send delivers msg now, bypassing the outbox, for a flow whose message carries a secret it draws at send time and
+// must never be stored (a registration's email code). The flow's own job is the durable record and retries: the errors
+// mean what they mean to the queue (ErrRateLimited, ErrRejected, ErrInvalidMessage; ErrNotConfigured without SMTP).
+// The log line names the recipient and the Message-ID, never the content.
+func (m *Mailer) Send(ctx context.Context, msg Message) error {
+	if m.sender == nil {
+		return ErrNotConfigured
+	}
+	id, err := m.sender.Send(ctx, msg)
+	if err != nil {
+		m.logger.WarnContext(ctx, failedEvent, "to", msg.To, "message_id", id, "err", err)
+		return err
+	}
+	m.logger.InfoContext(ctx, sentEvent, "to", msg.To, "message_id", id)
+	return nil
+}
+
 func (m *Mailer) recordReceipt(ctx context.Context, job *river.Job[sendArgs], delivered bool) error {
 	if job.Args.Receipt == uuid.Nil() {
 		return nil

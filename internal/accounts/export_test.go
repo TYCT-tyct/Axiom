@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 	"uuid"
+
+	"axiom/internal/platform/pg"
 )
 
 // WellFormedKey and NewKeyText expose the key format to its tests.
@@ -71,9 +73,43 @@ func (s *Service) SharedKeyForTest(site SiteID, kind, value string) string {
 // HoldRegistrationCode calls hold once a registration has read and locked an operator's code, before it takes the use.
 func (s *Service) HoldRegistrationCode(hold func()) { s.registrationCodeLocked = hold }
 
-// EmailCodeHash is how the table keeps a code typed for the address, for tests that plant one.
-func (s *Service) EmailCodeHash(site SiteID, email, code string) []byte {
-	return s.emailCodeHash(site, emailHash(normalEmail(email)), code)
+// DrawCodes makes the mail job draw the codes given, in turn, the last one from then on.
+func (r *Registration) DrawCodes(codes ...string) {
+	r.draw = func() string {
+		code := codes[0]
+		if len(codes) > 1 {
+			codes = codes[1:]
+		}
+		return code
+	}
+}
+
+// MailCodes runs the mail job of every request still waiting for its code, as the paused queue would.
+func (r *Registration) MailCodes(ctx context.Context) error {
+	var pending []emailCodeArgs
+	if err := r.db.Tx(ctx, r.scope, func(tx pg.Tx) error {
+		rows, err := tx.Query(ctx, "SELECT site_id, id FROM accounts.registration_email_codes WHERE email IS NOT NULL")
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var a emailCodeArgs
+			if err := rows.Scan(&a.Site, &a.ID); err != nil {
+				return err
+			}
+			pending = append(pending, a)
+		}
+		return rows.Err()
+	}); err != nil {
+		return err
+	}
+	for _, a := range pending {
+		if err := r.process(ctx, a); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // PurgeRegistrations advances the expiry worker under explicit test control.

@@ -99,7 +99,7 @@ test.describe("registration", () => {
       await registerButton(page).click();
       const field = page.getByLabel("邀请码");
       await expect(field).toHaveAttribute("aria-invalid", "true");
-      await expect(page.getByRole("alert")).toHaveCount(1);
+      await expect(page.getByRole("alert")).toHaveText(/邀请码无效/);
       await expect(emailField(page)).not.toHaveAttribute("aria-invalid", "true");
       await field.fill(goodInvite);
       await expect(page.getByRole("alert")).toHaveCount(0);

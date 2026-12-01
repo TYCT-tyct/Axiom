@@ -487,8 +487,9 @@ func (s *Service) SiteRegistration(ctx context.Context, tx pg.Tx, site SiteID) (
 // SetSiteRegistration replaces the site's registration policy and records the change, in the site's turn so the entry
 // names the values it replaced. A value outside its bounds is a *SettingError, and no site ErrNotFound. The email check
 // can be turned on only while this node sends mail (ErrEmailVerificationNeedsMail); one already on stays on without it,
-// so the other values can still be saved.
-func (s *Service) SetSiteRegistration(ctx context.Context, tx pg.Tx, actor audit.Actor, site SiteID, set RegistrationPolicy, reason string) error {
+// so the other values can still be saved. keepEmailVerification leaves the stored email check as it is under the site's
+// lock, whatever set says: a request that omits it must not undo another's change committed meanwhile.
+func (s *Service) SetSiteRegistration(ctx context.Context, tx pg.Tx, actor audit.Actor, site SiteID, set RegistrationPolicy, keepEmailVerification bool, reason string) error {
 	if err := set.Check(); err != nil {
 		return err
 	}
@@ -502,6 +503,9 @@ func (s *Service) SetSiteRegistration(ctx context.Context, tx pg.Tx, actor audit
 	before, err := s.SiteRegistration(ctx, tx, site)
 	if err != nil {
 		return err
+	}
+	if keepEmailVerification {
+		set.EmailVerification = before.EmailVerification
 	}
 	if set.EmailVerification && !before.EmailVerification && s.registrationReady() != nil {
 		return ErrEmailVerificationNeedsMail

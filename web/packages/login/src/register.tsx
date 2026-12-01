@@ -7,6 +7,7 @@ import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Attempt, useAttempt } from "./attempt";
+import { type CodeMail, codeMailFor, normalAddress, secondsLeft, waitedOut } from "./code-mail";
 import { keepInvite, keptInvite } from "./invite-memory";
 import { canSubmitWithLegal, LegalConsent, useLegalConsent } from "./legal";
 import { LoginFrame, type Stage, useStage } from "./login-frame";
@@ -168,7 +169,7 @@ function RegisterForm({ site, stage, attempt }: { site: Site; stage: Stage; atte
         invalid={form.email.problem !== ""}
         onInput={form.email.type}
       />
-      {site.email_verification ? <EmailCode form={form} /> : null}
+      {site.email_verification ? <EmailCode form={form} mailDown={site.email_delivery === false} /> : null}
       <InputField
         id="register-password"
         problemId="register-password-problem"
@@ -216,8 +217,9 @@ function RegisterForm({ site, stage, attempt }: { site: Site; stage: Stage; atte
   );
 }
 
-// The email code's field and the button that mails it, which counts down the minute before another may be sent.
-function EmailCode({ form }: { form: ReturnType<typeof useRegisterForm> }) {
+// The email code's field and the button that mails it, which counts down the minute before another may be sent. A node
+// that sends no mail cannot send one, which the step says; a code already received can still be used.
+function EmailCode({ form, mailDown }: { form: ReturnType<typeof useRegisterForm>; mailDown: boolean }) {
   const { t } = useTranslation("login");
   const { code } = form;
   return (
@@ -241,8 +243,13 @@ function EmailCode({ form }: { form: ReturnType<typeof useRegisterForm> }) {
             ? t("auth.register.resendIn", { seconds: code.wait })
             : t(code.sent ? "auth.register.resendCode" : "auth.register.sendCode")
         }
-        values={{ disabled: code.wait > 0 || form.blocked, onPress: code.send }}
+        values={{ disabled: code.wait > 0 || form.blocked || mailDown, onPress: code.send }}
       />
+      {mailDown ? (
+        <LoginNote t={String}>
+          <span>{t("auth.register.mailDown")}</span>
+        </LoginNote>
+      ) : null}
       {code.sent ? (
         <LoginNote t={String}>
           <span role="status">{t("auth.register.codeSent")}</span>
@@ -252,21 +259,30 @@ function EmailCode({ form }: { form: ReturnType<typeof useRegisterForm> }) {
   );
 }
 
-// useCountdown is the whole seconds left until a moment, ticking down once a second to 0.
-function useCountdown() {
-  const [until, setUntil] = useState(0);
+// useCodeMail is the code's mail of the address in the field (code-mail.ts): whether a code went there, and the wait
+// before another, counted down once a second to 0.
+function useCodeMail(address: string) {
+  const [mail, setMail] = useState<CodeMail | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const current = codeMailFor(mail, address);
+  const seconds = secondsLeft(current, now);
   useEffect(() => {
-    if (until <= now) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(1000, until - now));
+    if (seconds <= 0) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), 1000);
     return () => window.clearTimeout(timer);
-  }, [until, now]);
+  }, [seconds, now]);
   return {
-    seconds: Math.max(0, Math.ceil((until - now) / 1000)),
-    start: (seconds: number) => {
+    sent: current?.sent ?? false,
+    seconds,
+    // note says the address to was mailed a code (or one had been before), and another may follow in waitFor seconds
+    note: (to: string, sent: boolean, waitFor: number) => {
       const at = Date.now();
       setNow(at);
-      setUntil(at + seconds * 1000);
+      setMail({
+        to: normalAddress(to),
+        sent: sent || (codeMailFor(mail, to)?.sent ?? false),
+        until: at + waitFor * 1000,
+      });
     },
   };
 }
@@ -301,9 +317,7 @@ function useRegisterForm(
   const errors = useErrors();
   const start = useStartSession();
   const language = useMailLanguage();
-  const countdown = useCountdown();
   const [working, setWorking] = useState(false);
-  const [sent, setSent] = useState(false);
   const refs: Record<Name, RefObject<HTMLInputElement | null>> = {
     email: useRef(null),
     code: useRef(null),
@@ -311,6 +325,7 @@ function useRegisterForm(
     invite: useRef(null),
   };
   const [email, setEmail] = useState("");
+  const codeMail = useCodeMail(email);
   const [missing, setMissing] = useState<Record<Name, boolean>>({
     email: false,
     code: false,
@@ -365,8 +380,7 @@ function useRegisterForm(
         body: { email: to, language, human_check: await proof(to) },
       }),
     );
-    setSent(true);
-    countdown.start(resendAfter);
+    codeMail.note(to, true, resendAfter);
   };
   const register = async (body: Schemas["RegisterRequest"]) => {
     // where the site sends no code, the registration itself starts it, and an open one solves the human check here
@@ -409,16 +423,18 @@ function useRegisterForm(
     },
     code: {
       ...field("code"),
-      sent,
-      wait: countdown.seconds,
+      sent: codeMail.sent,
+      wait: codeMail.seconds,
       send: (event: { preventDefault: () => void }) => {
         event.preventDefault();
         const to = address();
+        setEmail(refs.email.current?.value ?? email);
         setMissing((now) => ({ ...now, email: !to }));
-        if (!to || blocked || countdown.seconds > 0) return;
+        if (!to || blocked || codeMail.seconds > 0) return;
         attempt.run("sendCode", () => sendCode(to), {
           onFail: (error) => {
-            if (error instanceof ApiError && error.status === 429) countdown.start(error.retryAfter ?? resendAfter);
+            if (error instanceof ApiError && error.status === 429)
+              codeMail.note(to, false, error.retryAfter ?? resendAfter);
             stage.hear({ type: "bad" });
           },
         });
@@ -436,9 +452,12 @@ function useRegisterForm(
     },
     working,
     blocked,
-    // a failure no field stands for (a limit, the terms, the human check, a site without mail) is the form's to say
+    // a failure no field stands for (a limit, the terms, the human check, a site without mail) is the form's to say; the
+    // minute between codes is the send button's
     problem:
-      failed && !fieldSaid && !Object.values(refusedAt).some(Boolean) ? errors.message(cooling.shown ?? failed) : "",
+      failed && !fieldSaid && !Object.values(refusedAt).some(Boolean) && !waitedOut(attempt.failure?.kind, failed)
+        ? errors.message(cooling.shown ?? failed)
+        : "",
     submit: () => {
       const values = read();
       if (!values || blocked) return;

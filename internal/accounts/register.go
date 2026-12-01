@@ -95,7 +95,7 @@ func (s *Service) Register(ctx context.Context, r RegisterRequest) (out Register
 	}
 	a := admission{
 		site: site, surface: d.surface, email: email, emailHash: emailHash(email), invite: r.InviteCode,
-		consent: r.Consent, role: snap.roleIDs["owner"], ip: r.ClientIP, userAgent: r.UserAgent,
+		humanCheck: r.HumanCheck, consent: r.Consent, role: snap.roleIDs["owner"], ip: r.ClientIP, userAgent: r.UserAgent,
 	}
 	if a.codeHash, err = s.registrationProof(ctx, a, mode, verify, r); err != nil {
 		return RegisterResult{}, err
@@ -136,7 +136,7 @@ func registrant(site Site, email, password string) error {
 // register in two scopes. It reports the mode and whether the site verifies addresses.
 func (s *Service) registrationOpen(ctx context.Context, host string, d domain) (mode string, verify bool, err error) {
 	var row RegistrationSiteRow
-	var on *bool
+	var settings RegistrationSettingsRow
 	err = s.db.Tx(ctx, pg.Scope{}, func(tx pg.Tx) error {
 		if row, err = s.queries.RegistrationSite(ctx, tx, strings.ToLower(host)); err != nil {
 			return err
@@ -156,12 +156,12 @@ func (s *Service) registrationOpen(ctx context.Context, host string, d domain) (
 		return "", false, ErrRegistrationClosed
 	}
 	if err := s.db.Tx(ctx, pg.SiteScope(row.SiteID), func(tx pg.Tx) error {
-		on, err = s.queries.RegistrationEmailVerification(ctx, tx, row.SiteID)
+		settings, err = s.queries.RegistrationSettings(ctx, tx, row.SiteID)
 		return err
 	}); err != nil {
 		return "", false, fmt.Errorf("register: %w", err)
 	}
-	return row.Registration, boolSetting(on, defaultEmailVerification), nil
+	return row.Registration, boolSetting(settings.EmailVerification, defaultEmailVerification), nil
 }
 
 // registrationProof is what a registration shows before its transaction: the mailed code where the site verifies
@@ -199,13 +199,14 @@ func (s *Service) domainLimit(ctx context.Context, site SiteID, emailDomain stri
 }
 
 // admission is a registration checked outside its transaction: the address, its code's hash where the site verified
-// it, the password's hash, and what the transaction still decides by (the invite code and the consent).
+// it, the password's hash, and what the transaction still decides by (the invite code, the proof of work and the
+// consent).
 type admission struct {
 	site                Site
 	surface             Surface
 	email, passwordHash string
 	emailHash, codeHash []byte
-	invite              string
+	invite, humanCheck  string
 	consent             []DocumentVersion
 	role                uuid.UUID
 	ip                  netip.Addr
@@ -213,56 +214,69 @@ type admission struct {
 }
 
 // admit is the registration's transaction, in the site's scope, since it locks the site's registration code and reads
-// its inviter beside writing the new account: under the site row's share lock it obeys the mode and
-// the email check as they are now, spends the mailed code, takes the invite code's use or names its inviter, makes the
-// user with their account, workspace, balance and acceptances, and issues their console session. A user registers once,
-// so the session is a password session at factor version 1, with no second factor to wait for.
+// its inviter beside writing the new account. It makes the user that admitted allows, with their account, workspace,
+// balance and acceptances, and issues their console session. A user registers once, so the session is a password
+// session at factor version 1, with no second factor to wait for.
 func (s *Service) admit(ctx context.Context, tx pg.Tx, a admission) (RegisterResult, error) {
-	site := uuid.UUID(a.site.ID)
-	settings, err := s.queries.LockRegistrationSettings(ctx, tx, site)
-	if err != nil {
-		return RegisterResult{}, fmt.Errorf("read the registration settings: %w", err)
-	}
-	if settings.Registration == "closed" {
-		return RegisterResult{}, ErrRegistrationClosed
-	}
-	var verified *time.Time
-	if boolSetting(settings.EmailVerification, defaultEmailVerification) {
-		if err := s.spendEmailCode(ctx, tx, site, a.emailHash, a.codeHash); err != nil {
-			return RegisterResult{}, err
-		}
-		verified = new(s.now())
-	}
-	inviter, err := s.redeemInvite(ctx, tx, site, settings.Registration, a.invite)
+	n, err := s.admitted(ctx, tx, a)
 	if err != nil {
 		return RegisterResult{}, err
 	}
-	consent, err := s.currentVersionsAccepted(ctx, tx, a.site.ID, a.consent)
-	if err != nil {
-		return RegisterResult{}, err
-	}
-	user, account := uuid.NewV7(), uuid.NewV7()
-	if err := createUser(ctx, tx, s.queries, s.opened, newUser{
-		id: user, account: account, site: site, tier: settings.DefaultTierID, role: a.role,
-		email: a.email, passwordHash: a.passwordHash, inviter: inviter, verified: verified, consent: consent,
-	}); err != nil {
+	if err := createUser(ctx, tx, s.queries, s.opened, n); err != nil {
 		return RegisterResult{}, err
 	}
 	issued, err := s.issue(ctx, tx, newSession{
-		user: user, account: account, site: a.site, surface: a.surface, level: levelPassword, factorVersion: 1,
+		user: n.id, account: n.account, site: a.site, surface: a.surface, level: levelPassword, factorVersion: 1,
 		ip: a.ip, userAgent: a.userAgent,
 	})
 	if err != nil {
 		return RegisterResult{}, err
 	}
-	success := securityAttempt{site: a.site.ID, user: user, account: account, session: issued.session, surface: a.surface}
+	success := securityAttempt{site: a.site.ID, user: n.id, account: n.account, session: issued.session, surface: a.surface}
 	if err := success.record(ctx, tx, "security.registration"); err != nil {
 		return RegisterResult{}, err
 	}
-	return RegisterResult{User: UserID(user), Session: issued}, nil
+	return RegisterResult{User: UserID(n.id), Session: issued}, nil
 }
 
-// spendEmailCode deletes the code checked before the transaction, so it registers one user. A code the check did not
+// admitted holds the registration to the site's policy as it is once the site row is share-locked, read in a later
+// statement so every change committed before the lock is seen whole: closed refuses; an email check spends the mailed
+// code, which a request that started without the check never has; an open site without it needs the proof of work
+// unless the address was proved, which a request that started invite-only never solved; and the mode decides the invite code. It returns the user to
+// make, with the site's default tier and the documents accepted.
+func (s *Service) admitted(ctx context.Context, tx pg.Tx, a admission) (newUser, error) {
+	site := uuid.UUID(a.site.ID)
+	if err := s.queries.LockRegistrationSite(ctx, tx, site); err != nil {
+		return newUser{}, fmt.Errorf("lock the site: %w", err)
+	}
+	settings, err := s.queries.RegistrationSettings(ctx, tx, site)
+	if err != nil {
+		return newUser{}, fmt.Errorf("read the registration settings: %w", err)
+	}
+	n := newUser{
+		id: uuid.NewV7(), account: uuid.NewV7(), site: site, tier: settings.DefaultTierID, role: a.role,
+		email: a.email, passwordHash: a.passwordHash,
+	}
+	switch {
+	case settings.Registration == "closed":
+		return newUser{}, ErrRegistrationClosed
+	case boolSetting(settings.EmailVerification, defaultEmailVerification):
+		if err := s.spendEmailCode(ctx, tx, site, a.emailHash, a.codeHash); err != nil {
+			return newUser{}, err
+		}
+		n.verified = new(s.now())
+	case settings.Registration == "open" && a.codeHash == nil && a.site.RegistrationHumanCheck &&
+		!proofWorked(a.site.ID, a.email, a.humanCheck, a.site.RegistrationHumanCheckBits):
+		return newUser{}, ErrHumanCheck
+	}
+	if err := s.redeemInvite(ctx, tx, site, settings.Registration, a.invite, &n); err != nil {
+		return newUser{}, err
+	}
+	n.consent, err = s.currentVersionsAccepted(ctx, tx, a.site.ID, a.consent)
+	return n, err
+}
+
+// spendEmailCode marks used the code checked before the transaction, so it registers one user. A code the check did not
 // see (the site began verifying since), or one replaced, failed out or expired since, is ErrEmailCodeExpired.
 func (s *Service) spendEmailCode(ctx context.Context, tx pg.Tx, site uuid.UUID, email, code []byte) error {
 	if code == nil {
@@ -279,27 +293,28 @@ func (s *Service) spendEmailCode(ctx context.Context, tx pg.Tx, site uuid.UUID, 
 }
 
 // redeemInvite applies the mode's rule to the code given: an operator's registration code takes one of its uses and
-// names no inviter, a user's invite code names that user, and no code is allowed only on an open site. The two kinds
-// are told apart by length (registrationCodeChars against a user's 16), so neither can be mistaken for the other.
-func (s *Service) redeemInvite(ctx context.Context, tx pg.Tx, site uuid.UUID, mode, code string) (*uuid.UUID, error) {
-	code = normalCode(code)
-	if code == "" {
-		if mode == "invite" {
-			return nil, ErrInvalidInvite
-		}
-		return nil, nil //nolint:nilnil // no code and no inviter is an open registration
-	}
-	if len(code) == registrationCodeChars {
-		return nil, s.useRegistrationCode(ctx, tx, site, code)
+// names no inviter, a user's invite code names that user as n's inviter, and no code is allowed only on an open site. A
+// value given that is only separators is a code given, and not a usable one. The two kinds are told apart by length
+// (registrationCodeChars against a user's 16), so neither can be mistaken for the other.
+func (s *Service) redeemInvite(ctx context.Context, tx pg.Tx, site uuid.UUID, mode, given string, n *newUser) error {
+	code := normalCode(given)
+	switch {
+	case code == "" && (given != "" || mode == "invite"):
+		return ErrInvalidInvite
+	case code == "":
+		return nil
+	case len(code) == registrationCodeChars:
+		return s.useRegistrationCode(ctx, tx, site, code)
 	}
 	inviters, err := s.queries.RegistrationInviter(ctx, tx, RegistrationInviterParams{SiteID: site, Code: code})
 	if err != nil {
-		return nil, fmt.Errorf("read the inviter: %w", err)
+		return fmt.Errorf("read the inviter: %w", err)
 	}
 	if len(inviters) == 0 {
-		return nil, ErrInvalidInvite
+		return ErrInvalidInvite
 	}
-	return &inviters[0], nil
+	n.inviter = &inviters[0]
+	return nil
 }
 
 // useRegistrationCode takes one use of an operator's code under its row's lock: concurrent registrations with the same

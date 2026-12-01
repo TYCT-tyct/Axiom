@@ -71,7 +71,7 @@ func TestRegistrationCodeOverSMTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	mailer.UseTestNetwork(egresstest.Loopback(t, cert))
-	registration, err := accounts.RegisterRegistration(x.db, queue, mailer, platform, logger)
+	registration, err := accounts.RegisterRegistration(x.db, queue, mailer, hashKeys(t, 1), platform, logger)
 	if err != nil {
 		t.Fatal(err)
 	}

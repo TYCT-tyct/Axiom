@@ -214,15 +214,12 @@ func (a adminAPI) registrationPolicyView(own accounts.RegistrationPolicy) admina
 	}
 }
 
-// registrationPolicyOf reads a policy a request gives over the site's current one, whose email check an absent
-// email_verification keeps. The bounds are the contract's and the module's; the module normalizes the domain lists.
-func registrationPolicyOf(b adminapi.RegistrationPolicy, current accounts.RegistrationPolicy) accounts.RegistrationPolicy {
-	verify := current.EmailVerification
-	if b.EmailVerification != nil {
-		verify = *b.EmailVerification
-	}
+// registrationPolicyOf reads a policy a request gives; an absent email_verification is kept by the module, under the
+// site's lock. The bounds are the contract's and the module's; the module normalizes the domain lists.
+func registrationPolicyOf(b adminapi.RegistrationPolicy) accounts.RegistrationPolicy {
 	return accounts.RegistrationPolicy{
-		Mode: string(b.Mode), EmailVerification: verify, HumanCheck: b.HumanCheck, HumanCheckBits: b.HumanCheckBits,
+		Mode: string(b.Mode), EmailVerification: b.EmailVerification != nil && *b.EmailVerification,
+		HumanCheck: b.HumanCheck, HumanCheckBits: b.HumanCheckBits,
 		DomainBurst: b.DomainBurst, DomainPerHour: b.DomainPerHour, DomainAllow: b.DomainAllow, DomainDeny: b.DomainDeny,
 	}
 }
@@ -272,12 +269,8 @@ func (a adminAPI) UpdateSiteRegistration(ctx context.Context, request adminapi.U
 	}
 	view, replayed, err := idempotently(ctx, a.db, "updateSiteRegistration", request.Params.IdempotencyKey, []any{request.SiteId, request.Body},
 		func(tx pg.Tx) (adminapi.RegistrationPolicyView, error) {
-			current, err := a.accounts.SiteRegistration(ctx, tx, id)
-			if err != nil {
-				return adminapi.RegistrationPolicyView{}, err
-			}
-			set := registrationPolicyOf(request.Body.Policy, current)
-			if err := a.accounts.SetSiteRegistration(ctx, tx, actor(ctx), id, set, request.Body.Reason); err != nil {
+			set, keep := registrationPolicyOf(request.Body.Policy), request.Body.Policy.EmailVerification == nil
+			if err := a.accounts.SetSiteRegistration(ctx, tx, actor(ctx), id, set, keep, request.Body.Reason); err != nil {
 				return adminapi.RegistrationPolicyView{}, registrationRefusal(err)
 			}
 			saved, err := a.accounts.SiteRegistration(ctx, tx, id)

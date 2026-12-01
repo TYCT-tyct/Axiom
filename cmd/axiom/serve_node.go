@@ -314,7 +314,7 @@ func (n *coreNode) startQueue(ctx context.Context, signals *alert.Bus) error {
 	db, cfg, console, exit, tel, logger := n.db, n.cfg, n.console, n.exit, n.tel, n.logger
 	queue := db.NewQueue(logger, pg.PlatformScope(), tel.Metrics.Meter("axiom/pg"))
 	n.queue = queue
-	recovery, registration, err := registerNotifications(ctx, db, queue, cfg.smtp, n.cache, console.masterKeys, console.master, exit, console.places, logger)
+	recovery, registration, err := registerNotifications(ctx, db, queue, cfg.smtp, n.cache, console.masterKeys, console.master, console.hashes, exit, console.places, logger)
 	if err != nil {
 		return err
 	}

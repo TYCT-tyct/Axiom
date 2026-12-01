@@ -7,36 +7,56 @@
 SELECT t.site_id::uuid AS site_id, t.default_tier_id::uuid AS default_tier_id, t.registration::text AS registration
 FROM accounts.registration_site(@domain::text) AS t (site_id, default_tier_id, registration);
 
--- name: LockRegistrationSettings :one
--- What a registration's transaction decides by, under a share lock on the site row: a change of default tier and the
--- disabling of a tier lock that row first (tiers.go), so the account never joins a disabled tier, and a mode or email
--- check changed meanwhile is the one this registration obeys. NULL email_verification is the default in code.
-SELECT s.registration, s.default_tier_id, t.registration_email_verification AS email_verification
-FROM accounts.sites s LEFT JOIN accounts.site_settings t ON t.site_id = s.id
-WHERE s.id = @site_id FOR SHARE OF s;
+-- name: LockRegistrationSite :exec
+-- A registration's transaction takes a share lock on the site row first: an administrator's change of mode or email
+-- check and a change of default tier lock it too (admin.go, tiers.go), so what RegistrationSettings reads next, in a
+-- statement of its own, is what every committed change left, and the account never joins a disabled tier.
+SELECT 1 FROM accounts.sites WHERE id = @site_id FOR SHARE;
 
--- name: RegistrationEmailVerification :one
-SELECT t.registration_email_verification AS email_verification
+-- name: RegistrationSettings :one
+-- What a registration decides by. NULL email_verification is the default in code. Read after LockRegistrationSite in a
+-- statement of its own: a read joined to the locking statement would see the settings row as the statement began.
+SELECT s.registration, s.default_tier_id, t.registration_email_verification AS email_verification
 FROM accounts.sites s LEFT JOIN accounts.site_settings t ON t.site_id = s.id WHERE s.id = @site_id;
 
--- name: StoreEmailCode :many
--- A new code for the address, or the replacement of one sent at least cooldown seconds ago; no row is a resend inside
--- the cooldown, which keeps the code already sent.
-INSERT INTO accounts.registration_email_codes (site_id, email_hash, code_hash, sent_at, expires_at, failures)
-VALUES (@site_id, @email_hash, @code_hash, clock_timestamp(), clock_timestamp() + make_interval(secs => @lifetime_seconds::int), 0)
-ON CONFLICT (site_id, email_hash) DO UPDATE SET code_hash = excluded.code_hash, sent_at = excluded.sent_at,
-    expires_at = excluded.expires_at, failures = 0
+-- name: StoreEmailCodeRequest :many
+-- A request for the address's code, or the replacement of one asked for at least cooldown seconds ago; no row is a
+-- request inside the cooldown. A replacement drops the current code at once, keeping its hash until the mail job has
+-- drawn a different one, and opens the address again (used_at) for a registration.
+INSERT INTO accounts.registration_email_codes (site_id, email_hash, id, email, language, sent_at, expires_at)
+VALUES (@site_id, @email_hash, @id, @email, @language, clock_timestamp(),
+    clock_timestamp() + make_interval(secs => @lifetime_seconds::int))
+ON CONFLICT (site_id, email_hash) DO UPDATE SET id = excluded.id, email = excluded.email, language = excluded.language,
+    previous_code_hash = coalesce(accounts.registration_email_codes.code_hash, accounts.registration_email_codes.previous_code_hash),
+    code_hash = NULL, sent_at = excluded.sent_at, expires_at = excluded.expires_at, failures = 0, used_at = NULL
 WHERE accounts.registration_email_codes.sent_at <= clock_timestamp() - make_interval(secs => @cooldown_seconds::int)
-RETURNING true AS stored;
+RETURNING id;
 
 -- name: EmailCodeWait :one
 -- How long until the address may be sent another code, in whole seconds rounded up.
 SELECT ceil(greatest(extract(epoch FROM sent_at + make_interval(secs => @cooldown_seconds::int) - clock_timestamp()), 0))::int AS wait
 FROM accounts.registration_email_codes WHERE site_id = @site_id AND email_hash = @email_hash;
 
+-- name: LockEmailCodeRequest :many
+-- The request the mail job serves, with the site's name for the mail. A job whose request was replaced finds no row.
+SELECT c.email, c.language, c.email_hash, c.previous_code_hash, c.expires_at > clock_timestamp() AS unexpired, s.name
+FROM accounts.registration_email_codes c JOIN accounts.sites s ON s.id = c.site_id
+WHERE c.id = @id FOR UPDATE OF c;
+
+-- name: IssueEmailCode :exec
+-- The drawn code's hash replaces the request's address: from here the row names no address and no code.
+UPDATE accounts.registration_email_codes SET code_hash = @code_hash, previous_code_hash = NULL, email = NULL
+WHERE id = @id;
+
+-- name: ForgetEmailCodeRequest :exec
+-- A request whose mail cannot be sent for good, or that expired before it was: the address is not kept.
+UPDATE accounts.registration_email_codes SET email = NULL WHERE id = @id;
+
 -- name: LockEmailCode :many
--- The address's code as the check of a typed code sees it, locked so two checks count their failures in turn.
-SELECT code_hash, failures, expires_at > clock_timestamp() AS unexpired
+-- The address's code as the check of a typed code sees it, locked so two checks count their failures in turn. A code
+-- not yet mailed, used, expired or failed five times is not usable.
+SELECT code_hash, failures,
+    (code_hash IS NOT NULL AND used_at IS NULL AND expires_at > clock_timestamp() AND failures < 5)::boolean AS usable
 FROM accounts.registration_email_codes WHERE site_id = @site_id AND email_hash = @email_hash FOR UPDATE;
 
 -- name: CountEmailCodeFailure :one
@@ -44,16 +64,18 @@ UPDATE accounts.registration_email_codes SET failures = failures + 1
 WHERE site_id = @site_id AND email_hash = @email_hash RETURNING failures;
 
 -- name: SpendEmailCode :execrows
--- The registration's transaction spends the code it checked: none deleted is a code replaced, spent or expired since.
-DELETE FROM accounts.registration_email_codes
-WHERE site_id = @site_id AND email_hash = @email_hash AND code_hash = @code_hash
+-- The registration's transaction spends the code it checked, keeping the row so the next code still waits for the
+-- minute: none marked is a code replaced, used, failed out or expired since.
+UPDATE accounts.registration_email_codes SET used_at = clock_timestamp()
+WHERE site_id = @site_id AND email_hash = @email_hash AND code_hash = @code_hash AND used_at IS NULL
     AND expires_at > clock_timestamp() AND failures < 5;
 
 -- name: PurgeEmailCodes :exec
+-- The outer condition is checked again: a request renewed between the two reads is not expired.
 DELETE FROM accounts.registration_email_codes WHERE (site_id, email_hash) IN (
     SELECT site_id, email_hash FROM accounts.registration_email_codes
     WHERE expires_at <= clock_timestamp() ORDER BY expires_at LIMIT 1000
-);
+) AND expires_at <= clock_timestamp();
 
 -- name: RegistrationInviter :many
 -- The user whose invite code it is: an active user of the site. No row is not a user's code.

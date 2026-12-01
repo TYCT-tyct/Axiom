@@ -188,7 +188,7 @@ func TestSiteRegistrationPolicy(t *testing.T) {
 		DomainAllow: []string{" Example.COM ", "example.com"}, DomainDeny: []string{"Bad.Example.COM"},
 	}
 	if err := o.db.Tx(t.Context(), platform, func(tx pg.Tx) error {
-		return o.s.SetSiteRegistration(t.Context(), tx, operatorActor, accounts.SiteID(s1), set, "because")
+		return o.s.SetSiteRegistration(t.Context(), tx, operatorActor, accounts.SiteID(s1), set, false, "because")
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +207,7 @@ func TestSiteRegistrationPolicy(t *testing.T) {
 		big.DomainAllow = append(big.DomainAllow, "d"+strconv.Itoa(i)+".example.com")
 	}
 	if err := o.db.Tx(t.Context(), platform, func(tx pg.Tx) error {
-		return o.s.SetSiteRegistration(t.Context(), tx, operatorActor, accounts.SiteID(s1), big, "large enough to exceed an audit entry if copied")
+		return o.s.SetSiteRegistration(t.Context(), tx, operatorActor, accounts.SiteID(s1), big, false, "large enough to exceed an audit entry if copied")
 	}); err != nil {
 		t.Fatalf("a policy with 100 domains: %v", err)
 	}
@@ -225,7 +225,7 @@ func TestEmailVerificationNeedsMail(t *testing.T) {
 	verify.EmailVerification = true
 	set := func(p accounts.RegistrationPolicy) error {
 		return x.db.Tx(t.Context(), platform, func(tx pg.Tx) error {
-			return x.s.SetSiteRegistration(t.Context(), tx, operatorActor, accounts.SiteID(s1), p, "because")
+			return x.s.SetSiteRegistration(t.Context(), tx, operatorActor, accounts.SiteID(s1), p, false, "because")
 		})
 	}
 	if err := set(verify); !errors.Is(err, accounts.ErrEmailVerificationNeedsMail) {

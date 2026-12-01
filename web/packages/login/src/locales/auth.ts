@@ -76,6 +76,7 @@ export const zh = {
     resendIn: "{{seconds}} 秒后可重新发送",
     codeSent: "验证码已发到这个邮箱，10 分钟内有效。没收到的话先看看垃圾邮件。",
     missingCode: "请填写邮箱验证码。",
+    mailDown: "本站暂时发不出验证码。已经收到验证码的话，可以直接填写并注册。",
     submit: "注册",
     working: "正在校验浏览器，请保持页面打开…",
     loading: "正在读取本站的注册方式…",
@@ -169,6 +170,7 @@ export const en: Messages<typeof zh> = {
     codeSent:
       "The code is on its way to that address and works for 10 minutes. If nothing arrives, check your spam folder.",
     missingCode: "Enter the code from your email.",
+    mailDown: "This site can’t send codes right now. If you already have one, enter it and register.",
     submit: "Register",
     working: "Checking your browser… keep this page open.",
     loading: "Reading how this site takes new users…",

@@ -60,7 +60,7 @@ export default {
     too_many_keys: "This account already has as many API keys as the site allows. Delete one first.",
     stale_revision: "This was just changed elsewhere. Reload and try again.",
     idempotency_key_reused: "That request was repeated. Reload and try again.",
-    invalid_invite: "That invite code can’t be used: it may be mistyped, revoked, expired or used up.",
+    invalid_invite: "Invalid invite code: it may be mistyped, revoked, expired or used up.",
     invalid_email_code: "That code isn’t right. Check it and try again.",
     email_code_expired: "That code no longer works (it expired, was replaced or was tried too often). Get a new one.",
     registration_closed: "This site isn’t taking new registrations.",

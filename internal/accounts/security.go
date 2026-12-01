@@ -52,6 +52,7 @@ func (s *Service) failed(ctx context.Context, a securityAttempt, action string, 
 		{errPasskeyAssertion, "bad_passkey"},
 		{ErrInvalidInvite, "invalid_invite"},
 		{ErrInvalidEmailCode, "invalid_email_code"},
+		{errLastEmailCodeGuess, "invalid_email_code"},
 	} {
 		if errors.Is(*result, c.err) {
 			a.outcome = c.outcome

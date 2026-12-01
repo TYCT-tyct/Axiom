@@ -1,8 +1,10 @@
 -- +goose Up
 
 -- Registration redone (docs/domains/accounts.md「登录与会话」「邀请关系」): a new site registers anyone, the address is
--- proved by a mailed code instead of a link, and an operator's registration codes join the users' invite codes. Nothing
--- of the link flow was deployed, so its table and lookups go without a compatibility period.
+-- proved by a mailed code instead of a link, and an operator's registration codes join the users' invite codes. The link
+-- flow's registration_requests and its lookups (invite_tenant, registration_tenant, registration_request_tenant) stay,
+-- unused by this release, so a node of the previous release still runs and a rollback stays possible; a later release
+-- drops them once no node runs the old code.
 
 -- A new site registers openly; the main site the command line makes takes this default. Existing sites keep theirs.
 ALTER TABLE accounts.sites ALTER COLUMN registration SET DEFAULT 'open';
@@ -11,22 +13,24 @@ ALTER TABLE accounts.sites ALTER COLUMN registration SET DEFAULT 'open';
 ALTER TABLE accounts.site_settings ADD COLUMN registration_email_verification boolean;
 GRANT UPDATE(registration_email_verification) ON TABLE accounts.site_settings TO axiom_app;
 
-DROP FUNCTION accounts.registration_tenant(text, bytea);
-DROP FUNCTION accounts.registration_request_tenant(uuid);
-DROP FUNCTION accounts.invite_tenant(text, text);
-DROP TABLE accounts.registration_requests;
-
--- The code that proves an address, one per (site, address). The address is kept only as its SHA-256: the mail that
--- carries the code is in the outbox, and a registration names the address again. The code itself is kept as a keyed
--- hash, since six digits are found by trying every one against a plain hash. A resend replaces the row; a wrong code
--- counts a failure, and the fifth spends it.
+-- The code that proves an address, one per (site, address), named by the SHA-256 of the address. A request stores the
+-- address (email) and the mail job, found by id, draws the code, keeps only its keyed hash (six digits are found by trying
+-- every one against a plain hash), clears the address and sends the mail itself: the code is never written anywhere,
+-- the mail outbox included. A resend replaces the row and keeps the code it replaces (previous_code_hash) until the job
+-- has drawn a different one; a wrong code counts a failure, and the fifth spends it; a registration marks the code used
+-- and keeps the row, so the minute between sends holds after it too.
 CREATE TABLE accounts.registration_email_codes (
     site_id uuid NOT NULL REFERENCES accounts.sites(id),
     email_hash bytea NOT NULL CHECK (octet_length(email_hash) = 32),
-    code_hash bytea NOT NULL CHECK (octet_length(code_hash) = 32),
+    id uuid NOT NULL UNIQUE,
+    email text CHECK (char_length(email) BETWEEN 3 AND 254),
+    language text NOT NULL CHECK (language IN ('zh', 'en')),
+    code_hash bytea CHECK (octet_length(code_hash) = 32),
+    previous_code_hash bytea CHECK (octet_length(previous_code_hash) = 32),
     sent_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     expires_at timestamptz NOT NULL,
     failures integer NOT NULL DEFAULT 0 CHECK (failures BETWEEN 0 AND 5),
+    used_at timestamptz,
     PRIMARY KEY (site_id, email_hash)
 );
 CREATE INDEX registration_email_codes_expiry ON accounts.registration_email_codes (expires_at);
@@ -43,7 +47,8 @@ CREATE POLICY updates ON accounts.registration_email_codes FOR UPDATE
 CREATE POLICY deletes ON accounts.registration_email_codes FOR DELETE
     USING ((SELECT platform.in_platform_scope()) OR site_id = ANY ((SELECT platform.allowed_sites())::uuid[]));
 GRANT SELECT, INSERT, DELETE ON TABLE accounts.registration_email_codes TO axiom_app;
-GRANT UPDATE(code_hash, sent_at, expires_at, failures) ON TABLE accounts.registration_email_codes TO axiom_app;
+GRANT UPDATE(id, email, language, code_hash, previous_code_hash, sent_at, expires_at, failures, used_at)
+    ON TABLE accounts.registration_email_codes TO axiom_app;
 
 -- An operator's registration code: only its SHA-256 (120 random bits need no slow hash) and the first four characters
 -- the list shows. uses never passes max_uses (NULL: unlimited); a registration takes a use under the row's lock. A
