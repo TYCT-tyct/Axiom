@@ -5,7 +5,10 @@ import { core as coreZh } from "./core-zh";
 import { initial as fullEn } from "./en";
 import { initial as fullZh } from "./zh";
 
-const { "./lazy/register.ts": _register, ...pageModules } = import.meta.glob<unknown>(["./lazy/*.ts", "!./lazy/*.test.ts"]);
+const { "./lazy/register.ts": _register, ...pageModules } = import.meta.glob<unknown>([
+  "./lazy/*.ts",
+  "!./lazy/*.test.ts",
+]);
 const modules = Object.entries(pageModules);
 const sources = import.meta.glob<string>(["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", "!../locales/**"], {
   eager: true,

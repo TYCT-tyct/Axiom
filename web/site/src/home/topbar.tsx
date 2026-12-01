@@ -136,7 +136,12 @@ function LanguageButton({ ask }: { ask?: string }) {
       label={t("preferences.language")}
       align="end"
       trigger={(props) => (
-        <button type="button" className={s.globe} aria-label={t("preferences.chooseLanguage", { name: own })} {...props}>
+        <button
+          type="button"
+          className={s.globe}
+          aria-label={t("preferences.chooseLanguage", { name: own })}
+          {...props}
+        >
           <Globe />
           <span className={s.globeName} data-rewrite="roll">
             {own}
