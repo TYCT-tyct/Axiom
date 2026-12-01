@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"axiom/internal/accounts"
 	"axiom/internal/billing"
@@ -153,7 +154,11 @@ func sendAPIHostToConsole(hosts siteHosts, pages http.Handler) http.Handler {
 				// The target is the registered origin with only the request's path and query: the request never
 				// chooses the scheme or host, so the redirect cannot leave the site.
 				target := url.URL{Path: r.URL.Path, RawPath: r.URL.RawPath, RawQuery: r.URL.RawQuery}
-				w.Header().Set("Location", site.ConsoleBase+target.RequestURI())
+				uri := target.RequestURI()
+				if !strings.HasPrefix(uri, "/") { // the asterisk form, `GET *`, names no page
+					uri = "/"
+				}
+				w.Header().Set("Location", site.ConsoleBase+uri)
 				w.WriteHeader(http.StatusPermanentRedirect)
 				return
 			}

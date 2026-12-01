@@ -60,3 +60,17 @@ func TestAPIHostPagesRedirectToTheConsole(t *testing.T) {
 		})
 	}
 }
+
+// A request in asterisk form names no page; the redirect still names the console origin and a path, so the target's
+// host is never extended by what the request wrote.
+func TestAPIHostRedirectOfTheAsteriskFormStaysOnTheConsole(t *testing.T) {
+	t.Parallel()
+	hosts := hostSurfaces{"api.example": accounts.API}
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "*", nil)
+	req.Host = "api.example"
+	rec := httptest.NewRecorder()
+	sendAPIHostToConsole(hosts, http.NotFoundHandler()).ServeHTTP(rec, req)
+	if got := rec.Header().Get("Location"); rec.Code != http.StatusPermanentRedirect || got != "https://console.example/" {
+		t.Errorf("got %d %q, want 308 to the console root", rec.Code, got)
+	}
+}
