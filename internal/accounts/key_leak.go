@@ -2,25 +2,18 @@ package accounts
 
 import (
 	"context"
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/sha256"
-	"crypto/x509"
-	"encoding/base64"
-	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 	"uuid"
 
 	"axiom/internal/platform/audit"
-	"axiom/internal/platform/egress"
 	"axiom/internal/platform/jsonx"
 	"axiom/internal/platform/pg"
 )
@@ -35,128 +28,18 @@ const (
 	// of the main site's API plus this path.
 	SecretScanningPath = "/api/accounts/v1/secret-scanning/github"
 
-	githubKeysURL = "https://api.github.com/meta/public_keys/secret_scanning"
-	// githubKeysTTL is how long a fetched list is trusted; githubKeysGap the least time between two fetches, so a
-	// sender with a key identifier we do not know cannot make this node ask GitHub for each request.
-	githubKeysTTL = time.Hour
-	githubKeysGap = time.Minute
-
-	scanBodyMax  = 1 << 20
-	scanDeadline = 10 * time.Second // GitHub wants an answer within 15 seconds
-	maxLeakURL   = 500              // characters of the address a notice keeps
+	scanBodyMax    = 1 << 20
+	maxLeakReports = 1000             // matches in one request; more is 413
+	scanDeadline   = 10 * time.Second // GitHub wants an answer within 15 seconds
+	maxLeakURL     = 500              // characters of the address a notice keeps
 )
 
 var (
-	errGitHubKeysUnavailable = errors.New("accounts: GitHub's signing keys could not be fetched")
-	errGitHubKeyUnknown      = errors.New("accounts: the key identifier is not one of GitHub's")
-	leakSource               = regexp.MustCompile(`^[a-z_]{1,40}$`)
+	leakSource = regexp.MustCompile(`^[a-z_]{1,40}$`)
+	// keyBody is the part of a key that is secret: 43 random and 6 checksum base62 characters. The prefix before it is
+	// public, and it is the same on every key of a site.
+	keyBody = regexp.MustCompile(`[0-9A-Za-z]{49}`)
 )
-
-// githubKeys is GitHub's list of signing keys, fetched on demand and kept.
-type githubKeys struct {
-	exit *egress.Client
-	now  func() time.Time
-
-	mu      sync.Mutex // held across a fetch: concurrent requests share one
-	keys    map[string]*ecdsa.PublicKey
-	fetched time.Time // when keys was fetched
-	tried   time.Time // when a fetch was last started
-	failed  bool      // whether that fetch failed
-}
-
-// get returns the key GitHub calls id. A key is believed for githubKeysTTL; one not in the list asks GitHub again, at
-// most once per githubKeysGap. When GitHub cannot be reached, a key already known is still believed (a stale list only
-// fails to know a new key) and an unknown one is errGitHubKeysUnavailable, which the endpoint answers 503 so that GitHub
-// sends the report again.
-func (g *githubKeys) get(ctx context.Context, id string) (*ecdsa.PublicKey, error) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	now := g.now()
-	if k, ok := g.keys[id]; ok && now.Sub(g.fetched) < githubKeysTTL {
-		return k, nil
-	}
-	if now.Sub(g.tried) >= githubKeysGap {
-		g.tried = now
-		keys, err := g.fetch(ctx)
-		g.failed = err != nil
-		if err == nil {
-			g.keys, g.fetched = keys, now
-		}
-	}
-	if k, ok := g.keys[id]; ok {
-		return k, nil
-	}
-	if g.failed {
-		return nil, errGitHubKeysUnavailable
-	}
-	return nil, errGitHubKeyUnknown
-}
-
-func (g *githubKeys) fetch(ctx context.Context) (map[string]*ecdsa.PublicKey, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, githubKeysURL, nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	resp, err := g.exit.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close() //nolint:errcheck // the answer is read in full or the fetch has failed
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GitHub answered %d", resp.StatusCode)
-	}
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
-	if err != nil {
-		return nil, err
-	}
-	var listed struct {
-		PublicKeys []struct {
-			Identifier string `json:"key_identifier"`
-			Key        string `json:"key"`
-		} `json:"public_keys"`
-	}
-	if err = jsonx.Unmarshal(raw, &listed); err != nil {
-		return nil, err
-	}
-	keys := map[string]*ecdsa.PublicKey{}
-	for _, k := range listed.PublicKeys {
-		if key := parseECDSAKey(k.Key); key != nil && k.Identifier != "" {
-			keys[k.Identifier] = key
-		}
-	}
-	if len(keys) == 0 {
-		return nil, errors.New("GitHub listed no usable key")
-	}
-	return keys, nil
-}
-
-// parseECDSAKey reads a PEM public key, and is nil for anything but a P-256 key.
-func parseECDSAKey(text string) *ecdsa.PublicKey {
-	block, _ := pem.Decode([]byte(text))
-	if block == nil {
-		return nil
-	}
-	parsed, err := x509.ParsePKIXPublicKey(block.Bytes)
-	if err != nil {
-		return nil
-	}
-	key, ok := parsed.(*ecdsa.PublicKey)
-	if !ok || key.Curve != elliptic.P256() {
-		return nil
-	}
-	return key
-}
-
-// validSignature reports whether signature, the base64 of an ASN.1 ECDSA signature, is key's over the SHA-256 of body.
-func validSignature(key *ecdsa.PublicKey, body []byte, signature string) bool {
-	der, err := base64.StdEncoding.DecodeString(signature)
-	if err != nil {
-		return false
-	}
-	digest := sha256.Sum256(body)
-	return ecdsa.VerifyASN1(key, digest[:], der)
-}
 
 // leakReport is one match GitHub found.
 type leakReport struct {
@@ -177,9 +60,10 @@ type leakAnswer struct {
 // GitHub's signature alone, checked before the body is read as JSON, so there is no session, cookie or CSRF token and
 // the caller mounts it outside the console's guard. A key we issued gets a notice for its account's users and an audit
 // entry, and the answer says so; the key itself is left as it is (docs/security.md「泄露的 key」). Nothing about a token
-// is logged or stored: only its hash is looked up.
-func (s *Service) SecretScanning(logger *slog.Logger) http.Handler {
-	return &scanEndpoint{service: s, keys: &githubKeys{exit: s.exit, now: s.now}, logger: logger}
+// is logged or stored: only its hash is looked up. githubToken, when not empty, authenticates the fetches of GitHub's
+// signing keys, which are otherwise anonymous and limited per address.
+func (s *Service) SecretScanning(logger *slog.Logger, githubToken string) http.Handler {
+	return &scanEndpoint{service: s, keys: &githubKeys{exit: s.exit, now: s.now, token: githubToken}, logger: logger}
 }
 
 type scanEndpoint struct {
@@ -206,6 +90,10 @@ func (e *scanEndpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not a list of reports", http.StatusBadRequest)
 		return
 	}
+	if len(reports) > maxLeakReports {
+		http.Error(w, "too many reports", http.StatusRequestEntityTooLarge)
+		return
+	}
 	labels, err := e.service.reportLeaks(ctx, reports)
 	if err != nil {
 		e.logger.ErrorContext(ctx, "accounts: key leak reports were not recorded", "err", err)
@@ -226,8 +114,8 @@ func (e *scanEndpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // signedBody reads the request's body and returns it with 200 when GitHub's signature holds for it, and otherwise the
-// status to refuse with: 401 for a missing or wrong signature or a key identifier GitHub does not list, 503 when
-// GitHub's keys cannot be had, 413 for a body over scanBodyMax.
+// status to refuse with: 401 for a missing or wrong signature or a key identifier GitHub's list does not hold, 503 when
+// GitHub's keys cannot be had or are too old to trust, 413 for a body over scanBodyMax.
 func (e *scanEndpoint) signedBody(ctx context.Context, w http.ResponseWriter, r *http.Request) ([]byte, int) {
 	id, signature := r.Header.Get("Github-Public-Key-Identifier"), r.Header.Get("Github-Public-Key-Signature")
 	if id == "" || signature == "" {
@@ -258,12 +146,18 @@ type issuedKey struct {
 	live              bool // not deleted and not past its expiry
 }
 
+// leakFinding is a key and the first report of it in a request.
+type leakFinding struct {
+	key    issuedKey
+	report leakReport
+}
+
 // reportLeaks looks every well-formed token up by its hash under each hash version and returns a label per report:
 // true_positive for a key we issued, whatever has become of it, since it was a real credential, and false_positive for
-// anything else. For each key found it writes an audit entry, and for each that can still be used (not deleted, not
-// expired) a notice for the account's active users who have the reminder on, one per key and day: the same key found in
-// fifty places at once is one mail, and found again tomorrow another. All of it commits together, so GitHub, which sends
-// a report again when it is not answered, never finds half of one recorded.
+// anything else. For each distinct key found it writes an audit entry, and for each that can still be used (not deleted,
+// not expired) a notice for the account's active users who have the reminder on, one per key and day: the same key found
+// in fifty places at once is one mail, and found again tomorrow another. All of it commits together, so GitHub, which
+// sends a report again when it is not answered, never finds half of one recorded.
 func (s *Service) reportLeaks(ctx context.Context, reports []leakReport) ([]string, error) {
 	labels := make([]string, len(reports))
 	hashes := make([][][]byte, len(reports)) // per report, its hash under each version
@@ -282,17 +176,20 @@ func (s *Service) reportLeaks(ctx context.Context, reports []leakReport) ([]stri
 		if err != nil {
 			return err
 		}
+		var findings []leakFinding
+		seen := map[uuid.UUID]bool{}
 		for i, rep := range reports {
 			key, ok := firstIssued(issued, hashes[i])
 			if !ok {
 				continue
 			}
 			labels[i] = "true_positive"
-			if err = recordLeak(ctx, tx, now, rep, key); err != nil {
-				return err
+			if !seen[key.id] {
+				seen[key.id] = true
+				findings = append(findings, leakFinding{key, rep})
 			}
 		}
-		return nil
+		return recordLeaks(ctx, tx, now, findings)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("record key leaks: %w", err)
@@ -342,28 +239,59 @@ func issuedKeys(ctx context.Context, tx pg.Tx, hashes [][]byte, now time.Time) (
 	return issued, rows.Err()
 }
 
-// recordLeak writes the audit entry of a report of key, and its notice when the key can still be used.
-func recordLeak(ctx context.Context, tx pg.Tx, now time.Time, rep leakReport, key issuedKey) error {
-	source := rep.Source
-	if !leakSource.MatchString(source) {
-		source = "unknown"
+// recordLeaks writes an audit entry for each finding and, in one statement, the notices of the findings whose key can
+// still be used.
+func recordLeaks(ctx context.Context, tx pg.Tx, now time.Time, findings []leakFinding) error {
+	var sites, accounts []uuid.UUID
+	var sources, details []string
+	day := now.UTC().Format(time.DateOnly)
+	for _, f := range findings {
+		source := f.report.Source
+		if !leakSource.MatchString(source) {
+			source = "unknown"
+		}
+		if err := audit.Record(ctx, tx, audit.Event{
+			Actor: audit.System("accounts.key_leak"), Action: "api_key.leak_reported",
+			Target: audit.Target{Module: "accounts", Kind: "api_key", ID: KeyID(f.key.id).TypeID(), Site: f.key.site, Account: f.key.account},
+			Detail: map[string]any{"provider": "github", "source": source, "live": f.key.live},
+		}); err != nil {
+			return err
+		}
+		if f.key.live {
+			sites, accounts = append(sites, f.key.site), append(accounts, f.key.account)
+			sources = append(sources, f.key.id.String()+":"+day)
+			details = append(details, strings.Join([]string{f.key.name, f.key.last4, foundAt(f.report)}, "\n"))
+		}
 	}
-	if err := audit.Record(ctx, tx, audit.Event{
-		Actor: audit.System("accounts.key_leak"), Action: "api_key.leak_reported",
-		Target: audit.Target{Module: "accounts", Kind: "api_key", ID: KeyID(key.id).TypeID(), Site: key.site, Account: key.account},
-		Detail: map[string]any{"provider": "github", "source": source, "live": key.live},
-	}); err != nil || !key.live {
-		return err
-	}
-	where := []rune(stripControl(rep.URL))
-	if len(where) > maxLeakURL {
-		where = where[:maxLeakURL]
+	if len(sites) == 0 {
+		return nil
 	}
 	_, err := tx.Exec(ctx, `INSERT INTO accounts.user_notices(site_id,account_id,user_id,source,kind,value,detail)
- SELECT $1,$2,u.id,$3,'key_leaked',0,$4
- FROM accounts.users u LEFT JOIN accounts.notification_preferences p ON p.user_id=u.id
- WHERE u.site_id=$1 AND u.account_id=$2 AND u.status='active' AND coalesce(p.key_leak,$5)
- ON CONFLICT(user_id,kind,source) DO NOTHING`, key.site, key.account, key.id.String()+":"+now.UTC().Format(time.DateOnly),
-		strings.Join([]string{key.name, key.last4, string(where)}, "\n"), notificationDefaults().KeyLeak)
+ SELECT n.site_id,n.account_id,u.id,n.source,'key_leaked',0,n.detail
+ FROM unnest($1::uuid[],$2::uuid[],$3::text[],$4::text[]) n(site_id,account_id,source,detail)
+ JOIN accounts.users u ON u.site_id=n.site_id AND u.account_id=n.account_id AND u.status='active'
+ LEFT JOIN accounts.notification_preferences p ON p.user_id=u.id
+ WHERE coalesce(p.key_leak,$5)
+ ON CONFLICT(user_id,kind,source) DO NOTHING`, sites, accounts, sources, details, notificationDefaults().KeyLeak)
 	return err
+}
+
+// foundAt is the address a report says the key was found at, for the notice: what GitHub signed, with every secret
+// part of a key taken out. The address can hold the key itself (a file named after it, a query that carries it), and the
+// notice is stored and mailed, so the reported token and anything shaped like a key's secret part is replaced, and the
+// host and path around it stay.
+func foundAt(rep leakReport) string {
+	where := stripControl(rep.URL)
+	// A character of the key spelled as %XX is still the key, so redact the decoded form when it has one.
+	if decoded, err := url.PathUnescape(where); err == nil && decoded != where && keyBody.MatchString(decoded) {
+		where = stripControl(decoded)
+	}
+	if rep.Token != "" {
+		where = strings.ReplaceAll(where, rep.Token, "[key]")
+	}
+	where = keyBody.ReplaceAllString(where, "[key]")
+	if r := []rune(where); len(r) > maxLeakURL {
+		where = string(r[:maxLeakURL])
+	}
+	return where
 }

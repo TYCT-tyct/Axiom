@@ -51,7 +51,7 @@ type userNotice struct {
 	site, account, user         uuid.UUID
 	email, brand, url, language string
 	console                     string // a console domain of the site, for the link a mail carries; empty when it has none
-	emailDone                   bool
+	emailDone, active           bool   // active: the user and the account were still active when the notice was dispatched
 	preferences                 NotificationPreferences
 }
 
@@ -59,8 +59,9 @@ type userNotice struct {
 func DispatchUserNotices(ctx context.Context, tx pg.Tx, q *pg.Queue, m *mail.Mailer) (int, error) {
 	p := notificationDefaults()
 	rows, err := tx.Query(ctx, `SELECT n.id,n.site_id,n.account_id,n.user_id,n.kind,n.value::text,n.detail,n.at,n.email_done,u.email,s.name,s.currency,coalesce(p.low_balance,$1),coalesce(p.top_up,$2),coalesce(p.factor_changed,$3),coalesce(p.spend_anomaly,$4),coalesce(p.new_location,$5),coalesce(p.key_leak,$6),coalesce(p.key_expiring,$8),coalesce(p.webhook_url,''),coalesce(p.language,$7),
- coalesce((SELECT d.domain FROM accounts.site_domains d WHERE d.site_id=n.site_id AND d.surface='console' AND d.disabled_at IS NULL AND d.origin='https://'||d.domain ORDER BY d.domain LIMIT 1),'')
- FROM accounts.user_notices n JOIN accounts.users u ON u.id=n.user_id JOIN accounts.sites s ON s.id=n.site_id LEFT JOIN accounts.notification_preferences p ON p.user_id=n.user_id
+ coalesce((SELECT d.domain FROM accounts.site_domains d WHERE d.site_id=n.site_id AND d.surface='console' AND d.disabled_at IS NULL AND d.origin='https://'||d.domain ORDER BY d.domain LIMIT 1),''),
+ u.status='active' AND a.status='active'
+ FROM accounts.user_notices n JOIN accounts.users u ON u.id=n.user_id JOIN accounts.accounts a ON a.id=n.account_id JOIN accounts.sites s ON s.id=n.site_id LEFT JOIN accounts.notification_preferences p ON p.user_id=n.user_id
  WHERE NOT n.dispatched ORDER BY n.id FOR UPDATE OF n SKIP LOCKED LIMIT 100`, p.LowBalance, p.TopUp, p.FactorChanged, p.SpendAnomaly, p.NewLocation, p.KeyLeak, p.Language, p.KeyExpiring)
 	if err != nil {
 		return 0, err
@@ -68,7 +69,7 @@ func DispatchUserNotices(ctx context.Context, tx pg.Tx, q *pg.Queue, m *mail.Mai
 	var notices []userNotice
 	for rows.Next() {
 		var n userNotice
-		if err = rows.Scan(&n.ID, &n.site, &n.account, &n.user, &n.Kind, &n.Value, &n.Detail, &n.At, &n.emailDone, &n.email, &n.brand, &n.Currency, &n.preferences.LowBalance, &n.preferences.TopUp, &n.preferences.FactorChanged, &n.preferences.SpendAnomaly, &n.preferences.NewLocation, &n.preferences.KeyLeak, &n.preferences.KeyExpiring, &n.preferences.WebhookURL, &n.preferences.Language, &n.console); err != nil {
+		if err = rows.Scan(&n.ID, &n.site, &n.account, &n.user, &n.Kind, &n.Value, &n.Detail, &n.At, &n.emailDone, &n.email, &n.brand, &n.Currency, &n.preferences.LowBalance, &n.preferences.TopUp, &n.preferences.FactorChanged, &n.preferences.SpendAnomaly, &n.preferences.NewLocation, &n.preferences.KeyLeak, &n.preferences.KeyExpiring, &n.preferences.WebhookURL, &n.preferences.Language, &n.console, &n.active); err != nil {
 			break
 		}
 		notices = append(notices, n)
@@ -95,7 +96,8 @@ func DispatchUserNotices(ctx context.Context, tx pg.Tx, q *pg.Queue, m *mail.Mai
 
 func dispatchUserNotice(ctx context.Context, tx pg.Tx, q *pg.Queue, m *mail.Mailer, n userNotice) (bool, error) {
 	p := n.preferences
-	enabled := noticeEnabled(n.Kind, p)
+	// A user or account deactivated after the notice was written is told nothing; the row is closed like any other.
+	enabled := n.active && noticeEnabled(n.Kind, p)
 	needsEmail := enabled && !n.emailDone
 	if needsEmail && !m.Configured() {
 		return false, nil

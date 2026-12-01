@@ -56,6 +56,7 @@ type nodeSettings struct {
 	hashConcurrency                 int
 	hashWait                        time.Duration
 	trustedProxies                  []netip.Prefix
+	githubToken                     string // authenticates the fetch of GitHub's secret scanning keys; empty fetches anonymously
 	valkey                          kv.Config
 	smtp                            mail.Config
 	search                          websearch.Config
@@ -150,6 +151,7 @@ func readCoreSettings(env *config.Env, s *nodeSettings) []error {
 	s.hashConcurrency = env.Int(hashConcurrencyVar, 0, 1)
 	s.hashWait = env.Duration(hashWaitVar, 0)
 	s.trustedProxies = env.Prefixes(trustedProxiesVar)
+	s.githubToken = env.String(githubTokenVar, "")
 	// The shared cache: without a URL the three uses stay in this process, as before the cache existed. The password
 	// is read from its file by kv, which reports on it (internal/platform/kv/README.md「配置与启动」).
 	s.valkey = kv.Config{

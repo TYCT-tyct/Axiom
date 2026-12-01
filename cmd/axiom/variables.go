@@ -29,6 +29,7 @@ const (
 	mcpTokenFileVar          = "AXIOM_MCP_TOKEN_FILE" // #nosec G101 -- the name of a variable, not a credential
 	nodeTLSDirVar            = "AXIOM_NODE_TLS_DIR"
 	trustedProxiesVar        = "AXIOM_TRUSTED_PROXIES"
+	githubTokenVar           = "AXIOM_GITHUB_TOKEN" // #nosec G101 -- the name of a variable, not a credential
 	migrateConnectTimeoutVar = "AXIOM_MIGRATE_CONNECT_TIMEOUT"
 	migrateTimeoutVar        = "AXIOM_MIGRATE_TIMEOUT"
 )

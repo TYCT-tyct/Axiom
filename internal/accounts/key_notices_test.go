@@ -195,11 +195,10 @@ func TestKeyExpiringSwitchDefaultsOn(t *testing.T) {
 	}
 }
 
-// TestKeyNoticesAreDispatchedAsMail: a reminder row reaches the user's mailbox in their language with the console link of
-// their site and the key's name and last four characters, and once the user has turned the switch off it is marked
-// dispatched with no mail.
-func TestKeyNoticesAreDispatchedAsMail(t *testing.T) {
-	t.Parallel()
+// mailNode is a database with a node whose mailer is configured and whose notification queue is started and paused, so
+// the notices a test dispatches reach the mail outbox and stay there.
+func mailNode(t *testing.T) (*pg.DB, pgtest.Database, *pg.Queue, *axmail.Mailer) {
+	t.Helper()
 	db, database := open(t)
 	logger := slog.New(slog.DiscardHandler)
 	q := db.NewQueue(logger, platform, nil)
@@ -220,8 +219,23 @@ func TestKeyNoticesAreDispatchedAsMail(t *testing.T) {
 			t.Error(err)
 		}
 	})
+	return db, database, q, mailer
+}
+
+// mailAndClosed is how many mails are waiting and how many notices are dispatched, as two digits.
+func mailAndClosed(t *testing.T, db *pg.DB) string {
+	t.Helper()
+	return texts(t, db, platform, `SELECT (SELECT count(*) FROM platform.mail_outbox)::text||(SELECT count(*) FROM accounts.user_notices WHERE dispatched)::text`)[0]
+}
+
+// TestKeyNoticesAreDispatchedAsMail: a reminder row reaches the user's mailbox in their language with the console link of
+// their site and the key's name and last four characters, and once the user has turned the switch off it is marked
+// dispatched with no mail.
+func TestKeyNoticesAreDispatchedAsMail(t *testing.T) {
+	t.Parallel()
+	db, database, q, mailer := mailNode(t)
 	now := time.Now().UTC()
-	if err = pgtest.Run(t.Context(), database.Superuser, ids.Replace(`UPDATE accounts.api_keys SET created_at=now()-interval '30 days', expires_at='`+now.Add(48*time.Hour).Format(time.RFC3339)+`' WHERE id=:k1`)); err != nil {
+	if err := pgtest.Run(t.Context(), database.Superuser, ids.Replace(`UPDATE accounts.api_keys SET created_at=now()-interval '30 days', expires_at='`+now.Add(48*time.Hour).Format(time.RFC3339)+`' WHERE id=:k1`)); err != nil {
 		t.Fatal(err)
 	}
 	noticeTx(t, db, func(tx pg.Tx) error {
@@ -239,11 +253,30 @@ func TestKeyNoticesAreDispatchedAsMail(t *testing.T) {
 	noticeTx(t, db, func(tx pg.Tx) error {
 		return accounts.SetNotificationPreferences(t.Context(), tx, s1, a1, u1, accounts.NotificationPreferences{Language: "zh"}, accounts.OptionalSwitches{KeyExpiring: &off})
 	})
-	if _, err = exec(t, db, platform, ids.Replace(`INSERT INTO accounts.user_notices(site_id,account_id,user_id,source,kind,value,detail) VALUES(:s1,:a1,:u1,'other','key_expiring',1,E'Key\nabcd')`)); err != nil {
+	if _, err := exec(t, db, platform, ids.Replace(`INSERT INTO accounts.user_notices(site_id,account_id,user_id,source,kind,value,detail) VALUES(:s1,:a1,:u1,'other','key_expiring',1,E'Key\nabcd')`)); err != nil {
 		t.Fatal(err)
 	}
 	noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, mailer); return err })
-	if got := texts(t, db, platform, `SELECT (SELECT count(*) FROM platform.mail_outbox)::text||(SELECT count(*) FROM accounts.user_notices WHERE dispatched)::text`); got[0] != "12" {
+	if got := mailAndClosed(t, db); got != "12" {
 		t.Fatalf("mail and dispatched rows after the switch went off: %v", got)
+	}
+}
+
+// TestNoticesAreNotMailedToTheDeactivated: a user or an account deactivated after a notice was written is not mailed,
+// whatever their switch says, and the row is closed.
+func TestNoticesAreNotMailedToTheDeactivated(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, deactivate string }{
+		{"user", `UPDATE accounts.users SET status='disabled' WHERE id=:u1`},
+		{"account", `UPDATE accounts.accounts SET status='disabled' WHERE id=:a1`},
+	} {
+		db, database, q, mailer := mailNode(t)
+		if err := pgtest.Run(t.Context(), database.Superuser, ids.Replace(`INSERT INTO accounts.user_notices(site_id,account_id,user_id,source,kind,value,detail) VALUES(:s1,:a1,:u1,'later','key_expiring',1,E'Key\nabcd');`+c.deactivate)); err != nil {
+			t.Fatal(err)
+		}
+		noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, mailer); return err })
+		if got := mailAndClosed(t, db); got != "01" {
+			t.Errorf("%s deactivated: mail and dispatched rows %v, want none and one", c.name, got)
+		}
 	}
 }
