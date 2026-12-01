@@ -5632,7 +5632,7 @@ components:
         subagent_id: {type: string, description: "Empty: no call format carries a subagent identifier, so it is unknown."}
         request_class:
           type: string
-          description: "The kind of call, by the endpoint it came to: `chat`, `messages`, `responses`, `completions`, `embeddings`, `rerank` or `compact`. A call recorded before `messages` and `responses` were told apart is `chat` whichever conversation endpoint it used."
+          description: "The kind of call, by the endpoint it came to: `chat`, `messages`, `responses`, `completions`, `embeddings`, `rerank` or `compact`."
         model: {type: string, description: The model name the client asked for.}
         usage:
           type: object

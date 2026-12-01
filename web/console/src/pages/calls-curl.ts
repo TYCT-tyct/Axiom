@@ -1,7 +1,6 @@
 import type { Schemas } from "@axiom/api";
 
-// The endpoint is the call's request class, which names the conversation format the client used (a call recorded before
-// the classes told them apart is `chat`). The body each kind of call is made with, with a placeholder where the call's own content was: the call log keeps no
+// The endpoint is the call's request class, which names the conversation format the client used. The body each kind of call is made with, with a placeholder where the call's own content was: the call log keeps no
 // conversation (docs/domains/observability.md), so the line can say which endpoint and model and no more.
 const endpoints: Record<string, { path: string; body: Record<string, unknown> }> = {
   chat: { path: "/v1/chat/completions", body: { messages: [{ role: "user", content: "<your prompt>" }] } },

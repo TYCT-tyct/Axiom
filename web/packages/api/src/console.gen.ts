@@ -3359,7 +3359,7 @@ export interface components {
             session_id: string;
             /** @description Empty: no call format carries a subagent identifier, so it is unknown. */
             subagent_id: string;
-            /** @description The kind of call, by the endpoint it came to: `chat`, `messages`, `responses`, `completions`, `embeddings`, `rerank` or `compact`. A call recorded before `messages` and `responses` were told apart is `chat` whichever conversation endpoint it used. */
+            /** @description The kind of call, by the endpoint it came to: `chat`, `messages`, `responses`, `completions`, `embeddings`, `rerank` or `compact`. */
             request_class: string;
             /** @description The model name the client asked for. */
             model: string;
