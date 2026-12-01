@@ -184,6 +184,8 @@ test("the theme chosen on a phone is the one the wide shell shows once the windo
 
   await choose(page, "浅色");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  // the menu stays open after a look is chosen, and covers the tabs on a phone
+  await page.keyboard.press("Escape");
 
   // Following a link in the tabs' "more" sheet closes it, names the new page and moves focus to its heading.
   const more = page.getByRole("button", { name: "更多" });

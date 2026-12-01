@@ -151,8 +151,11 @@ async function extraInteractions(page: Page, name: string) {
   await page.clock.runFor(1000);
 }
 async function regionMenus(page: Page, reference: Page, name: string, suffix: string, info: TestInfo) {
+  // The account menu is the live AccountMenu (@axiom/ui) the page puts in the region's menu slot, which the demo fills
+  // with the drawing's words only: it is exercised where it runs (e2e/console.spec.ts).
+  const menuSlotted = regions.some((region) => region.board === name && region.name === "Shell" && region.slots?.menu);
   for (const selector of [".gbal", ".gav", ".ghlp"]) {
-    if (!(await page.locator(selector).count())) continue;
+    if (!(await page.locator(selector).count()) || (selector === ".gav" && menuSlotted)) continue;
     await page.locator(selector).first().dispatchEvent("click");
     await reference.locator(selector).first().dispatchEvent("click");
     await page.clock.runFor(500);

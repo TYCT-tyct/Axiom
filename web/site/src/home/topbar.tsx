@@ -131,13 +131,12 @@ function LanguageButton({ ask }: { ask?: string }) {
   const { t, i18n } = useTranslation("common");
   const own = useTranslation().t("language");
   const language = i18n.language as Language;
-  const name = t(`preferences.languageNames.${language}`);
   return (
     <Popover
       label={t("preferences.language")}
       align="end"
       trigger={(props) => (
-        <button type="button" className={s.globe} aria-label={t("preferences.chooseLanguage", { name })} {...props}>
+        <button type="button" className={s.globe} aria-label={t("preferences.chooseLanguage", { name: own })} {...props}>
           <Globe />
           <span className={s.globeName} data-rewrite="roll">
             {own}
