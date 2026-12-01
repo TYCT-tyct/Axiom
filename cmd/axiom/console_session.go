@@ -42,6 +42,8 @@ func (c consoleAPI) GetSite(ctx context.Context, _ consoleapi.GetSiteRequestObje
 	if site.LoginOrigin != "" {
 		response.LoginOrigin = &site.LoginOrigin
 	}
+	response.DocsUrl, response.StatusUrl, response.ContactUrl =
+		textOrNil(site.Help.Docs), textOrNil(site.Help.Status), textOrNil(site.Help.Contact)
 	passkeys, mail := site.Passkeys, c.accounts.MailEnabled()
 	response.Passkeys, response.EmailDelivery = &passkeys, &mail
 	providers := make([]consoleapi.OAuthProvider, 0, len(site.OAuth))

@@ -93,10 +93,13 @@ const menus = {
   ".glogo": { tag: "link", set: { href: "{{to_ov}}", "aria-label": "{{home}}" } },
   ".ghlp": { set: expanded("helpOpen") },
   ".qhlp > [onclick*=soonM]": { tag: "link", set: { href: "{{to_models}}" } },
-  // The help entries whose function is not built (#816): drawn, named 待定 by the page, and not pressable.
-  ".qhlp > :is([onclick*=rpOpen], [onclick*=fnContact], [onclick*=soonD], [onclick*=soonS])": {
-    set: { "aria-disabled": "true" },
-  },
+  // The help entries the site configures (docs, status, contact) are links, left out while it sets none; reporting a
+  // problem is not built (#816): drawn, named 待定 by the page, and not pressable.
+  ".qhlp > [onclick*=rpOpen]": { set: { "aria-disabled": "true" } },
+  ".qhlp > [onclick*=soonD]": { tag: "link", set: { href: "{{to_docs}}", hidden: "{{hide_docs}}" } },
+  ".qhlp > [onclick*=fnContact]": { tag: "link", set: { href: "{{to_contact}}", hidden: "{{hide_contact}}" } },
+  ".qhlp > [onclick*=soonS]": { tag: "link", set: { href: "{{to_status}}", hidden: "{{hide_status}}" } },
+  ".qhlp > .pmd:nth-of-type(2)": { unless: "hide_status" },
   ".qgav": { set: expanded("meOpen") },
   ".qme [data-pg=prefs]": { set: { ...button, lang: "{{languageTag}}" } },
   ".qme .pmi.mut2": { set: button },

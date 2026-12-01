@@ -2502,6 +2502,11 @@ export interface components {
             /** @description Whether an administrator or a chargeback paused the account's calls: every key is refused with 403 until it is lifted, while signing in, keys and payments still work (docs/domains/billing.md「风控状态」). The reason is the staff's audit note and is not shown. Sent by the console once every factor passed; absent on a `pending_mfa` session, on the admin and on an older node. */
             calls_paused?: boolean;
             /**
+             * Format: uri
+             * @description The origin of the site's user console: its enabled HTTPS console domain, the login domain when it has one, the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an older node.
+             */
+            console_url?: string;
+            /**
              * Format: date-time
              * @description When the newest announcement live on the account's site began, so the console can mark announcements it has not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an older node.
              */
@@ -2748,6 +2753,12 @@ export interface components {
              * @description The registered origin of `login_domain`. Absent with it, or when that domain is disabled.
              */
             login_origin?: string;
+            /** @description Where the help menu's docs entry goes, an https:// or mailto: address the site's operator set. Absent when not set; the console then opens the site's own `/docs` page. */
+            docs_url?: string;
+            /** @description Where the help menu's service status entry goes (https:// or mailto:). Absent when not set; the console then shows no such entry. */
+            status_url?: string;
+            /** @description Where the help menu's contact entry goes (https:// or mailto:). Absent when not set; the console then shows no such entry. */
+            contact_url?: string;
             /** @description Whether the site offers passkeys. False on an older node that does not know the field. */
             passkeys?: boolean;
             /** @description Whether this node sends mail. Without it a password reset, a password change and an email change are refused, since each must mail the user (docs/security.md「账户安全」), so the sign-in page offers no reset link and the security page says why. Absent on an older node. */
