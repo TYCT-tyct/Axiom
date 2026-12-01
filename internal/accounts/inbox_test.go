@@ -308,7 +308,7 @@ func dispatchNotices(t *testing.T, db *pg.DB) {
 			t.Error(err)
 		}
 	})
-	noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, m); return err })
+	noticeTx(t, db, func(tx pg.Tx) error { _, err := accounts.DispatchUserNotices(t.Context(), tx, q, m, nil); return err })
 }
 
 type switchCase struct {
