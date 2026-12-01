@@ -310,7 +310,12 @@ function useRunway(open: boolean) {
     available && spend && statistics.data?.backfill_complete !== false
       ? runway(BigInt(available.amount), BigInt(spend.amount ?? "0"), new Date())
       : undefined;
-  if (!found || !spend) return { values: { noRunway: true }, labels: {} as Record<string, string> };
+  if (!found || !spend)
+    return {
+      values: { noRunway: true },
+      bar: { runFill: "", runMark0: "", runMark1: "" },
+      labels: {} as Record<string, string>,
+    };
   const [first, second] = found.marks;
   const mark = (at?: number) => (at === undefined ? "display: none" : `left: ${at * 100}%`);
   const average = format.money({
@@ -318,12 +323,9 @@ function useRunway(open: boolean) {
     currency: spend.currency ?? "",
   });
   return {
-    values: {
-      noRunway: false,
-      runFill: `width: ${found.fill * 100}%`,
-      runMark0: mark(first?.at),
-      runMark1: mark(second?.at),
-    },
+    values: { noRunway: false },
+    // the bar's styles are the board's own attributes, so they travel as text (manifest/shell.ts)
+    bar: { runFill: `width: ${found.fill * 100}%`, runMark0: mark(first?.at), runMark1: mark(second?.at) },
     labels: {
       md1f3e891d3: t("shell.runway", { average }),
       m3bb8a15d6e: format.day(found.out),
@@ -409,6 +411,7 @@ function ConsoleShell({
     ...runway.values,
     ...useSidebarValues(),
     ...helpLinkValues(site.data, window.location.origin),
+    reportUnbuilt: true,
     oK: () => setSearching(true),
     rootC: `${level} ${drawn}${dark}`,
     home: name ?? t("brand", { ns: "common" }),
@@ -458,7 +461,7 @@ function ConsoleShell({
         <Wide
           t={dictionary(english ? wideEn : wideZh)}
           values={values}
-          text={{ language, lang: locale, frameStyle, ...balance, ...spaces }}
+          text={{ language, lang: locale, frameStyle, ...balance, ...spaces, ...runway.bar }}
           link={RouterLink}
           mark={mark}
           bell={bell}

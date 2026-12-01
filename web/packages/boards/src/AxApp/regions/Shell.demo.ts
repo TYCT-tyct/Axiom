@@ -15,5 +15,8 @@ teamNote: t("m364ca15da1"),
 teamBalance: "¥1,284.60",
 newTeam: t("me68cd1fada"),
 lang: "zh-CN",
-frameStyle: "height: 900px;"}, mark: "A", });
+frameStyle: "height: 900px;",
+runFill: "width: 57.1%;",
+runMark0: "left: 19%;",
+runMark1: "left: 90.5%;"}, mark: "A", });
 /* jscpd:ignore-end */

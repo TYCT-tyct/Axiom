@@ -95,7 +95,7 @@ const menus = {
   ".qhlp > [onclick*=soonM]": { tag: "link", set: { href: "{{to_models}}" } },
   // The help entries the site configures (docs, status, contact) are links, left out while it sets none; reporting a
   // problem is not built (#816): drawn, named 待定 by the page, and not pressable.
-  ".qhlp > [onclick*=rpOpen]": { set: { "aria-disabled": "true" } },
+  ".qhlp > [onclick*=rpOpen]": { set: { "aria-disabled": "{{reportUnbuilt}}" } },
   ".qhlp > [onclick*=soonD]": { tag: "link", set: { href: "{{to_docs}}", hidden: "{{hide_docs}}" } },
   ".qhlp > [onclick*=fnContact]": { tag: "link", set: { href: "{{to_contact}}", hidden: "{{hide_contact}}" } },
   ".qhlp > [onclick*=soonS]": { tag: "link", set: { href: "{{to_status}}", hidden: "{{hide_status}}" } },
@@ -117,9 +117,6 @@ const wide = {
   // The balance popover's automatic top-up is not built; its runway and timeline need a spend history.
   ".bp .pmd, .bp .bpr": unbuilt,
   ".bp .bpt, .bp .rwb, .bp .rwl": { unless: "noRunway" },
-  ".bp .rwb > i": styled("runFill"),
-  ".bp .rwb > em:nth-of-type(1)": styled("runMark0"),
-  ".bp .rwb > em:nth-of-type(2)": styled("runMark1"),
   // The space switch lists the personal space; the team spaces are drawn and named 待定 (O1).
   ".gbar .qbc > .pw:first-child .qbcb": { set: { ...expanded("spsOpen"), "aria-haspopup": "menu" } },
   ".qspm .tmon, .qspm .mut2": { set: { "aria-disabled": "true" } },
@@ -221,6 +218,13 @@ const shell = (board: string): Region => ({
   attributes: {
     lang: { selector: ".board", attribute: "lang" },
     frameStyle: { selector: ".frame", attribute: "style" },
+    // The balance popover's runway bar and its two marks: the drawing's own values until the page computes its own.
+    ...(board === "AxApp"
+      ? {
+          runFill: { selector: ".bp > .sxP .rwb > i", attribute: "style" },
+          runMark: { selector: ".bp > .sxP .rwb > em", attribute: "style" },
+        }
+      : {}),
   },
   elements: { ...menus, ...(board === "AxApp" ? wide : phone) },
   css: { ...disabled, ...bell, ...(board === "AxApp" ? {} : phoneTabs) },
