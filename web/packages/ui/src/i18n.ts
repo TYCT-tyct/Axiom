@@ -11,7 +11,7 @@ export type Language = (typeof languages)[number];
 export const locales: Record<Language, string> = { zh: "zh-CN", en: "en-US" };
 
 // Each language is offered under its own name, which is not translated.
-export const languageNames: Record<Language, string> = { zh: "中文", en: "English" };
+export const languageNames: Record<Language, string> = { zh: "简体中文", en: "English" };
 
 const languageKey = "axiom.language";
 

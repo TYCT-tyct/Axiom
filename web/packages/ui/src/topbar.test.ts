@@ -63,7 +63,7 @@ describe("the account menu", () => {
 });
 
 describe("the language list", () => {
-  const named = (language: string) => ({ zh: "中文", en: "英语" })[language] ?? language;
+  const named = (language: string) => ({ zh: "简体中文", en: "英语" })[language] ?? language;
   it.each([
     { query: "", browser: "en", recent: [], want: { suggested: ["zh", "en"], rest: [] } },
     { query: "", browser: undefined, recent: [], want: { suggested: ["zh"], rest: ["en"] } },
