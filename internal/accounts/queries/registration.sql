@@ -39,10 +39,10 @@ FROM accounts.registration_email_codes WHERE site_id = @site_id AND email_hash =
 
 -- name: LockEmailCodeRequest :many
 -- The request the mail job serves, with the site's name for the mail. A job whose request was replaced finds no row.
--- code_hash is set when an earlier attempt drew a code whose mail may not have gone out; a code used or expired since
--- needs no mail.
+-- code_hash is set when an earlier attempt drew a code whose mail may not have gone out; a code used, expired or failed
+-- five times since needs no mail, because no code drawn for it could be accepted.
 SELECT c.email, c.language, c.email_hash, c.code_hash, c.previous_code_hash,
-    (c.expires_at > clock_timestamp() AND c.used_at IS NULL)::boolean AS pending, s.name
+    (c.expires_at > clock_timestamp() AND c.used_at IS NULL AND c.failures < 5)::boolean AS pending, s.name
 FROM accounts.registration_email_codes c JOIN accounts.sites s ON s.id = c.site_id
 WHERE c.id = @id FOR UPDATE OF c;
 

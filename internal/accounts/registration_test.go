@@ -336,6 +336,38 @@ func TestEmailCodeMailFailure(t *testing.T) {
 	}
 }
 
+// TestEmailCodeFailedFiveTimesGetsNoMail: a request whose first mail failed and whose code was then guessed wrong five
+// times is spent, so the retry sends nothing and forgets the address instead of mailing a code no check accepts.
+func TestEmailCodeFailedFiveTimesGetsNoMail(t *testing.T) {
+	t.Parallel()
+	x := registrationSite(t)
+	x.rules(t, "open", true)
+	x.registration.DrawCodes("616161", "727272")
+	const email = "spent@example.com"
+	if err := x.sendCode(t, email); err != nil {
+		t.Fatal(err)
+	}
+	x.sent.refuse = errors.New("the server is away")
+	if err := x.registration.MailCodes(t.Context()); err == nil {
+		t.Fatal("a failed send was not reported to the job")
+	}
+	x.sent.refuse = nil
+	for range 5 {
+		if _, err := x.register(t, email, "", "000000"); err == nil {
+			t.Fatal("a wrong code registered")
+		}
+	}
+	if err := x.registration.MailCodes(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(x.sent.messages) != 0 {
+		t.Errorf("mails sent = %d, want none for a spent request", len(x.sent.messages))
+	}
+	if n := count(t, x.db, "SELECT count(*) FROM accounts.registration_email_codes WHERE email IS NOT NULL"); n != 0 {
+		t.Errorf("rows still naming an address: %d", n)
+	}
+}
+
 // TestEmailCodeReceivedBeforeACrash: a node that stops after the server accepted a mail but before its job finished
 // leaves the user with a code that works; the retry then sends another, which works and replaces it, and a code the
 // user already registered with brings no second mail.
