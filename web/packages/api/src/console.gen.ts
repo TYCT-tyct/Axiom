@@ -1289,6 +1289,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/console/v1/keys/{key_id}/rate-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: components["schemas"]["KeyId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a call key's own request rate limit
+         * @description Replaces the key's own allowance of requests per gateway window (one minute unless the platform says otherwise); `requests: null` makes the key inherit the account's. The key and the account are both held to their allowance, so a user can only tighten: a number above the account's effective allowance, and 0 (no limit) while the account has one, are 400 naming `/requests`. A value the key already has is accepted whatever it is, since an administrator may have set it. A management key has no allowance (400). `updateKey` leaves this setting alone.
+         */
+        put: operations["setKeyRateLimit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/console/v1/balance": {
         parameters: {
             query?: never;
@@ -2903,6 +2925,12 @@ export interface components {
              */
             preset_id?: string;
             preset?: components["schemas"]["RoutingPresetSummary"];
+            /** @description The key's own allowance of requests per gateway window, 0 for no limit. Absent: it inherits the account's. Call keys only; absent from a node that predates the field. */
+            rate_requests?: number;
+            /** @description The account's effective allowance, 0 for none, which is the most a user may give a key. Call keys only. */
+            account_rate_requests?: number;
+            /** @description What the key may make per window once its own and the account's allowances are both applied, 0 for no limit. Call keys only. */
+            effective_rate_requests?: number;
         };
         /**
          * @description The state the key list shows: `active` is enabled and not expired, `disabled` is disabled and not expired, and `expired` is past its `expires_at` whether enabled or not.
@@ -2957,6 +2985,8 @@ export interface components {
             limit_reset?: components["schemas"]["LimitReset"];
             models?: string[];
             ip_allow?: string[];
+            /** @description The key's own allowance of requests per gateway window; absent inherits the account's. A call key only, and no higher than the account's effective allowance (400 naming `/rate_requests`); 0 (no limit) only under an account that has none. Changed later by `setKeyRateLimit`. */
+            rate_requests?: number;
             /**
              * Format: uuid
              * @description The routing preset a call key is routed by: a live preset of the platform, the site or the account. Absent, a new key takes its layers' default and a changed key keeps its preset. The system preset, a disabled one, another tenant's and any for a management key are 400 `preset_not_selectable`.
@@ -2980,6 +3010,10 @@ export interface components {
              * @description When the key stops working, UTC. Left out, it never expires (400 for a management key). A value other than the key's current one must be in the future.
              */
             expires_at?: string;
+        };
+        KeyRateLimit: {
+            /** @description Requests per gateway window, 0 for no limit; null inherits the account's. */
+            requests: number | null;
         };
         CreatedKey: {
             key: components["schemas"]["Key"];
@@ -5734,6 +5768,37 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    setKeyRateLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: components["schemas"]["KeyId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyRateLimit"];
+            };
+        };
+        responses: {
+            /** @description The key as changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Key"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

@@ -33,9 +33,14 @@ export type KeyValues = {
   ip_allow?: string[];
   preset_id?: string;
   workspace_id?: string;
+  // The key's own request allowance per minute; left out, it inherits the account's.
+  rate_requests?: number;
 };
 
 const resets = ["daily", "weekly", "monthly"] as const;
+
+// The API's bound on a request allowance.
+const maxRate = 1_000_000_000;
 
 // One entry per line; nothing typed means no restriction, which the contract spells as leaving the list out.
 function lines(text: string | undefined) {
@@ -46,7 +51,7 @@ function lines(text: string | undefined) {
   return entries.length > 0 ? entries : undefined;
 }
 
-type Invalid = "name" | "limit" | "expires" | null;
+type Invalid = "name" | "limit" | "expires" | "rate" | null;
 
 // The expiry the field says. A field the user did not touch says the key's own, to the second and as the API gave it:
 // the field holds only minutes, and what it would round to may be a time already past, which the API refuses for a
@@ -68,19 +73,38 @@ function readLimit(values: Record<string, string>, currency: string | undefined)
   return amount === null || !currency ? null : { amount, currency };
 }
 
-// A management key must have an expiry, whether it is being made or changed.
+// The request allowance field: nothing typed inherits the account's; anything but a whole number the API takes is null.
+function readRate(text: string | undefined) {
+  const typed = (text ?? "").trim();
+  if (!typed) {
+    return undefined;
+  }
+  return /^\d{1,10}$/.test(typed) && Number(typed) <= maxRate ? Number(typed) : null;
+}
+
+// A management key must have an expiry, whether it is being made or changed, and has no request allowance.
 function readValues(
   form: HTMLFormElement,
   currency: string | undefined,
   apiKey: Schemas["Key"] | undefined,
   management: boolean,
-): KeyValues | "name" | "limit" | "expires" {
+): KeyValues | "name" | "limit" | "expires" | "rate" {
   const values = readForm(form);
   const name = (values.name ?? "").trim();
   const limit = readLimit(values, currency);
   const expires = readExpiry(values.expires_at, apiKey);
-  if (!name || limit === null || (management && !expires)) {
-    return !name ? "name" : limit === null ? "limit" : "expires";
+  const rate = readRate(values.rate_requests);
+  if (!name) {
+    return "name";
+  }
+  if (limit === null) {
+    return "limit";
+  }
+  if (rate === null) {
+    return "rate";
+  }
+  if (management && !expires) {
+    return "expires";
   }
   return {
     name,
@@ -92,6 +116,7 @@ function readValues(
     ip_allow: lines(values.ip_allow),
     preset_id: values.preset_id || undefined,
     workspace_id: values.workspace_id || undefined,
+    rate_requests: rate,
   };
 }
 
@@ -151,6 +176,36 @@ function Limit({
       />
       <ResetField value={apiKey?.limit_reset} />
     </Grid>
+  );
+}
+
+// The key's own request allowance per minute. Empty inherits the account's, and a user can only tighten it: the account's
+// effective one is the most it may be, which the form says when the key is read (a new key's form has no account figure
+// yet, so the server's refusal says it).
+function RateField({ apiKey, error, invalid }: Section & { invalid: Invalid }) {
+  const { t } = useTranslation();
+  const errors = useErrors();
+  const account = apiKey?.account_rate_requests;
+  const hint =
+    account === undefined
+      ? t("keys.form.rateHint")
+      : account === 0
+        ? t("keys.form.rateHintUnlimited")
+        : t("keys.form.rateHintMax", { count: account });
+  return (
+    <TextField
+      label={t("keys.form.rate")}
+      hint={hint}
+      name="rate_requests"
+      inputMode="numeric"
+      autoComplete="off"
+      defaultValue={apiKey?.rate_requests ?? ""}
+      error={
+        invalid === "rate"
+          ? t("keys.form.rateInvalid")
+          : (errors.field(error, "rate_requests") ?? errors.field(error, "requests"))
+      }
+    />
   );
 }
 
@@ -365,6 +420,7 @@ export function KeyForm({
         {apiKey || management ? null : <WorkspaceField choice={choice} />}
         <Limit apiKey={apiKey} error={error} invalid={invalid} management={management} {...currency} />
         {management ? null : <PresetField key={presetScope} apiKey={apiKey} error={error} scope={presetScope} />}
+        {management ? null : <RateField apiKey={apiKey} error={error} invalid={invalid} />}
         <Restrictions apiKey={apiKey} error={error} />
         <ExpiresField apiKey={apiKey} error={error} invalid={invalid} management={management} />
         {apiKey ? (

@@ -349,9 +349,9 @@ func (q *Queries) GetKeyInfo(ctx context.Context, db DBTX, id uuid.UUID) (GetKey
 
 const insertKey = `-- name: InsertKey :exec
 INSERT INTO accounts.api_keys (id, site_id, account_id, workspace_id, kind, name, prefix, last4, secret_hash,
-    secret_version, created_by, created_at, expires_at, status, spend_limit, limit_reset, models, ip_allow, preset_id)
+    secret_version, created_by, created_at, expires_at, status, spend_limit, limit_reset, models, ip_allow, preset_id, rate_requests)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-    $11, statement_timestamp(), $12, 'active', $13, $14, $15, $16, $17)
+    $11, statement_timestamp(), $12, 'active', $13, $14, $15, $16, $17, $18)
 `
 
 type InsertKeyParams struct {
@@ -372,6 +372,7 @@ type InsertKeyParams struct {
 	Models        []string
 	IpAllow       []netip.Prefix
 	PresetID      *uuid.UUID
+	RateRequests  *int32
 }
 
 func (q *Queries) InsertKey(ctx context.Context, db DBTX, arg InsertKeyParams) error {
@@ -393,6 +394,7 @@ func (q *Queries) InsertKey(ctx context.Context, db DBTX, arg InsertKeyParams) e
 		arg.Models,
 		arg.IpAllow,
 		arg.PresetID,
+		arg.RateRequests,
 	)
 	return err
 }
@@ -618,24 +620,25 @@ func (q *Queries) LockAccount(ctx context.Context, db DBTX, id uuid.UUID) (LockA
 }
 
 const lockKey = `-- name: LockKey :one
-SELECT site_id, account_id, workspace_id, kind, name, status, spend_limit, limit_reset, models, ip_allow, preset_id, expires_at
+SELECT site_id, account_id, workspace_id, kind, name, status, spend_limit, limit_reset, models, ip_allow, preset_id, expires_at, rate_requests
 FROM accounts.api_keys WHERE id = $1 AND deleted_at IS NULL
 FOR UPDATE
 `
 
 type LockKeyRow struct {
-	SiteID      uuid.UUID
-	AccountID   uuid.UUID
-	WorkspaceID uuid.UUID
-	Kind        string
-	Name        string
-	Status      string
-	SpendLimit  *int64
-	LimitReset  *string
-	Models      []string
-	IpAllow     []netip.Prefix
-	PresetID    *uuid.UUID
-	ExpiresAt   *time.Time
+	SiteID       uuid.UUID
+	AccountID    uuid.UUID
+	WorkspaceID  uuid.UUID
+	Kind         string
+	Name         string
+	Status       string
+	SpendLimit   *int64
+	LimitReset   *string
+	Models       []string
+	IpAllow      []netip.Prefix
+	PresetID     *uuid.UUID
+	ExpiresAt    *time.Time
+	RateRequests *int32
 }
 
 // The settings a change leaves behind, read in the key's row's turn in the transaction that writes: the audit entry
@@ -656,22 +659,28 @@ func (q *Queries) LockKey(ctx context.Context, db DBTX, id uuid.UUID) (LockKeyRo
 		&i.IpAllow,
 		&i.PresetID,
 		&i.ExpiresAt,
+		&i.RateRequests,
 	)
 	return i, err
 }
 
 const readKeyMetadata = `-- name: ReadKeyMetadata :many
-SELECT k.id, k.last_used_at, coalesce(a.name, 'Unknown user')::text AS creator_name
+SELECT k.id, k.last_used_at, coalesce(a.name, 'Unknown user')::text AS creator_name, k.rate_requests,
+    coalesce(o.rate_requests, t.rate_requests, -1)::integer AS account_rate
 FROM accounts.api_keys k
 LEFT JOIN accounts.users u ON u.site_id = k.site_id AND u.id = k.created_by
 LEFT JOIN accounts.accounts a ON a.site_id = u.site_id AND a.id = u.account_id
+JOIN accounts.accounts o ON o.site_id = k.site_id AND o.id = k.account_id
+JOIN accounts.tiers t ON t.site_id = o.site_id AND t.id = o.tier_id
 WHERE k.id = ANY($1::uuid[]) AND k.deleted_at IS NULL
 `
 
 type ReadKeyMetadataRow struct {
-	ID          uuid.UUID
-	LastUsedAt  *time.Time
-	CreatorName string
+	ID           uuid.UUID
+	LastUsedAt   *time.Time
+	CreatorName  string
+	RateRequests *int32
+	AccountRate  int32
 }
 
 func (q *Queries) ReadKeyMetadata(ctx context.Context, db DBTX, keys []uuid.UUID) ([]ReadKeyMetadataRow, error) {
@@ -683,7 +692,13 @@ func (q *Queries) ReadKeyMetadata(ctx context.Context, db DBTX, keys []uuid.UUID
 	var items []ReadKeyMetadataRow
 	for rows.Next() {
 		var i ReadKeyMetadataRow
-		if err := rows.Scan(&i.ID, &i.LastUsedAt, &i.CreatorName); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.LastUsedAt,
+			&i.CreatorName,
+			&i.RateRequests,
+			&i.AccountRate,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -739,6 +754,22 @@ type SetKeyExpiryParams struct {
 // The expiry replaced, null for none. The caller holds the key's turn (LockKey) and has checked the new value.
 func (q *Queries) SetKeyExpiry(ctx context.Context, db DBTX, arg SetKeyExpiryParams) error {
 	_, err := db.Exec(ctx, setKeyExpiry, arg.ExpiresAt, arg.ID)
+	return err
+}
+
+const setKeyRate = `-- name: SetKeyRate :exec
+UPDATE accounts.api_keys SET updated_at = statement_timestamp(), rate_requests = $1::integer WHERE id = $2
+`
+
+type SetKeyRateParams struct {
+	RateRequests *int32
+	ID           uuid.UUID
+}
+
+// The key's own request rate replaced, null to inherit the account's. UpdateKey leaves it alone: an administrator may
+// have set it. The caller holds the key's turn (LockKey) and has checked the new value.
+func (q *Queries) SetKeyRate(ctx context.Context, db DBTX, arg SetKeyRateParams) error {
+	_, err := db.Exec(ctx, setKeyRate, arg.RateRequests, arg.ID)
 	return err
 }
 

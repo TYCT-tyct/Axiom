@@ -2389,6 +2389,43 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/keys/{key_id}/rate-limit:
+    parameters:
+      - name: key_id
+        in: path
+        required: true
+        schema: {$ref: "#/components/schemas/KeyId"}
+    put:
+      operationId: setKeyRateLimit
+      tags: [Keys]
+      summary: Set a call key's own request rate limit
+      description: >-
+        Replaces the key's own allowance of requests per gateway window (one minute unless the platform says otherwise);
+        `requests: null` makes the key inherit the account's. The key and the account are both held to their
+        allowance, so a user can only tighten: a number above the account's effective allowance, and 0 (no limit) while the
+        account has one, are 400 naming `/requests`. A value the key already has is accepted whatever it is, since an
+        administrator may have set it. A management key has no allowance (400). `updateKey` leaves this setting alone.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: api_keys.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/KeyRateLimit"}
+      responses:
+        "200":
+          description: The key as changed
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Key"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
   /api/console/v1/balance:
     get:
       operationId: getBalance
@@ -5015,6 +5052,24 @@ components:
             The routing preset a call key is routed by. Absent for a management key, for a call key made before keys
             were bound to presets, which the system preset routes, and from a node that predates the field.
         preset: {$ref: "#/components/schemas/RoutingPresetSummary"}
+        rate_requests:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+          description: >-
+            The key's own allowance of requests per gateway window, 0 for no limit. Absent: it inherits the account's.
+            Call keys only; absent from a node that predates the field.
+        account_rate_requests:
+          type: integer
+          minimum: 0
+          description: >-
+            The account's effective allowance, 0 for none, which is the most a user may give a key. Call keys only.
+        effective_rate_requests:
+          type: integer
+          minimum: 0
+          description: >-
+            What the key may make per window once its own and the account's allowances are both applied, 0 for no limit.
+            Call keys only.
     KeyStatus:
       type: string
       enum: [active, disabled, expired]
@@ -5069,6 +5124,14 @@ components:
           type: array
           maxItems: 64
           items: {type: string, maxLength: 64}
+        rate_requests:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+          description: >-
+            The key's own allowance of requests per gateway window; absent inherits the account's. A call key only,
+            and no higher than the account's effective allowance (400 naming `/rate_requests`); 0 (no limit) only under an
+            account that has none. Changed later by `setKeyRateLimit`.
         preset_id:
           type: string
           format: uuid
@@ -5105,6 +5168,17 @@ components:
           description: >-
             When the key stops working, UTC. Left out, it never expires (400 for a management key). A value other than
             the key's current one must be in the future.
+    KeyRateLimit:
+      type: object
+      required: [requests]
+      properties:
+        requests:
+          type: integer
+          nullable: true
+          x-omitempty: false
+          minimum: 0
+          maximum: 1000000000
+          description: Requests per gateway window, 0 for no limit; null inherits the account's.
     CreatedKey:
       type: object
       required: [key, secret]

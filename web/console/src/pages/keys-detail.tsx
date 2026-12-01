@@ -1,6 +1,6 @@
 import { consoleApi, type Schemas, unwrap } from "@axiom/api";
 import { accountKey } from "@axiom/app";
-import { Badge, Button, Cluster, Dialog, SettingRow, Stack, Text, useFormat } from "@axiom/ui";
+import { Button, Cluster, Dialog, SettingRow, Stack, Text, useFormat } from "@axiom/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,8 +32,15 @@ export function KeyDetailDialog({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const update = useMutation({
-    mutationFn: (body: Schemas["KeySettings"]) =>
-      unwrap(consoleApi.PUT("/api/console/v1/keys/{key_id}", { params: { path: { key_id: apiKey.id } }, body })),
+    // The request allowance is its own setting of the API (the key's other settings leave it alone), so a changed one is
+    // saved first: the server's refusal of it, the likelier one, stops the save before anything else is written.
+    mutationFn: async ({ rate, body }: { rate?: Schemas["KeyRateLimit"]; body: Schemas["KeySettings"] }) => {
+      const params = { path: { key_id: apiKey.id } };
+      if (rate) {
+        await unwrap(consoleApi.PUT("/api/console/v1/keys/{key_id}/rate-limit", { params, body: rate }));
+      }
+      return unwrap(consoleApi.PUT("/api/console/v1/keys/{key_id}", { params, body }));
+    },
     onSuccess: async (changed) => {
       onSaved(changed, apiKey);
       await queryClient.invalidateQueries({ queryKey: [accountKey, "keys"] });
@@ -52,8 +59,11 @@ export function KeyDetailDialog({
           onCancel={onClose}
           // The contract replaces every setting it is given, the expiry among them (left out, it is removed); the preset
           // stays as it is unless another is chosen.
-          onSubmit={({ workspace_id: _workspace, preset_id, ...body }) =>
-            update.mutate(preset_id && preset_id !== apiKey.preset_id ? { ...body, preset_id } : body)
+          onSubmit={({ workspace_id: _workspace, rate_requests, preset_id, ...body }) =>
+            update.mutate({
+              rate: rate_requests === apiKey.rate_requests ? undefined : { requests: rate_requests ?? null },
+              body: preset_id && preset_id !== apiKey.preset_id ? { ...body, preset_id } : body,
+            })
           }
         />
         <Cluster justify="end">
@@ -105,21 +115,7 @@ function Facts({ apiKey }: { apiKey: Key }) {
     },
     ...(apiKey.kind === "management"
       ? []
-      : [
-          {
-            // The per-key rate limit is set by the operator; the limiter is not in the account's hands yet
-            // (docs/domains/accounts.md「业务速率限制」), so the row says it is coming and shows no figure.
-            name: t("keys.detail.rate.name"),
-            value: (
-              <Cluster gap={8}>
-                <Badge>{t("keys.detail.rate.pending")}</Badge>
-                <Text size="sm" tone="faint">
-                  {t("keys.detail.rate.body")}
-                </Text>
-              </Cluster>
-            ),
-          },
-        ]),
+      : [{ name: t("keys.detail.rate.name"), value: <RateFact apiKey={apiKey} /> }]),
   ];
   return (
     <div>
@@ -129,5 +125,36 @@ function Facts({ apiKey }: { apiKey: Key }) {
         </SettingRow>
       ))}
     </div>
+  );
+}
+
+// RateFact is what the key may make per minute and why: its own allowance, or the account's when it has none, or the
+// account's when the key's own is looser than it (an administrator's setting), which the gateway holds the key to.
+// The figure of how much of it the key used lately is not shown: the counters live with the gateway nodes, and no
+// console read reaches them.
+function RateFact({ apiKey }: { apiKey: Key }) {
+  const { t } = useTranslation();
+  const own = apiKey.rate_requests;
+  const effective = apiKey.effective_rate_requests;
+  if (effective === undefined) {
+    return (
+      <Text size="sm" tone="faint">
+        {t("keys.detail.rate.unavailable")}
+      </Text>
+    );
+  }
+  const source = own === undefined ? "account" : own === effective ? "key" : "held";
+  return (
+    <Stack gap={4}>
+      <Text>
+        {effective === 0 ? t("keys.detail.rate.unlimited") : t("keys.detail.rate.perMinute", { count: effective })}
+      </Text>
+      <Text size="sm" tone="faint">
+        {t(`keys.detail.rate.${source}`, { count: apiKey.account_rate_requests, own })}
+      </Text>
+      <Text size="sm" tone="faint">
+        {t("keys.detail.rate.usage")}
+      </Text>
+    </Stack>
   );
 }
