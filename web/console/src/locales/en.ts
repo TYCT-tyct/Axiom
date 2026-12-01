@@ -3,6 +3,7 @@ import type { Messages } from "@axiom/ui";
 import { en as announcements } from "./announcements";
 import { en as callsBoard } from "./calls";
 import { en as deactivation } from "./deactivation";
+import { en as inbox } from "./inbox";
 import { en as keysMessages } from "./keys";
 import { en as notifications } from "./notifications";
 import { en as observe } from "./observe";
@@ -212,6 +213,7 @@ export const initial = {
   deactivation,
   receipt,
   notifications,
+  inbox,
   statement,
   keys: keysMessages,
   providerKeys,

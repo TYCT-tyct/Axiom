@@ -1296,6 +1296,9 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .p-route .qseg button:disabled{cursor:default}
 .ov .qses .btn.pri span{color:inherit}
 .ov .pmi[aria-disabled=true], .ov .pmi[aria-disabled=true]:hover{opacity:.55;cursor:default;background:none}
+.ov .qbell{position:relative}
+.ov .qbell .qbdg{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--warn);color:#fff;font-size:11px;font-weight:600;line-height:16px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--page)}
+.ov .qinbox{width:min(360px,calc(100vw - 24px));max-height:min(480px,70dvh);overflow:auto}
 .ov .usc > .qch{flex-wrap:wrap;row-gap:10px}
 .ov .otabs{position:absolute;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(5,1fr);height:84px;padding:8px 8px 30px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 var(--bw) 0 var(--line)}
 .ov .otabs a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--t2)}

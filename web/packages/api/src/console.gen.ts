@@ -541,6 +541,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/console/v1/announcements/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark every announcement you can see as read
+         * @description Marks the site's active announcements as read by you, and says how many were unread. Another user's marks are not touched, and the announcements are not copied.
+         */
+        post: operations["markAllAnnouncementsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/announcements/{announcement_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                announcement_id: components["schemas"]["AnnouncementId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark one announcement as read
+         * @description Marks an announcement your site shows now as read by you; marking it again changes nothing. Another site's, one that has not started, has ended or was withdrawn, and one that does not exist are 404.
+         */
+        post: operations["markAnnouncementRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your in-app notices
+         * @description Your own notices, newest first, `limit` per page, continued with `next_cursor`. Kinds you switched off in `notification-preferences` (`inbox_off`) are left out. A kind is shown as stored, so a kind this version of the console does not know still appears and a client shows it generically. Site announcements are listed by `listAnnouncements`.
+         */
+        get: operations["listInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/inbox/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many notices and announcements you have not read
+         * @description What the bell counts, each at most 100 (a client shows 99+): your unread notices of the kinds you keep in the inbox, and the site's active announcements you have not read.
+         */
+        get: operations["getInboxUnread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/inbox/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark every notice you can see as read
+         * @description Marks your unread notices of the kinds you keep in the inbox as read, and says how many changed. A kind you switched off is not marked: it shows as unread if you switch it back on.
+         */
+        post: operations["markAllNoticesRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/inbox/{notice_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notice_id: components["schemas"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark one notice as read
+         * @description Marks one of your notices as read; marking it again keeps the first time. Another user's notice and one that does not exist are 404.
+         */
+        post: operations["markNoticeRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/console/v1/version": {
         parameters: {
             query?: never;
@@ -2252,6 +2376,8 @@ export interface components {
         SiteId: string;
         /** @description A site announcement's ID (TypeID). */
         AnnouncementId: string;
+        /** @description A notice's ID (TypeID). */
+        NoticeId: string;
         /**
          * @description Which source a call uses first. `subscription_first` uses the plan and falls back to the wallet; `wallet_first` the reverse; `subscription_only` and `wallet_only` do not fall back (docs/domains/billing.md「资金来源」).
          * @enum {string}
@@ -2294,6 +2420,7 @@ export interface components {
             new_location?: boolean;
             /** @description Stored for the key-leak notice, which nothing sends yet. Absent from a node that predates the preference. */
             key_leak?: boolean;
+            inbox_off?: components["schemas"]["InboxOff"];
             /** @description Billionths of site credits. */
             threshold?: string;
             webhook_url?: string;
@@ -2311,14 +2438,66 @@ export interface components {
             new_location?: boolean;
             /** @description Stored for the key-leak notice, which nothing sends yet. Omit to keep the stored value. */
             key_leak?: boolean;
+            inbox_off?: components["schemas"]["InboxOff"];
             /** @description Billionths of site credits. */
             threshold: string;
             webhook_url: string;
             /** @enum {string} */
             language: "en" | "zh";
         };
+        /** @description The kinds of notice you keep out of the in-app inbox (the 站内 column). Empty shows every kind, including kinds added later. It decides only what the inbox shows: whether a notice is written or mailed follows the email switches. Sent, it replaces the whole set; omit it to keep the stored one. Absent from a node that predates the inbox. */
+        InboxOff: string[];
+        InboxNotice: {
+            id: components["schemas"]["NoticeId"];
+            /** @description What the notice is about, as its writer recorded it. A key notice has the key's ID, then a colon and a date or time: `key_xxx:1767225600`; other kinds have an opaque reference. */
+            source: string;
+            /** @description As stored, for example `low_balance`, `top_up`, `factor_changed`, `spend_anomaly`, `new_location`, `site_payment_changed`. A client shows a kind it does not know generically. */
+            kind: string;
+            /** @description The kind's number: billionths of site credits for a balance notice, the factor version for a factor change, the expiry as Unix seconds for a key-expiring notice, 0 for a notice of a fact with no number. */
+            value: string;
+            /** @description The kind's one fact in words, such as the network of a new-location sign-in or the changed site's name; absent when there is none. */
+            detail?: string;
+            /** Format: date-time */
+            at: string;
+            /**
+             * Format: date-time
+             * @description When you read it; absent while unread.
+             */
+            read_at?: string;
+        };
+        InboxNoticeList: {
+            data: components["schemas"]["InboxNotice"][];
+            /** @description Null on the last page. */
+            next_cursor: string | null;
+        };
+        InboxUnread: {
+            /** @description At most 100: show 99+ above 99. */
+            notices: number;
+            /** @description At most 100: show 99+ above 99. */
+            announcements: number;
+        };
+        MarkedRead: {
+            /** @description How many were unread and are now read. */
+            changed: number;
+        };
+        /** @description An announcement with when you read it. */
+        ReadableAnnouncement: {
+            id?: components["schemas"]["AnnouncementId"];
+            site_id?: components["schemas"]["SiteId"];
+            title?: string;
+            body?: string;
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            /**
+             * Format: date-time
+             * @description When you read it; absent while unread. Absent from a node that predates read marks.
+             */
+            read_at?: string;
+        };
         AnnouncementList: {
-            data?: components["schemas"]["Announcement"][];
+            data?: components["schemas"]["ReadableAnnouncement"][];
         };
         /** @description The body of every failure. The request ID is in the `X-Request-ID` response header, as on every response. */
         Error: {
@@ -4622,6 +4801,156 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    markAllAnnouncementsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedRead"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    markAnnouncementRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                announcement_id: components["schemas"]["AnnouncementId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listInbox: {
+        parameters: {
+            query?: {
+                /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description How many items a page holds at most. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `true` lists only notices you have not read. */
+                unread?: boolean;
+                /** @description Only notices of these kinds; repeat the parameter for several. */
+                kind?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of your notices. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxNoticeList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getInboxUnread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The unread counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxUnread"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    markAllNoticesRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedRead"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    markNoticeRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notice_id: components["schemas"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Failure"];
         };
     };

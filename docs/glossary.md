@@ -157,6 +157,7 @@ API key → 路由按 key 的路由预设选端点 → 供应商选凭证 → �
 | 收据 | receipt | 已付订单的只读呈现：支付时间、实付、入账额度和成功退回的退款，在控制台打印或存为 PDF；不是发票（发票是税务凭证，以后再做），见[支付](domains/payments.md#收据与发票) |
 | 用户提醒 | user_notice | 面向用户的低余额、充值到账和认证因素变更消息；与运维告警分开，代码使用 notice |
 | 提醒偏好 | notification_preferences | 用户提醒的开关、阈值、语言与可选 Webhook；现有契约与 Go 类型沿用 NotificationPreferences |
+| 站内信 | inbox | 用户在控制台里读的提醒：就是自己的 `user_notices` 行加本站公告，已读按用户记，站内开关与邮件开关各自独立，代码使用 inbox，对外 ID 是 `ntc_` TypeID |
 | 公告 | announcement | 管理员发布的有有效期、可撤下的站点一般信息，对外使用 ann_ TypeID |
 | 通知渠道 | notification_channel | 发送告警、审批、摘要的插件，如 Telegram、飞书、邮件、电话 |
 | 出口 | egress | 向上游发请求的位置：承担出口职责的节点，或外部代理 |

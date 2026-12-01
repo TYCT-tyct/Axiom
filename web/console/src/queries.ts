@@ -380,3 +380,34 @@ export const notificationPreferencesQuery = queryOptions({
   queryKey: [accountKey, "notification-preferences"],
   queryFn: ({ signal }) => unwrap(consoleApi.GET("/api/console/v1/notification-preferences", { signal })),
 });
+
+// The in-app inbox (docs/domains/accounts.md「站内信箱」). The bell counts what is unread and refreshes while the
+// console is open, so a notice written by the server shows without a reload; every key below is under inboxKey, which a
+// mark read invalidates as one.
+export const inboxKey = [accountKey, "inbox"] as const;
+
+export const inboxUnreadQuery = queryOptions({
+  queryKey: [...inboxKey, "unread"],
+  queryFn: ({ signal }) => unwrap(consoleApi.GET("/api/console/v1/inbox/unread", { signal })),
+  refetchInterval: 60_000,
+});
+
+// A page of the notices, newest first; unread narrows it. The bell's dropdown asks for the first few of them.
+export const inboxQuery = (unread: boolean, limit = pageSize) =>
+  infiniteQueryOptions({
+    queryKey: [...inboxKey, "notices", { unread, limit }],
+    queryFn: ({ pageParam, signal }) =>
+      unwrap(
+        consoleApi.GET("/api/console/v1/inbox", {
+          params: { query: { cursor: pageParam, limit, unread: unread || undefined } },
+          signal,
+        }),
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
+  });
+
+export const announcementsQuery = queryOptions({
+  queryKey: [accountKey, "announcements"],
+  queryFn: ({ signal }) => unwrap(consoleApi.GET("/api/console/v1/announcements", { signal })),
+});

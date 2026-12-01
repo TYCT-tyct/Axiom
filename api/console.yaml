@@ -1172,6 +1172,161 @@ paths:
         "409": {$ref: "#/components/responses/Conflict"}
         "422": {$ref: "#/components/responses/Unprocessable"}
         default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/announcements/read-all:
+    post:
+      operationId: markAllAnnouncementsRead
+      tags: [Session]
+      summary: Mark every announcement you can see as read
+      description: >-
+        Marks the site's active announcements as read by you, and says how many were unread. Another user's marks are
+        not touched, and the announcements are not copied.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      responses:
+        "200":
+          description: How many changed.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MarkedRead"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/announcements/{announcement_id}/read:
+    parameters:
+      - name: announcement_id
+        in: path
+        required: true
+        schema: {$ref: "#/components/schemas/AnnouncementId"}
+    post:
+      operationId: markAnnouncementRead
+      tags: [Session]
+      summary: Mark one announcement as read
+      description: >-
+        Marks an announcement your site shows now as read by you; marking it again changes nothing. Another site's, one
+        that has not started, has ended or was withdrawn, and one that does not exist are 404.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      responses:
+        "204": {description: Marked.}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/inbox:
+    get:
+      operationId: listInbox
+      tags: [Session]
+      summary: Your in-app notices
+      description: >-
+        Your own notices, newest first, `limit` per page, continued with `next_cursor`. Kinds you switched off in
+        `notification-preferences` (`inbox_off`) are left out. A kind is shown as stored, so a kind this version of the
+        console does not know still appears and a client shows it generically. Site announcements are listed by
+        `listAnnouncements`.
+      security:
+        - session: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: unread
+          in: query
+          required: false
+          description: "`true` lists only notices you have not read."
+          schema: {type: boolean}
+        - name: kind
+          in: query
+          required: false
+          description: Only notices of these kinds; repeat the parameter for several.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 32
+            items: {type: string, pattern: '^[a-z][a-z0-9_]{0,39}$'}
+      responses:
+        "200":
+          description: A page of your notices.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/InboxNoticeList"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/inbox/unread:
+    get:
+      operationId: getInboxUnread
+      tags: [Session]
+      summary: How many notices and announcements you have not read
+      description: >-
+        What the bell counts, each at most 100 (a client shows 99+): your unread notices of the kinds you keep in the
+        inbox, and the site's active announcements you have not read.
+      security:
+        - session: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      responses:
+        "200":
+          description: The unread counts.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/InboxUnread"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/inbox/read-all:
+    post:
+      operationId: markAllNoticesRead
+      tags: [Session]
+      summary: Mark every notice you can see as read
+      description: >-
+        Marks your unread notices of the kinds you keep in the inbox as read, and says how many changed. A kind you
+        switched off is not marked: it shows as unread if you switch it back on.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      responses:
+        "200":
+          description: How many changed.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MarkedRead"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/inbox/{notice_id}/read:
+    parameters:
+      - name: notice_id
+        in: path
+        required: true
+        schema: {$ref: "#/components/schemas/NoticeId"}
+    post:
+      operationId: markNoticeRead
+      tags: [Session]
+      summary: Mark one notice as read
+      description: >-
+        Marks one of your notices as read; marking it again keeps the first time. Another user's notice and one that
+        does not exist are 404.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: signed_in
+      x-axiom-permission: none
+      responses:
+        "204": {description: Marked.}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
   /api/console/v1/version:
     get:
       operationId: getVersion
@@ -4100,6 +4255,7 @@ components:
       enum: [token, use, piece, second, character]
     SiteId: {type: string, pattern: '^site_[0-9a-hjkmnp-tv-z]{26}$', description: "A site's ID (TypeID)."}
     AnnouncementId: {type: string, pattern: '^ann_[0-9a-hjkmnp-tv-z]{26}$', description: "A site announcement's ID (TypeID)."}
+    NoticeId: {type: string, pattern: '^ntc_[0-9a-hjkmnp-tv-z]{26}$', description: "A notice's ID (TypeID)."}
     BillingPreferenceName:
       type: string
       enum: [subscription_first, wallet_first, subscription_only, wallet_only]
@@ -4145,6 +4301,7 @@ components:
         spend_anomaly: {type: boolean, description: "Controls account spend-anomaly email and webhooks. Absent from a node that predates the preference; a client must then neither show the switch nor send the field."}
         new_location: {type: boolean, description: "Controls the email and webhook for a sign-in from a network (an IPv4 /24 or IPv6 /48) the user has not signed in from before. Absent from a node that predates the preference."}
         key_leak: {type: boolean, description: "Stored for the key-leak notice, which nothing sends yet. Absent from a node that predates the preference."}
+        inbox_off: {$ref: "#/components/schemas/InboxOff"}
         threshold: {type: string, pattern: '^[0-9]+$', maxLength: 19, description: "Billionths of site credits."}
         webhook_url: {type: string, maxLength: 2048}
         language: {type: string, enum: [en, zh]}
@@ -4159,9 +4316,62 @@ components:
         spend_anomaly: {type: boolean, description: "Controls account spend-anomaly email and webhooks. Omit to keep the stored value."}
         new_location: {type: boolean, description: "Controls the email and webhook for a sign-in from a new network. Omit to keep the stored value."}
         key_leak: {type: boolean, description: "Stored for the key-leak notice, which nothing sends yet. Omit to keep the stored value."}
+        inbox_off: {$ref: "#/components/schemas/InboxOff"}
         threshold: {type: string, pattern: '^[0-9]+$', maxLength: 19, description: "Billionths of site credits."}
         webhook_url: {type: string, maxLength: 2048}
         language: {type: string, enum: [en, zh]}
+    InboxOff:
+      type: array
+      maxItems: 32
+      items: {type: string, pattern: '^[a-z][a-z0-9_]{0,39}$'}
+      description: >-
+        The kinds of notice you keep out of the in-app inbox (the 站内 column). Empty shows every kind, including kinds
+        added later. It decides only what the inbox shows: whether a notice is written or mailed follows the email
+        switches. Sent, it replaces the whole set; omit it to keep the stored one. Absent from a node that predates the
+        inbox.
+    InboxNotice:
+      type: object
+      additionalProperties: false
+      required: [id, kind, source, value, at]
+      properties:
+        id: {$ref: "#/components/schemas/NoticeId"}
+        source: {type: string, maxLength: 200, description: "What the notice is about, as its writer recorded it. A key notice has the key's ID, then a colon and a date or time: `key_xxx:1767225600`; other kinds have an opaque reference."}
+        kind: {type: string, description: "As stored, for example `low_balance`, `top_up`, `factor_changed`, `spend_anomaly`, `new_location`, `site_payment_changed`. A client shows a kind it does not know generically."}
+        value: {type: string, pattern: '^-?[0-9]+$', description: "The kind's number: billionths of site credits for a balance notice, the factor version for a factor change, the expiry as Unix seconds for a key-expiring notice, 0 for a notice of a fact with no number."}
+        detail: {type: string, description: "The kind's one fact in words, such as the network of a new-location sign-in or the changed site's name; absent when there is none."}
+        at: {type: string, format: date-time}
+        read_at: {type: string, format: date-time, description: "When you read it; absent while unread."}
+    InboxNoticeList:
+      type: object
+      required: [data, next_cursor]
+      properties:
+        data: {type: array, items: {$ref: "#/components/schemas/InboxNotice"}}
+        next_cursor: {type: string, nullable: true, description: "Null on the last page."}
+    InboxUnread:
+      type: object
+      additionalProperties: false
+      required: [notices, announcements]
+      properties:
+        notices: {type: integer, minimum: 0, maximum: 100, description: "At most 100: show 99+ above 99."}
+        announcements: {type: integer, minimum: 0, maximum: 100, description: "At most 100: show 99+ above 99."}
+    MarkedRead:
+      type: object
+      additionalProperties: false
+      required: [changed]
+      properties:
+        changed: {type: integer, minimum: 0, description: "How many were unread and are now read."}
+    ReadableAnnouncement:
+      type: object
+      additionalProperties: false
+      description: An announcement with when you read it.
+      properties:
+        id: {$ref: "#/components/schemas/AnnouncementId"}
+        site_id: {$ref: "#/components/schemas/SiteId"}
+        title: {type: string, maxLength: 200}
+        body: {type: string, maxLength: 20000}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        read_at: {type: string, format: date-time, description: "When you read it; absent while unread. Absent from a node that predates read marks."}
     AnnouncementList:
       type: object
       additionalProperties: false
@@ -4169,7 +4379,7 @@ components:
         data:
           type: array
           maxItems: 100
-          items: {$ref: "#/components/schemas/Announcement"}
+          items: {$ref: "#/components/schemas/ReadableAnnouncement"}
     Error:
       type: object
       required: [error]

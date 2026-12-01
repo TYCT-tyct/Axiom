@@ -29,6 +29,7 @@ import { useTranslation } from "react-i18next";
 import { useWide } from "./board";
 import { phoneWidth } from "./board-interaction";
 import { externalLink, helpLinkValues } from "./help-links";
+import { InboxBell } from "./inbox-bell";
 import { balanceQuery, usageStatisticsQuery } from "./queries";
 import { type PalettePage, usePaletteSections } from "./shell-palette";
 import { historyDays, runway } from "./shell-runway";
@@ -102,7 +103,7 @@ function usePage(): Page | undefined {
   });
 }
 
-const popovers = ["bal", "help", "me", "more", "sps"] as const;
+const popovers = ["bal", "help", "inbox", "me", "more", "sps"] as const;
 type Popover = (typeof popovers)[number];
 
 // One popover is open at a time, on the page it was opened on: following a link closes it. A press outside every
@@ -138,6 +139,7 @@ function usePopover() {
     ...Object.fromEntries(popovers.map((name) => [`pop_${name}`, open === name ? "open" : ""])),
     balanceOpen: open === "bal",
     helpOpen: open === "help",
+    inboxOpen: open === "inbox",
     meOpen: open === "me",
     moreOpen: open === "more",
     spsOpen: open === "sps",
@@ -146,6 +148,7 @@ function usePopover() {
     moreC: open === "more" ? "on" : "",
     oBal: toggle("bal"),
     oHelp: toggle("help"),
+    oInbox: toggle("inbox"),
     oMe: toggle("me"),
     oMore: toggle("more"),
     segA: toggle("sps"),
@@ -436,6 +439,7 @@ function ConsoleShell({
     keyHint: searchKeys(),
   };
   const mark = <BoardMark name={name} logoUrl={logoUrl} />;
+  const bell = <InboxBell open={popover.inboxOpen} onToggle={popover.oInbox} />;
   // The page comes after the board, so the slot holds the page's element before the page's own effects run.
   return (
     <>
@@ -446,6 +450,7 @@ function ConsoleShell({
           text={{ language, lang: locale, frameStyle }}
           link={RouterLink}
           mark={mark}
+          bell={bell}
         >
           {slot}
         </Phone>
@@ -456,6 +461,7 @@ function ConsoleShell({
           text={{ language, lang: locale, frameStyle, ...balance, ...spaces }}
           link={RouterLink}
           mark={mark}
+          bell={bell}
         >
           {slot}
         </Wide>
