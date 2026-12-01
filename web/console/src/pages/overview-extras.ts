@@ -88,7 +88,7 @@ function hourText(input: LiveInput, t: TFunction) {
   const last =
     input.hour.data && lastHour(input.hour.data.data.slice(0, LIVE_CALLS), input.hour.data.next_cursor !== null);
   return {
-    liveState: last && isAbnormal(last) ? t("overview.liveAbnormal") : t("overview.liveNormal"),
+    liveState: t(last ? (isAbnormal(last) ? "overview.liveAbnormal" : "overview.liveNormal") : "overview.liveUnknown"),
     liveNote: last ? noteOf(last, t) : HELD,
     liveDot: last ? dotOf(last) : "qlvd idle",
   };

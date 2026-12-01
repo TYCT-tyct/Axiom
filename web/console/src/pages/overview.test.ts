@@ -189,6 +189,15 @@ describe("the figures", () => {
     ]);
   });
 
+  // A last-hour query that failed (or has not answered) is not a quiet hour: the bar must not say normal.
+  it("says the status is unknown while the last hour has no answer, and normal only on an answered quiet hour", () => {
+    const state = (data: { data: Call[]; next_cursor: string | null } | undefined) =>
+      liveOf({ day: undefined, week: undefined, hour: { data }, currency: undefined }, format as never, t).text
+        .liveState;
+    expect(state(undefined)).toBe("overview.liveUnknown");
+    expect(state({ data: [], next_cursor: null })).toBe("overview.liveNormal");
+  });
+
   it("splits the currency and integer digits from the fraction the board sets smaller", () => {
     expect(splitMoney("US$3.141592653")).toEqual(["US$3", ".141592653"]);
     expect(splitMoney("-US$9,223")).toEqual(["-US$9,223", ""]);

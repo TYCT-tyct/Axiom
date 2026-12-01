@@ -141,7 +141,7 @@ describe("the key near its limit", () => {
       limit_remaining: { amount: "70000000000", currency: "USD" },
       disabled: false,
       daily_spend: Array.from({ length: 7 }, (_, i) => ({
-        date: `2026-11-0${i + 1}`,
+        date: `2026-11-${24 + i}`,
         amount: { amount: "10000000000", currency: "USD" },
       })),
       ...over,
@@ -165,6 +165,30 @@ describe("the key near its limit", () => {
     ["a key under 80%", { limit_remaining: { amount: "200000000000", currency: "USD" } }],
   ])("does not name %s", (_name, over) => {
     expect(keyAlertOf([key(over)], now)).toBeUndefined();
+  });
+
+  it("counts the last seven calendar days, not the last seven rows, because a day without spend has no row", () => {
+    // The only spend was ten days before: the rows are few, the week was quiet, and no date is promised.
+    const december = new Date("2026-12-01T00:00:00Z");
+    const old = [{ date: "2026-11-21", amount: { amount: "70000000000", currency: "USD" } }];
+    expect(keyAlertOf([key({ daily_spend: old })], december)?.runsOutOn).toBeUndefined();
+    // Spend inside the week counts over seven days wherever its rows fall in it.
+    const week = [{ date: "2026-11-30", amount: { amount: "70000000000", currency: "USD" } }];
+    expect(keyAlertOf([key({ daily_spend: week })], december)?.runsOutOn?.toISOString()).toBe(
+      "2026-12-08T00:00:00.000Z",
+    );
+  });
+
+  it("shows no date a Date cannot hold or a key cannot reach", () => {
+    // Ten dollars left and seven smallest units spent in the week: a pace of one unit a day.
+    const tiny = key({
+      spend_limit: { amount: "100000000000", currency: "USD" },
+      limit_remaining: { amount: "10000000000", currency: "USD" },
+      daily_spend: [{ date: "2026-11-30", amount: { amount: "7", currency: "USD" } }],
+    });
+    const alert = keyAlertOf([tiny], now);
+    expect(alert?.key.name).toBe("production");
+    expect(alert?.runsOutOn).toBeUndefined();
   });
 
   it("promises no date when the limit starts over", () => {
