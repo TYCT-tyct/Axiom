@@ -40,7 +40,8 @@ export const zh = {
     key_leaked: "Key 疑似泄露",
   },
   detail: {
-    network: "网络 {{detail}}",
+    place: "位置 {{place}}",
+    unknownPlace: "未知",
     site: "站点 {{detail}}",
     version: "第 {{version}} 版",
     key: "{{name}}（末四位 {{last4}}）",
@@ -92,7 +93,8 @@ export const en: Messages<typeof zh> = {
     key_leaked: "Key possibly leaked",
   },
   detail: {
-    network: "Network {{detail}}",
+    place: "Location {{place}}",
+    unknownPlace: "Unknown",
     site: "Site {{detail}}",
     version: "Version {{version}}",
     key: "{{name}} (ending {{last4}})",

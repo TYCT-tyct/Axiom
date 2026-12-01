@@ -119,11 +119,16 @@ func namedSession(c *Call, h http.Header) string {
 	return headerText(id, maxSessionID)
 }
 
-// classOf is the call's request class: what kind of call it was, by the endpoint it came to.
+// classOf is the call's request class: what kind of call it was, by the endpoint it came to. The three conversation
+// formats are three classes, so a record can be turned back into the request that made it (the console's copy-cURL).
 func classOf(c *Call) string {
 	switch {
 	case c.Compact:
 		return "compact"
+	case c.Request.Format == protocol.Messages:
+		return "messages"
+	case c.Request.Format == protocol.Responses:
+		return "responses"
 	case c.Request.Format == protocol.Embeddings:
 		return "embeddings"
 	case c.Request.Format == protocol.Rerank:
@@ -131,7 +136,7 @@ func classOf(c *Call) string {
 	case c.Request.Format == protocol.Completions:
 		return "completions"
 	}
-	return "chat" // the three chat formats
+	return "chat"
 }
 
 // consentOf is the agreement versions a record names: each legal document the account's owner had accepted when the

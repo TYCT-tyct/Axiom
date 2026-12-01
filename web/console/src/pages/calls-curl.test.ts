@@ -8,6 +8,8 @@ const call = (over: Partial<Schemas["Call"]>) =>
 describe("callCurl", () => {
   it.each([
     ["chat", "https://api.example.com/v1/chat/completions", "messages"],
+    ["messages", "https://api.example.com/v1/messages", "max_tokens"],
+    ["responses", "https://api.example.com/v1/responses", "input"],
     ["completions", "https://api.example.com/v1/completions", "prompt"],
     ["embeddings", "https://api.example.com/v1/embeddings", "input"],
     ["rerank", "https://api.example.com/v1/rerank", "query"],

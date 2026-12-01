@@ -121,7 +121,7 @@
 
 账户、等级、调用 key 的 `rate_requests` 是后台数据：null 继承，0 不限，正数为一个网关速率窗口（默认一分钟）内的请求数，最大 10 亿。账户覆盖等级，等级未设置时用代码默认 6000；key 未设置时继承账户的有效值。等级是每个账户的默认值，不是整个等级共用一个池。账户计数聚合所有 key，key 自己的限制和节点保护同时生效；key 不限也不能绕过账户或节点保护。管理 key 不参与模型调用限流，也没有这个设置。
 
-用户可以给自己的调用 key 设速率（创建时 `rate_requests`，之后 `PUT /api/console/v1/keys/{key_id}/rate-limit`，`requests` 为 null 即改回沿用；`api_keys.manage`，审计 `api_key.update`），只能收紧：不得超过账户的有效值，账户有限制时不能设 0，否则 400 指明字段；key 已有的值再次提交总是接受（后台可能设得更宽）。`PUT /keys/{id}` 不动速率，旧客户端抹不掉后台设的值。`Key` 给调用 key 返回 `rate_requests`（沿用时没有）、`account_rate_requests`、`effective_rate_requests`（0 为不限）；近期用量不显示，计数在网关节点和 Valkey 里，控制台读不到。
+用户可以给自己的调用 key 设速率（创建时 `rate_requests`，之后 `PUT /api/console/v1/keys/{key_id}/rate-limit`，`requests` 为 null 即改回沿用；`api_keys.manage`，审计 `api_key.update`），只能收紧：不得超过账户的有效值，账户有限制时不能设 0，否则 400 指明字段；key 已有的值再次提交总是接受（后台可能设得更宽）。`PUT /keys/{id}` 不带 `rate_limit` 时不动速率，旧客户端抹不掉后台设的值；带了就和其他设置在同一事务里保存，任一项被拒两者都不变，控制台的保存因此不会出现「速率已改、页面报失败」。`Key` 给调用 key 返回 `rate_requests`（沿用时没有）、`account_rate_requests`、`effective_rate_requests`（0 为不限）；近期用量不显示，计数在网关节点和 Valkey 里，控制台读不到。
 
 计数在准入前按不可变的账户和 key 标识取一次，准入事务读最新策略再判定，排队或上游重试不重复计数；调用与 count_tokens 分开计数。key 的尝试总是计数、不返还；超过节点保护 KeyRate/CountRate 的尝试不推进账户池，所以失控的 key 不挤占兄弟 key 的额度。业务 key 限额只在准入事务里读到，被业务 key 限额拒绝的尝试仍消耗账户池：给 key 设低额度不提供完全隔离。Valkey 超时退回同步维护的本地计数，故障期间可能按节点数放大。
 
@@ -154,6 +154,7 @@
 - **同一份数据**：用户的站内消息就是 `user_notices` 里属于他的行，没有第二份；加 `read_at`（未读为空，只记第一次）。种类原样显示，新种类不改代码就出现在信箱里，控制台不认识的种类按种类名显示、不带链接。
 - **两个开关互不影响**：写入不看任何开关；邮件与 Webhook 在派发时按邮件开关发，信箱按 `notification_preferences.inbox_off`（关掉站内显示的种类，默认空即全开，含以后新增的种类）读时过滤。关掉的种类不列、不计数、「全部已读」也不碰它，重新打开后仍是未读。
 - **接口**：`/inbox` 分页列出自己的通知（`unread`、`kind` 过滤），`/inbox/unread` 给通知和公告各自的未读数（各最多 100），可标一条或全部已读；公告列表带 `read_at`，也可标一条或全部已读。别人的通知、别站的和已结束的公告都是 404。
+- **新地点登录只给归属地**：这一种类的 `detail` 存着登录网段，`/inbox` 不返回它，改给 `location`（`zh`、`en`，节点没有库或解析不出时是「未知」/`Unknown`）；库的署名随列表的 `location_source` 返回。网段和地址不出节点的响应。
 - **公告并入**：公告（[用户通知](user-notifications.md#用户提醒与站内公告)）按用户记已读标记，不复制；铃铛的角标是未读通知加未读公告。
 
 ### 配置链

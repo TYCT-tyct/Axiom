@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"axiom/internal/platform/consoleapi"
@@ -76,6 +77,26 @@ func TestConsoleInbox(t *testing.T) {
 	expect(t, "read all", rec, http.StatusOK, "")
 	if got := p.unread(); got.Notices != 0 {
 		t.Errorf("after read all: %+v", got)
+	}
+}
+
+// TestConsoleInboxNewLocationHasNoNetwork: the response for a new-location notice carries the place (unknown on a node
+// without a location database) and nothing of the stored /24 or /48 network.
+func TestConsoleInboxNewLocationHasNoNetwork(t *testing.T) {
+	t.Parallel()
+	p := newInboxPage(t)
+	p.f.run(`INSERT INTO accounts.user_notices(site_id,account_id,user_id,source,kind,value,detail,at)
+		 SELECT site_id,account_id,id,'c','new_location',0,'198.51.100.0/24',now() FROM accounts.users`)
+	rec := p.f.do(http.MethodGet, "/inbox?kind=new_location", "", as(p.s))
+	expect(t, "list new location", rec, http.StatusOK, "")
+	if strings.Contains(rec.Body.String(), "198.51.100") {
+		t.Fatalf("the response carries the network: %s", rec.Body)
+	}
+	var out consoleapi.InboxNoticeList
+	decode(t, rec, &out)
+	if len(out.Data) != 1 || out.Data[0].Detail != nil || out.Data[0].Location == nil ||
+		*out.Data[0].Location.Zh != "未知" || *out.Data[0].Location.En != "Unknown" {
+		t.Fatalf("notice %+v, want no detail and the unknown place", out.Data)
 	}
 }
 

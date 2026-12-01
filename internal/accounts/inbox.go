@@ -8,6 +8,7 @@ import (
 	"time"
 	"uuid"
 
+	"axiom/internal/platform/iplocation"
 	"axiom/internal/platform/page"
 	"axiom/internal/platform/pg"
 )
@@ -25,6 +26,9 @@ type InboxNotice struct {
 	Source string
 	Value  string
 	Detail string
+	// Place is where a new-location notice's network is, resolved by Service.Inbox, which empties Detail (the network
+	// itself) for that kind. Other kinds have none.
+	Place  iplocation.Place
 	At     time.Time
 	ReadAt *time.Time
 }
@@ -225,6 +229,11 @@ func (s *Service) Inbox(ctx context.Context, p Principal, q InboxQuery) (out []I
 		out, next, err = ListInbox(ctx, tx, uuid.UUID(p.user), q)
 		return err
 	})
+	for i := range out {
+		if out[i].Kind == "new_location" {
+			out[i].Place, out[i].Detail = s.places.LookupNetwork(out[i].Detail), ""
+		}
+	}
 	return out, next, err
 }
 

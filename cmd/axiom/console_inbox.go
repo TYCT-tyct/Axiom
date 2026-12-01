@@ -11,36 +11,66 @@ import (
 
 // ListInbox lists the signed-in user's own notices, newest first, a page at a time.
 func (c consoleAPI) ListInbox(ctx context.Context, r consoleapi.ListInboxRequestObject) (consoleapi.ListInboxResponseObject, error) {
-	q := accounts.InboxQuery{Limit: pageSize(r.Params.Limit)}
-	if r.Params.Unread != nil {
-		q.Unread = *r.Params.Unread
-	}
-	if r.Params.Kind != nil {
-		q.Kinds = *r.Params.Kind
-	}
-	if r.Params.Cursor != nil && *r.Params.Cursor != "" {
-		cursor, err := page.ParseCursor(*r.Params.Cursor)
-		if err != nil {
-			return nil, err
-		}
-		q.After = &cursor
+	q, err := inboxQuery(r.Params)
+	if err != nil {
+		return nil, err
 	}
 	notices, next, err := c.accounts.Inbox(ctx, callOf(ctx).principal, q)
 	if err != nil {
 		return nil, err
 	}
 	list := consoleapi.InboxNoticeList{Data: make([]consoleapi.InboxNotice, len(notices))}
+	placeKnown := false
 	for i, n := range notices {
-		list.Data[i] = consoleapi.InboxNotice{Id: n.ID.TypeID(), Kind: n.Kind, Source: n.Source, Value: n.Value, At: n.At, ReadAt: n.ReadAt}
-		if n.Detail != "" {
-			list.Data[i].Detail = &notices[i].Detail
-		}
+		list.Data[i] = inboxNotice(n)
+		placeKnown = placeKnown || (n.Kind == newLocationKind && n.Place.Known())
+	}
+	if credit := c.accounts.PlaceAttribution(); placeKnown && credit != "" {
+		list.LocationSource = &credit
 	}
 	if next != nil {
 		cursor := next.String()
 		list.NextCursor = &cursor
 	}
 	return consoleapi.ListInbox200JSONResponse(list), nil
+}
+
+// inboxQuery is the request's filters and page as the module takes them.
+func inboxQuery(params consoleapi.ListInboxParams) (accounts.InboxQuery, error) {
+	q := accounts.InboxQuery{Limit: pageSize(params.Limit)}
+	if params.Unread != nil {
+		q.Unread = *params.Unread
+	}
+	if params.Kind != nil {
+		q.Kinds = *params.Kind
+	}
+	if params.Cursor != nil && *params.Cursor != "" {
+		cursor, err := page.ParseCursor(*params.Cursor)
+		if err != nil {
+			return q, err
+		}
+		q.After = &cursor
+	}
+	return q, nil
+}
+
+const newLocationKind = "new_location"
+
+// inboxNotice is one notice as the page gets it. A new-location notice carries the place its sign-in came from, in both
+// languages and unknown when unresolved, and never the network that was stored with it.
+func inboxNotice(n accounts.InboxNotice) consoleapi.InboxNotice {
+	out := consoleapi.InboxNotice{Id: n.ID.TypeID(), Kind: n.Kind, Source: n.Source, Value: n.Value, At: n.At, ReadAt: n.ReadAt}
+	if n.Detail != "" {
+		out.Detail = &n.Detail
+	}
+	if n.Kind == newLocationKind {
+		zh, en := n.Place.Label("zh"), n.Place.Label("en")
+		out.Location = &struct {
+			En *string `json:"en,omitempty"`
+			Zh *string `json:"zh,omitempty"`
+		}{En: &en, Zh: &zh}
+	}
+	return out
 }
 
 // GetInboxUnread counts what the bell shows: unread notices and unread announcements.

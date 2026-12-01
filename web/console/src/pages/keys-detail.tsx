@@ -34,15 +34,10 @@ export function KeyDetailDialog({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const update = useMutation({
-    // The request allowance is its own setting of the API (the key's other settings leave it alone), so a changed one is
-    // saved first: the server's refusal of it, the likelier one, stops the save before anything else is written.
-    mutationFn: async ({ rate, body }: { rate?: Schemas["KeyRateLimit"]; body: Schemas["KeySettings"] }) => {
-      const params = { path: { key_id: apiKey.id } };
-      if (rate) {
-        await unwrap(consoleApi.PUT("/api/console/v1/keys/{key_id}/rate-limit", { params, body: rate }));
-      }
-      return unwrap(consoleApi.PUT("/api/console/v1/keys/{key_id}", { params, body }));
-    },
+    // A changed request allowance travels in the settings (rate_limit), which the server saves in one transaction: a
+    // refusal of either leaves both as they were, so a failed save has changed nothing.
+    mutationFn: (body: Schemas["KeySettings"]) =>
+      unwrap(consoleApi.PUT("/api/console/v1/keys/{key_id}", { params: { path: { key_id: apiKey.id } }, body })),
     onSuccess: async (changed) => {
       onSaved(changed, apiKey);
       await queryClient.invalidateQueries({ queryKey: [accountKey, "keys"] });
@@ -63,8 +58,9 @@ export function KeyDetailDialog({
           // stays as it is unless another is chosen.
           onSubmit={({ workspace_id: _workspace, rate_requests, preset_id, ...body }) =>
             update.mutate({
-              rate: rate_requests === apiKey.rate_requests ? undefined : { requests: rate_requests ?? null },
-              body: preset_id && preset_id !== apiKey.preset_id ? { ...body, preset_id } : body,
+              ...body,
+              ...(preset_id && preset_id !== apiKey.preset_id ? { preset_id } : {}),
+              ...(rate_requests === apiKey.rate_requests ? {} : { rate_limit: { requests: rate_requests ?? null } }),
             })
           }
         />

@@ -14,9 +14,7 @@ const api = vi.hoisted(() => ({
   filters: undefined as Schemas["KeyFilterEcho"] | undefined,
   asked: {} as Record<string, string | undefined>,
   sent: [] as Schemas["KeySettings"][],
-  // Every write the page makes, in order, and the writes of the request allowance, which the node refuses when told to.
-  order: [] as string[],
-  rates: [] as Schemas["KeyRateLimit"][],
+  // Whether the node refuses the request allowance sent with the settings.
   rateRefusal: false,
   workspaces: [] as Schemas["Workspace"][],
   navigated: [] as { search: Record<string, string | undefined> }[],
@@ -49,34 +47,22 @@ function apply(body: Schemas["KeySettings"], id: string) {
   return api.keys.find((key) => key.id === id);
 }
 
-// Every write the page makes is recorded and replaces the settings it sends, as the contract does; a write of the request
-// allowance replaces that alone, and the node refuses one when told to.
+// Every write the page makes is recorded and replaces the settings it sends, as the contract does. The request allowance
+// travels in them as rate_limit and is saved with them: the node refuses one when told to, and then changes nothing.
 function write(
-  path: string,
-  { params, body }: { params: { path: { key_id: string } }; body: Schemas["KeySettings"] & Schemas["KeyRateLimit"] },
+  _path: string,
+  { params, body }: { params: { path: { key_id: string } }; body: Schemas["KeySettings"] },
 ) {
   api.single = undefined;
-  if (path.endsWith("/rate-limit")) {
-    api.order.push("rate");
-    api.rates.push(body);
-    if (api.rateRefusal) {
-      return answer(400, {
-        error: { code: "invalid_request", message: "no", fields: [{ pointer: "/requests", message: "x" }] },
-      });
-    }
-    api.keys = api.keys.map((key) =>
-      key.id === params.path.key_id
-        ? { ...key, rate_requests: body.requests ?? undefined, effective_rate_requests: body.requests ?? 6000 }
-        : key,
-    );
-    return answer(
-      200,
-      api.keys.find((key) => key.id === params.path.key_id),
-    );
-  }
-  api.order.push("settings");
   api.sent.push(body);
-  return answer(200, apply(body, params.path.key_id));
+  if (body.rate_limit && api.rateRefusal) {
+    return answer(400, {
+      error: { code: "invalid_request", message: "no", fields: [{ pointer: "/rate_limit/requests", message: "x" }] },
+    });
+  }
+  const { rate_limit: rate, ...settings } = body;
+  const own = rate ? { rate_requests: rate.requests ?? undefined, effective_rate_requests: rate.requests ?? 6000 } : {};
+  return answer(200, apply({ ...settings, ...own }, params.path.key_id));
 }
 
 // One key's own read, which the page makes before undoing a switch.
@@ -141,8 +127,6 @@ beforeEach(() => {
   api.filters = undefined;
   api.asked = {};
   api.sent = [];
-  api.order = [];
-  api.rates = [];
   api.rateRefusal = false;
   api.single = undefined;
   api.readFails = false;
@@ -362,37 +346,34 @@ async function saveRate(text: string) {
   return detail;
 }
 
-// A changed allowance is written alone and first, a number as a number and an emptied field as the account's again; a
-// form that did not change it writes none, so saving another setting never touches what an administrator set.
-it("writes the request allowance first, only when it changed", async () => {
+// A changed allowance goes in the same write as the settings, a number as a number and an emptied field as the account's
+// again; a form that did not change it sends none, so saving another setting never touches what an administrator set.
+it("sends the request allowance with the settings, only when it changed", async () => {
   await saveRate("50");
-  expect(api.rates).toEqual([{ requests: 50 }]);
-  expect(api.order).toEqual(["rate", "settings"]);
+  expect(api.sent.at(-1)).toMatchObject({ rate_limit: { requests: 50 } });
 
-  api.order = [];
-  api.rates = [];
   await saveRate("");
-  expect(api.rates).toEqual([{ requests: null }]);
+  expect(api.sent.at(-1)).toMatchObject({ rate_limit: { requests: null } });
 
-  api.order = [];
-  api.rates = [];
+  api.sent = [];
   api.keys = [aKey({ rate_requests: 7, effective_rate_requests: 7 })];
   await saveRate("7");
-  expect(api.rates).toEqual([]);
-  expect(api.order).toEqual(["settings"]);
+  expect(api.sent).toHaveLength(1);
+  expect(api.sent[0]).not.toHaveProperty("rate_limit");
 });
 
 it("refuses an allowance that is not a whole number before asking", async () => {
   const detail = await saveRate("1.5");
-  expect(api.order).toEqual([]);
+  expect(api.sent).toEqual([]);
   expect(detail.textContent).toContain("keys.form.rateInvalid");
 });
 
-// The node refuses an allowance above the account's: nothing else is saved after it, and the form stays open.
-it("saves nothing else when the allowance is refused", async () => {
+// The node refuses an allowance above the account's: the one write is refused whole, so the key keeps its settings and
+// its allowance, and the form stays open.
+it("keeps the key as it was when the allowance is refused", async () => {
   api.rateRefusal = true;
   const detail = await saveRate("9000");
-  expect(api.order).toEqual(["rate"]);
-  expect(api.sent).toEqual([]);
+  expect(api.sent).toHaveLength(1);
+  expect(api.keys[0]?.rate_requests).toBeUndefined();
   expect(detail.isConnected).toBe(true);
 });

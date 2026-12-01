@@ -35,7 +35,7 @@
 
 - **终端用户标识**：来自请求自己的终端用户字段：OpenAI 各格式取 `user`，没有时取 `safety_identifier`；Messages 只取 `metadata.user_id`，顶层多出的 `user` 不算。空白或非字符串记为没有。保存的是 HMAC-SHA256，输入是账户和标识，密钥由节点身份密钥按这一用途派生（与发往上游替换标识的派生值不同）；同一标识在两个账户里是两个终端用户，身份密钥轮换后新旧哈希对不上。Claude Code 把设备和会话写进 `metadata.user_id`，所以它的「终端用户」实际按会话区分。
 - **会话**取客户端自己指名的会话：请求体 `session_id`（三种对话格式），没有时依次取 `X-Session-Id`、`X-Claude-Code-Session-Id`、Codex 的 `session_id` 请求头，空白的跳过；去掉控制字符，超过 128 字符截断（请求本身最多 256）。路由退而使用的提示缓存键和 `metadata.user_id` 不记成会话。**子 agent 编号**没有可靠来源，记空值。
-- **请求类别**按到达的端点：三种对话格式 `chat`，旧版补全 `completions`，向量 `embeddings`，重排 `rerank`，Responses 压缩端点 `compact`。
+- **请求类别**按到达的端点：Chat Completions `chat`，Messages `messages`，Responses `responses`，旧版补全 `completions`，向量 `embeddings`，重排 `rerank`，Responses 压缩端点 `compact`。
 - **客户端应用**从 `User-Agent` 识别：含 `claude-cli` 或 `Claude Code` 记 `claude-code`，含 `codex` 记 `codex`，其余为空。
 - **应用归因**：客户端在 `HTTP-Referer`、`X-OpenRouter-Title`（旧名 `X-Title` 也认）和 `X-OpenRouter-Categories` 里声明，与 OpenRouter 的[应用归因头](https://openrouter.ai/docs/app-attribution)同名；这些头不转发给上游（[接入与对外接口的「转发规则」](gateway.md#转发规则)）。值去掉控制字符、按列宽截断；`app_referer` 对绝对 URL 只留 scheme、host 和 path（userinfo、查询串和片段常带令牌）；类别规范成最多两个小写连字符名字；不合法的部分记空值。
 - **错误类型**：调用的是客户端收到的统一错误类型（[接入与对外接口的「错误」](gateway.md#错误)），流式中途出错的是流结尾那个；上游正常结束、整份回复已透传或客户端已离开（结束原因 `cancelled`）的为空；执行中崩溃的记 `internal_error`。每次尝试的：2xx 之前失败的记适配器给的原因（`rate_limited`、`credential_rejected`、`upstream_error`、`unknown`、`transport`，与熔断原因同名）；2xx 之后读流失败、空回复、续预留失败的记网关判定的统一类型；客户端在尝试结束前离开的记 `cancelled`；成功为空。服务端工具循环里这一轮本身无法继续的记在这次尝试上；网关自己执行的搜索失败算调用的错误。

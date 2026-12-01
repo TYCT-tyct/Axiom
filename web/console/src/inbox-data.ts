@@ -54,14 +54,23 @@ function keyFacts(t: TFunction, notice: Notice, formats: Formats): string {
 }
 
 // The line under a notice's title: its amount, version or one fact in words, whichever the kind carries.
-export function noticeFacts(t: TFunction, notice: Notice, formats: Formats, currency: string | undefined): string {
+export function noticeFacts(
+  t: TFunction,
+  notice: Notice,
+  formats: Formats,
+  currency: string | undefined,
+  language: string,
+): string {
   if (moneyKinds.has(notice.kind) && notice.value !== "0" && currency) {
     return formats.money({ amount: notice.value, currency });
   }
   if (notice.kind === "key_expiring" || notice.kind === "key_leaked") return keyFacts(t, notice, formats);
   if (notice.kind === "factor_changed") return t("inbox.detail.version", { version: notice.value });
+  if (notice.kind === "new_location") {
+    const place = language.startsWith("zh") ? notice.location?.zh : notice.location?.en;
+    return t("inbox.detail.place", { place: place || t("inbox.detail.unknownPlace") });
+  }
   if (!notice.detail) return "";
-  if (notice.kind === "new_location") return t("inbox.detail.network", { detail: notice.detail });
   if (notice.kind === "site_payment_changed") return t("inbox.detail.site", { detail: notice.detail });
   return notice.detail;
 }

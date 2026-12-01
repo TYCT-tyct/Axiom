@@ -383,6 +383,9 @@ func (c consoleAPI) UpdateKey(ctx context.Context, request consoleapi.UpdateKeyR
 	}
 	actor := audit.User(uuid.UUID(cl.principal.UserID()))
 	key, used, presets, err := c.readKey(ctx, cl, func(tx pg.Tx) (accounts.Key, error) {
+		if err := c.saveRateWith(ctx, tx, actor, id, request.Body.RateLimit); err != nil {
+			return accounts.Key{}, err
+		}
 		key, err := c.accounts.UpdateKey(ctx, tx, actor, id, settings)
 		if err != nil {
 			return accounts.Key{}, err
@@ -398,6 +401,16 @@ func (c consoleAPI) UpdateKey(ctx context.Context, request consoleapi.UpdateKeyR
 		return nil, err
 	}
 	return consoleapi.UpdateKey200JSONResponse(keyBody(key, cl.site.Currency, used, presets, c.snapshot())), nil
+}
+
+// saveRateWith saves the allowance sent with a key's settings, if one was, in the settings' transaction: a refusal of
+// either rolls both back, so a page that reports a failed save has changed nothing.
+func (c consoleAPI) saveRateWith(ctx context.Context, tx pg.Tx, actor audit.Actor, id accounts.KeyID, rate *consoleapi.KeyRateLimit) error {
+	if rate == nil {
+		return nil
+	}
+	_, err := c.accounts.SetKeyRate(ctx, tx, actor, id, allowanceOf(rate.Requests))
+	return keyRateRefusal(err, "/rate_limit/requests")
 }
 
 // sameExpiry is whether two optional expiries are the same moment, at the table's microseconds.

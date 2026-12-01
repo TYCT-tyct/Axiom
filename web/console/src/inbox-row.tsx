@@ -17,7 +17,7 @@ export function NoticeRow({
   compact?: boolean;
   onRead?: (id: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const format = useFormat();
   const unread = notice.read_at === undefined;
   const lead = leadOf(notice.kind);
@@ -25,7 +25,7 @@ export function NoticeRow({
   return (
     <UiNoticeRow
       title={kindTitle(t, notice.kind)}
-      facts={noticeFacts(t, notice, format, currency) || undefined}
+      facts={noticeFacts(t, notice, format, currency, i18n.language) || undefined}
       at={notice.at}
       atText={format.dateTimeMinute(new Date(notice.at))}
       unread={unread}

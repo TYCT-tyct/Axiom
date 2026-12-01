@@ -233,7 +233,9 @@ func TestRecordedRequestFields(t *testing.T) {
 		call *Call
 		want string
 	}{
-		{&Call{Request: protocol.Request{Format: protocol.Messages}}, "chat"},
+		{&Call{Request: protocol.Request{Format: protocol.Chat}}, "chat"},
+		{&Call{Request: protocol.Request{Format: protocol.Messages}}, "messages"},
+		{&Call{Request: protocol.Request{Format: protocol.Responses}}, "responses"},
 		{&Call{Request: protocol.Request{Format: protocol.Responses}, Compact: true}, "compact"},
 		{&Call{Request: protocol.Request{Format: protocol.Embeddings}}, "embeddings"},
 		{&Call{Request: protocol.Request{Format: protocol.Rerank}}, "rerank"},

@@ -31,7 +31,12 @@ describe("inbox rendering of a kind", () => {
     ["an amount in the site's currency", { kind: "top_up", value: "5000000000" }, "USD 5000000000"],
     ["no amount line for zero", { kind: "spend_anomaly", value: "0" }, ""],
     ["the factor version", { kind: "factor_changed", value: "3" }, "inbox.detail.version:3"],
-    ["the network", { kind: "new_location", detail: "198.51.100.0/24" }, "inbox.detail.network:198.51.100.0/24"],
+    [
+      "the place in the page's language",
+      { kind: "new_location", location: { zh: "深圳", en: "Shenzhen" } },
+      "inbox.detail.place:深圳",
+    ],
+    ["an unresolved place", { kind: "new_location" }, "inbox.detail.place:inbox.detail.unknownPlace"],
     ["the changed site", { kind: "site_payment_changed", detail: "Second" }, "inbox.detail.site:Second"],
     [
       "a key's name, last four and expiry",
@@ -46,7 +51,12 @@ describe("inbox rendering of a kind", () => {
     ["the detail of a kind it does not know", { kind: "weekly_digest", detail: "three calls" }, "three calls"],
     ["nothing for a kind without a fact", { kind: "weekly_digest" }, ""],
   ])("shows %s", (_name, over, want) => {
-    expect(noticeFacts(t, notice(over), formats, "USD")).toBe(want);
+    expect(noticeFacts(t, notice(over), formats, "USD", "zh-CN")).toBe(want);
+  });
+
+  it("shows the English place to an English page", () => {
+    const over = { kind: "new_location", location: { zh: "深圳", en: "Shenzhen" } };
+    expect(noticeFacts(t, notice(over), formats, "USD", "en")).toBe("inbox.detail.place:Shenzhen");
   });
 
   it("counts up to 99 and then says so", () => {

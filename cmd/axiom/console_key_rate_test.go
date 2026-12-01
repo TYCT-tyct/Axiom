@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -99,6 +100,40 @@ func TestKeyRateLimit(t *testing.T) {
 	expect(t, "updateKey", f.do(http.MethodPut, "/keys/"+key.Id, `{"name":"Renamed","disabled":false}`, as(s)), http.StatusOK, "")
 	if diff := cmp.Diff(rateView{50, 40, 40}, rateOf(f.readKey(s, key.Id))); diff != "" {
 		t.Errorf("after updateKey (-want +got):\n%s", diff)
+	}
+}
+
+// TestUpdateKeyRateLimit: the allowance sent with a key's settings is saved in the same transaction, so a save either
+// takes both or neither: a refusal of the settings (checked in the transaction, after the allowance was set) leaves the
+// allowance as it was, and a refused allowance leaves the settings as they were. Left out, the allowance is not touched;
+// null gives it back to the account.
+func TestUpdateKeyRateLimit(t *testing.T) {
+	t.Parallel()
+	f := newConsoleFixture(t)
+	s := f.owner()
+	const site = 6000
+	key := f.createKey(s, `{"name":"Rated","rate_requests":100}`).Key
+	for _, step := range []struct {
+		name, body string
+		status     int
+		code       consoleapi.ErrorCode
+		want       rateView
+		wantName   string
+	}{
+		{"a refused preset after a valid allowance", `{"name":"Renamed","disabled":false,"preset_id":"` + uuid.NewV7().String() + `","rate_limit":{"requests":50}}`, http.StatusBadRequest, consoleapi.ErrorCodePresetNotSelectable, rateView{100, site, 100}, "Rated"},
+		{"a refused allowance with valid settings", `{"name":"Renamed","disabled":false,"rate_limit":{"requests":6001}}`, http.StatusBadRequest, consoleapi.ErrorCodeInvalidRequest, rateView{100, site, 100}, "Rated"},
+		{"both saved", `{"name":"Renamed","disabled":false,"rate_limit":{"requests":50}}`, http.StatusOK, "", rateView{50, site, 50}, "Renamed"},
+		{"the allowance left out", `{"name":"Again","disabled":false}`, http.StatusOK, "", rateView{50, site, 50}, "Again"},
+		{"null gives it back to the account", `{"name":"Again","disabled":false,"rate_limit":{"requests":null}}`, http.StatusOK, "", rateView{-1, site, site}, "Again"},
+	} {
+		expect(t, step.name, f.do(http.MethodPut, "/keys/"+key.Id, step.body, as(s)), step.status, step.code)
+		got := f.readKey(s, key.Id)
+		if diff := cmp.Diff(step.want, rateOf(got)); diff != "" {
+			t.Errorf("%s: the allowance afterwards (-want +got):\n%s", step.name, diff)
+		}
+		if got.Name != step.wantName {
+			t.Errorf("%s: name %q, want %q", step.name, got.Name, step.wantName)
+		}
 	}
 }
 

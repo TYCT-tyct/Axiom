@@ -2459,8 +2459,15 @@ export interface components {
             kind: string;
             /** @description The kind's number: billionths of site credits for a balance notice, the factor version for a factor change, the expiry as Unix seconds for a key-expiring notice, 0 for a notice of a fact with no number. */
             value: string;
-            /** @description The kind's one fact in words, such as the network of a new-location sign-in or the changed site's name; absent when there is none. */
+            /** @description The kind's one fact in words, such as the changed site's name; absent when there is none, and always absent on a new-location notice, which has `location` instead. */
             detail?: string;
+            /** @description Only on a new-location notice: where the sign-in came from, named from a database on the node, as the session list's `location`, but always present: `未知` and `Unknown` when the place is unresolved. The network or address the sign-in came from is never returned. */
+            location?: {
+                /** @description The place in Chinese, such as `深圳`. */
+                zh?: string;
+                /** @description The place in English, such as `Shenzhen`. */
+                en?: string;
+            };
             /** Format: date-time */
             at: string;
             /**
@@ -2473,6 +2480,8 @@ export interface components {
             data: components["schemas"]["InboxNotice"][];
             /** @description Null on the last page. */
             next_cursor: string | null;
+            /** @description The credit the location database's licence asks to be shown beside the places, in the licence's own words. Present only when a new-location notice in the list has a known place. */
+            location_source?: string;
         };
         InboxUnread: {
             /** @description At most 100: show 99+ above 99. */
@@ -3213,6 +3222,8 @@ export interface components {
              * @description When the key stops working, UTC. Left out, it never expires (400 for a management key). A value other than the key's current one must be in the future.
              */
             expires_at?: string;
+            /** @description The key's own request allowance, saved in the same transaction as the other settings, so a refusal of either changes neither (400 naming `/rate_limit/requests` for the allowance). Left out, the allowance is not touched; `{"requests": null}` gives it back to the account. A management key takes none. */
+            rate_limit?: components["schemas"]["KeyRateLimit"];
         };
         KeyRateLimit: {
             /** @description Requests per gateway window, 0 for no limit; null inherits the account's. */
@@ -3348,7 +3359,7 @@ export interface components {
             session_id: string;
             /** @description Empty: no call format carries a subagent identifier, so it is unknown. */
             subagent_id: string;
-            /** @description The kind of call, by the endpoint it came to: `chat`, `completions`, `embeddings`, `rerank` or `compact`. */
+            /** @description The kind of call, by the endpoint it came to: `chat`, `messages`, `responses`, `completions`, `embeddings`, `rerank` or `compact`. A call recorded before `messages` and `responses` were told apart is `chat` whichever conversation endpoint it used. */
             request_class: string;
             /** @description The model name the client asked for. */
             model: string;
