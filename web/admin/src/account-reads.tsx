@@ -33,10 +33,9 @@ export function AccountKeys({ account }: { account: Account }) {
               .flatMap((page) => page.data)
               .map((key) => {
                 const expired = key.expires_at !== undefined && Date.parse(key.expires_at) <= now;
-                const expiry =
-                  key.expires_at
-                    ? t("users.account.keys.expiresOn", { date: format.dateTime(new Date(key.expires_at)) })
-                    : t("users.account.keys.noExpiry");
+                const expiry = key.expires_at
+                  ? t("users.account.keys.expiresOn", { date: format.dateTime(new Date(key.expires_at)) })
+                  : t("users.account.keys.noExpiry");
                 const used = key.last_used_at
                   ? t("users.account.keys.usedOn", { date: format.dateTime(new Date(key.last_used_at)) })
                   : t("users.account.keys.neverUsed");
