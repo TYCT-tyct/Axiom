@@ -18,7 +18,9 @@ type messagesAggregate struct {
 	aggBase
 	ev messagesAggEvent
 	// out is the message so far; blocks counts the blocks started and open says whether the last one has not stopped.
-	out    []byte
+	out []byte
+	// head is where the members of message_start end in out, before the content.
+	head   int
 	blocks int64
 	open   bool
 	cur    messagesBlock
@@ -170,6 +172,7 @@ func (a *messagesAggregate) start() error {
 	}); err != nil {
 		return upstreamFailure(err)
 	}
+	a.head = len(a.out)
 	a.out = append(comma(a.out), `"content":[`...)
 	if err := a.set(&a.tail, []byte(`{"stop_reason":null,"stop_sequence":null}`), 1); err != nil || usage == nil {
 		return err
@@ -434,7 +437,11 @@ func (a *messagesAggregate) body() ([]byte, error) {
 			return nil, err
 		}
 	}
-	out := append(a.out, ']')
+	out, err := a.withoutRestated(a.out)
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, ']')
 	if len(a.tail) > 2 {
 		out = append(append(out, ','), a.tail[1:len(a.tail)-1]...)
 	}
@@ -445,8 +452,33 @@ func (a *messagesAggregate) body() ([]byte, error) {
 	return append(out, '}'), nil
 }
 
+// withoutRestated drops the members of message_start that the message_delta states again, which take over: a member
+// of the delta is written once, after the content, whatever its name, so that a field the upstream adds to the delta
+// later does not appear twice.
+func (a *messagesAggregate) withoutRestated(out []byte) ([]byte, error) {
+	if len(a.tail) <= len(`{"stop_reason":null,"stop_sequence":null}`) {
+		return out, nil // only the members the start never writes
+	}
+	restated, err := membersOf(a.tail)
+	if err != nil {
+		return nil, upstreamFailure(err)
+	}
+	head, err := membersOf(append(slices.Clone(out[:a.head]), '}'))
+	if err != nil {
+		return nil, upstreamFailure(err)
+	}
+	kept := make([]byte, 0, len(out))
+	kept = append(kept, '{')
+	for _, m := range head {
+		if !slices.ContainsFunc(restated, func(r objectMember) bool { return r.name == m.name }) {
+			kept = append(append(appendQuoted(comma(kept), m.name), ':'), m.value...)
+		}
+	}
+	return append(kept, out[a.head:]...), nil
+}
+
 // failed lets go of everything: a Messages reply that failed is an error without content.
 func (a *messagesAggregate) failed() {
-	a.out, a.cur, a.tail, a.usage, a.axiom, a.ev = nil, messagesBlock{}, nil, nil, nil, messagesAggEvent{}
+	a.out, a.head, a.cur, a.tail, a.usage, a.axiom, a.ev = nil, 0, messagesBlock{}, nil, nil, nil, messagesAggEvent{}
 	a.held, a.drawn = 0, 0
 }
