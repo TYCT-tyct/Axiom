@@ -20,8 +20,8 @@ import { useNow } from "./approval-parts";
 import { ChangeDialog } from "./change";
 import type { Columns, Format } from "./list-table";
 import { Code, NewButton, State, SubLine } from "./parts";
-import { registrationCodesQuery } from "./queries";
 import { codeState, readCodeCreate } from "./registration-code-rules";
+import { registrationCodesQuery } from "./registration-queries";
 
 type RegistrationCode = AdminSchemas["RegistrationCode"];
 

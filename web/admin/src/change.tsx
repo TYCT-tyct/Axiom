@@ -164,6 +164,17 @@ type Change<Out> = ReturnType<typeof useChange<Out>>;
 // page only says so before the form is sent, and a node that does not send the field reads as optional.
 const reasonRequired = (session: { reason_required?: boolean }) => session.reason_required === true;
 
+function useDialogLabels() {
+  const { t } = useTranslation();
+  return {
+    close: t("change.close"),
+    reload: t("change.reload"),
+    resend: t("change.resend"),
+    giveUp: t("change.giveUp"),
+    cancel: t("cancel", { ns: "common" }),
+  };
+}
+
 export function ChangeDialog<Input, Out>(props: Props<Input, Out>) {
   const { done, onClose, title, reload, verdict, action, danger, ready = true } = props;
   const { t } = useTranslation();
@@ -190,13 +201,7 @@ export function ChangeDialog<Input, Out>(props: Props<Input, Out>) {
     restart: change.restart,
     close,
   };
-  const labels = {
-    close: t("change.close"),
-    reload: t("change.reload"),
-    resend: t("change.resend"),
-    giveUp: t("change.giveUp"),
-    cancel: t("cancel", { ns: "common" }),
-  };
+  const labels = useDialogLabels();
   return (
     <Dialog
       title={title}

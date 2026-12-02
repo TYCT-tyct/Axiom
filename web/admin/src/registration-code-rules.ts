@@ -20,19 +20,21 @@ const maxUses = 100_000;
 
 type Words = { noteInvalid: string; usesInvalid: string; expiresInvalid: string };
 
+const usesInRange = (limit: string) => /^\d+$/.test(limit) && Number(limit) >= 1 && Number(limit) <= maxUses;
+
+// An expiry that was typed must be a time that has not passed.
+const expiryInvalid = (typed: string | undefined, instant: string | undefined) =>
+  Boolean(typed) && (!instant || new Date(instant).getTime() <= Date.now());
+
 // readCodeCreate makes a request from the dialog's fields: an empty limit is unlimited, an empty expiry is never. The
 // server checks the same bounds.
 export function readCodeCreate(values: Record<string, string>, words: Words): CodeCreate | Problem {
   const note = (values.note ?? "").trim();
   if ([...note].length > maxNote) return { problem: words.noteInvalid };
   const limit = (values.max_uses ?? "").trim();
-  if (limit !== "" && !(/^\d+$/.test(limit) && Number(limit) >= 1 && Number(limit) <= maxUses)) {
-    return { problem: words.usesInvalid };
-  }
+  if (limit !== "" && !usesInRange(limit)) return { problem: words.usesInvalid };
   const expires_at = toInstant(values.expires_at);
-  if (values.expires_at && (!expires_at || new Date(expires_at).getTime() <= Date.now())) {
-    return { problem: words.expiresInvalid };
-  }
+  if (expiryInvalid(values.expires_at, expires_at)) return { problem: words.expiresInvalid };
   return {
     note: note === "" ? undefined : note,
     max_uses: limit === "" ? undefined : Number(limit),

@@ -3,8 +3,8 @@ import { DataState } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Facts } from "./parts";
-import { siteRegistrationQuery } from "./queries";
 import { RegistrationCodes } from "./registration-codes";
+import { siteRegistrationQuery } from "./registration-queries";
 import { ChipSetting, ChoiceSetting, NumberSetting, SettingsCard, SwitchSetting } from "./setting-rows";
 import { type SettingDrafts, SettingsSubmit, type SettingValue, useSettingDrafts } from "./settings-drafts";
 
