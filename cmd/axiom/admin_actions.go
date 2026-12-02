@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"uuid"
 
 	"axiom/internal/platform/adminapi"
 	"axiom/internal/platform/adminsettings"
+	"axiom/internal/platform/idem"
 	"axiom/internal/platform/pg"
 )
 
@@ -16,6 +18,17 @@ func reasonRequired(db *pg.DB) func(context.Context) (bool, error) {
 			return err
 		})
 		return required, err
+	}
+}
+
+// keyFinished tells whether the session's actor already made a change under the Idempotency-Key, in the call's scope.
+func keyFinished(db *pg.DB) func(context.Context, uuid.UUID) (bool, error) {
+	return func(ctx context.Context, key uuid.UUID) (done bool, err error) {
+		err = db.ReadTx(ctx, callOf(ctx).scope, func(tx pg.Tx) (err error) {
+			done, err = idem.Finished(ctx, tx, key, actor(ctx))
+			return err
+		})
+		return done, err
 	}
 }
 

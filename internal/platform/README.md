@@ -141,7 +141,7 @@
 
 ## 后台设置
 
-`adminsettings` 存管理后台的平台级开关，表 `platform.admin_settings`（迁移 platform 00050，只限平台范围，一行）。现在只有 `reason_required`：默认 false；`adminsettings.CheckReason(required, reason)` 是唯一应用它的地方，由守卫对每个请求体声明了 `reason` 的管理操作调用（`contract.go` 从契约读出哪些操作有），所以 122 个操作不各写一遍，模块里也不再校验理由非空。会话（`getSession` 的 `reason_required`）和 `GET/PUT /api/admin/v1/settings/admin-actions`（MFA、`sites.manage`、审计 `admin_settings.update`，记改前改后）读写它；页面按它在「理由（选填）」和「理由（必填）」之间切换，服务端每个请求再判断一次。理由为空时各模块的表里存空串，约束只留上限 1000 字（各模块 `optional_reason` 迁移）。
+`adminsettings` 存管理后台的平台级开关，表 `platform.admin_settings`（迁移 platform 00050，只限平台范围，一行）。现在只有 `reason_required`：默认 false；`adminsettings.CheckReason(required, reason)` 是唯一应用它的地方，由守卫对每个请求体声明了 `reason` 的管理操作调用（`contract.go` 从契约读出哪些操作有），所以 122 个操作不各写一遍，模块里也不再校验理由非空；该操作者的幂等键已有响应的请求放行（`idem.Finished`），由处理器答出存下的响应，所以设置打开前成功的请求丢了应答后仍可重放。会话（`getSession` 的 `reason_required`）和 `GET/PUT /api/admin/v1/settings/admin-actions`（MFA、`sites.manage`、审计 `admin_settings.update`，记改前改后）读写它；页面按它在「理由（选填）」和「理由（必填）」之间切换，服务端每个请求再判断一次。理由为空时各模块的表里存空串，约束只留上限 1000 字（各模块 `optional_reason` 迁移）。
 
 ## 幂等
 

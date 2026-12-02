@@ -135,7 +135,7 @@ func (p consoleParts) listen(calls callNode, service *accounts.Service, cat *cat
 	adminAPI.fileParser, adminAPI.router, adminAPI.routes, adminAPI.health = p.cfg.fileParser, calls.router, calls.routes, calls.health
 	adminAPI.datasets, adminAPI.mailer = p.datasets, p.mailer
 	admin := adminRoutes(adminAPI,
-		&guard{contract: p.adminContract, accounts: service, proxies: p.cfg.trustedProxies, logger: logger, admin: true, reasonRequired: reasonRequired(db)}, p.frontend, logger)
+		&guard{contract: p.adminContract, accounts: service, proxies: p.cfg.trustedProxies, logger: logger, admin: true, reasonRequired: reasonRequired(db), keyFinished: keyFinished(db)}, p.frontend, logger)
 	ops := operationsRoutes(operationsAPI{admin: adminAPI, db: db},
 		&agentGuard{contract: p.operationsContract, accounts: service, db: db, logger: logger}, logger)
 	return nodeRoutes{public: public, admin: admin, operations: ops, calls: calls}, nil

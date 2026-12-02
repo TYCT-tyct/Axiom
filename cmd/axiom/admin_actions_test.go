@@ -56,6 +56,26 @@ func TestReasonIsOptionalByDefault(t *testing.T) {
 	}
 }
 
+// TestReplayAnswersBeforeTheReasonCheck: a request that went through without a reason and is sent again with its key (the
+// response was lost) gets the stored response even though the setting was turned on in between; the same body under a
+// new key is refused, and so is a key another request used.
+func TestReplayAnswersBeforeTheReasonCheck(t *testing.T) {
+	t.Parallel()
+	w := newReasonWorld(t)
+	const body = `{"brand_color":"#335DDF"}`
+	key := newKey()
+	expectAdmin(t, "the first request, setting off", w.change(w.s, http.MethodPut, w.brand, body, key), http.StatusOK, "")
+	w.setRequired(t, `{"reason_required":true}`)
+
+	rec := w.change(w.s, http.MethodPut, w.brand, body, key)
+	expectAdmin(t, "the replay, setting on", rec, http.StatusOK, "")
+	if got := rec.Header().Get("Idempotency-Replayed"); got != "true" {
+		t.Errorf("Idempotency-Replayed = %q, want true", got)
+	}
+	expectAdmin(t, "a new key, setting on", w.change(w.s, http.MethodPut, w.brand, body, newKey()), http.StatusUnprocessableEntity, codeUnprocessable)
+	expectAdmin(t, "another request under the key", w.change(w.s, http.MethodPut, w.brand, `{"brand_color":"#445DDF"}`, key), http.StatusConflict, codeIdempotencyReuse)
+}
+
 // TestReasonRequiredOnceThePlatformAsks: with the setting on, the same operation without a reason, with an empty one or
 // with blanks is a 422 naming the field and changes nothing, and one with a reason goes through, trimmed. The setting
 // is audited, readable on the session, and turning it off (which then needs a reason itself) returns to optional.
