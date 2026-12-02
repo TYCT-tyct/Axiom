@@ -1,0 +1,9 @@
+/* The Login board's body size (.lg-sub, .lg-field input) and the accent for text. Doubled to outrank the board's
+   .lg-note a, which keeps the other notes' links grey. */
+.line.line {
+  font-size: 16px;
+  line-height: 26px;
+}
+.line.line a {
+  color: var(--accentT);
+}

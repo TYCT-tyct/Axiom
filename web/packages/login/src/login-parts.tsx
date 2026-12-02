@@ -6,11 +6,10 @@ import LoginError from "@axiom/boards/Login/regions/LoginError";
 import LoginField from "@axiom/boards/Login/regions/LoginField";
 import LoginLink from "@axiom/boards/Login/regions/LoginLink";
 import LoginNote from "@axiom/boards/Login/regions/LoginNote";
-import { pressBoardButton } from "@axiom/ui";
+import { pressBoardButton, SwitchLine } from "@axiom/ui";
 import {
   type AnchorHTMLAttributes,
   type ComponentProps,
-  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -224,28 +223,21 @@ export function RouteNote({
   const { Link } = useLoginNavigation();
   const RouteLink = useMemo(
     () =>
-      ({ href: _, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) => (
-        <Link to={to} search={{ next }} {...props} style={prominent ? switchLink : undefined} />
-      ),
-    [Link, to, next, prominent],
+      ({ href: _, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) => <Link to={to} search={{ next }} {...props} />,
+    [Link, to, next],
   );
-  return (
-    <LoginNote t={String}>
-      <span style={prominent ? switchLine : undefined}>
-        {lead ? (
-          <>
-            <span>{lead}</span>{" "}
-          </>
-        ) : null}
-        <LoginLink t={String} link={RouteLink} label={label} values={{ to }} />
-      </span>
-    </LoginNote>
+  const line = (
+    <>
+      {lead ? (
+        <>
+          <span>{lead}</span>{" "}
+        </>
+      ) : null}
+      <LoginLink t={String} link={RouteLink} label={label} values={{ to }} />
+    </>
   );
+  return <LoginNote t={String}>{prominent ? <SwitchLine>{line}</SwitchLine> : <span>{line}</span>}</LoginNote>;
 }
-
-// The body's size on the Login board (.lg-sub, .lg-field input) and the console's accent for text.
-const switchLine: CSSProperties = { fontSize: 16, lineHeight: "26px" };
-const switchLink: CSSProperties = { color: "var(--accentT)" };
 
 // The sign-in pages a note leads to, which all take where the visitor was going (routes/auth.tsx guestSearch).
 type RouteTo = "/sign-in" | "/register" | "/reset-password" | "/mfa";
