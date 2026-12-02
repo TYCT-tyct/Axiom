@@ -65,13 +65,12 @@ type Registration struct {
 	draw    func() string
 }
 
-// RegisterRegistration registers the mail job and the cleanup before the queue starts. hashes keys the codes, as it
-// keys the API keys. A node without SMTP takes no mail job, but it still removes expired codes, so a node that once
-// sent mail leaves no rows behind after SMTP is turned off.
+// RegisterRegistration registers the mail job and the cleanup before the queue starts, on every node whether or not
+// SMTP is configured (see RegisterPasswordRecovery). hashes keys the codes, as it keys the API keys.
 func RegisterRegistration(db *pg.DB, queue *pg.Queue, mailer *mail.Mailer, hashes *secret.MACKeys, scope pg.Scope, logger *slog.Logger) (*Registration, error) {
 	r := &Registration{db: db, queue: queue, mailer: mailer, hashes: hashes, scope: scope, logger: logger, deliver: mailer.Send, draw: newEmailCode}
 	tick := func() river.JobArgs { return registrationCleanupArgs{} }
-	if err := registerMailWorkers(queue, mailer, tick, r.cleanup, r.work); err != nil {
+	if err := registerMailWorkers(queue, tick, r.cleanup, r.work); err != nil {
 		return nil, err
 	}
 	return r, nil
@@ -173,8 +172,8 @@ func (emailCodeArgs) InsertOpts() river.InsertOpts {
 
 var errEmailCodeJob = errors.New("accounts: registration code mail failed")
 
-// work mails one request's code. A recipient mailed too recently waits; a message refused for good forgets the address
-// and stops; anything else is tried again, at most five times.
+// work mails one request's code. A recipient mailed too recently waits, and so does a node with no sender; a message
+// refused for good forgets the address and stops; anything else is tried again, at most five times.
 func (r *Registration) work(ctx context.Context, job *river.Job[emailCodeArgs]) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -184,7 +183,10 @@ func (r *Registration) work(ctx context.Context, job *river.Job[emailCodeArgs]) 
 		return nil
 	case errors.Is(err, mail.ErrRateLimited):
 		return river.JobSnooze(time.Minute)
-	case errors.Is(err, mail.ErrRejected) || errors.Is(err, mail.ErrInvalidMessage) || errors.Is(err, mail.ErrNotConfigured):
+	case errors.Is(err, mail.ErrNotConfigured):
+		// This node has no sender now; another node, or this one once it reloads, sends it. The address stays.
+		return river.JobSnooze(noSenderWait)
+	case errors.Is(err, mail.ErrRejected) || errors.Is(err, mail.ErrInvalidMessage):
 		r.logFailure(ctx, job, err)
 		if err := r.db.Tx(ctx, pg.SiteScope(job.Args.Site), func(tx pg.Tx) error {
 			return New().ForgetEmailCodeRequest(ctx, tx, job.Args.ID)
@@ -252,8 +254,6 @@ func (r *Registration) logFailure(ctx context.Context, job *river.Job[emailCodeA
 		category = "rejected"
 	case errors.Is(err, mail.ErrInvalidMessage):
 		category = "invalid_message"
-	case errors.Is(err, mail.ErrNotConfigured):
-		category = "email_disabled"
 	case errors.Is(err, context.DeadlineExceeded):
 		category = "timeout"
 	case pg.SQLState(err) != "":

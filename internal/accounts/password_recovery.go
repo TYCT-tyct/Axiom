@@ -24,29 +24,31 @@ type PasswordRecovery struct {
 	logger *slog.Logger
 }
 
-// RegisterPasswordRecovery registers before the queue starts. A node without SMTP cannot take mail-dependent jobs.
+// RegisterPasswordRecovery registers before the queue starts. The job worker is registered on every node, whether or
+// not SMTP is configured, because an administrator can configure it later (mail.Mailer.Use) and the queue refuses to
+// insert a job whose worker its node lacks until a restart.
 func RegisterPasswordRecovery(db *pg.DB, queue *pg.Queue, mailer *mail.Mailer, scope pg.Scope, logger *slog.Logger) (*PasswordRecovery, error) {
 	r := &PasswordRecovery{db: db, queue: queue, mailer: mailer, scope: scope, logger: logger}
 	tick := func() river.JobArgs { return passwordResetCleanupArgs{} }
-	if err := registerMailWorkers(queue, mailer, tick, r.cleanup, r.work); err != nil {
+	if err := registerMailWorkers(queue, tick, r.cleanup, r.work); err != nil {
 		return nil, err
 	}
 	return r, nil
 }
 
-// registerMailWorkers adds the cleanup every node runs and, when SMTP is configured, the worker that sends the mail.
-// Recovery and open registration are wired alike: a node without SMTP still removes expired rows, so rows a node that
-// once sent mail leaves behind do not stay after SMTP is turned off.
-func registerMailWorkers[C, W river.JobArgs](queue *pg.Queue, mailer *mail.Mailer, tick func() river.JobArgs,
+// noSenderWait is how long a job waits on a node that has no sender: about the interval other nodes take to pick up a
+// configuration that was just saved. The wait spends no attempt.
+const noSenderWait = 30 * time.Second
+
+// registerMailWorkers adds the cleanup and the mail job's worker. Recovery and open registration are wired alike: both
+// run on every node, so a node without SMTP still removes expired rows and takes the jobs a configured node queued.
+func registerMailWorkers[C, W river.JobArgs](queue *pg.Queue, tick func() river.JobArgs,
 	cleanup func(context.Context, *river.Job[C]) error, work func(context.Context, *river.Job[W]) error,
 ) error {
 	if err := river.AddWorkerSafely(queue.Workers(), river.WorkFunc(cleanup)); err != nil {
 		return err
 	}
 	queue.Every(time.Minute, tick)
-	if !mailer.Configured() {
-		return nil
-	}
 	return river.AddWorkerSafely(queue.Workers(), river.WorkFunc(work))
 }
 
@@ -75,6 +77,9 @@ func runMailJob[A river.JobArgs](ctx context.Context, job *river.Job[A], process
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	if err := process(ctx, job.Args); err != nil {
+		if errors.Is(err, mail.ErrNotConfigured) {
+			return river.JobSnooze(noSenderWait)
+		}
 		logFailure(ctx, job.ID, job.Attempt, err)
 		if errors.Is(err, noDomain) || errors.Is(err, ErrBadEmail) {
 			return river.JobCancel(failure)

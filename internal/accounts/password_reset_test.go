@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
-	"net/mail"
 	"net/netip"
 	"strings"
 	"testing"
@@ -28,16 +27,18 @@ type recoveryWorld struct {
 	site
 	recovery *accounts.PasswordRecovery
 	queue    *pg.Queue
+	mailer   *axmail.Mailer
 }
 
-func recoverySite(t *testing.T) recoveryWorld {
+func recoverySite(t *testing.T) recoveryWorld { return recoverySiteOn(t, smtpConfig) }
+
+// recoverySiteOn is recoverySite on a mailer started with cfg.
+func recoverySiteOn(t *testing.T, cfg axmail.Config) recoveryWorld {
 	t.Helper()
 	x := newTestSite(t)
 	logger := slog.New(slog.DiscardHandler)
 	queue := x.db.NewQueue(logger, platform, nil)
-	mailer, err := axmail.Register(t.Context(), x.db, queue, axmail.Config{
-		Host: "localhost", Port: 1, From: mail.Address{Address: "no-reply@example.com"},
-	}, nil, nil, logger)
+	mailer, err := axmail.Register(t.Context(), x.db, queue, cfg, nil, nil, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +60,7 @@ func recoverySite(t *testing.T) recoveryWorld {
 		}
 	})
 	x.s.UsePasswordRecovery(recovery)
-	return recoveryWorld{x, recovery, queue}
+	return recoveryWorld{x, recovery, queue, mailer}
 }
 
 func (x recoveryWorld) requestReset(t *testing.T, email, language string, hosts ...string) uuid.UUID {

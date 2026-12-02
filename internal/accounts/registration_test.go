@@ -3,8 +3,6 @@ package accounts_test
 import (
 	"context"
 	"errors"
-	"log/slog"
-	"net/mail"
 	"net/netip"
 	"regexp"
 	"slices"
@@ -58,38 +56,6 @@ func registrationSite(t *testing.T) registrationWorld {
 	registration.DeliverTo(sent.deliver)
 	x.s.UseRegistration(registration)
 	return registrationWorld{x, registration, sent}
-}
-
-// registrationFor makes a mailer and the registration cleanup on a queue started with the notifications queue paused:
-// the mail jobs stay queued, and the test runs the cleanup itself.
-func registrationFor(t *testing.T, x site) *accounts.Registration {
-	t.Helper()
-	logger := slog.New(slog.DiscardHandler)
-	queue := x.db.NewQueue(logger, platform, nil)
-	mailer, err := axmail.Register(t.Context(), x.db, queue, axmail.Config{
-		Host: "localhost", Port: 1, From: mail.Address{Address: "no-reply@example.com"},
-	}, nil, nil, logger)
-	if err != nil {
-		t.Fatal(err)
-	}
-	registration, err := accounts.RegisterRegistration(x.db, queue, mailer, hashKeys(t, 1), platform, logger)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := exec(t, x.db, platform, "INSERT INTO river.river_queue (name, paused_at) VALUES ('notifications', now()) ON CONFLICT (name) DO UPDATE SET paused_at = now()"); err != nil {
-		t.Fatal(err)
-	}
-	if err := queue.Start(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), 10*time.Second)
-		defer cancel()
-		if err := queue.Stop(ctx); err != nil {
-			t.Error(err)
-		}
-	})
-	return registration
 }
 
 // rules sets s1's registration mode and email check, with the human check off and room in the domain's bucket unless

@@ -6,6 +6,9 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
+
 	"axiom/internal/platform/pg"
 )
 
@@ -86,8 +89,37 @@ func (r *Registration) DrawCodes(codes ...string) {
 
 // MailCodes runs the mail job of every request still waiting for its code, as the paused queue would.
 func (r *Registration) MailCodes(ctx context.Context) error {
+	pending, err := r.pendingCodes(ctx)
+	for _, a := range pending {
+		if err != nil {
+			break
+		}
+		err = r.process(ctx, a)
+	}
+	return err
+}
+
+// WorkCodes runs the River worker of every request still waiting for its code and returns the first error it gave
+// the queue, which is how a test sees a job snoozed.
+func (r *Registration) WorkCodes(ctx context.Context) error {
+	pending, err := r.pendingCodes(ctx)
+	for _, a := range pending {
+		if err != nil {
+			break
+		}
+		err = r.work(ctx, &river.Job[emailCodeArgs]{JobRow: &rivertype.JobRow{Attempt: 1, MaxAttempts: 5}, Args: a})
+	}
+	return err
+}
+
+// WorkPasswordReset runs the River worker of one request and returns what it gave the queue.
+func (r *PasswordRecovery) WorkPasswordReset(ctx context.Context, id uuid.UUID) error {
+	return r.work(ctx, &river.Job[passwordResetArgs]{JobRow: &rivertype.JobRow{Attempt: 1, MaxAttempts: 5}, Args: passwordResetArgs{ID: id}})
+}
+
+func (r *Registration) pendingCodes(ctx context.Context) ([]emailCodeArgs, error) {
 	var pending []emailCodeArgs
-	if err := r.db.Tx(ctx, r.scope, func(tx pg.Tx) error {
+	err := r.db.Tx(ctx, r.scope, func(tx pg.Tx) error {
 		rows, err := tx.Query(ctx, "SELECT site_id, id FROM accounts.registration_email_codes WHERE email IS NOT NULL")
 		if err != nil {
 			return err
@@ -101,15 +133,8 @@ func (r *Registration) MailCodes(ctx context.Context) error {
 			pending = append(pending, a)
 		}
 		return rows.Err()
-	}); err != nil {
-		return err
-	}
-	for _, a := range pending {
-		if err := r.process(ctx, a); err != nil {
-			return err
-		}
-	}
-	return nil
+	})
+	return pending, err
 }
 
 // PurgeRegistrations advances the expiry worker under explicit test control.
