@@ -52,15 +52,15 @@ func TestExchangeValidation(t *testing.T) {
 	t.Parallel()
 
 	for name, edit := range map[string]func(*ExchangeInput){
-		"zero":                    func(in *ExchangeInput) { in.Numerator = "0" },
-		"negative":                func(in *ExchangeInput) { in.Denominator = "-1" },
-		"huge":                    func(in *ExchangeInput) { in.Numerator = strings.Repeat("9", 100000) },
-		"component bound":         func(in *ExchangeInput) { in.Numerator = "1000000000000000001" },
-		"unknown currency":        func(in *ExchangeInput) { in.Base = "ZZZ" },
-		"no currency":             func(in *ExchangeInput) { in.Base = "XXX" },
-		"same currency":           func(in *ExchangeInput) { in.Quote = "USD" },
-		"range":                   func(in *ExchangeInput) { in.Numerator = "1000001"; in.Denominator = "1" },
-		"empty correction reason": func(in *ExchangeInput) { in.Kind = "correction"; in.Reason = "  " },
+		"zero":              func(in *ExchangeInput) { in.Numerator = "0" },
+		"negative":          func(in *ExchangeInput) { in.Denominator = "-1" },
+		"huge":              func(in *ExchangeInput) { in.Numerator = strings.Repeat("9", 100000) },
+		"component bound":   func(in *ExchangeInput) { in.Numerator = "1000000000000000001" },
+		"unknown currency":  func(in *ExchangeInput) { in.Base = "ZZZ" },
+		"no currency":       func(in *ExchangeInput) { in.Base = "XXX" },
+		"same currency":     func(in *ExchangeInput) { in.Quote = "USD" },
+		"range":             func(in *ExchangeInput) { in.Numerator = "1000001"; in.Denominator = "1" },
+		"too long a reason": func(in *ExchangeInput) { in.Reason = strings.Repeat("r", 1001) },
 	} {
 		t.Run(name, func(t *testing.T) {
 			in := fxInput("71", "10", "initial", 0)

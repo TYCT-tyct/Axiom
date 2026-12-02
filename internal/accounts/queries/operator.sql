@@ -2,8 +2,9 @@
 -- users made without an invitation, platform grants, and the factors only the command line changes.
 
 -- name: InsertMainSite :exec
-INSERT INTO accounts.sites (id, name, status, key_prefix, registration, default_tier_id, currency)
-VALUES (@id, @name, 'active', @key_prefix, 'invite', @default_tier_id, @currency);
+-- The registration mode is the column's default.
+INSERT INTO accounts.sites (id, name, status, key_prefix, default_tier_id, currency)
+VALUES (@id, @name, 'active', @key_prefix, @default_tier_id, @currency);
 
 -- name: InsertTier :exec
 INSERT INTO accounts.tiers (id, site_id, name) VALUES (@id, @site_id, @name);

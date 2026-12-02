@@ -4,7 +4,7 @@ import type { LoginPath, LoginSearch } from "@axiom/login";
 // query. The address is the console's own (/console/sign-in?next=…), so a reload or a shared link opens the console.
 export type Place = { path: LoginPath; search: LoginSearch };
 
-const paths: readonly LoginPath[] = ["/sign-in", "/register", "/mfa", "/verify-email", "/reset-password", "/consent"];
+const paths: readonly LoginPath[] = ["/sign-in", "/register", "/mfa", "/reset-password", "/consent"];
 const mount = "/console";
 
 // placeOf reads a sign-in step from an address: null for any other (the homepage, a console page). The query's next is

@@ -64,6 +64,21 @@ func StoredConfig(ctx context.Context, tx pg.Tx, keys *secret.Keyring) (Config, 
 	return cfg, true, err
 }
 
+// Load is, in the platform scope, the configuration a node sends with: the stored one when an administrator saved one (a saved "disabled"
+// included), else fallback, the node's environment. Every node reads it at startup and then every interval (Follow), so
+// a saved change reaches all of them without a restart.
+func Load(ctx context.Context, db *pg.DB, platform pg.Scope, keys *secret.Keyring, fallback Config) (Config, error) {
+	cfg := fallback
+	err := db.ReadTx(ctx, platform, func(tx pg.Tx) error {
+		stored, found, err := StoredConfig(ctx, tx, keys)
+		if found {
+			cfg = stored
+		}
+		return err
+	})
+	return cfg, err
+}
+
 // SaveConfig serializes edits and their audit. Changing a destination cannot forward the previous password to it.
 func SaveConfig(ctx context.Context, tx pg.Tx, keys *secret.Keyring, actor audit.Actor, s Settings, reason string) (Config, error) {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('platform.smtp_config'))`); err != nil {

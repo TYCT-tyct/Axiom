@@ -130,6 +130,11 @@ func buildOwnerDatabase(t *testing.T) (pgtest.Database, struct{}) {
 		t.Fatal(err)
 	}
 	useFastPassword(t, database, ownerEmail)
+	// The tests here register with the owner's invite code; a new site registers openly, with the human check on, and
+	// internal/accounts tests what each mode asks.
+	if err := pgtest.Run(t.Context(), database.Superuser, "UPDATE accounts.sites SET registration = 'invite' WHERE is_main"); err != nil {
+		t.Fatal(err)
+	}
 	return database, struct{}{}
 }
 

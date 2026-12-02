@@ -66,13 +66,6 @@ export const authRoutes = login.addChildren([
   }),
   createRoute({
     ...signInPage,
-    path: "/verify-email",
-    validateSearch: guestSearch,
-    ...mailLinkRoute("/verify-email"),
-    component: lazyRouteComponent(() => import("../auth/verify-email")),
-  }),
-  createRoute({
-    ...signInPage,
     path: "/reset-password",
     validateSearch: guestSearch,
     ...mailLinkRoute("/reset-password"),

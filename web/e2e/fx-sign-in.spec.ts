@@ -231,7 +231,7 @@ test("going from signing in to registering keeps the sea and its solid", async (
     (window as unknown as { sea: Element }).sea = sea;
   });
   const stage = await stageCanvas(page).elementHandle();
-  await page.locator(".lg-form").getByRole("link", { name: "注册", exact: true }).click();
+  await page.locator(".lg-form").getByRole("link", { name: "去注册", exact: true }).click();
   await expect(page).toHaveURL(/\/console\/register$/);
   await expect(page.locator(".lg-title")).toContainText("注册");
   expect(

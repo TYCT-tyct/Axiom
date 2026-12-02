@@ -1328,12 +1328,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Register with an invite code or open registration
-         * @description On a site registering by invitation, makes the user, their personal account, its default workspace and balance, in the site's default tier, and answers 201. It does not sign the user in: the page calls `signIn` next with the same credentials. An unusable code (unknown, its user disabled, or the site not registering by invitation) is one `invalid_invite`; a taken email is `email_taken`, and the whole registration is undone.
+         * Register and sign in
+         * @description Makes the user, their personal account, its default workspace and balance, in the site's default tier, accepts the legal documents named in `consent`, and signs the user in: the answer sets the session cookie as `signIn` does. The site's mode decides the invite code: `open` takes one or none, `invite` needs one, and `closed` refuses with `registration_closed`. The code is a user's invite code, which records that user as the inviter, or an operator's registration code, which spends one of its uses; a code that is given and matches neither (unknown, its user disabled, revoked, expired or used up) is `invalid_invite` naming `/invite_code`, never ignored. On a site that verifies addresses (`getSite`'s `email_verification`), `email_code` must be the code `sendRegistrationCode` mailed: a wrong one is `invalid_email_code`, and one that expired, was replaced, failed five times or was never sent is `email_code_expired`. A taken email is `email_taken`; every refusal undoes the whole registration.
          *
-         *     On a site with open registration, checks the address against the site's domain lists and the proof of work, stores one pending registration without a password, and queues a single-use verification link; the answer is always 202 for a well-formed address, whether or not it is registered already, so an anonymous caller cannot learn which addresses exist. A password in this request is ignored: the verification page sets it after the address is proved, so a caller cannot choose the password of an address it does not own. A duplicate is found when the link is clicked and answered with `email_taken` there. A site that sets open registration but cannot send mail answers 503 `email_unavailable`, and a closed site `registration_closed`. An invite code given there names the inviter the user is created with at verification, a repeated request replacing it; an unusable code (unknown, its user disabled, or of another site) is ignored with the same 202, so the answer does not tell which codes work.
-         *
-         *     Limits: the per-IP bucket of `signIn`, and on open registration, the email domain's bucket.
+         *     Limits: the per-IP bucket of `signIn`; on a site that does not verify addresses, the human check and the email domain's bucket too, which `sendRegistrationCode` spends otherwise.
          */
         post: operations["register"];
         delete?: never;
@@ -1342,7 +1340,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/console/v1/auth/verify-email": {
+    "/api/console/v1/auth/register/code": {
         parameters: {
             query?: never;
             header?: never;
@@ -1352,10 +1350,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Verify an open registration's email
-         * @description Turns the single-use token from the verification mail and the password chosen by the mailbox owner into the user, their personal account, its default workspace and balance. The password is validated and hashed only after the token is found; no password is kept before this request. The token is bound to the console domain and the pending registration; an unknown, expired or already used one is one `invalid_verification`, and an address registered in the meantime is `email_taken`. The user is not signed in: the page sends them to sign in with the password they chose. Limits: the per-IP bucket of `signIn`; an attempt spends one before the token is looked up or the password is hashed.
+         * Mail a registration's email code
+         * @description Mails a 6-digit code to the address, for `register`'s `email_code` on a site that verifies addresses; the mail holds the code and nothing to click. The code is valid for 10 minutes; a new one may be asked for 60 seconds after the last, and replaces it. The answer is the same 202 whether or not the address is registered, so it does not tell which addresses exist. A site that does not verify addresses answers 409 `conflict`, a closed one `registration_closed`, and a node that cannot send mail 503 `email_unavailable`.
+         *
+         *     Limits: the per-IP bucket of `signIn`, the site's human check, and the email domain's bucket. A resend within 60 seconds of the last is a 429 whose `Retry-After` says how long is left.
          */
-        post: operations["verifyEmail"];
+        post: operations["sendRegistrationCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2532,7 +2532,7 @@ export interface components {
          * @description The closed list of failure codes. A code is added in a contract change, so a client that translates every code fails to compile until it knows the new one.
          * @enum {string}
          */
-        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable" | "account_deactivated";
+        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "invalid_email_code" | "email_code_expired" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable" | "account_deactivated";
         /**
          * @description An exact amount of credit in billionths of one unit of the site's currency, as text so a JSON number cannot round it.
          * @example 5000000000
@@ -2720,6 +2720,8 @@ export interface components {
              * @description The origin of the site's user console: its enabled HTTPS console domain, the login domain when it has one, the same kind of domain the site's mail links point at, never taken from a request's Host. Sent by the admin to any signed-in admin of the site; absent when the site has no such domain, on the console and on an older node.
              */
             console_url?: string;
+            /** @description Whether the platform requires a reason on every admin operation (`getAdminActionSettings`), so a form can say "required" or "optional" before it is sent. Absent on an older node, which a page reads as optional; the server decides again on every request. */
+            reason_required?: boolean;
             /**
              * Format: date-time
              * @description When the newest announcement live on the account's site began, so the console can mark announcements it has not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an older node.
@@ -2951,9 +2953,9 @@ export interface components {
              * @example sk-ax-v1-
              */
             key_prefix: string;
-            /** @description Whether open registration verifies the address by mail before the user exists. Absent on a node of the previous release. */
+            /** @description Whether registration needs the code `sendRegistrationCode` mails. Absent on a node of the previous release. */
             email_verification?: boolean;
-            /** @description The proof of work the open-registration page must solve. Absent when the site does not check, or when the node predates open registration. */
+            /** @description The proof of work the registration page solves: for `sendRegistrationCode` where `email_verification` is true, for `register` otherwise. Absent when the site does not check or does not register. */
             human_check?: {
                 /** @description Leading zero bits the SHA-256 of `axiom-registration-v1`, the site id, the normalized email and the decimal nonce must have. */
                 bits: number;
@@ -2965,7 +2967,7 @@ export interface components {
              */
             api_base_url?: string;
             /**
-             * @description `invite` needs an invite code; `closed` takes no one; `open` verifies the address by mail, with the site's human check, domain lists and limits.
+             * @description `open` takes anyone, with an invite code or without; `invite` needs a user's invite code or an operator's registration code; `closed` takes no one.
              * @enum {string}
              */
             registration: "invite" | "closed" | "open";
@@ -3055,34 +3057,27 @@ export interface components {
             recovery_codes?: string[];
         };
         RegisterRequest: {
-            /** @description Required on an invite-only site; optional where registration is open, where it names the inviter the verified user keeps. */
+            /** @description A user's invite code or an operator's registration code. Required on an invite-only site, optional on an open one. */
             invite_code?: string;
             email: string;
-            /** @description Required on an invite-only site. Open registration does not keep it: the page chooses the password on the verification page, so an unauthenticated caller cannot choose the password of an address it does not own. */
+            /** @description Required. */
             password?: string;
-            /** @description The decimal nonce that solves the site's proof of work. Required where `human_check` is present. */
+            /** @description The code `sendRegistrationCode` mailed. Required where `getSite`'s `email_verification` is true. */
+            email_code?: string;
+            /** @description The decimal nonce that solves the site's proof of work. Required where `human_check` is present and `email_verification` is not. */
             human_check?: string;
+            /** @description The current legal documents the person accepted. Required on a site that publishes any, where a missing or stale version is `consent_required`. */
+            consent?: components["schemas"]["LegalDocumentVersion"][];
+        };
+        RegistrationCodeRequest: {
+            email: string;
             /**
-             * @description The language of the verification mail; absent means en. The page sends its own.
+             * @description The language of the mail; absent means en. The page sends its own.
              * @enum {string}
              */
             language?: "zh" | "en";
-            /** @description The current legal documents the person accepted. Required on a site that publishes any, where a missing or stale version is `consent_required`; open registration checks it at verify-email instead, because no user exists yet. */
-            consent?: components["schemas"]["LegalDocumentVersion"][];
-        };
-        Registered: {
-            user_id: components["schemas"]["UserId"];
-        };
-        RegistrationPending: {
-            /** @enum {string} */
-            status: "verification_sent";
-        };
-        VerifyEmailRequest: {
-            token: string;
-            /** @description The password chosen by the mailbox owner when the link is clicked. */
-            password: string;
-            /** @description The current legal documents the person accepted, shown on the verification page. Required on a site that publishes any; a missing or stale version is `consent_required`. */
-            consent?: components["schemas"]["LegalDocumentVersion"][];
+            /** @description The decimal nonce that solves the site's proof of work. Required where `getSite`'s `human_check` is present. */
+            human_check?: string;
         };
         /** @description Creator identity; unavailable names use the explicit placeholder Unknown user. */
         KeyCreator: {
@@ -3573,7 +3568,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The request is well formed but a rule refuses it (`invalid_invite`, `weak_password`, `not_ready`, `unprocessable`, `cap_exceeded`); `message` says which. */
+        /** @description The request is well formed but a rule refuses it (`invalid_invite`, `invalid_email_code`, `email_code_expired`, `weak_password`, `not_ready`, `unprocessable`, `cap_exceeded`); `message` says which. */
         Unprocessable: {
             headers: {
                 [name: string]: unknown;
@@ -5921,22 +5916,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Registered with an invite code. */
+            /** @description Registered and signed in. */
             201: {
                 headers: {
+                    "Set-Cookie": components["headers"]["SetCookie"];
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Registered"];
-                };
-            };
-            /** @description Open registration accepted; a verification link is on its way. */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistrationPending"];
+                    "application/json": components["schemas"]["SessionGrant"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -5944,19 +5931,10 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
-            /** @description Open registration on a site that cannot send mail (`email_unavailable`), or the service is busy (`unavailable`). */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
             default: components["responses"]["Failure"];
         };
     };
-    verifyEmail: {
+    sendRegistrationCode: {
         parameters: {
             query?: never;
             header?: never;
@@ -5965,12 +5943,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["VerifyEmailRequest"];
+                "application/json": components["schemas"]["RegistrationCodeRequest"];
             };
         };
         responses: {
-            /** @description Verified. */
-            204: {
+            /** @description The code is on its way. */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5981,6 +5959,15 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
+            /** @description The node cannot send mail (`email_unavailable`), or the service is busy (`unavailable`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             default: components["responses"]["Failure"];
         };
     };

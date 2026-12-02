@@ -3,7 +3,8 @@ import { DataState } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Facts } from "./parts";
-import { siteRegistrationQuery } from "./queries";
+import { RegistrationCodes } from "./registration-codes";
+import { siteRegistrationQuery } from "./registration-queries";
 import { ChipSetting, ChoiceSetting, NumberSetting, SettingsCard, SwitchSetting } from "./setting-rows";
 import { type SettingDrafts, SettingsSubmit, type SettingValue, useSettingDrafts } from "./settings-drafts";
 
@@ -12,6 +13,7 @@ type View = AdminSchemas["RegistrationPolicyView"];
 type Mode = Policy["mode"];
 type Key =
   | "registration.mode"
+  | "registration.emailVerification"
   | "registration.humanCheck"
   | "registration.bits"
   | "registration.burst"
@@ -20,7 +22,7 @@ type Key =
   | "registration.deny";
 type NumberKey = "registration.bits" | "registration.burst" | "registration.perHour";
 
-const modes: readonly Mode[] = ["invite", "closed", "open"];
+const modes: readonly Mode[] = ["open", "invite", "closed"];
 // The bounds the contract gives each number (api/admin.yaml RegistrationPolicy).
 const bounds: Record<NumberKey, { min: number; max: number }> = {
   "registration.bits": { min: 12, max: 24 },
@@ -53,6 +55,7 @@ export function SiteRegistration({ siteId }: { siteId: AdminSchemas["SiteId"] })
 function savedOf({ policy }: View): Record<Key, SettingValue> {
   return {
     "registration.mode": policy.mode,
+    "registration.emailVerification": policy.email_verification === true,
     "registration.humanCheck": policy.human_check,
     "registration.bits": String(policy.human_check_bits),
     "registration.burst": String(policy.domain_burst),
@@ -74,6 +77,7 @@ function validRegistrationValue(key: Key, value: SettingValue): boolean {
 function policyOf(values: Record<Key, SettingValue>): Policy {
   return {
     mode: values["registration.mode"] as Mode,
+    email_verification: values["registration.emailVerification"] === true,
     human_check: values["registration.humanCheck"] === true,
     human_check_bits: Number(values["registration.bits"]),
     domain_burst: Number(values["registration.burst"]),
@@ -111,6 +115,13 @@ function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; vi
           setting="registration.mode"
           options={modes.map((mode) => ({ value: mode, label: t(`settings.registration.modes.${mode}`) }))}
         />
+        <SwitchSetting
+          drafts={drafts}
+          setting="registration.emailVerification"
+          // Without mail the code cannot be sent, so it cannot be turned on; one that is saved on can still be turned
+          // off, and back on in the same draft.
+          disabled={view.mail_configured !== true && view.policy.email_verification !== true}
+        />
         <SwitchSetting drafts={drafts} setting="registration.humanCheck" />
         <RegistrationNumber drafts={drafts} setting="registration.bits" unit={t("unit.bits")} />
       </SettingsCard>
@@ -132,6 +143,7 @@ function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; vi
           placeholder={t("settings.registration.denyPlaceholder")}
         />
       </SettingsCard>
+      <RegistrationCodes siteId={siteId} />
       <SettingsSubmit drafts={drafts} />
     </>
   );

@@ -2,6 +2,7 @@ package catalog_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"uuid"
 
@@ -281,8 +282,12 @@ func TestHistoryAndAudit(t *testing.T) {
 	if n := query[int](s, platformScope, "SELECT count(*) FROM catalog.change"); n != changes {
 		t.Errorf("a refused operation left %d changes", n-changes)
 	}
-	_, err = s.c.SaveAuthor(s.t.Context(), catalog.SaveAuthorRequest{Actor: op().Actor, Key: uuid.NewV7(), Slug: "x", Name: "X"})
+	// The reason is optional (#1006) but bounded; the empty one is stored as it is.
+	_, err = s.c.SaveAuthor(s.t.Context(), catalog.SaveAuthorRequest{Actor: op().Actor, Key: uuid.NewV7(), Slug: "x", Name: "X", Reason: strings.Repeat("r", 1001)})
 	wantErr(t, err, "reason")
+	if _, err := s.c.SaveAuthor(s.t.Context(), catalog.SaveAuthorRequest{Actor: op().Actor, Key: uuid.NewV7(), Slug: "x", Name: "X"}); err != nil {
+		t.Errorf("an author saved without a reason: %v", err)
+	}
 }
 
 // TestNamesAreUnique: normalized, a name belongs to one model, whichever spelling and whichever visibility.

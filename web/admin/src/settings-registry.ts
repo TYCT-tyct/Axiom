@@ -74,6 +74,12 @@ export const settingsRegistry = {
     label: "setting.site.contactUrl",
     detail: "setting.site.contactUrlDetail",
   },
+  "site.reasonRequired": {
+    page: "site",
+    operation: "setAdminActionSettings",
+    label: "setting.site.reasonRequired",
+    detail: "setting.site.reasonRequiredDetail",
+  },
   "signin.domain": {
     page: "signin",
     operation: "updateSiteSignIn",
@@ -91,6 +97,12 @@ export const settingsRegistry = {
     operation: "updateSiteRegistration",
     label: "setting.registration.mode",
     detail: "setting.registration.modeDetail",
+  },
+  "registration.emailVerification": {
+    page: "registration",
+    operation: "updateSiteRegistration",
+    label: "setting.registration.emailVerification",
+    detail: "setting.registration.emailVerificationDetail",
   },
   "registration.humanCheck": {
     page: "registration",

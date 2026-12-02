@@ -330,13 +330,6 @@ export const publicationsQuery = queryOptions({
   queryFn: ({ signal }) => unwrap(adminApi.GET(`${base}/pricing/publications`, { signal })),
 });
 
-export const siteRegistrationQuery = (siteId: AdminSchemas["SiteId"]) =>
-  queryOptions({
-    queryKey: [accountKey, "site-registration", siteId],
-    queryFn: ({ signal }) =>
-      unwrap(adminApi.GET(`${base}/sites/{site_id}/registration`, { params: { path: { site_id: siteId } }, signal })),
-  });
-
 export const siteSignInQuery = (siteId: AdminSchemas["SiteId"]) =>
   queryOptions({
     queryKey: [accountKey, "site-sign-in", siteId],
@@ -385,6 +378,11 @@ export const sourceClassesQuery = queryOptions({
 export const mailSettingsQuery = queryOptions({
   queryKey: [accountKey, "mail-settings"],
   queryFn: ({ signal }) => unwrap(adminApi.GET(`${base}/settings/mail`, { signal })),
+});
+
+export const adminActionSettingsQuery = queryOptions({
+  queryKey: [accountKey, "admin-action-settings"],
+  queryFn: ({ signal }) => unwrap(adminApi.GET(`${base}/settings/admin-actions`, { signal })),
 });
 
 export const searchSettingsQuery = queryOptions({

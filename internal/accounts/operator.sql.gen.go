@@ -34,8 +34,8 @@ func (q *Queries) InsertDomain(ctx context.Context, db DBTX, arg InsertDomainPar
 
 const insertMainSite = `-- name: InsertMainSite :exec
 
-INSERT INTO accounts.sites (id, name, status, key_prefix, registration, default_tier_id, currency)
-VALUES ($1, $2, 'active', $3, 'invite', $4, $5)
+INSERT INTO accounts.sites (id, name, status, key_prefix, default_tier_id, currency)
+VALUES ($1, $2, 'active', $3, $4, $5)
 `
 
 type InsertMainSiteParams struct {
@@ -48,6 +48,7 @@ type InsertMainSiteParams struct {
 
 // What the command line does to sites and users (README.md「第一个用户」): the main site, its first tier and domains,
 // users made without an invitation, platform grants, and the factors only the command line changes.
+// The registration mode is the column's default.
 func (q *Queries) InsertMainSite(ctx context.Context, db DBTX, arg InsertMainSiteParams) error {
 	_, err := db.Exec(ctx, insertMainSite,
 		arg.ID,

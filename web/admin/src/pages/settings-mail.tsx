@@ -1,11 +1,11 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
-import { ActionButton, DataState, Field, PageHead, SettingRow, Tag, Text } from "@axiom/ui";
+import { ActionButton, DataState, Field, PageHead, SettingRow, Tag } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, isProblem, type Problem } from "../change";
-import { mailSavedRestart, readMail } from "../mail-read";
+import { readMail } from "../mail-read";
 import { PageBody } from "../parts";
 import { mailSettingsQuery } from "../queries";
 import { NumberSetting, SecretSetting, SettingsCard, SwitchSetting, TextSetting } from "../setting-rows";
@@ -75,7 +75,7 @@ function useMailDrafts(view: Settings) {
             body: { settings, reason },
           }),
         );
-        if (mailSavedRestart(sent.data)) say(t("settings.mail.restartSaved"));
+        say(t("settings.mail.saved"));
         return sent;
       },
     },
@@ -122,14 +122,11 @@ function Rows({ view }: { view: Settings }) {
   );
 }
 
-// Where the settings in force come from, and that a saved change waits for a restart.
+// Where the settings in force come from. A saved change is in force at once, with no restart.
 function Origin({ view }: { view: Settings }) {
   const { t } = useTranslation();
   return (
-    <SettingRow
-      title={t("settings.mail.source")}
-      detail={view.restart_required ? <Text tone="warn">{t("settings.mail.restartBody")}</Text> : undefined}
-    >
+    <SettingRow title={t("settings.mail.source")} detail={t("settings.mail.sourceDetail")}>
       <Tag>{t(`settings.mail.sources.${view.source ?? "environment"}`)}</Tag>
     </SettingRow>
   );

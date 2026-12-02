@@ -13,6 +13,9 @@ export default {
       pricesPublicDetail: "没有登录的人也能打开价格页",
       billing: "扣费顺序",
       billingDetail: "账户同时有套餐和余额时先用哪个",
+      reasonRequired: "后台操作必须填写理由",
+      reasonRequiredDetail:
+        "关闭时理由可以不填；打开后，所有后台操作都要写理由才能提交。审计日志照常记录是谁、什么时候、改了什么",
       docsUrl: "文档地址",
       docsUrlDetail: "控制台帮助菜单里的“文档”。写 https:// 或 mailto: 开头的地址；留空打开本站自己的 /docs 页面",
       statusUrl: "服务状态地址",
@@ -110,7 +113,9 @@ export default {
     },
     registration: {
       mode: "谁可以注册",
-      modeDetail: "关掉之后，已有的账号不受影响。开放注册需要能发信的节点。",
+      modeDetail: "关掉之后，已有的账号不受影响。",
+      emailVerification: "邮箱验证码",
+      emailVerificationDetail: "注册时向邮箱发送 6 位验证码。需先在平台的邮件设置里配置好邮件，才能打开。",
       humanCheck: "注册时做人机验证",
       humanCheckDetail: "浏览器先解一道和本站、邮箱绑定的小题，服务器才保存注册请求，拦住批量注册。",
       bits: "验证难度",

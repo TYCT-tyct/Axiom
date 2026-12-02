@@ -162,7 +162,7 @@ const testResult = scene(
     await openListed(p);
     await press(p, "suppliers.test.title");
     const form = p.getByRole("dialog");
-    await form.getByLabel(words("change.reason")).fill("check the endpoint after the key rotation");
+    await form.getByLabel(words("change.reasonRequired")).fill("check the endpoint after the key rotation");
     await form.locator("button[type=submit]").click();
     await form.getByText(words("suppliers.test.total")).waitFor();
   },
@@ -178,7 +178,7 @@ const unsettled = (name: string, path: string, open: string, fill: (p: Page) => 
       await press(p, open);
       const form = p.getByRole("dialog");
       await fill(p);
-      await form.getByLabel(words("change.reason")).fill("because the owner asked");
+      await form.getByLabel(words("change.reasonRequired")).fill("because the owner asked");
       await p.route(`**${answer.path}`, (route) => answer.reply(route), { times: 1 });
       await form.locator("button[type=submit]").click();
       await form

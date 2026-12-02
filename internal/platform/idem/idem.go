@@ -93,6 +93,17 @@ func Lookup[T any](ctx context.Context, tx pg.Tx, c Claim) (response T, found bo
 	return response, true, nil
 }
 
+// Finished reports whether the actor's request already ran under the key and has a response. Such a key cannot make a
+// change again: Once answers its holder with the stored response and anyone else with ErrReused, so a guard may let the
+// request through before it checks anything that only a new change needs.
+func Finished(ctx context.Context, tx pg.Tx, key uuid.UUID, actor audit.Actor) (bool, error) {
+	rows, err := queries.ClaimedKey(ctx, tx, key)
+	if err != nil {
+		return false, fmt.Errorf("idem: read the claim: %w", err)
+	}
+	return len(rows) == 1 && rows[0].Response != nil && rows[0].Actor == actor.String(), nil
+}
+
 // replay is Lookup for a key that must have been claimed with its response: the claim and the response commit in one
 // transaction, so a key without one cannot be replayed.
 func replay[T any](ctx context.Context, tx pg.Tx, c Claim) (T, error) {

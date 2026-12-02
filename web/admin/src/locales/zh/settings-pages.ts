@@ -5,6 +5,8 @@ export default {
     brand: "品牌",
     brandLede: "用户在登录页、控制台和邮件里看到的样子",
     billing: "计费和展示",
+    actions: "后台操作",
+    actionsLede: "管理员在后台做的改动怎样留下理由，对整个平台生效",
     help: "帮助链接",
     helpLede: "控制台帮助菜单和网站页脚指向的地址",
     about: "关于",
@@ -23,6 +25,8 @@ export default {
     entry: "注册入口",
     domains: "邮箱域名",
     domainsLede: "限制同一个域名的批量注册，或只允许指定域名的邮箱",
+    codes: "注册码",
+    codesLede: "仅限邀请时，注册要填一个有效的注册码",
   },
   sessions: {
     lede: "登录保持多久，以及尝试登录太多次怎么办。",

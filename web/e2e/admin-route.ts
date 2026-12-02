@@ -1,12 +1,17 @@
 import type { components, paths } from "../packages/api/src/admin.gen.ts";
 import type { AdminState } from "./admin-data.ts";
-import { type Ctx as CoreCtx, createRoute, type Needs } from "./mock.ts";
+import { type Ctx as CoreCtx, createRoute, fail, type Needs, ok } from "./mock.ts";
 
 // What every file of the admin's answers shares: the typed route builder of the admin contract and what an operation
 // asks of a session (api/admin.yaml): the admin's operations all need a session that passed two-step verification and
 // a permission, and a change besides takes an Idempotency-Key and a reason.
 
 export const base = "/api/admin/v1";
+
+// The site settings a settings page reads besides its own; another site's are not found, as on the server.
+export function ofSite<T>(state: AdminState, siteId: string | undefined, body: T) {
+  return siteId === state.siteId ? ok(body) : fail(404, "not_found");
+}
 
 type Login = components["schemas"]["SupplierLogin"];
 

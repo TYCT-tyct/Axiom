@@ -59,6 +59,8 @@ type consoleFixture struct {
 	pay     *payments.Payments
 	gateway *fakeGateway
 	queue   *pg.Queue
+	// codes receives each registration code mail the node sends, where a test reads the code: it is stored nowhere.
+	codes chan axmail.Message
 }
 
 func newConsoleFixture(t *testing.T) consoleFixture {
@@ -97,6 +99,7 @@ func startNodeWithModels(c commandLine, clock *testClock, withRegistration bool,
 		Platform: pg.PlatformScope(), Hashes: macKeys(c.t), Keyring: masterKeys(c.t), Now: clock.Now, OnAccountOpened: openBalance, KeyPreset: keyPreset,
 	}
 	var queue *pg.Queue
+	codes := make(chan axmail.Message, 8)
 	if withRegistration {
 		queue = c.db.NewQueue(logger, pg.PlatformScope(), nil)
 		mailer, err := axmail.Register(c.t.Context(), c.db, queue, axmail.Config{
@@ -105,10 +108,14 @@ func startNodeWithModels(c commandLine, clock *testClock, withRegistration bool,
 		if err != nil {
 			c.t.Fatal(err)
 		}
-		registration, err := accounts.RegisterRegistration(c.db, queue, mailer, pg.PlatformScope(), logger)
+		registration, err := accounts.RegisterRegistration(c.db, queue, mailer, config.Hashes, pg.PlatformScope(), logger)
 		if err != nil {
 			c.t.Fatal(err)
 		}
+		registration.DeliverTo(func(_ context.Context, msg axmail.Message) error {
+			codes <- msg
+			return nil
+		})
 		config.Registration = registration
 	}
 	svc, err := accounts.NewService(c.db, config)
@@ -142,7 +149,7 @@ func startNodeWithModels(c commandLine, clock *testClock, withRegistration bool,
 		c.t.Fatal(err)
 	}
 	routes := publicRoutes(consoleAPI{sessionCursorKey: []byte("test-session-cursor-key"), logger: logger, charges: billing.NewChargeReader(logger, nil), exit: exit, version: "test", accounts: svc, payments: pay, catalog: cat, db: c.db, models: models, classes: classes, router: checkRouter(c.t)}, &guard{contract: loadedContract(c.t), accounts: svc, logger: logger}, testFrontend(c.t), logger)
-	return consoleFixture{commandLine: c, svc: svc, routes: routes, clock: clock, logs: logs, pay: pay, gateway: gateway, queue: queue}
+	return consoleFixture{commandLine: c, svc: svc, routes: routes, clock: clock, logs: logs, pay: pay, gateway: gateway, queue: queue, codes: codes}
 }
 
 // restarted is a new node on the same database, as the reload loop would make the old one after 30 seconds: it sees

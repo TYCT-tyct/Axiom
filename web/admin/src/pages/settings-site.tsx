@@ -1,9 +1,10 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
+import { useReadSession } from "@axiom/app";
 import { CopyButton, DataState, Mono, SettingRow } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { modelPricesChangeUnconfirmed } from "../model-prices";
-import { siteBrandQuery, siteSettingsQuery, systemSettingsQuery } from "../queries";
+import { adminActionSettingsQuery, siteBrandQuery, siteSettingsQuery, systemSettingsQuery } from "../queries";
 import { ChoiceSetting, OptionalView, SettingsCard, SwitchSetting, TextSetting } from "../setting-rows";
 import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
 import { BrandPreviewRow, brandValid } from "../site-brand";
@@ -14,7 +15,7 @@ import { say } from "../toasts";
 
 type SiteId = AdminSchemas["SiteId"];
 type Billing = NonNullable<AdminSchemas["SiteSettings"]["billing_preference"]>;
-type Key = "site.name" | "site.color" | "site.pricesPublic" | "site.billing" | HelpKey;
+type Key = "site.name" | "site.color" | "site.pricesPublic" | "site.billing" | "site.reasonRequired" | HelpKey;
 
 // The help links, by the draft that edits each and the field of the contract that stores it.
 const helpFields = {
@@ -40,6 +41,7 @@ function Views({ siteId }: { siteId: SiteId }) {
   const system = useQuery(systemSettingsQuery(siteId));
   const settings = useQuery(siteSettingsQuery(siteId));
   const brand = useQuery(siteBrandQuery(siteId));
+  const actions = useQuery(adminActionSettingsQuery);
   return (
     <DataState query={system}>
       {(systemView) => (
@@ -47,7 +49,17 @@ function Views({ siteId }: { siteId: SiteId }) {
           {(settingsView) => (
             <OptionalView query={brand}>
               {(brandView) => (
-                <Rows siteId={siteId} system={systemView} settings={settingsView} brand={brandView?.brand_color} />
+                <OptionalView query={actions}>
+                  {(actionsView) => (
+                    <Rows
+                      siteId={siteId}
+                      system={systemView}
+                      settings={settingsView}
+                      brand={brandView?.brand_color}
+                      actions={actionsView}
+                    />
+                  )}
+                </OptionalView>
               )}
             </OptionalView>
           )}
@@ -63,15 +75,18 @@ type RowsProps = {
   settings: AdminSchemas["SiteSettingsView"];
   // undefined where the node has no brand operation
   brand: string | undefined;
+  // undefined where the node has no admin action settings
+  actions: AdminSchemas["AdminActionSettings"] | undefined;
 };
 
-function savedOf({ system, settings, brand }: RowsProps): Record<Key, SettingValue> {
+function savedOf({ system, settings, brand, actions }: RowsProps): Record<Key, SettingValue> {
   const { settings: own, defaults } = settings;
   return {
     "site.name": system.name ?? "",
     "site.color": brand ?? "",
     "site.pricesPublic": own.model_prices_public ?? defaults.model_prices_public ?? true,
     "site.billing": own.billing_preference ?? defaults.billing_preference ?? "subscription_first",
+    "site.reasonRequired": actions?.reason_required === true,
     "site.docsUrl": own.help_links?.docs_url ?? "",
     "site.statusUrl": own.help_links?.status_url ?? "",
     "site.contactUrl": own.help_links?.contact_url ?? "",
@@ -82,6 +97,7 @@ function useSiteDrafts(props: RowsProps) {
   const { t } = useTranslation();
   const { siteId, settings } = props;
   const saved = savedOf(props);
+  const readSession = useReadSession();
   return useSettingDrafts<Key>({
     scope: `settings:site:${siteId}`,
     saved,
@@ -95,6 +111,17 @@ function useSiteDrafts(props: RowsProps) {
       return (key === "site.color" || key in helpFields) && value === "" ? t("drafts.default") : undefined;
     },
     writes: {
+      // The forms of every page read the requirement from the session, so it is read again once the switch is saved.
+      setAdminActionSettings: async (values, { reason, key }) => {
+        const sent = await unwrapChange(
+          adminApi.PUT("/api/admin/v1/settings/admin-actions", {
+            params: { header: { "Idempotency-Key": key } },
+            body: { reason_required: values["site.reasonRequired"] === true, reason },
+          }),
+        );
+        await readSession();
+        return sent;
+      },
       setSystemSettings: (values, { reason, key }) =>
         unwrapChange(
           adminApi.PUT("/api/admin/v1/sites/{site_id}/system-settings", {
@@ -136,7 +163,7 @@ function useSiteDrafts(props: RowsProps) {
 function Rows(props: RowsProps) {
   const { t } = useTranslation();
   const drafts = useSiteDrafts(props);
-  const { system, settings, brand, siteId } = props;
+  const { system, settings, brand, siteId, actions } = props;
   return (
     <>
       <SettingsCard scope="site" title={t("settings.pages.site.brand")} lede={t("settings.pages.site.brandLede")}>
@@ -161,6 +188,15 @@ function Rows(props: RowsProps) {
           options={billings.map((value) => ({ value, label: t(`settings.billing.values.${value}`) }))}
         />
       </SettingsCard>
+      {actions === undefined ? null : (
+        <SettingsCard
+          scope="platform"
+          title={t("settings.pages.site.actions")}
+          lede={t("settings.pages.site.actionsLede")}
+        >
+          <SwitchSetting drafts={drafts} setting="site.reasonRequired" />
+        </SettingsCard>
+      )}
       <SettingsCard scope="site" title={t("settings.pages.site.help")} lede={t("settings.pages.site.helpLede")}>
         {helpKeys.map((key) => (
           <TextSetting

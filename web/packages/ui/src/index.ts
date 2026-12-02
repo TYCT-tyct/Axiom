@@ -119,6 +119,7 @@ export {
 export { StatusDot } from "./components/status-dot";
 export { StepList } from "./components/step-list";
 export { Switch } from "./components/switch";
+export { SwitchLine } from "./components/switch-line";
 export { Table, Td, Th } from "./components/table";
 export { TableToolbar } from "./components/table-toolbar";
 // Badge is the name pages were written with for a Tag (#747).

@@ -120,7 +120,7 @@ func TestInitSite(t *testing.T) {
 		t.Errorf("a second main site: %v", err)
 	}
 	if got := texts(t, db, platform, "SELECT s.currency || ' ' || s.is_main::text || ' ' || (t.id = s.default_tier_id)::text || ' ' || s.registration "+
-		"FROM accounts.sites s JOIN accounts.tiers t ON t.site_id = s.id"); len(got) != 1 || got[0] != "USD true true invite" {
+		"FROM accounts.sites s JOIN accounts.tiers t ON t.site_id = s.id"); len(got) != 1 || got[0] != "USD true true open" {
 		t.Errorf("the site and its tier: %v", got)
 	}
 	want := []string{

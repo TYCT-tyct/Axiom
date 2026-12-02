@@ -26,7 +26,7 @@ const press = (page: Page, key: string) => page.getByRole("button", { name: word
 const done = (page: Page) => dialog(page).getByText(zhText("change.done"));
 
 async function send(page: Page, reason = "because the owner asked") {
-  await dialog(page).getByLabel(words("change.reason")).fill(reason);
+  await dialog(page).getByLabel(words("change.reasonRequired")).fill(reason);
   await submit(page).click();
 }
 
@@ -55,7 +55,7 @@ test.describe("a grant whose answer is lost", () => {
     await expect(alert(page)).toContainText(zhText("change.unknown"));
     // nothing the request is made of can be changed before it is settled
     await expect(dialog(page).getByLabel(amount)).toBeDisabled();
-    await expect(dialog(page).getByLabel(words("change.reason"))).toBeDisabled();
+    await expect(dialog(page).getByLabel(words("change.reasonRequired"))).toBeDisabled();
     await expect(submit(page)).toHaveText(zhText("change.resend"));
 
     await submit(page).click();
@@ -87,7 +87,7 @@ test.describe("a grant whose answer is lost", () => {
     await dialog(page).getByLabel(amount).fill("25");
     await send(page);
     await expect(dialog(page).getByLabel(amount)).toBeDisabled();
-    await expect(dialog(page).getByLabel(words("change.reason"))).toBeDisabled();
+    await expect(dialog(page).getByLabel(words("change.reasonRequired"))).toBeDisabled();
     lose();
     await expect(alert(page)).toContainText(zhText("change.unknown"));
     await expect(dialog(page).getByLabel(amount)).toHaveValue("25");

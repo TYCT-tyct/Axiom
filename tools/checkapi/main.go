@@ -379,7 +379,9 @@ func listsPage(r *openapi3.Response) bool {
 	return media != nil && media.Schema != nil && media.Schema.Value.Properties["next_cursor"] != nil
 }
 
-// idempotency: a change takes an Idempotency-Key and says why in a reason; a safe POST takes neither.
+// idempotency: a change takes an Idempotency-Key and says why in a reason; a safe POST takes neither. The console's
+// reason is required. The admin's is optional, because the platform may or may not ask for one (#1006): the request
+// declares it, and the guard refuses an empty one while the setting is on.
 func idempotency(o operation, hasKey bool) []string {
 	switch {
 	case o.flag("x-axiom-safe") && hasKey:
@@ -388,18 +390,18 @@ func idempotency(o operation, hasKey bool) []string {
 		return nil
 	case !hasKey:
 		return []string{"a change takes the IdempotencyKey parameter (or is marked x-axiom-safe: true)"}
-	case o.op.RequestBody == nil || !hasReason(o.op.RequestBody.Value.Content.Get("application/json")):
-		return []string{"the request body must require a reason"}
+	case o.op.RequestBody == nil || !hasReason(o.op.RequestBody.Value.Content.Get("application/json"), !strings.HasPrefix(o.path, "/api/admin/")):
+		return []string{"the request body must take a reason"}
 	}
 	return nil
 }
 
-func hasReason(media *openapi3.MediaType) bool {
+func hasReason(media *openapi3.MediaType, required bool) bool {
 	if media == nil || media.Schema == nil {
 		return false
 	}
 	s := media.Schema.Value
-	return s.Properties["reason"] != nil && slices.Contains(s.Required, "reason")
+	return s.Properties["reason"] != nil && (!required || slices.Contains(s.Required, "reason"))
 }
 
 // definitions returns what a contract defines by a name that tells the kind: its components and its operations.

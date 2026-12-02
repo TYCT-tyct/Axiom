@@ -136,7 +136,7 @@ ON CONFLICT(site_id) DO UPDATE SET ip_attempt_burst=excluded.ip_attempt_burst,ip
 -- A site's registration mode from its row and its own anti-abuse values; a NULL value is the default in code.
 SELECT s.registration, t.registration_human_check, t.registration_human_check_bits,
     t.registration_domain_burst, t.registration_domain_per_hour,
-    t.registration_domain_allow, t.registration_domain_deny
+    t.registration_domain_allow, t.registration_domain_deny, t.registration_email_verification
 FROM accounts.sites s LEFT JOIN accounts.site_settings t ON t.site_id = s.id WHERE s.id = @site_id;
 
 -- name: WriteSiteRegistrationMode :exec
@@ -146,12 +146,14 @@ UPDATE accounts.sites SET registration = @registration WHERE id = @site_id;
 -- Replaces only the open-registration values, so the settings and login limits the admin API replaces whole cannot
 -- take them along.
 INSERT INTO accounts.site_settings (site_id, registration_human_check, registration_human_check_bits,
-    registration_domain_burst, registration_domain_per_hour, registration_domain_allow, registration_domain_deny)
+    registration_domain_burst, registration_domain_per_hour, registration_domain_allow, registration_domain_deny,
+    registration_email_verification)
 VALUES (@site_id, @human_check, @human_check_bits, @domain_burst, @domain_per_hour,
-    @domain_allow::text[], @domain_deny::text[])
+    @domain_allow::text[], @domain_deny::text[], @email_verification)
 ON CONFLICT (site_id) DO UPDATE SET registration_human_check = excluded.registration_human_check,
     registration_human_check_bits = excluded.registration_human_check_bits,
     registration_domain_burst = excluded.registration_domain_burst,
     registration_domain_per_hour = excluded.registration_domain_per_hour,
     registration_domain_allow = excluded.registration_domain_allow,
-    registration_domain_deny = excluded.registration_domain_deny;
+    registration_domain_deny = excluded.registration_domain_deny,
+    registration_email_verification = excluded.registration_email_verification;

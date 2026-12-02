@@ -41,7 +41,7 @@ func (r Resolution) check() error {
 }
 
 func validResolutionRequest(r Resolution) bool {
-	return r.User != (uuid.UUID{}) && r.Key != "" && len(r.Key) <= 128 && !invalidPaymentText(r.Key) && validReason(r.Evidence, 8192) && validReason(r.Reason, 1000)
+	return r.User != (uuid.UUID{}) && r.Key != "" && len(r.Key) <= 128 && !invalidPaymentText(r.Key) && validReason(r.Evidence, 8192) && validNote(r.Reason, 1000)
 }
 
 // Resolve persists the proposal; it moves no money. A second administrator must call ApproveResolution. The immutable

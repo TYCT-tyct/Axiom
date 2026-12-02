@@ -91,7 +91,7 @@ func TestSignInRefusals(t *testing.T) {
 	}
 }
 
-// TestRegistration: a user registers with another's invite code, gets a balance row at once, signs in; the code,
+// TestRegistration: a user registers with another's invite code, gets a balance row at once, is signed in; the code,
 // the address and the password are each refused as the contract says.
 func TestRegistration(t *testing.T) {
 	t.Parallel()
@@ -105,12 +105,12 @@ func TestRegistration(t *testing.T) {
 	code := info.User.InviteCode
 	rec := register(code, "New@Example.com", "another horse battery")
 	expect(t, "register", rec, http.StatusCreated, "")
-	var registered consoleapi.Registered
-	decode(t, rec, &registered)
-	if !strings.HasPrefix(registered.UserId, "user_") {
-		t.Errorf("registered %+v", registered)
+	var grant consoleapi.SessionGrant
+	decode(t, rec, &grant)
+	if grant.Status != consoleapi.SessionGrantStatusSignedIn {
+		t.Errorf("registered %+v", grant)
 	}
-	newcomer := f.signIn("new@example.com", "another horse battery")
+	newcomer := f.sessionOf(rec)
 	balance := f.do(http.MethodGet, "/balance", "", as(newcomer))
 	var money consoleapi.Balance
 	decode(t, balance, &money)

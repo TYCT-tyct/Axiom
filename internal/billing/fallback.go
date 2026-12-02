@@ -293,9 +293,6 @@ func SaveFallbacks(ctx context.Context, tx pg.Tx, r SaveFallbacksRequest) error 
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(r.Reason) == "" {
-		return errors.New("billing: a change to the fallback prices needs a reason")
-	}
 	body, err := f.body()
 	if err != nil {
 		return err
@@ -350,9 +347,6 @@ var ErrNotFound = errors.New("billing: not found")
 // is not blocked again when it next appears: the administrator has priced it, so calls that still report it are
 // charged at its fallback price.
 func ClearUnknownItem(ctx context.Context, tx pg.Tx, r ClearUnknownItemRequest) error {
-	if strings.TrimSpace(r.Reason) == "" {
-		return errors.New("billing: clearing an unknown item needs a reason")
-	}
 	n, err := queries.ClearUnknownItem(ctx, tx, ClearUnknownItemParams{ModelID: r.Model, Field: r.Field})
 	if err != nil {
 		return fmt.Errorf("billing: clear the unknown item: %w", err)

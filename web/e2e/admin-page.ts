@@ -23,7 +23,7 @@ export const dialog = (page: Page) => page.locator("dialog.nkdlg");
 
 // The reason every change asks for, and the button that sends it.
 export async function send(page: Page, reason = "because the owner asked") {
-  await dialog(page).getByLabel(words("change.reason")).fill(reason);
+  await dialog(page).getByLabel(words("change.reasonRequired")).fill(reason);
   await dialog(page).locator("button[type=submit]").click();
 }
 

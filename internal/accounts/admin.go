@@ -384,23 +384,25 @@ func (s *Service) Account(ctx context.Context, tx pg.Tx, id AccountID) (AccountD
 	return a, nil
 }
 
-// RegistrationPolicy is a site's open-registration mode and its anti-abuse values. The mode is stored on the site;
-// the rest are settings, where nil in the table means the default in code.
+// RegistrationPolicy is a site's registration mode, its email check and its anti-abuse values. The mode is stored on
+// the site; the rest are settings, where nil in the table means the default in code.
 type RegistrationPolicy struct {
-	Mode           string
-	HumanCheck     bool
-	HumanCheckBits int
-	DomainBurst    int
-	DomainPerHour  int
-	DomainAllow    []string
-	DomainDeny     []string
+	Mode              string
+	EmailVerification bool
+	HumanCheck        bool
+	HumanCheckBits    int
+	DomainBurst       int
+	DomainPerHour     int
+	DomainAllow       []string
+	DomainDeny        []string
 }
 
-// DefaultRegistrationPolicy is what a site that sets none of the values gets: registration by invitation, the
-// self-hosted proof of work on at 18 bits, five registrations from one domain in a burst and thirty an hour.
+// DefaultRegistrationPolicy is what a site that sets none of the values gets: open registration without an email code,
+// the self-hosted proof of work on at 18 bits, five registrations from one domain in a burst and thirty an hour. The
+// mode is the sites column's default, which a new site takes.
 func DefaultRegistrationPolicy() RegistrationPolicy {
 	return RegistrationPolicy{
-		Mode: "invite", HumanCheck: defaultHumanCheck, HumanCheckBits: defaultHumanCheckBits,
+		Mode: "open", EmailVerification: defaultEmailVerification, HumanCheck: defaultHumanCheck, HumanCheckBits: defaultHumanCheckBits,
 		DomainBurst: defaultLimits.domainBurst, DomainPerHour: defaultLimits.domainPerHour,
 		DomainAllow: []string{}, DomainDeny: []string{},
 	}
@@ -435,7 +437,7 @@ func (p *RegistrationPolicy) Check() error {
 
 func (p *RegistrationPolicy) detail() map[string]any {
 	return map[string]any{
-		"mode": p.Mode, "human_check": p.HumanCheck, "human_check_bits": p.HumanCheckBits,
+		"mode": p.Mode, "email_verification": p.EmailVerification, "human_check": p.HumanCheck, "human_check_bits": p.HumanCheckBits,
 		"domain_burst": p.DomainBurst, "domain_per_hour": p.DomainPerHour,
 		"domain_allow": domainSummary(p.DomainAllow), "domain_deny": domainSummary(p.DomainDeny),
 	}
@@ -460,6 +462,7 @@ func (s *Service) SiteRegistration(ctx context.Context, tx pg.Tx, site SiteID) (
 	r := rows[0]
 	p := DefaultRegistrationPolicy()
 	p.Mode = r.Registration
+	p.EmailVerification = boolSetting(r.RegistrationEmailVerification, defaultEmailVerification)
 	if r.RegistrationHumanCheck != nil {
 		p.HumanCheck = *r.RegistrationHumanCheck
 	}
@@ -482,8 +485,11 @@ func (s *Service) SiteRegistration(ctx context.Context, tx pg.Tx, site SiteID) (
 }
 
 // SetSiteRegistration replaces the site's registration policy and records the change, in the site's turn so the entry
-// names the values it replaced. A value outside its bounds is a *SettingError, and no site ErrNotFound.
-func (s *Service) SetSiteRegistration(ctx context.Context, tx pg.Tx, actor audit.Actor, site SiteID, set RegistrationPolicy, reason string) error {
+// names the values it replaced. A value outside its bounds is a *SettingError, and no site ErrNotFound. The email check
+// can be turned on only while this node sends mail (ErrEmailVerificationNeedsMail); one already on stays on without it,
+// so the other values can still be saved. keepEmailVerification leaves the stored email check as it is under the site's
+// lock, whatever set says: a request that omits it must not undo another's change committed meanwhile.
+func (s *Service) SetSiteRegistration(ctx context.Context, tx pg.Tx, actor audit.Actor, site SiteID, set RegistrationPolicy, keepEmailVerification bool, reason string) error {
 	if err := set.Check(); err != nil {
 		return err
 	}
@@ -498,6 +504,12 @@ func (s *Service) SetSiteRegistration(ctx context.Context, tx pg.Tx, actor audit
 	if err != nil {
 		return err
 	}
+	if keepEmailVerification {
+		set.EmailVerification = before.EmailVerification
+	}
+	if set.EmailVerification && !before.EmailVerification && s.registrationReady() != nil {
+		return ErrEmailVerificationNeedsMail
+	}
 	if err := s.queries.WriteSiteRegistrationMode(ctx, tx, WriteSiteRegistrationModeParams{
 		SiteID: uuid.UUID(site), Registration: set.Mode,
 	}); err != nil {
@@ -508,7 +520,7 @@ func (s *Service) SetSiteRegistration(ctx context.Context, tx pg.Tx, actor audit
 	if err := s.queries.WriteSiteRegistrationSettings(ctx, tx, WriteSiteRegistrationSettingsParams{
 		SiteID: uuid.UUID(site), HumanCheck: &humanCheck, HumanCheckBits: &bits,
 		DomainBurst: &burst, DomainPerHour: &perHour,
-		DomainAllow: set.DomainAllow, DomainDeny: set.DomainDeny,
+		DomainAllow: set.DomainAllow, DomainDeny: set.DomainDeny, EmailVerification: &set.EmailVerification,
 	}); err != nil {
 		return fmt.Errorf("write the site's registration settings: %w", err)
 	}

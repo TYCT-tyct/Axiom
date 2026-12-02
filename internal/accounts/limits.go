@@ -49,12 +49,14 @@ var defaultLimits = limits{
 }
 
 const (
-	// Open registration's human check is on by default at 18 leading zero bits, which a page solves in well under a
+	// Registration's human check is on by default at 18 leading zero bits, which a page solves in well under a
 	// second; a site can turn it off or move it within 12 to 24 bits.
 	defaultHumanCheck     = true
 	defaultHumanCheckBits = 18
-	emailWindow           = 15 * time.Minute
-	codeWindow            = time.Hour
+	// Registration's mailed email code is off by default: a site turns it on once its node sends mail.
+	defaultEmailVerification = false
+	emailWindow              = 15 * time.Minute
+	codeWindow               = time.Hour
 	// defaultHashWait is how long a password hash waits for a turn before ErrBusy.
 	defaultHashWait = 2 * time.Second
 )

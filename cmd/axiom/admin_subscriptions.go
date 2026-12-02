@@ -247,8 +247,8 @@ func (a adminAPI) ApproveSubscriptionRefund(ctx context.Context, r adminapi.Appr
 	if err != nil {
 		return nil, accounts.ErrNotFound
 	}
-	if r.Body == nil || r.Body.Reason == "" {
-		return nil, unprocessableFields("/reason", "an approval needs a reason")
+	if r.Body == nil {
+		return nil, unprocessableFields("/reason", "an approval needs a request body")
 	}
 	body, replayed, err := idempotently(ctx, a.db, "approveSubscriptionRefund", r.Params.IdempotencyKey,
 		[]any{r.AccountId, r.RefundId, r.Body},

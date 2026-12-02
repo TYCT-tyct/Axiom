@@ -321,7 +321,6 @@ func TestGrantCreditRefusals(t *testing.T) {
 		{"another currency", `{"amount":{"amount":"1","currency":"CNY"},"reason":"r"}`, http.StatusBadRequest, codeInvalidRequest, "/amount/currency"},
 		{"an amount past 64 bits", grantBody("9999999999999999999", ""), http.StatusBadRequest, codeInvalidRequest, "/amount/amount"},
 		{"an amount that is no number", grantBody("1.5", ""), http.StatusBadRequest, codeInvalidRequest, "/amount/amount"},
-		{"no reason", `{"amount":{"amount":"1","currency":"USD"}}`, http.StatusBadRequest, codeInvalidRequest, "/reason"},
 		{"a reason of 1001 characters", `{"amount":{"amount":"1","currency":"USD"},"reason":"` + strings.Repeat("r", 1001) + `"}`, http.StatusBadRequest, codeInvalidRequest, "/reason"},
 		{"a time that is none", grantBody("1", `"expires_at":"tomorrow",`), http.StatusBadRequest, codeInvalidRequest, "/expires_at"},
 		{"nothing", grantBody("0", ""), http.StatusUnprocessableEntity, codeUnprocessable, ""},

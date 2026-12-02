@@ -21,7 +21,7 @@ import (
 var (
 	ErrNoOpKey       = errors.New("op_key is required and must not be the zero UUID")
 	ErrNameLength    = fmt.Errorf("a name is 1 to %d bytes", maxNameLen)
-	ErrReason        = errors.New("a reason of 1 to 1000 characters is required")
+	ErrReason        = errors.New("a reason of at most 1000 characters")
 	ErrOpKeyReused   = errors.New("op_key was already used by another operation")
 	ErrAuthorMissing = errors.New("the author does not exist")
 	ErrNameTaken     = errors.New("the name, normalized, is already taken")
@@ -65,7 +65,7 @@ type outcome struct {
 }
 
 func (c *Catalog) apply(ctx context.Context, op Op, kind string, do func(tx pg.Tx) (outcome, error)) (Result, error) {
-	if n := utf8.RuneCountInString(op.Reason); n == 0 || n > 1000 {
+	if utf8.RuneCountInString(op.Reason) > 1000 {
 		return Result{}, ErrReason
 	}
 	if op.Key == (uuid.UUID{}) {

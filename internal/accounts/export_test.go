@@ -5,6 +5,11 @@ import (
 	"fmt"
 	"time"
 	"uuid"
+
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
+
+	"axiom/internal/platform/pg"
 )
 
 // WellFormedKey and NewKeyText expose the key format to its tests.
@@ -60,7 +65,7 @@ func (r *PasswordRecovery) ProcessPasswordReset(ctx context.Context, id uuid.UUI
 // PurgePasswordResets advances the expiry worker under explicit test control.
 func (r *PasswordRecovery) PurgePasswordResets(ctx context.Context) error { return r.purge(ctx) }
 
-// UseRegistration wires a test's open-registration worker without replacing the node's other dependencies.
+// UseRegistration wires a test's registration mailer without replacing the node's other dependencies.
 func (s *Service) UseRegistration(r *Registration) { s.registration = r }
 
 // SharedKeyForTest names the bucket a subject uses in the shared store.
@@ -68,9 +73,68 @@ func (s *Service) SharedKeyForTest(site SiteID, kind, value string) string {
 	return s.sharedKey(site, kind, value)
 }
 
-// ProcessRegistration runs one pending registration's mail job under explicit test synchronization.
-func (r *Registration) ProcessRegistration(ctx context.Context, id uuid.UUID) error {
-	return r.process(ctx, registrationArgs{ID: id})
+// HoldRegistrationCode calls hold once a registration has read and locked an operator's code, before it takes the use.
+func (s *Service) HoldRegistrationCode(hold func()) { s.registrationCodeLocked = hold }
+
+// DrawCodes makes the mail job draw the codes given, in turn, the last one from then on.
+func (r *Registration) DrawCodes(codes ...string) {
+	r.draw = func() string {
+		code := codes[0]
+		if len(codes) > 1 {
+			codes = codes[1:]
+		}
+		return code
+	}
+}
+
+// MailCodes runs the mail job of every request still waiting for its code, as the paused queue would.
+func (r *Registration) MailCodes(ctx context.Context) error {
+	pending, err := r.pendingCodes(ctx)
+	for _, a := range pending {
+		if err != nil {
+			break
+		}
+		err = r.process(ctx, a)
+	}
+	return err
+}
+
+// WorkCodes runs the River worker of every request still waiting for its code and returns the first error it gave
+// the queue, which is how a test sees a job snoozed.
+func (r *Registration) WorkCodes(ctx context.Context) error {
+	pending, err := r.pendingCodes(ctx)
+	for _, a := range pending {
+		if err != nil {
+			break
+		}
+		err = r.work(ctx, &river.Job[emailCodeArgs]{JobRow: &rivertype.JobRow{Attempt: 1, MaxAttempts: 5}, Args: a})
+	}
+	return err
+}
+
+// WorkPasswordReset runs the River worker of one request and returns what it gave the queue.
+func (r *PasswordRecovery) WorkPasswordReset(ctx context.Context, id uuid.UUID) error {
+	return r.work(ctx, &river.Job[passwordResetArgs]{JobRow: &rivertype.JobRow{Attempt: 1, MaxAttempts: 5}, Args: passwordResetArgs{ID: id}})
+}
+
+func (r *Registration) pendingCodes(ctx context.Context) ([]emailCodeArgs, error) {
+	var pending []emailCodeArgs
+	err := r.db.Tx(ctx, r.scope, func(tx pg.Tx) error {
+		rows, err := tx.Query(ctx, "SELECT site_id, id FROM accounts.registration_email_codes WHERE email IS NOT NULL")
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var a emailCodeArgs
+			if err := rows.Scan(&a.Site, &a.ID); err != nil {
+				return err
+			}
+			pending = append(pending, a)
+		}
+		return rows.Err()
+	})
+	return pending, err
 }
 
 // PurgeRegistrations advances the expiry worker under explicit test control.

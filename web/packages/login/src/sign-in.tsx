@@ -225,7 +225,13 @@ function EmailStep({ flow }: { flow: Flow }) {
         values={{ disabled: busy, style: primaryLook(busy) }}
       />
       <Methods attempt={attempt} returned={flow.returned} ready={flow.ready} />
-      <RouteNote to="/register" lead={t("auth.signIn.noAccount")} label={t("auth.signIn.register")} next={next} />
+      <RouteNote
+        to="/register"
+        lead={t("auth.signIn.noAccount")}
+        label={t("auth.signIn.register")}
+        next={next}
+        prominent
+      />
     </>
   );
 }

@@ -17,7 +17,7 @@
 | `jsonx` | 唯一的 JSON 策略：`Validate`、`Unmarshal`、`Decode`、`UnmarshalKnown`、`MarshalCanonical`（RFC 8785，整数原样） |
 | `pg` | 连接池、范围事务、迁移、启动检查、任务队列（下文与 [pg](pg/README.md)） |
 | `kv`、`mail`、`objectstore` | [Valkey 与节点心跳](kv/README.md)、[出站邮件](mail/README.md)、[S3 客户端](objectstore/README.md) |
-| `audit`、`idem`、`page`、`typeid`、`alert`、`telemetry` | 审计日志、幂等键、时间/UUID 游标、对外 ID（`前缀_` 加 26 字符的 TypeID v0.3.0）、告警信号、遥测，见下文 |
+| `audit`、`idem`、`adminsettings`、`page`、`typeid`、`alert`、`telemetry` | 审计日志、幂等键、后台的平台级开关、时间/UUID 游标、对外 ID（`前缀_` 加 26 字符的 TypeID v0.3.0）、告警信号、遥测，见下文 |
 | `containertest`、`pgtest`、`kvtest`、`iplocationtest`、`alloctest`、`backup`、`telemetrytest` | 测试设施，见[存档](../../docs/archive/platform.md#测试设施) |
 
 ## 不变量
@@ -77,7 +77,7 @@
 | 错误体 | `{"error": {code, message, fields}}`，`code` 取封闭枚举 `ErrorCode` |
 | 分页 | 键集游标 `cursor`、`limit`（默认 50，最大 200），响应 `{data, next_cursor}` |
 | 值（不检查） | `Money.amount` 是十亿分之一单位的整数文本，倍率等是 `Decimal` 文本；账户实体用 TypeID；路径 ID 格式错同不存在 404；没有的值不出现；`PUT` 整体替换 |
-| 管理写操作 | 非 Session 的写带 `Idempotency-Key`、`reason`，`rev` 过期 409 `stale_revision`；只读的 POST 标 `x-axiom-safe: true` |
+| 管理写操作 | 非 Session 的写带 `Idempotency-Key` 和选填的 `reason`（契约里不 `required`，`just api` 只要求请求体声明它；控制台的仍必填），`rev` 过期 409 `stale_revision`；只读的 POST 标 `x-axiom-safe: true`。平台设置 `reason_required` 打开后，守卫在 schema 校验之后拒绝去掉空白后为空的 `reason`：422 `unprocessable`，`fields` 指 `/reason`（见「后台设置」） |
 | 运营接口 | Bearer 凭证；`x-axiom-permission`、`x-axiom-money`、`x-axiom-scope`、唯一的 `x-mcp-name`；读带 `Reason`，写带 `IdempotencyKey` 和 `reason`；`agentGuard` 先写 `operations.operation_log` 再答，写不进 503；读 15 秒、写 30 秒 |
 | 共有部分 | 控制台与管理各抄一份，同名须相同；运营契约 `$ref` 到 `admin.yaml` |
 | 无固定形状的 JSON（测试） | 形状固定的给命名模式、以 `jsonx.Raw` 照存；成员归别人的只在描述里列；请求里的模式不让守卫多拒 |
@@ -134,10 +134,14 @@
 
 `audit.Record` 在改动自己的事务里写 `platform.audit_log`，写不进改动就不成立；所有模块共用。`audit.List`、`audit.Get` 供管理和运营接口读（平台 `audit.view`），`audit.Since` 供运营的哈希链和异地副本。
 
-- 列：操作者（`audit.User`、`System`、`ManagementKey`、`OperationsAgent`）、`request_id`、稳定的 `action`（`<对象>.<动作>`）、模块与目标、租户 `site_id`/`account_id`、`reason`（至多 1000 字）、`detail`（JSON 对象，至多 8 KiB）、库生成的 `id`、`at`。
+- 列：操作者（`audit.User`、`System`、`ManagementKey`、`OperationsAgent`）、`request_id`、稳定的 `action`（`<对象>.<动作>`）、模块与目标、租户 `site_id`/`account_id`、`reason`（可空，至多 1000 字，写入前去掉首尾空白，空的存成 NULL）、`detail`（JSON 对象，至多 8 KiB）、库生成的 `id`、`at`。
 - 不记密钥、凭证明文、对话内容和 ID 以外的个人信息（靠调用方和评审）。
 - `axiom_app` 只有 SELECT 和除 `id`、`at` 外的 INSERT；读写同一条账户范围策略，无租户的条目只有平台可读写。站点和账户必须是 `platform.tenants` 里登记的组合（accounts 在建租户的事务里调 `audit.RegisterSite`/`RegisterAccount`）；规则都在表约束上。
 - 列表窗口默认 24 小时、上限 31 天，至多 200 行、10 秒，按 `(at, id)` 倒序。保留期待定，之前不删。
+
+## 后台设置
+
+`adminsettings` 存管理后台的平台级开关，表 `platform.admin_settings`（迁移 platform 00050，只限平台范围，一行）。现在只有 `reason_required`：默认 false；`adminsettings.CheckReason(required, reason)` 是唯一应用它的地方，由守卫对每个请求体声明了 `reason` 的管理操作调用（`contract.go` 从契约读出哪些操作有），所以 122 个操作不各写一遍，模块里也不再校验理由非空；该操作者的幂等键已有响应的请求放行（`idem.Finished`），由处理器答出存下的响应，所以设置打开前成功的请求丢了应答后仍可重放。会话（`getSession` 的 `reason_required`）和 `GET/PUT /api/admin/v1/settings/admin-actions`（MFA、`sites.manage`、审计 `admin_settings.update`，记改前改后）读写它；页面按它在「理由（选填）」和「理由（必填）」之间切换，服务端每个请求再判断一次。理由为空时各模块的表里存空串，约束只留上限 1000 字（各模块 `optional_reason` 迁移）。
 
 ## 幂等
 
@@ -156,6 +160,7 @@
 | 连接预算启动时按服务器与节点数算，两个物理池 | 扩节点不会当天满；River 直用 pgxpool，信号量拦不住 |
 | River 在 `pg` 里、同事务入队 | 任务不丢不早发，模块拿不到连接 |
 | 审计在平台、在改动事务里同步写，不接哈希链 | 模块不能引用 `operations`；同成同败；链头锁让管理操作排队 |
+| 后台操作的 `reason` 默认选填，打开平台设置 `reason_required` 后必填，检查只在守卫里做一次（[#1006](https://github.com/TYCT-tyct/Axiom/issues/1006)） | 负责人 2026-12-01 的决定；一处检查盖住所有声明了 `reason` 的操作，比各模块各校验一遍少漏；契约里选填，去掉 `required` 对已有客户端兼容 |
 | 守卫按嵌入契约强制，在生成路由之前 | 规则只有一处；包装不抢先答 400 |
 | 金额是整数文本，错误码是封闭枚举 | 浏览器舍入超 2⁵³ 的数；前端按码翻译 |
 | 设置用 `PUT` 整体替换 | 生成类型分不清缺省与 null |

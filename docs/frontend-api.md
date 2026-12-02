@@ -32,7 +32,6 @@
   | `/console/` | 第三方登录成功后的 303 |
   | `/console/security`、`/console/security?oauth=identity_linked`、`/console/security?oauth=identity_already_linked` | 第三方身份绑定后的 303（成功、已绑定到本账户、已属于别的账户） |
   | `/console/sign-in?oauth=failed` | 第三方登录失败的 303 |
-  | `/console/verify-email#token=…` | 开放注册的验证邮件 |
   | `/console/reset-password#token=…` | 找回密码的邮件 |
   | `/console/balance` | 支付渠道充值后把浏览器送回的页面 |
 
@@ -49,7 +48,7 @@
 | `getLegalDocuments` | 当前的服务条款与隐私政策（Markdown，不是 HTML） |
 | `getVersion` | 正在运行的程序版本，见[版本与刷新提示](#版本与刷新提示) |
 | `getSiteLogo` | logo 的字节，地址里是内容哈希，可以长期缓存 |
-| `signIn`、`register`、`verifyEmail`、`requestPasswordReset`、`resetPassword`、`startOAuthSignIn`、`beginPasskeySignIn`、`finishPasskeySignIn` | 登录前的操作，改数据，要 `Origin`，没有 CSRF 令牌 |
+| `signIn`、`register`、`sendRegistrationCode`、`requestPasswordReset`、`resetPassword`、`startOAuthSignIn`、`beginPasskeySignIn`、`finishPasskeySignIn` | 登录前的操作，改数据，要 `Origin`，没有 CSRF 令牌 |
 
 ## 登录与会话
 
@@ -98,7 +97,7 @@ signIn ──200 status=signed_in──────────────▶ �
 
 ### 注册与找回密码
 
-- 注册方式看 `getSite.registration`：`invite`（`register` 带邀请码）、`open`（先 `register` 提交邮箱，邮件链接到 `/console/verify-email#token=…`，页面再调 `verifyEmail` 设密码；站点开了人机校验时，页面先按 `human_check` 的参数在浏览器里算工作量证明）、`closed`（不收人）。站点有法律文本时，注册要带屏幕上实际显示的每种文本的版本。
+- 注册方式看 `getSite.registration`：`open`（邀请码选填）、`invite`（邀请码必填）、`closed`（不收人）。`getSite.email_verification` 为真时先调 `sendRegistrationCode`（带 `human_check`），再把邮件里的 6 位码作为 `email_code` 交给 `register`；否则开放注册在 `register` 里带 `human_check`。工作量证明按 `human_check` 的参数在浏览器里算。`register` 成功返回 201 和会话（同 `signIn`）。站点有法律文本时，注册要带屏幕上实际显示的每种文本的版本。
 - 找回密码：`requestPasswordReset` 对任何邮箱都答同样的空 202，页面提示「没收到请稍后再试」；邮件链接到 `/console/reset-password#token=…`（令牌在片段里，不进请求日志），页面调 `resetPassword`。重置不自动登录。
 
 ## 改数据的请求
@@ -139,7 +138,7 @@ signIn ──200 status=signed_in──────────────▶ �
 
 ## 幂等键与修订号
 
-- **后台**：除 Session 标签外的写操作都要 `Idempotency-Key`（调用方为一次想做的改动选的小写 UUID）和写进审计的 `reason`（1 到 1000 字符）。丢了响应就用**同一个键、同一个请求体**重发：得到第一次的结果，响应头 `Idempotency-Replayed: true`，改动不做第二次；同一个键用于别的操作者、别的操作或别的内容，是 409 `idempotency_key_reused`。所以一个操作一个键，对话框打开时生成；发出后结果未知就原样重发，只有服务端明确拒绝才换新键。不改数据却要请求体的 POST 标 `x-axiom-safe: true`，不带这两项。存法与保留见[平台的「幂等」](../internal/platform/README.md#幂等)。
+- **后台**：除 Session 标签外的写操作都要 `Idempotency-Key`（调用方为一次想做的改动选的小写 UUID）和写进审计的 `reason`（选填，至多 1000 字符；平台设置 `reason_required` 打开后必填，空的 422，`fields` 指 `/reason`，会话里的 `reason_required` 告诉页面该写「选填」还是「必填」）。丢了响应就用**同一个键、同一个请求体**重发：得到第一次的结果，响应头 `Idempotency-Replayed: true`，改动不做第二次；同一个键用于别的操作者、别的操作或别的内容，是 409 `idempotency_key_reused`。所以一个操作一个键，对话框打开时生成；发出后结果未知就原样重发，只有服务端明确拒绝才换新键。不改数据却要请求体的 POST 标 `x-axiom-safe: true`，不带这两项。存法与保留见[平台的「幂等」](../internal/platform/README.md#幂等)。
 - **控制台**里只有动钱的几个操作要键（`createOrder`、`requestRefund`、`redeemCode`），格式是 1 到 128 个字母、数字和 `._:-`。这些操作的状态码本身有含义，要按状态读：例如 `createOrder` 的 201 是等待支付的订单、202 是渠道没确认（用户不能付，页面取消它或等它过期）、200 是已不在等待的订单，见契约。
 - **修订号**：读到的资源带 `rev`（或 `revision`），改的时候原样送回；已经变化就是 409 `stale_revision`，页面重新载入后才能再保存，不覆盖别人的改动。
 - `PUT` 是整体替换：请求里没写的可选项取「没有限制」或默认值，所以页面把读到的设置连同修改一起送回，不能只送改动的那一项。

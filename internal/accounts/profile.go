@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"html"
 	"net/netip"
 	"strings"
 	"time"
@@ -170,11 +171,34 @@ func (s *Service) issueEmailChange(ctx context.Context, tx pg.Tx, p Principal, e
 		return err
 	}
 	if len(sites) == 0 {
-		return errNoRegistrationDomain
+		return errNoEmailChangeDomain
 	}
 	link := "https://" + sites[0].Domain + "/console/settings#email-change-token=" + token
 	return s.recovery.mailer.Enqueue(ctx, tx, mail.Tenant{Site: uuid.UUID(p.site), Account: uuid.UUID(p.account)},
-		registrationMail(email, sites[0].Name, passwordLanguage(language), link))
+		emailChangeMail(email, sites[0].Name, passwordLanguage(language), link))
+}
+
+// errNoEmailChangeDomain is a site without an HTTPS console domain for the confirmation link.
+var errNoEmailChangeDomain = errors.New("accounts: no HTTPS console domain")
+
+// emailChangeMail keeps untrusted brand text escaped in HTML and out of headers containing control characters.
+func emailChangeMail(to, brand, language, link string) mail.Message {
+	brand = strings.Map(func(r rune) rune {
+		if r < ' ' || r == 127 {
+			return -1
+		}
+		return r
+	}, brand)
+	subject, text := brand+" — verify your email", "Confirm your email address using the link below. It expires 24 hours after your request. If you did not request this, ignore this email."
+	if language == "zh" {
+		subject, text = brand+" — 验证邮箱", "请使用以下链接确认邮箱，链接在请求后 24 小时过期。如果不是您本人请求，请忽略此邮件。"
+	}
+	return mail.Message{
+		To: to, Subject: subject,
+		Text: brand + "\n\n" + text + "\n\n" + link,
+		HTML: "<h1>" + html.EscapeString(brand) + "</h1><p>" + html.EscapeString(text) + "</p><p><a href=\"" +
+			html.EscapeString(link) + "\">" + html.EscapeString(link) + "</a></p>",
+	}
 }
 
 // EmailChangeConfirmation carries the proof and the replacement device's metadata.

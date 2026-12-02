@@ -180,10 +180,19 @@ func (w *queueWorld) registerWith(t *testing.T, server *fakeServer, cache *kv.Cl
 	if err != nil {
 		t.Fatalf("Register() error = %v", err)
 	}
-	mailer.sender.addr = server.ln.Addr().String()
-	mailer.sender.roots = server.pool
-	mailer.sender.exit = egress.NewForTesting(egresstest.Loopback(t))
+	mailer.setTune(pointAt(t, server))
 	return mailer
+}
+
+// pointAt sends through the fake server instead of the configured host.
+func pointAt(t *testing.T, server *fakeServer) func(*sender) {
+	t.Helper()
+	exit := egress.NewForTesting(egresstest.Loopback(t))
+	return func(s *sender) {
+		s.addr = server.ln.Addr().String()
+		s.roots = server.pool
+		s.exit = exit
+	}
 }
 
 var welcome = Message{To: "user@example.com", Subject: "Welcome", Text: "Hello from Axiom.", HTML: "<p>Hello from Axiom.</p>"}
@@ -287,11 +296,11 @@ func TestMailerSnoozesAfterTheSharedStoreGoesAway(t *testing.T) {
 	namespace := kvtest.Namespace()
 	mailer := w.registerWith(t, server, shared.OpenIn(t, namespace, kv.Deps{}), testMasterKeys(t))
 	// A first message on this node is admitted through the shared store, which also records the interval locally.
-	if !mailer.sender.throttle.allow(t.Context(), welcome.To) {
+	if !mailer.throttle.allow(t.Context(), welcome.To) {
 		t.Fatal("the recipient was already throttled")
 	}
 	// The store goes away before the queued message runs.
-	mailer.sender.throttle.cache = deadCache(t, time.Now)
+	mailer.throttle.cache = deadCache(t, time.Now)
 	w.start(t)
 
 	tenant := Tenant{Site: uuid.NewV7()}
@@ -441,8 +450,8 @@ func TestEnqueueRefusesAnotherTenant(t *testing.T) {
 func TestRegisterWithoutSettings(t *testing.T) {
 	t.Parallel()
 	var logs syncBuffer
-	// A node without SMTP settings has no queue to register on: email is disabled before the queue is touched.
-	mailer, err := Register(t.Context(), nil, nil, Config{}, nil, nil, slog.New(slog.NewTextHandler(&logs, nil)))
+	w := newQueueWorld(t)
+	mailer, err := Register(t.Context(), nil, w.queue, Config{}, nil, nil, slog.New(slog.NewTextHandler(&logs, nil)))
 	if err != nil {
 		t.Fatalf("Register() error = %v", err)
 	}

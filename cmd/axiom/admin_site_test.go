@@ -178,8 +178,7 @@ func TestSiteSettingsRefusals(t *testing.T) {
 		{"a limit over a million units", `{"settings":{"new_key_daily_limit":{"amount":"1000000000000001","currency":"USD"}},"reason":"r"}`, "/settings/new_key_daily_limit"},
 		{"a negative limit", `{"settings":{"new_key_daily_limit":{"amount":"-1","currency":"USD"}},"reason":"r"}`, "/settings/new_key_daily_limit"},
 		{"an amount past 64 bits", `{"settings":{"new_key_daily_limit":{"amount":"9999999999999999999","currency":"USD"}},"reason":"r"}`, "/settings/new_key_daily_limit/amount"},
-		{"no reason", `{"settings":{}}`, "/reason"},
-		{"an empty reason", `{"settings":{},"reason":""}`, "/reason"},
+		{"a reason of 1001 characters", `{"settings":{},"reason":"` + strings.Repeat("r", 1001) + `"}`, "/reason"},
 	} {
 		rec := f.change(s, http.MethodPut, "/sites/"+site+"/settings", c.body, key)
 		expectAdmin(t, c.name, rec, http.StatusBadRequest, codeInvalidRequest)
@@ -354,6 +353,15 @@ func checkRegistrationRefusals(t *testing.T, f adminFixture, s session, site str
 	}
 	for _, id := range []string{"site_00000000000000000000000000", "acct_00000000000000000000000000"} {
 		expectAdmin(t, "getSiteRegistration of "+id, f.do(http.MethodGet, "/sites/"+id+"/registration", "", as(s)), http.StatusNotFound, codeNotFound)
+	}
+	// This node sends no mail, so the email code cannot be turned on, and the read says why the switch is off.
+	rec = f.change(s, http.MethodPut, "/sites/"+site+"/registration",
+		`{"policy":{"mode":"open","email_verification":true,"human_check":true,"human_check_bits":18,"domain_burst":7,"domain_per_hour":70,"domain_allow":[],"domain_deny":[]},"reason":"r"}`, newKey())
+	expectAdmin(t, "email verification without mail", rec, http.StatusConflict, codeEmailUnavailable)
+	var view adminapi.RegistrationPolicyView
+	decode(t, f.do(http.MethodGet, "/sites/"+site+"/registration", "", as(s)), &view)
+	if view.MailConfigured == nil || *view.MailConfigured || view.Policy.EmailVerification == nil || *view.Policy.EmailVerification {
+		t.Errorf("mail_configured %v, email_verification %v, want both false", view.MailConfigured, view.Policy.EmailVerification)
 	}
 }
 

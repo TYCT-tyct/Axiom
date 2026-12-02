@@ -352,6 +352,12 @@ type ServerInterface interface {
 	// GetSession The current session
 	// (GET /api/admin/v1/session)
 	GetSession(w http.ResponseWriter, r *http.Request)
+	// GetAdminActionSettings The platform-wide setting of admin operations, whether they must carry a reason.
+	// (GET /api/admin/v1/settings/admin-actions)
+	GetAdminActionSettings(w http.ResponseWriter, r *http.Request)
+	// SetAdminActionSettings Turn on or off the requirement that admin operations carry a reason. Takes effect for the next request.
+	// (PUT /api/admin/v1/settings/admin-actions)
+	SetAdminActionSettings(w http.ResponseWriter, r *http.Request, params SetAdminActionSettingsParams)
 	// GetFileParserSettings Saved file parser backend override; the key is never returned. Environment remains authoritative when absent.
 	// (GET /api/admin/v1/settings/file-parser)
 	GetFileParserSettings(w http.ResponseWriter, r *http.Request)
@@ -364,7 +370,7 @@ type ServerInterface interface {
 	// GetMailSettings Saved SMTP transport override; secrets are never returned. Environment remains authoritative when absent.
 	// (GET /api/admin/v1/settings/mail)
 	GetMailSettings(w http.ResponseWriter, r *http.Request)
-	// SetMailSettings Save an encrypted SMTP override. Restart nodes to apply. Omitted password retains the saved password; a destination change requires reentry.
+	// SetMailSettings Save an encrypted SMTP override, in effect at once. Omitted password retains the saved password; a destination change requires reentry.
 	// (PUT /api/admin/v1/settings/mail)
 	SetMailSettings(w http.ResponseWriter, r *http.Request, params SetMailSettingsParams)
 	// TestMailSettings Send one fixed test mail using the saved transport. Accepted means SMTP acceptance; failed may be an unknown result. No automatic resend. Ten tests per session per minute.
@@ -445,12 +451,21 @@ type ServerInterface interface {
 	// UpdateSiteLogo Replace or clear a site's logo
 	// (PUT /api/admin/v1/sites/{site_id}/logo)
 	UpdateSiteLogo(w http.ResponseWriter, r *http.Request, siteId SiteId, params UpdateSiteLogoParams)
-	// GetSiteRegistration A site's open-registration policy
+	// GetSiteRegistration A site's registration policy
 	// (GET /api/admin/v1/sites/{site_id}/registration)
 	GetSiteRegistration(w http.ResponseWriter, r *http.Request, siteId SiteId)
-	// UpdateSiteRegistration Set a site's open-registration policy
+	// UpdateSiteRegistration Set a site's registration policy
 	// (PUT /api/admin/v1/sites/{site_id}/registration)
 	UpdateSiteRegistration(w http.ResponseWriter, r *http.Request, siteId SiteId, params UpdateSiteRegistrationParams)
+	// ListRegistrationCodes A site's registration codes, newest first, without the codes themselves
+	// (GET /api/admin/v1/sites/{site_id}/registration/codes)
+	ListRegistrationCodes(w http.ResponseWriter, r *http.Request, siteId SiteId, params ListRegistrationCodesParams)
+	// CreateRegistrationCode Make a registration code. The code is in this answer only.
+	// (POST /api/admin/v1/sites/{site_id}/registration/codes)
+	CreateRegistrationCode(w http.ResponseWriter, r *http.Request, siteId SiteId, params CreateRegistrationCodeParams)
+	// RevokeRegistrationCode Revoke a registration code
+	// (POST /api/admin/v1/sites/{site_id}/registration/codes/{code_id}/revoke)
+	RevokeRegistrationCode(w http.ResponseWriter, r *http.Request, siteId SiteId, codeId RegistrationCodeId, params RevokeRegistrationCodeParams)
 	// GetSiteRoutingDefault A site's default routing preset
 	// (GET /api/admin/v1/sites/{site_id}/routing-default)
 	GetSiteRoutingDefault(w http.ResponseWriter, r *http.Request, siteId SiteId)
@@ -5840,6 +5855,65 @@ func (siw *ServerInterfaceWrapper) GetSession(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetAdminActionSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminActionSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminActionSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetAdminActionSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetAdminActionSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SetAdminActionSettingsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetAdminActionSettings(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetFileParserSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetFileParserSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -6987,6 +7061,178 @@ func (siw *ServerInterfaceWrapper) UpdateSiteRegistration(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateSiteRegistration(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListRegistrationCodes operation middleware
+func (siw *ServerInterfaceWrapper) ListRegistrationCodes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "site_id" -------------
+	var siteId SiteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "site_id", r.PathValue("site_id"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "site_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListRegistrationCodesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListRegistrationCodes(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateRegistrationCode operation middleware
+func (siw *ServerInterfaceWrapper) CreateRegistrationCode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "site_id" -------------
+	var siteId SiteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "site_id", r.PathValue("site_id"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "site_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateRegistrationCodeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateRegistrationCode(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeRegistrationCode operation middleware
+func (siw *ServerInterfaceWrapper) RevokeRegistrationCode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "site_id" -------------
+	var siteId SiteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "site_id", r.PathValue("site_id"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "site_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "code_id" -------------
+	var codeId RegistrationCodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code_id", r.PathValue("code_id"), &codeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RevokeRegistrationCodeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeRegistrationCode(w, r, siteId, codeId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10789,6 +11035,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/settings/mail", wrapper.GetMailSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/settings/mail", wrapper.SetMailSettings)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/admin/v1/settings/mail/tests", wrapper.TestMailSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/settings/admin-actions", wrapper.GetAdminActionSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/settings/admin-actions", wrapper.SetAdminActionSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/settings/search", wrapper.GetSearchSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/settings/search", wrapper.SetSearchSettings)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/admin/v1/settings/search/tests", wrapper.TestSearchSettings)
@@ -10872,6 +11120,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/sites/{site_id}/login-limits", wrapper.UpdateSiteLoginLimits)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/sites/{site_id}/registration", wrapper.GetSiteRegistration)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/sites/{site_id}/registration", wrapper.UpdateSiteRegistration)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/sites/{site_id}/registration/codes", wrapper.ListRegistrationCodes)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/admin/v1/sites/{site_id}/registration/codes", wrapper.CreateRegistrationCode)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/admin/v1/sites/{site_id}/registration/codes/{code_id}/revoke", wrapper.RevokeRegistrationCode)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/sites/{site_id}/legal-documents", wrapper.ListLegalDocuments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/admin/v1/sites/{site_id}/legal-documents", wrapper.PublishLegalDocument)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/accounts/{account_id}/suspension", wrapper.SetAccountSuspension)
@@ -22930,6 +23181,206 @@ func (response GetSessiondefaultJSONResponse) VisitGetSessionResponse(w http.Res
 	return err
 }
 
+type GetAdminActionSettingsRequestObject struct {
+}
+
+type GetAdminActionSettingsResponseObject interface {
+	VisitGetAdminActionSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetAdminActionSettings200JSONResponse AdminActionSettings
+
+func (response GetAdminActionSettings200JSONResponse) VisitGetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminActionSettings400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetAdminActionSettings400JSONResponse) VisitGetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminActionSettings401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetAdminActionSettings401JSONResponse) VisitGetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminActionSettings403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetAdminActionSettings403JSONResponse) VisitGetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminActionSettingsdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetAdminActionSettingsdefaultJSONResponse) VisitGetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettingsRequestObject struct {
+	Params SetAdminActionSettingsParams
+	Body   *SetAdminActionSettingsJSONRequestBody
+}
+
+type SetAdminActionSettingsResponseObject interface {
+	VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error
+}
+
+type SetAdminActionSettings200ResponseHeaders struct {
+	IdempotencyReplayed *bool
+}
+
+type SetAdminActionSettings200JSONResponse struct {
+	Body    AdminActionSettings
+	Headers SetAdminActionSettings200ResponseHeaders
+}
+
+func (response SetAdminActionSettings200JSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.IdempotencyReplayed != nil {
+		w.Header().Set("Idempotency-Replayed", fmt.Sprint(*response.Headers.IdempotencyReplayed))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettings400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SetAdminActionSettings400JSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettings401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response SetAdminActionSettings401JSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettings403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SetAdminActionSettings403JSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettings409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SetAdminActionSettings409JSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettings422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response SetAdminActionSettings422JSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminActionSettingsdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response SetAdminActionSettingsdefaultJSONResponse) VisitSetAdminActionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetFileParserSettingsRequestObject struct {
 }
 
@@ -26211,6 +26662,345 @@ type UpdateSiteRegistrationdefaultJSONResponse struct {
 }
 
 func (response UpdateSiteRegistrationdefaultJSONResponse) VisitUpdateSiteRegistrationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRegistrationCodesRequestObject struct {
+	SiteId SiteId `json:"site_id"`
+	Params ListRegistrationCodesParams
+}
+
+type ListRegistrationCodesResponseObject interface {
+	VisitListRegistrationCodesResponse(w http.ResponseWriter) error
+}
+
+type ListRegistrationCodes200JSONResponse RegistrationCodeList
+
+func (response ListRegistrationCodes200JSONResponse) VisitListRegistrationCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRegistrationCodes400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListRegistrationCodes400JSONResponse) VisitListRegistrationCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRegistrationCodes401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response ListRegistrationCodes401JSONResponse) VisitListRegistrationCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRegistrationCodes403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListRegistrationCodes403JSONResponse) VisitListRegistrationCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRegistrationCodes404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListRegistrationCodes404JSONResponse) VisitListRegistrationCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRegistrationCodesdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ListRegistrationCodesdefaultJSONResponse) VisitListRegistrationCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRegistrationCodeRequestObject struct {
+	SiteId SiteId `json:"site_id"`
+	Params CreateRegistrationCodeParams
+	Body   *CreateRegistrationCodeJSONRequestBody
+}
+
+type CreateRegistrationCodeResponseObject interface {
+	VisitCreateRegistrationCodeResponse(w http.ResponseWriter) error
+}
+
+type CreateRegistrationCode201ResponseHeaders struct {
+	IdempotencyReplayed *bool
+}
+
+type CreateRegistrationCode201JSONResponse struct {
+	Body    RegistrationCode
+	Headers CreateRegistrationCode201ResponseHeaders
+}
+
+func (response CreateRegistrationCode201JSONResponse) VisitCreateRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.IdempotencyReplayed != nil {
+		w.Header().Set("Idempotency-Replayed", fmt.Sprint(*response.Headers.IdempotencyReplayed))
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRegistrationCode400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateRegistrationCode400JSONResponse) VisitCreateRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRegistrationCode401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response CreateRegistrationCode401JSONResponse) VisitCreateRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRegistrationCode403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateRegistrationCode403JSONResponse) VisitCreateRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRegistrationCode404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateRegistrationCode404JSONResponse) VisitCreateRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRegistrationCode409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateRegistrationCode409JSONResponse) VisitCreateRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRegistrationCodedefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateRegistrationCodedefaultJSONResponse) VisitCreateRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeRegistrationCodeRequestObject struct {
+	SiteId SiteId             `json:"site_id"`
+	CodeId RegistrationCodeId `json:"code_id"`
+	Params RevokeRegistrationCodeParams
+	Body   *RevokeRegistrationCodeJSONRequestBody
+}
+
+type RevokeRegistrationCodeResponseObject interface {
+	VisitRevokeRegistrationCodeResponse(w http.ResponseWriter) error
+}
+
+type RevokeRegistrationCode200ResponseHeaders struct {
+	IdempotencyReplayed *bool
+}
+
+type RevokeRegistrationCode200JSONResponse struct {
+	Body    RegistrationCode
+	Headers RevokeRegistrationCode200ResponseHeaders
+}
+
+func (response RevokeRegistrationCode200JSONResponse) VisitRevokeRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.IdempotencyReplayed != nil {
+		w.Header().Set("Idempotency-Replayed", fmt.Sprint(*response.Headers.IdempotencyReplayed))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeRegistrationCode400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RevokeRegistrationCode400JSONResponse) VisitRevokeRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeRegistrationCode401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response RevokeRegistrationCode401JSONResponse) VisitRevokeRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeRegistrationCode403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RevokeRegistrationCode403JSONResponse) VisitRevokeRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeRegistrationCode404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RevokeRegistrationCode404JSONResponse) VisitRevokeRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeRegistrationCode409JSONResponse struct{ ConflictJSONResponse }
+
+func (response RevokeRegistrationCode409JSONResponse) VisitRevokeRegistrationCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeRegistrationCodedefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response RevokeRegistrationCodedefaultJSONResponse) VisitRevokeRegistrationCodeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -34741,6 +35531,12 @@ type StrictServerInterface interface {
 	// GetSession The current session
 	// (GET /api/admin/v1/session)
 	GetSession(ctx context.Context, request GetSessionRequestObject) (GetSessionResponseObject, error)
+	// GetAdminActionSettings The platform-wide setting of admin operations, whether they must carry a reason.
+	// (GET /api/admin/v1/settings/admin-actions)
+	GetAdminActionSettings(ctx context.Context, request GetAdminActionSettingsRequestObject) (GetAdminActionSettingsResponseObject, error)
+	// SetAdminActionSettings Turn on or off the requirement that admin operations carry a reason. Takes effect for the next request.
+	// (PUT /api/admin/v1/settings/admin-actions)
+	SetAdminActionSettings(ctx context.Context, request SetAdminActionSettingsRequestObject) (SetAdminActionSettingsResponseObject, error)
 	// GetFileParserSettings Saved file parser backend override; the key is never returned. Environment remains authoritative when absent.
 	// (GET /api/admin/v1/settings/file-parser)
 	GetFileParserSettings(ctx context.Context, request GetFileParserSettingsRequestObject) (GetFileParserSettingsResponseObject, error)
@@ -34753,7 +35549,7 @@ type StrictServerInterface interface {
 	// GetMailSettings Saved SMTP transport override; secrets are never returned. Environment remains authoritative when absent.
 	// (GET /api/admin/v1/settings/mail)
 	GetMailSettings(ctx context.Context, request GetMailSettingsRequestObject) (GetMailSettingsResponseObject, error)
-	// SetMailSettings Save an encrypted SMTP override. Restart nodes to apply. Omitted password retains the saved password; a destination change requires reentry.
+	// SetMailSettings Save an encrypted SMTP override, in effect at once. Omitted password retains the saved password; a destination change requires reentry.
 	// (PUT /api/admin/v1/settings/mail)
 	SetMailSettings(ctx context.Context, request SetMailSettingsRequestObject) (SetMailSettingsResponseObject, error)
 	// TestMailSettings Send one fixed test mail using the saved transport. Accepted means SMTP acceptance; failed may be an unknown result. No automatic resend. Ten tests per session per minute.
@@ -34834,12 +35630,21 @@ type StrictServerInterface interface {
 	// UpdateSiteLogo Replace or clear a site's logo
 	// (PUT /api/admin/v1/sites/{site_id}/logo)
 	UpdateSiteLogo(ctx context.Context, request UpdateSiteLogoRequestObject) (UpdateSiteLogoResponseObject, error)
-	// GetSiteRegistration A site's open-registration policy
+	// GetSiteRegistration A site's registration policy
 	// (GET /api/admin/v1/sites/{site_id}/registration)
 	GetSiteRegistration(ctx context.Context, request GetSiteRegistrationRequestObject) (GetSiteRegistrationResponseObject, error)
-	// UpdateSiteRegistration Set a site's open-registration policy
+	// UpdateSiteRegistration Set a site's registration policy
 	// (PUT /api/admin/v1/sites/{site_id}/registration)
 	UpdateSiteRegistration(ctx context.Context, request UpdateSiteRegistrationRequestObject) (UpdateSiteRegistrationResponseObject, error)
+	// ListRegistrationCodes A site's registration codes, newest first, without the codes themselves
+	// (GET /api/admin/v1/sites/{site_id}/registration/codes)
+	ListRegistrationCodes(ctx context.Context, request ListRegistrationCodesRequestObject) (ListRegistrationCodesResponseObject, error)
+	// CreateRegistrationCode Make a registration code. The code is in this answer only.
+	// (POST /api/admin/v1/sites/{site_id}/registration/codes)
+	CreateRegistrationCode(ctx context.Context, request CreateRegistrationCodeRequestObject) (CreateRegistrationCodeResponseObject, error)
+	// RevokeRegistrationCode Revoke a registration code
+	// (POST /api/admin/v1/sites/{site_id}/registration/codes/{code_id}/revoke)
+	RevokeRegistrationCode(ctx context.Context, request RevokeRegistrationCodeRequestObject) (RevokeRegistrationCodeResponseObject, error)
 	// GetSiteRoutingDefault A site's default routing preset
 	// (GET /api/admin/v1/sites/{site_id}/routing-default)
 	GetSiteRoutingDefault(ctx context.Context, request GetSiteRoutingDefaultRequestObject) (GetSiteRoutingDefaultResponseObject, error)
@@ -38421,6 +39226,63 @@ func (sh *strictHandler) GetSession(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// GetAdminActionSettings operation middleware
+func (sh *strictHandler) GetAdminActionSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetAdminActionSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAdminActionSettings(ctx, request.(GetAdminActionSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAdminActionSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAdminActionSettingsResponseObject); ok {
+		if err := validResponse.VisitGetAdminActionSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetAdminActionSettings operation middleware
+func (sh *strictHandler) SetAdminActionSettings(w http.ResponseWriter, r *http.Request, params SetAdminActionSettingsParams) {
+	var request SetAdminActionSettingsRequestObject
+
+	request.Params = params
+
+	var body SetAdminActionSettingsJSONRequestBody
+	if err := jsonx.Decode(r.Body, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetAdminActionSettings(ctx, request.(SetAdminActionSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetAdminActionSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetAdminActionSettingsResponseObject); ok {
+		if err := validResponse.VisitSetAdminActionSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetFileParserSettings operation middleware
 func (sh *strictHandler) GetFileParserSettings(w http.ResponseWriter, r *http.Request) {
 	var request GetFileParserSettingsRequestObject
@@ -39380,6 +40242,102 @@ func (sh *strictHandler) UpdateSiteRegistration(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateSiteRegistrationResponseObject); ok {
 		if err := validResponse.VisitUpdateSiteRegistrationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListRegistrationCodes operation middleware
+func (sh *strictHandler) ListRegistrationCodes(w http.ResponseWriter, r *http.Request, siteId SiteId, params ListRegistrationCodesParams) {
+	var request ListRegistrationCodesRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListRegistrationCodes(ctx, request.(ListRegistrationCodesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListRegistrationCodes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListRegistrationCodesResponseObject); ok {
+		if err := validResponse.VisitListRegistrationCodesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateRegistrationCode operation middleware
+func (sh *strictHandler) CreateRegistrationCode(w http.ResponseWriter, r *http.Request, siteId SiteId, params CreateRegistrationCodeParams) {
+	var request CreateRegistrationCodeRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body CreateRegistrationCodeJSONRequestBody
+	if err := jsonx.Decode(r.Body, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateRegistrationCode(ctx, request.(CreateRegistrationCodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateRegistrationCode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateRegistrationCodeResponseObject); ok {
+		if err := validResponse.VisitCreateRegistrationCodeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeRegistrationCode operation middleware
+func (sh *strictHandler) RevokeRegistrationCode(w http.ResponseWriter, r *http.Request, siteId SiteId, codeId RegistrationCodeId, params RevokeRegistrationCodeParams) {
+	var request RevokeRegistrationCodeRequestObject
+
+	request.SiteId = siteId
+	request.CodeId = codeId
+	request.Params = params
+
+	var body RevokeRegistrationCodeJSONRequestBody
+	if err := jsonx.Decode(r.Body, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeRegistrationCode(ctx, request.(RevokeRegistrationCodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeRegistrationCode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeRegistrationCodeResponseObject); ok {
+		if err := validResponse.VisitRevokeRegistrationCodeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -206,6 +206,7 @@ func (a adminAPI) SetMailSettings(ctx context.Context, r adminapi.SetMailSetting
 	}
 	// Credentials never enter the persisted, unkeyed idempotency fingerprint.
 	identity := []any{s.Enabled, s.Host, s.Port, s.Username, s.From, r.Body.Reason, s.Password != nil}
+	var saved mail.Config
 	body, replayed, err := idempotently(ctx, a.db, "setMailSettings", r.Params.IdempotencyKey, identity, func(tx pg.Tx) (adminapi.MailSettings, error) {
 		if s.Enabled {
 			checkCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -221,10 +222,16 @@ func (a adminAPI) SetMailSettings(ctx context.Context, r adminapi.SetMailSetting
 		if err != nil {
 			return adminapi.MailSettings{}, err
 		}
-		return mailSettingsBody(cfg, "database", new(true))
+		saved = cfg
+		return mailSettingsBody(cfg, "database", new(false))
 	})
 	if err != nil {
 		return nil, err
+	}
+	// The save is committed: this node sends with it from the next message, and the others read it within
+	// mailReloadEvery. A replay changed nothing, so it applies nothing.
+	if !replayed && a.mailer != nil {
+		a.mailer.Use(saved)
 	}
 	return adminapi.SetMailSettings200JSONResponse{Body: body, Headers: adminapi.SetMailSettings200ResponseHeaders{IdempotencyReplayed: replayedHeader(replayed)}}, nil
 }

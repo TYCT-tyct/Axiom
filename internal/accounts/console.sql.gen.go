@@ -299,42 +299,6 @@ func (q *Queries) InsertUser(ctx context.Context, db DBTX, arg InsertUserParams)
 	return err
 }
 
-const inviteTenant = `-- name: InviteTenant :many
-SELECT k.site_id::uuid AS site_id, k.inviter_user_id::uuid AS inviter_user_id, k.default_tier_id::uuid AS default_tier_id
-FROM accounts.invite_tenant($1::text, $2::text) AS k (site_id, inviter_user_id, default_tier_id)
-`
-
-type InviteTenantParams struct {
-	Domain string
-	Code   string
-}
-
-type InviteTenantRow struct {
-	SiteID        uuid.UUID
-	InviterUserID uuid.UUID
-	DefaultTierID uuid.UUID
-}
-
-func (q *Queries) InviteTenant(ctx context.Context, db DBTX, arg InviteTenantParams) ([]InviteTenantRow, error) {
-	rows, err := db.Query(ctx, inviteTenant, arg.Domain, arg.Code)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []InviteTenantRow
-	for rows.Next() {
-		var i InviteTenantRow
-		if err := rows.Scan(&i.SiteID, &i.InviterUserID, &i.DefaultTierID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listSessions = `-- name: ListSessions :many
 SELECT s.id, s.created_at, s.last_seen_at, coalesce(host(s.ip), '')::text AS ip,
     coalesce(s.user_agent, '') AS user_agent

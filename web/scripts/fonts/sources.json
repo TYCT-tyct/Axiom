@@ -94,8 +94,7 @@
         "console/auth/mfa",
         "console/auth/consent",
         "console/auth/reset-password",
-        "console/auth/register",
-        "console/auth/verify-email"
+        "console/auth/register"
       ],
       "text": {
         "chars": "keyvrKEY"
@@ -118,8 +117,7 @@
         "console/auth/mfa",
         "console/auth/consent",
         "console/auth/reset-password",
-        "console/auth/register",
-        "console/auth/verify-email"
+        "console/auth/register"
       ],
       "text": {
         "script": "han"
@@ -164,8 +162,7 @@
         "console/auth/mfa",
         "console/auth/consent",
         "console/auth/reset-password",
-        "console/auth/register",
-        "console/auth/verify-email"
+        "console/auth/register"
       ],
       "text": {
         "script": "han",
@@ -220,8 +217,7 @@
         "console/auth/mfa",
         "console/auth/consent",
         "console/auth/reset-password",
-        "console/auth/register",
-        "console/auth/verify-email"
+        "console/auth/register"
       ],
       "text": {
         "script": "latin",

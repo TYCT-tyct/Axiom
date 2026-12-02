@@ -46,7 +46,7 @@ test("a site logo is uploaded, previewed, and cleared", async ({ page }) => {
     ),
   });
   await expect(dialog.locator("img")).toBeVisible();
-  await dialog.getByLabel(words("change.reason")).fill("because the owner asked");
+  await dialog.getByLabel(words("change.reasonRequired")).fill("because the owner asked");
   await dialog.locator("button[type=submit]").click();
   await expect(dialog.getByText(zhText("change.done"))).toBeVisible();
   expect(state.logo.logo?.content_type).toBe("image/svg+xml");
@@ -58,7 +58,7 @@ test("a site logo is uploaded, previewed, and cleared", async ({ page }) => {
   await expect(page.getByRole("banner").locator("img[src^='data:image/svg+xml']")).toBeVisible();
 
   await page.getByRole("button", { name: words("settings.logo.clear") }).click();
-  await dialog.getByLabel(words("change.reason")).fill("remove the brand");
+  await dialog.getByLabel(words("change.reasonRequired")).fill("remove the brand");
   await dialog.locator("button[type=submit]").click();
   await expect(dialog.getByText(zhText("change.done"))).toBeVisible();
   expect(state.logo.logo).toBeUndefined();

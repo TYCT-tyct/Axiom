@@ -30,7 +30,7 @@ const close = (page: Page) =>
     .click();
 
 async function send(page: Page, reason = "because the owner asked") {
-  await dialog(page).getByLabel(words("change.reason")).fill(reason);
+  await dialog(page).getByLabel(words("change.reasonRequired")).fill(reason);
   await dialog(page).locator("button[type=submit]").click();
 }
 
@@ -454,7 +454,9 @@ test("the admin works in English too: credit is added and the result is read in 
   await dialog(page)
     .getByLabel(/^Amount/)
     .fill("5");
-  await dialog(page).getByLabel("Reason", { exact: true }).fill("goodwill");
+  await dialog(page)
+    .getByLabel(/^Reason \((optional|required)\)$/)
+    .fill("goodwill");
   await dialog(page).locator("button[type=submit]").click();
   await expect(dialog(page).getByText("Done.")).toBeVisible();
   await expect(dialog(page).getByText(/Balance now/)).toBeVisible();

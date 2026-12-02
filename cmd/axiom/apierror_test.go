@@ -20,7 +20,7 @@ func TestErrorCodesAreTheContractsCodes(t *testing.T) {
 		codeInvalidRequest, codeUnauthenticated, codeWrongLogin, codeInvalidCode, codeForbidden, codeMfaRequired,
 		codeOriginRejected, codeNotFound, codeConflict, codeEmailTaken, codeNameTaken, codeTooManyKeys, codeStaleRevision, codeIdempotencyReuse,
 		codeConsentRequired,
-		codeInvalidInvite, codeRegistrationClosed, codeHumanCheck, codeEmailDomain, codeInvalidVerification,
+		codeInvalidInvite, codeInvalidEmailCode, codeEmailCodeExpired, codeRegistrationClosed, codeHumanCheck, codeEmailDomain, codeInvalidVerification,
 		codeWeakPassword, codeNotReady, codeUnprocessable, codeCapExceeded, codeRedeemInvalid, codeRedeemExpired, codeRedeemDisabled,
 		codeRedeemUsed, codeRateLimited, codeInternal,
 		codeNotImplemented, codeUnavailable, codeLoginDomainLocked, codeLoginDomainRequired, codeIdentityTaken,

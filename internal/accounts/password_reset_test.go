@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
-	"net/mail"
 	"net/netip"
 	"strings"
 	"testing"
@@ -28,16 +27,18 @@ type recoveryWorld struct {
 	site
 	recovery *accounts.PasswordRecovery
 	queue    *pg.Queue
+	mailer   *axmail.Mailer
 }
 
-func recoverySite(t *testing.T) recoveryWorld {
+func recoverySite(t *testing.T) recoveryWorld { return recoverySiteOn(t, smtpConfig) }
+
+// recoverySiteOn is recoverySite on a mailer started with cfg.
+func recoverySiteOn(t *testing.T, cfg axmail.Config) recoveryWorld {
 	t.Helper()
 	x := newTestSite(t)
 	logger := slog.New(slog.DiscardHandler)
 	queue := x.db.NewQueue(logger, platform, nil)
-	mailer, err := axmail.Register(t.Context(), x.db, queue, axmail.Config{
-		Host: "localhost", Port: 1, From: mail.Address{Address: "no-reply@example.com"},
-	}, nil, nil, logger)
+	mailer, err := axmail.Register(t.Context(), x.db, queue, cfg, nil, nil, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +60,7 @@ func recoverySite(t *testing.T) recoveryWorld {
 		}
 	})
 	x.s.UsePasswordRecovery(recovery)
-	return recoveryWorld{x, recovery, queue}
+	return recoveryWorld{x, recovery, queue, mailer}
 }
 
 func (x recoveryWorld) requestReset(t *testing.T, email, language string, hosts ...string) uuid.UUID {
@@ -356,12 +357,13 @@ func TestPasswordResetDisabledAndUnavailable(t *testing.T) {
 	if got := texts(t, x.db, platform, "SELECT count(*)::text FROM accounts.password_reset_requests"); got[0] != "0" {
 		t.Fatal("queue failure left request rows")
 	}
-	disabled, err := axmail.Register(t.Context(), x.db, x.queue, axmail.Config{}, nil, nil, slog.New(slog.DiscardHandler))
+	// A separate queue avoids registering the recovery kind twice, and the mailer's workers, which are registered
+	// whether or not SMTP is configured; no queue work is needed while SMTP is disabled.
+	queue := x.db.NewQueue(slog.New(slog.DiscardHandler), platform, nil)
+	disabled, err := axmail.Register(t.Context(), x.db, queue, axmail.Config{}, nil, nil, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A separate queue avoids registering the recovery kind twice; no queue work is needed while SMTP is disabled.
-	queue := x.db.NewQueue(slog.New(slog.DiscardHandler), platform, nil)
 	recovery, err := accounts.RegisterPasswordRecovery(x.db, queue, disabled, platform, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)

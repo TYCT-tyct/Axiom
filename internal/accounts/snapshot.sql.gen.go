@@ -89,48 +89,50 @@ SELECT s.id, s.is_main, s.name, s.status, s.key_prefix, s.registration, s.curren
     t.challenge_code_attempts, t.max_keys_per_account, t.key_creations_per_hour, t.max_workspaces_per_account,
     t.registration_human_check, t.registration_human_check_bits, t.registration_domain_burst,
     t.registration_domain_per_hour, t.registration_domain_allow, t.registration_domain_deny,
+    t.registration_email_verification,
     coalesce(t.model_prices_public, true) AS model_prices_public, t.docs_url, t.status_url, t.contact_url,
     coalesce((SELECT enabled FROM platform.model_prices_public_readiness WHERE id), false)::boolean AS model_prices_public_ready
 FROM accounts.sites s LEFT JOIN accounts.site_settings t ON t.site_id = s.id
 `
 
 type ListSitesRow struct {
-	ID                         uuid.UUID
-	IsMain                     bool
-	Name                       string
-	Status                     string
-	KeyPrefix                  string
-	Registration               string
-	Currency                   string
-	BrandColor                 *string
-	DefaultTierID              uuid.UUID
-	LogoHash                   []byte
-	LoginDomain                *string
-	NewKeyDailyLimit           *int64
-	PasskeysEnabled            bool
-	ConsoleIdleSeconds         int64
-	ConsoleMaxAgeSeconds       int64
-	AdminIdleSeconds           int64
-	AdminMaxAgeSeconds         int64
-	IpAttemptBurst             *int32
-	IpAttemptsPerMinute        *int32
-	EmailSignInFailures        *int32
-	UserCodeFailures           *int32
-	ChallengeCodeAttempts      *int32
-	MaxKeysPerAccount          *int32
-	KeyCreationsPerHour        *int32
-	MaxWorkspacesPerAccount    *int32
-	RegistrationHumanCheck     *bool
-	RegistrationHumanCheckBits *int32
-	RegistrationDomainBurst    *int32
-	RegistrationDomainPerHour  *int32
-	RegistrationDomainAllow    []string
-	RegistrationDomainDeny     []string
-	ModelPricesPublic          bool
-	DocsUrl                    *string
-	StatusUrl                  *string
-	ContactUrl                 *string
-	ModelPricesPublicReady     bool
+	ID                            uuid.UUID
+	IsMain                        bool
+	Name                          string
+	Status                        string
+	KeyPrefix                     string
+	Registration                  string
+	Currency                      string
+	BrandColor                    *string
+	DefaultTierID                 uuid.UUID
+	LogoHash                      []byte
+	LoginDomain                   *string
+	NewKeyDailyLimit              *int64
+	PasskeysEnabled               bool
+	ConsoleIdleSeconds            int64
+	ConsoleMaxAgeSeconds          int64
+	AdminIdleSeconds              int64
+	AdminMaxAgeSeconds            int64
+	IpAttemptBurst                *int32
+	IpAttemptsPerMinute           *int32
+	EmailSignInFailures           *int32
+	UserCodeFailures              *int32
+	ChallengeCodeAttempts         *int32
+	MaxKeysPerAccount             *int32
+	KeyCreationsPerHour           *int32
+	MaxWorkspacesPerAccount       *int32
+	RegistrationHumanCheck        *bool
+	RegistrationHumanCheckBits    *int32
+	RegistrationDomainBurst       *int32
+	RegistrationDomainPerHour     *int32
+	RegistrationDomainAllow       []string
+	RegistrationDomainDeny        []string
+	RegistrationEmailVerification *bool
+	ModelPricesPublic             bool
+	DocsUrl                       *string
+	StatusUrl                     *string
+	ContactUrl                    *string
+	ModelPricesPublicReady        bool
 }
 
 // The snapshot's tables, read whole in the platform scope (README.md「快照」). A session length of 0 is unset: the
@@ -176,6 +178,7 @@ func (q *Queries) ListSites(ctx context.Context, db DBTX) ([]ListSitesRow, error
 			&i.RegistrationDomainPerHour,
 			&i.RegistrationDomainAllow,
 			&i.RegistrationDomainDeny,
+			&i.RegistrationEmailVerification,
 			&i.ModelPricesPublic,
 			&i.DocsUrl,
 			&i.StatusUrl,
