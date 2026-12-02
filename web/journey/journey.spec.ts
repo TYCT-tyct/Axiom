@@ -41,7 +41,9 @@ test("register, sign in with two steps, key, top-up, calls, their charges, and a
   await page.getByLabel("邮箱").fill(email);
   await page.getByLabel("密码").fill(password);
   await page.getByRole("button", { name: "注册", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "概览" })).toBeVisible();
+  // The node is open by default, so the page first solves the site's proof of work (18 bits, about 260,000 hashes on
+  // average, in the page's own script) before it registers; on a loaded runner that outlasts the default 5 s.
+  await expect(page.getByRole("heading", { level: 1, name: "概览" })).toBeVisible({ timeout: 45_000 });
 
   // Registering signs in; signing out, in the account menu, and in again is the sign-in itself.
   await signOut(page);

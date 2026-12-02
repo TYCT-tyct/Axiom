@@ -10,7 +10,8 @@ import { pluginHandlers, startPlugins } from "./admin-plugins-api.ts";
 import { policyHandlers, startPolicies } from "./admin-policies-api.ts";
 import { pricingHandlers } from "./admin-pricing.ts";
 import { listRedeemCodes } from "./admin-redeem-api.ts";
-import { base, type Ctx, changes, reads, route } from "./admin-route.ts";
+import { registrationHandlers } from "./admin-registration-api.ts";
+import { base, type Ctx, changes, ofSite, reads, route } from "./admin-route.ts";
 import { routingHandlers, startRouting } from "./admin-routing.ts";
 import { siteExtraHandlers, startSiteExtras } from "./admin-site-api.ts";
 import { startSubscriptions, subscriptionHandlers } from "./admin-subscriptions-api.ts";
@@ -115,21 +116,6 @@ function listCalls({ query, state }: Ctx<"/api/admin/v1/calls", "get">) {
     until: query.get("until") ?? "2026-10-30T23:59:59.000Z",
   });
 }
-
-// The site settings the settings page reads besides its own; another site's are not found, as on the server.
-function ofSite<T>(state: AdminState, siteId: string | undefined, body: T) {
-  return siteId === state.siteId ? ok(body) : fail(404, "not_found");
-}
-
-const registration: Schemas["RegistrationPolicy"] = {
-  mode: "invite",
-  human_check: true,
-  human_check_bits: 18,
-  domain_burst: 20,
-  domain_per_hour: 200,
-  domain_allow: [],
-  domain_deny: ["mailinator.com"],
-};
 
 // The overview sums the mocked calls, so the worst data's long slugs, many accounts and int64 prices reach the page; the
 // cash comes back in two currencies, one of them negative, as a site with refunds in another currency would see.
@@ -445,28 +431,6 @@ const handlers: Handler<AdminState>[] = [
       top_up_buffer_ppm: 20000,
     }),
   ),
-  route("get", `${base}/sites/{site_id}/registration`, reads("sites.manage"), ({ params, state }) =>
-    ofSite(state, params.site_id, { policy: state.registration ?? registration, defaults: registration }),
-  ),
-  route("put", `${base}/sites/{site_id}/registration`, changes("sites.manage"), ({ body, params, state }) => {
-    if (params.site_id === state.siteId) state.registration = body.policy;
-    return ofSite(state, params.site_id, { policy: body.policy, defaults: registration });
-  }),
-  route("get", `${base}/sites/{site_id}/registration/codes`, reads("sites.manage"), ({ params, state }) =>
-    ofSite(state, params.site_id, {
-      data: [
-        {
-          id: "rgc_01jd8m3e5ytq4k9v2w7n6p0r8a",
-          prefix: "k7qa",
-          note: "launch partners",
-          uses: 3,
-          max_uses: 50,
-          created_at: "2026-10-29T08:00:00.000Z",
-          revoked: false,
-        },
-      ],
-    }),
-  ),
   route("get", `${base}/sites/{site_id}/sign-in`, reads("sites.manage"), ({ params, state }) =>
     ofSite(state, params.site_id, {
       login_domain: "login.example.com",
@@ -526,6 +490,7 @@ const handlers: Handler<AdminState>[] = [
   ...siteExtraHandlers,
   ...supplyHandlers,
   ...catalogHandlers,
+  ...registrationHandlers,
   ...pricingHandlers,
   ...financeHandlers,
   ...subscriptionHandlers,
