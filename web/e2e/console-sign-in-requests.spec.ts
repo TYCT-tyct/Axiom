@@ -119,7 +119,7 @@ test.describe("one request at a time", () => {
       await route.fulfill({ json: { status: "signed_in", csrf_token: state.csrf } });
     });
     await page.goto("/console/register");
-    await page.getByRole("link", { name: "登录", exact: true }).click();
+    await page.getByRole("link", { name: "去登录", exact: true }).click();
     await page.getByRole("button", { name: "使用通行密钥" }).click();
     await expect.poll(prompt.asked).toBe(1);
     const sent = page.waitForRequest(/\/api\/console\/v1\/auth\/passkeys\/finish/);
@@ -141,7 +141,7 @@ test.describe("one request at a time", () => {
       await route.fallback();
     });
     await page.goto("/console/register");
-    await page.getByRole("link", { name: "登录", exact: true }).click();
+    await page.getByRole("link", { name: "去登录", exact: true }).click();
     // registration has an email field too: fill only once the sign-in page has taken its place
     await expect(page.getByRole("heading", { level: 1, name: "登录" })).toBeVisible();
     await signIn(page);

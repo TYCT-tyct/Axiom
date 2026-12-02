@@ -452,6 +452,21 @@ const handlers: Handler<AdminState>[] = [
     if (params.site_id === state.siteId) state.registration = body.policy;
     return ofSite(state, params.site_id, { policy: body.policy, defaults: registration });
   }),
+  route("get", `${base}/sites/{site_id}/registration/codes`, reads("sites.manage"), ({ params, state }) =>
+    ofSite(state, params.site_id, {
+      data: [
+        {
+          id: "rgc_01jd8m3e5ytq4k9v2w7n6p0r8a",
+          prefix: "k7qa",
+          note: "launch partners",
+          uses: 3,
+          max_uses: 50,
+          created_at: "2026-10-29T08:00:00.000Z",
+          revoked: false,
+        },
+      ],
+    }),
+  ),
   route("get", `${base}/sites/{site_id}/sign-in`, reads("sites.manage"), ({ params, state }) =>
     ofSite(state, params.site_id, {
       login_domain: "login.example.com",
