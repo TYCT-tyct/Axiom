@@ -67,6 +67,13 @@ func TestJourneyServer(t *testing.T) {
 		SELECT '`+payHost+`', id, 'console', 'https://`+payHost+`' FROM accounts.sites`); err != nil {
 		t.Fatal(err)
 	}
+	// The journey walks the open registration with its human check on, but does not measure the proof of work: the
+	// site asks for the least difficulty the policy allows, so a slow runner does not decide the outcome.
+	if err := pgtest.Run(t.Context(), c.database.Superuser, `INSERT INTO accounts.site_settings (site_id, registration_human_check_bits)
+		SELECT id, 12 FROM accounts.sites
+		ON CONFLICT (site_id) DO UPDATE SET registration_human_check_bits = excluded.registration_human_check_bits`); err != nil {
+		t.Fatal(err)
+	}
 	w := &callWorld{commandLine: c, supplier: newFakeSupplier(t), models: map[string]uuid.UUID{}, trusted: gateway.trusted()}
 	w.site = uuid.MustParse(c.text("SELECT id::text FROM accounts.sites"))
 	w.seedCatalog()
