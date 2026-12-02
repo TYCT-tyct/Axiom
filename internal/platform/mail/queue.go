@@ -63,6 +63,9 @@ type Mailer struct {
 	throttle *throttle
 	// mu serializes Use, so the comparison with the sender in force and the replacement are one step.
 	mu sync.Mutex
+	// saved counts the configurations given by Use, under mu. A reload that read the stored configuration before a Use
+	// is older than it and must not replace it.
+	saved uint64
 	// tune adjusts each new sender; tests use it to point the sender at a fake server.
 	tune func(*sender)
 	// Receipt is installed before queue.Start for tracked messages; true means SMTP accepted.
@@ -108,6 +111,12 @@ func Register(ctx context.Context, db *pg.DB, queue *pg.Queue, cfg Config, cache
 func (m *Mailer) Use(cfg Config) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.saved++
+	m.apply(cfg)
+}
+
+// apply makes cfg the sender in force; the caller holds mu.
+func (m *Mailer) apply(cfg Config) {
 	cur := m.current.Load()
 	switch {
 	case !cfg.Configured() && cur == nil:
@@ -128,8 +137,8 @@ func (m *Mailer) Use(cfg Config) {
 
 // Follow reads the configuration every interval with load, and Uses it, until ctx ends: the other core nodes pick up
 // what a node saved within one interval, as they do the site snapshot (internal/accounts snapshot.go). A failed read
-// is logged and keeps the configuration in force. A read that began just before a save on this node can put the old
-// configuration back until the next interval; every node agrees on the stored one within two.
+// is logged and keeps the configuration in force. A read that began before a save on this node is dropped, so it never
+// puts the old configuration back; the other nodes agree on the stored one within two intervals.
 func (m *Mailer) Follow(ctx context.Context, every time.Duration, load func(context.Context) (Config, error)) {
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
@@ -147,11 +156,18 @@ func (m *Mailer) Follow(ctx context.Context, every time.Duration, load func(cont
 
 // reload is one step of Follow.
 func (m *Mailer) reload(ctx context.Context, load func(context.Context) (Config, error)) error {
+	m.mu.Lock()
+	before := m.saved
+	m.mu.Unlock()
 	cfg, err := load(ctx)
 	if err != nil {
 		return err
 	}
-	m.Use(cfg)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.saved == before {
+		m.apply(cfg)
+	}
 	return nil
 }
 

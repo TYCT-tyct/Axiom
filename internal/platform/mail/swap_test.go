@@ -177,3 +177,37 @@ func TestAnotherNodePicksUpASavedConfiguration(t *testing.T) {
 		t.Errorf("a saved \"disabled\" left the sender %+v in force over the environment", s)
 	}
 }
+
+// TestAReloadReadBeforeASaveDoesNotReplaceIt: the reload read the stored configuration, the administrator saved a newer
+// one on this node, and only then did the reload finish; it must leave the saved one in force. The read is held with
+// channels, so the save lands between the read and its use without waiting on a clock.
+func TestAReloadReadBeforeASaveDoesNotReplaceIt(t *testing.T) {
+	t.Parallel()
+	node := &Mailer{logger: slog.New(slog.DiscardHandler), throttle: newThrottle()}
+	read, release := make(chan struct{}), make(chan struct{})
+	load := func(ctx context.Context) (Config, error) {
+		close(read)
+		<-release
+		return serverConfig(1), ctx.Err() // what was stored before the save
+	}
+	done := make(chan error)
+	go func() { done <- node.reload(t.Context(), load) }()
+
+	<-read
+	node.Use(serverConfig(2)) // the save, committed after the read began
+	close(release)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if s := node.current.Load(); s == nil || s.cfg.Port != 2 {
+		t.Fatalf("the sender in force is %+v, want the saved one on port 2", s)
+	}
+
+	// A reload that started after the save applies what it reads.
+	if err := node.reload(t.Context(), func(context.Context) (Config, error) { return serverConfig(3), nil }); err != nil {
+		t.Fatal(err)
+	}
+	if s := node.current.Load(); s == nil || s.cfg.Port != 3 {
+		t.Fatalf("a later reload left %+v, want port 3", s)
+	}
+}
