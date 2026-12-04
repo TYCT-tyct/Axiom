@@ -66,10 +66,11 @@ export function lookups(query: string, allowed: Allowed, now = Date.now()) {
 // pages (500 orders) is not a minute this node sees, and an order past them is not offered rather than read forever.
 const orderPages = 10;
 
-// The order sought among the pages of its minute read so far, and whether to read the next page for it.
+// The order sought among the pages of its minute read so far, and whether to read the next page for it. With no order
+// sought there is no minute: the query then has the orders tab's key, and reading on would page through the tab's list.
 export function pagedOrder(pages: readonly { data?: readonly FoundOrder[] | null }[], id: string, hasNext: boolean) {
   const order = pages.flatMap((page) => page.data ?? []).find((candidate) => candidate.id === id);
-  return { order, more: !order && hasNext && pages.length < orderPages };
+  return { order, more: Boolean(id) && !order && hasNext && pages.length < orderPages };
 }
 
 export function foundTargets(

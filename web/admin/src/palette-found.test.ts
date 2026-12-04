@@ -127,6 +127,11 @@ it.each([
   expect({ found: sought.order?.id === orderId, more: sought.more }).toEqual(want);
 });
 
+// With no order asked for, the palette's minute query has the orders tab's own key, whose pages it must not read on.
+it("reads no further page while no order is sought", () => {
+  expect(pagedOrder([page(0)], "", true).more).toBe(false);
+});
+
 it.each([
   [true, false, false, true],
   [true, true, false, false],
