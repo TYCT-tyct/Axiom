@@ -38,7 +38,7 @@ export default function Audit() {
   return (
     <>
       <PageBody>
-        <PageHead title={t("shell.nav.audit")} lede={t("audit.description")} />
+        <PageHead title={t("shell.nav.audit")} />
         <Filters filters={filters} />
         <Card layout="flush">
           <DataState

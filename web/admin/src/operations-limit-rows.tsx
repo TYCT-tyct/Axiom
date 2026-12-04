@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PriceEnvelopeDialog } from "./operations-exec-dialogs";
 import { type NumberSpec, numberText, numberValid } from "./setting-fields";
-import { NumberSetting, SettingsCard } from "./setting-rows";
+import { NumberSetting, SettingsCard, useCardScope } from "./setting-rows";
 import { countOf, scaledOf, scaledText, within } from "./setting-units";
 import { SettingsSubmit, type SettingValue, useSettingDrafts } from "./settings-drafts";
 
@@ -124,6 +124,7 @@ export function AgentLimitsRows({
   envelopesKnown: boolean;
 }) {
   const { t } = useTranslation();
+  const cardScope = useCardScope("site");
   const [creating, setCreating] = useState(false);
   const shown = view ?? {};
   const drafts = useAgentDrafts(siteId, shown, held);
@@ -155,7 +156,7 @@ export function AgentLimitsRows({
         <Card
           title={t("settings.pages.agent.range")}
           lede={t("settings.pages.agent.rangeLede")}
-          scope={{ label: t("scope.site"), tip: t("scope.siteTip") }}
+          scope={cardScope}
           actions={
             <ActionButton size="sm" icon="plus" onClick={() => setCreating(true)}>
               {t("operations.limits.envelope.new")}

@@ -1,5 +1,6 @@
 import { afterFirstContent, markArrival } from "@axiom/fx";
 import type { LoginHost } from "@axiom/login";
+import { motion } from "@axiom/ui";
 import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { consoleHref, type Place, placeOf } from "./sign-in-place";
 
@@ -8,7 +9,7 @@ const loadSolid = () => import("@axiom/fx/login");
 type Host = Awaited<ReturnType<typeof loadHost>>["SignInHost"];
 
 // How long the layer takes to come and to go.
-const fadeFor = 200;
+const fadeFor = motion.ms.base;
 // The way in from the models page: the console's sign-in step, which a signed-in visitor's gate passes on to the console.
 const signIn: Place = { path: "/sign-in", search: {} };
 
@@ -26,7 +27,7 @@ function layer() {
     zIndex: "50",
     overflow: "auto",
     opacity: "0",
-    transition: `opacity ${fadeFor}ms ease-out`,
+    transition: `opacity ${fadeFor}ms ${motion.ease.inWater}`,
   });
   document.body.append(box);
   requestAnimationFrame(() => requestAnimationFrame(() => (box.style.opacity = "1")));

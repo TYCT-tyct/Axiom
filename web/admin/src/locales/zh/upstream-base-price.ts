@@ -14,10 +14,10 @@ export default {
     officialPrice: "目录里的参考价，来源：{{source}}",
     noOfficial: "目录里没有这个模型的 {{currency}} 参考价，请逐项填写。",
     enteredHint: "按 {{currency}} 填，没填的计费项不定价。",
-    unitMissingBody: "底价要换算成渠道自己的余额单位，没有单位价值就存不下来。",
+    unitMissingBody: "底价要换算成上游账号自己的余额单位，没有单位价值就存不下来。",
     unitAction: "先去确认单位价值",
     refused: {
-      conflict: "没有保存：这个渠道还没确认单位价值、不是中转站，或者对方现在已经给这个模型报价，不再需要底价。",
+      conflict: "没有保存：这个上游账号还没确认单位价值、不是中转站，或者对方现在已经给这个模型报价，不再需要底价。",
       unprocessable: "这个底价存不下：名字还没关联到目录模型、价格全是 0，或者换算后超出单价上限。",
       stale_revision: "打开对话框后，这个名字改关联了别的目录模型，底价没有保存。请关掉重开，按现在的模型确认。",
     },

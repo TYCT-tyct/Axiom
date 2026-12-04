@@ -1,26 +1,15 @@
 import type { Region } from "../../packages/boards/regions.ts";
+import { mapBlocks } from "../css-text.ts";
 
 type CSSBlock = { selector: string; body: string };
 
 // Keep declaration bytes, including strings and data URLs; only selectors and grouping rules are rewritten.
 export function cssBlocks(css: string): CSSBlock[] {
   const result: CSSBlock[] = [];
-  let start = 0;
-  let open = 0;
-  let depth = 0;
-  const tokens = /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[{}]/g;
-  for (const token of css.matchAll(tokens)) {
-    if (token[0] === "{") {
-      if (depth++ === 0) open = token.index;
-    } else if (token[0] === "}" && --depth === 0) {
-      const selector = css
-        .slice(start, open)
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .trim();
-      result.push({ selector, body: css.slice(open + 1, token.index) });
-      start = token.index + 1;
-    }
-  }
+  mapBlocks(css, (prelude, body) => {
+    result.push({ selector: prelude.replace(/\/\*[\s\S]*?\*\//g, "").trim(), body });
+    return "";
+  });
   return result;
 }
 

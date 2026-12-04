@@ -11,12 +11,24 @@
   bottom: auto;
   left: 0;
   min-width: 220px;
-  animation: enter var(--dur) var(--ease);
+  animation: enter var(--d-base) var(--ease-in-water);
 }
 
 .end {
   right: 0;
   left: auto;
+}
+
+/* The way out is shorter than the way in (120ms against 200ms) and takes the leaving curve. */
+.leaving {
+  animation: leave var(--d-hover) var(--ease-out-water) both;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
 }
 
 @keyframes enter {

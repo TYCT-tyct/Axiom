@@ -157,16 +157,19 @@
   --r16: 16px;
   --rPill: 999px;
 
-  /* motion */
-  --dur: 250ms;
-  --ease: ease-out;
-  --easeB: ease-out;
-  /* the motion rules' curves and steps (POLISH.md): 入水 for what appears, 潮汐 for what changes place; colour and
-     hover 120ms, menus, tabs and the selection block 200ms */
+  /* motion (docs/frontend.md「动效」; motion.ts holds the same values for scripts, scripts/motion.test.ts keeps them equal) */
   --ease-in-water: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-water: cubic-bezier(0.4, 0, 1, 1);
   --ease-tide: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.3, 1.25, 0.55, 1);
+  --d-press: 60ms;
   --d-hover: 120ms;
   --d-base: 200ms;
+  --d-slow: 320ms;
+  --d-release: 450ms;
+  --d-collapse: 160ms;
+  --tx-colour: background-color var(--d-hover) var(--ease-in-water), color var(--d-hover) var(--ease-in-water);
+  --tx-appear: opacity var(--d-base) var(--ease-in-water), transform var(--d-base) var(--ease-in-water);
 }
 
 :root[data-neutral="slate"] {

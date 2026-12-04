@@ -131,7 +131,6 @@ function Current({ siteId, currency }: { siteId: AdminSchemas["SiteId"]; currenc
       <PageBody>
         <PageHead
           title={t("shell.nav.redeem")}
-          lede={t("redeem.description")}
           actions={
             <NewButton permission="sites.manage" label={t("redeem.generate")}>
               {(close) => <GenerateDialog siteId={siteId} currency={currency} onClose={close} />}

@@ -1,0 +1,26 @@
+/* The selection block (selection-block.ts, the boards' .axsel): one background behind a box's items that slides to the
+   selected one, 200ms 潮汐, and fades in and out, 120ms 入水 (POLISH.md「换页」). Its box isolates it, so z-index -1
+   puts it behind the items and above the box's own background. */
+.block {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: var(--r8);
+  background: var(--selected);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--d-hover) var(--ease-in-water);
+}
+
+.block[data-on] {
+  opacity: 1;
+}
+
+.block[data-slide] {
+  transition:
+    opacity var(--d-hover) var(--ease-in-water),
+    transform var(--d-base) var(--ease-tide),
+    width var(--d-base) var(--ease-tide),
+    height var(--d-base) var(--ease-tide);
+}

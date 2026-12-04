@@ -1,24 +1,21 @@
 import type { AdminSchemas } from "@axiom/api";
 
-// The words of 上游 and of a channel's page (ADMIN_HOWTO 第八轮), the board's text where the page shows the same thing.
+// The words of 上游 and of an upstream account's page (ADMIN_HOWTO 第八轮), the board's text where it shows the same.
 export default {
   title: "上游",
-  tabs: { label: "上游的看法", channels: "渠道", models: "按模型", inbox: "待处理", keys: "全部 Key" },
-  lede: {
-    channels: "接进来的中转站、直连接口和云平台。点进一个渠道，选它的分组、模型和 Key。",
-    models: "同一个模型有哪几条线路在供，成本和成功率并排比。点开一行看它的线路。",
-    inbox: "所有渠道里要你拿主意的事。每次同步之后更新，处理完或者情况消失就不再出现。",
-    keys: "每条线路拿什么去调上游：中转站的 Key、自己贴进来的 Key，或者云厂商的凭证。",
-  },
-  mode: { relay: "中转站", direct: "直连接口", cloud: "云平台" } satisfies Record<AdminSchemas["SupplierMode"], string>,
+  tabs: { label: "上游的看法", channels: "全部", models: "按模型", inbox: "待处理", keys: "全部 Key" },
+  mode: { relay: "中转站", direct: "自定义接口", cloud: "云厂商" } satisfies Record<
+    AdminSchemas["SupplierMode"],
+    string
+  >,
   all: "全部",
   rows: "条",
   add: "添加上游账号",
   channels: {
-    search: "搜索渠道或分组",
+    search: "搜索上游账号或分组",
     filter: "方式",
-    strip: "渠道概况",
-    count: "渠道",
+    strip: "上游账号概况",
+    count: "上游账号",
     countNote: "{{count}} 个在接流量",
     lines: "线路",
     linesNote: "{{count}} 条在用",
@@ -29,7 +26,7 @@ export default {
     balanceOk: "余额都够用",
     unit: { count: "个", lines: "条" },
     col: {
-      name: "渠道",
+      name: "上游账号",
       mode: "方式",
       status: "状态",
       rate: "近 24 小时成功率",
@@ -42,10 +39,10 @@ export default {
     days: "{{count}} 天",
     open: "打开 {{name}}",
     empty: {
-      title: "还没有接入渠道",
-      body: "中转站、带 Key 的直连接口、云平台的凭证，三种都可以接。接进来之后先做质量检测，通过了才接流量。",
+      title: "还没有接入上游账号",
+      body: "中转站、带 Key 的自定义接口、云厂商的凭证，三种都可以接。接进来之后先做质量检测，通过了才接流量。",
     },
-    noMatch: { title: "没有符合条件的渠道", body: "换一个方式，或清除搜索。" },
+    noMatch: { title: "没有符合条件的上游账号", body: "换一个方式，或清除搜索。" },
   },
   byModel: {
     col: {
@@ -59,7 +56,7 @@ export default {
     open: "展开 {{slug}}",
     perRequest: "按次计费",
     noLine: "没有线路在供",
-    none: "还没有渠道供这个模型。",
+    none: "还没有上游账号供这个模型。",
     cheapestTag: "最低",
     above: "比售价高",
     perCall: "{{price}} 每次",
@@ -88,7 +85,7 @@ export default {
       low_balance: {
         title: "{{name}} 的余额只够 {{days}} 天",
         body: "还剩 {{balance}}。用完之后它的线路会停，请求换到路由里的下一条",
-        act: "看这个渠道",
+        act: "看这个上游账号",
       },
       ratio_changed: {
         title: "{{name}} 的 {{group}} 分组倍率从 {{from}} 变成 {{to}}",
@@ -121,14 +118,14 @@ export default {
         act: "关联到模型",
       },
     },
-    unknownSupplier: "一个渠道",
+    unknownSupplier: "一个上游账号",
   },
   keys: {
-    search: "搜索账号、渠道或线路",
+    search: "搜索上游账号或线路",
     filter: "方式",
     strip: "上游账号概况",
     accounts: "上游账号",
-    accountsNote: "中转站 {{relay}}，直连 {{direct}}，云平台 {{cloud}}",
+    accountsNote: "中转站 {{relay}}，自定义接口 {{direct}}，云厂商 {{cloud}}",
     inFlight: "正在跑的请求",
     inFlightNote: "并发用了 {{percent}}%",
     minute: "这一分钟的请求",
@@ -193,7 +190,7 @@ export default {
     full: "到上限了。新的请求不会排队，直接换到下一条线路。",
     minute: "这一分钟的请求",
     noCeiling: "不限",
-    channel: "渠道",
+    channel: "上游账号",
     line: "线路",
     origin: "接口地址",
     format: "接口格式",
@@ -271,8 +268,8 @@ export default {
   addDialog: {
     lede: "都先检测再接流量：能用的才加进来，端点通过质量检测后才会收到请求。",
     action: "检测并添加",
-    to: "加到哪个渠道",
-    newApi: "新的渠道",
+    to: "加到哪个上游账号",
+    newApi: "新的上游账号",
     name: "名称",
     namePlaceholder: "只在后台显示",
     origin: "接口地址",
@@ -312,17 +309,17 @@ export default {
     noneBody: "什么都没有加进来，可以改一下再试。",
     cloudPassed: "凭证能用",
     cloudNone: "凭证在哪个区域都不能用",
-    open: "打开渠道",
+    open: "打开上游账号",
     next: "接下来做一次质量检测，通过后才接流量。",
   },
   // The type picker: words for the groups and for the facts a type's line is made of, never for a type itself — the
   // registry is the only list of types.
   types: {
-    label: "渠道类型",
+    label: "上游账号类型",
     search: "找一个类型",
     placeholder: "按名字、厂商或类型标识搜索",
     empty: "没有和「{{query}}」相符的类型",
-    groups: { official: "官方 API", domestic: "国内厂商", cloud: "云平台", relay: "中转站" } satisfies Record<
+    groups: { official: "官方 API", domestic: "国内厂商", cloud: "云厂商", relay: "中转站" } satisfies Record<
       AdminSchemas["SupplierType"]["group"],
       string
     >,

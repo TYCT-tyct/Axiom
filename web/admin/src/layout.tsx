@@ -161,7 +161,8 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
   const inSettings = Boolean(nav.settings?.groups.some((group) => group.entries.some((entry) => entry.current)));
   const back = useBack(nav.pathname, inSettings, home);
   const bell = useBell((id) => `/alert-events?event=${encodeURIComponent(id)}`);
-  const sections = usePaletteSections(nav, signOut, searching);
+  const [query, setQuery] = useState("");
+  const sections = usePaletteSections(nav, signOut, searching, query);
   const email = session.user.email;
   const consoleHref = useConsoleHref();
   const report = useReportProblem();
@@ -191,7 +192,13 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
       text={text}
     >
       {children}
-      <CommandPalette open={searching} onOpenChange={setSearching} sections={sections} text={paletteText(t)} />
+      <CommandPalette
+        open={searching}
+        onOpenChange={setSearching}
+        sections={sections}
+        text={paletteText(t)}
+        onQuery={setQuery}
+      />
     </AdminShell>
   );
 }

@@ -143,6 +143,8 @@ export default {
     siteTip: "Takes effect on this site only",
     platform: "Whole platform",
     platformTip: "Takes effect on every site of the platform",
+    sitePageTip: "The settings on this page take effect on this site only",
+    platformPageTip: "The settings on this page take effect on every site of the platform",
   },
   unit: {
     day: "days",

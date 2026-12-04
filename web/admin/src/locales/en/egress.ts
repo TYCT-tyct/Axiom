@@ -1,6 +1,5 @@
 export default {
   title: "Egress proxies",
-  lede: "When an official API refuses mainland sources or needs a fixed exit IP, keys go out through a proxy listed here; each key picks its exit.",
   listTitle: "Egress proxies",
   empty: {
     title: "No egress proxy yet",

@@ -18,7 +18,7 @@
   color: var(--t2);
   white-space: nowrap;
   cursor: pointer;
-  transition: color var(--dur) var(--ease);
+  transition: color var(--d-hover) var(--ease-in-water);
 }
 
 .option:hover {

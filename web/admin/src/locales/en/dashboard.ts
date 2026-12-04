@@ -14,8 +14,8 @@ export default {
   rangeName: { today: "Today", "7d": "Last 7 days", month: "This month" },
   empty: {
     title: "No calls yet",
-    body: "Once you connect a channel and list models, revenue, cost and the lines show up here.",
-    action: "Connect a channel",
+    body: "Once you connect an upstream account and list models, revenue, cost and the lines show up here.",
+    action: "Add an upstream account",
   },
   coverage: {
     unavailable:

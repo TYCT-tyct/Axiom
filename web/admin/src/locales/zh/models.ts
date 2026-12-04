@@ -1,5 +1,4 @@
 export default {
-  description: "用户能调用的模型。上架了、又至少有一条线路在用，用户才调得通。",
   tabs: { label: "模型的分页", catalog: "目录", authors: "作者" },
   empty: { title: "目录里还没有模型", body: "先添加作者，再新建草稿模型。" },
   noMatch: { title: "没有符合条件的模型", body: "放宽筛选条件，或清除筛选。" },

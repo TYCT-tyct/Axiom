@@ -105,6 +105,7 @@ export { ScrollArea } from "./components/scroll-area";
 export { SecretField } from "./components/secret-field";
 export { SegmentedControl } from "./components/segmented-control";
 export { SelectBox } from "./components/select-box";
+export { watchSelection } from "./components/selection-block";
 export { SettingRow } from "./components/setting-row";
 export { Loading, placeholderText } from "./components/skeleton";
 export { Sparkline } from "./components/sparkline";
@@ -117,7 +118,7 @@ export {
   PageFailedState,
   StateActionsProvider,
 } from "./components/states";
-export { StatusDot } from "./components/status-dot";
+export { StatusDot, successTone } from "./components/status-dot";
 export { StepList } from "./components/step-list";
 export { Switch } from "./components/switch";
 export { SwitchLine } from "./components/switch-line";
@@ -136,6 +137,7 @@ export { moneyInput, parseMoney, setViewerTimeZone, useFormat } from "./format";
 export { type CommonMessages, chooseLanguage, type Language, languageNames, type Messages } from "./i18n";
 export { type GuideClient, type GuideProtocol, keyGuide } from "./key-guide";
 export { switchLanguage } from "./language";
+export { motion } from "./motion";
 export {
   chooseTheme,
   currentTheme,

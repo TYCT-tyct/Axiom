@@ -81,9 +81,7 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
-  transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
+  transition: var(--tx-colour);
 }
 
 .end .sort {
@@ -110,7 +108,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0;
-  transition: opacity var(--dur) var(--ease);
+  transition: opacity var(--d-base) var(--ease-in-water);
 }
 
 .sort:hover svg {
@@ -154,7 +152,7 @@
    the selected wash with the accent bar on its first cell. */
 .open {
   cursor: pointer;
-  transition: background-color var(--dur) var(--ease);
+  transition: background-color var(--d-hover) var(--ease-in-water);
 }
 
 .open:hover {
@@ -170,7 +168,7 @@
 /* A row an edit just changed lights once in the accent's wash and fades (the admin's adRowFlash): a highlight that
    holds, then goes, so it runs the board's 1500ms rather than a transition's 250. */
 .flash > td {
-  animation: flash 1500ms var(--ease) both;
+  animation: flash 1500ms var(--ease-in-water) both;
 }
 
 @keyframes flash {
@@ -234,4 +232,60 @@
   .from2xl {
     display: none;
   }
+}
+
+/* A row its tick picked (the admin's tr.adsel) sits in the selected wash. */
+.picked > td {
+  background: var(--selected);
+}
+
+/* A header with a tip on how it is worked out: its words underlined in dashes (the design's 列名下有一条虚线). */
+.hint {
+  text-decoration: underline dashed var(--line3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: help;
+}
+
+/* The narrow column of the rows' ticks (td.adckc): the box's width, no gap to the next column. */
+.tick {
+  width: 16px;
+  padding-right: 0;
+}
+
+/* One section's head across the table (tr.adzh): the hover wash, its name, a few words and an action at the end. */
+.section > th,
+.section > td {
+  padding-block: 8px;
+  background: var(--hover);
+  font-weight: 400;
+  text-align: left;
+}
+
+.sectionLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sectionLine b {
+  flex: none;
+  font-size: var(--fs14);
+  font-weight: 500;
+  color: var(--t1);
+}
+
+.sectionMeta {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs12);
+  color: var(--t2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sectionAction {
+  flex: none;
+  margin-left: auto;
 }

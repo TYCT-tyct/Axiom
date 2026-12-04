@@ -1,4 +1,5 @@
 import { timeline } from "@axiom/fx";
+import { motion } from "@axiom/ui";
 import figureUrl from "./connect-figure.svg?url";
 import { along, at, figure, Machine, type Point, points, trailAt } from "./connect-machine";
 import {
@@ -377,8 +378,8 @@ class ConnectRun implements Script<Texts> {
       const now = card?.offsetHeight ?? 0;
       if (card && Math.abs(now - before) > 1) {
         this.resizing = card.animate([{ height: `${before}px` }, { height: `${now}px` }], {
-          duration: 250,
-          easing: "ease-out",
+          duration: motion.ms.base,
+          easing: motion.ease.tide,
         });
         this.tween(260, () => mine() && this.wire?.draw(this.state.tool));
       }

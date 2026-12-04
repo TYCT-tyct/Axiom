@@ -24,6 +24,7 @@ import settingWords from "../locales/settings";
 import zh from "../locales/zh/rate-limits";
 import { Code, Facts, PageBody } from "../parts";
 import { type RateTarget, rateLimitQuery, rateTargets } from "../policy-queries";
+import { PageScope, useCardScope, usePageScope } from "../setting-rows";
 
 // The scope label of the card is a word of the settings.
 export const messages = {
@@ -34,10 +35,17 @@ export const messages = {
 export default function RateLimits() {
   const { t } = useTranslation();
   const allowed = can(useSession(), "sites.manage");
+  const reach = usePageScope("platform");
   return (
     <PageBody>
-      <PageHead title={t("shell.nav.rateLimits")} lede={t("rateLimits.description")} />
-      {allowed ? <Lookup /> : <ForbiddenState />}
+      <PageHead title={t("shell.nav.rateLimits")} scope={reach} />
+      {allowed ? (
+        <PageScope.Provider value="platform">
+          <Lookup />
+        </PageScope.Provider>
+      ) : (
+        <ForbiddenState />
+      )}
     </PageBody>
   );
 }
@@ -50,15 +58,12 @@ const ids = {
 
 function Lookup() {
   const { t } = useTranslation();
+  const cardScope = useCardScope("platform");
   const [selected, setSelected] = useState<RateTarget>();
   const [invalid, setInvalid] = useState(false);
   return (
     <>
-      <Card
-        title={t("rateLimits.cardTitle")}
-        lede={t("rateLimits.cardLede")}
-        scope={{ label: t("scope.platform"), tip: t("scope.platformTip") }}
-      >
+      <Card title={t("rateLimits.cardTitle")} lede={t("rateLimits.cardLede")} scope={cardScope}>
         <form
           onSubmit={(event) => {
             event.preventDefault();

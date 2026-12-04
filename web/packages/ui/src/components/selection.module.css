@@ -1,0 +1,140 @@
+/* The design's tick (.adck2 in AxAdmin): a 16px box outlined in the third text colour, filled in the primary colour
+   once picked, its mark easing in; the press area reaches past the box (32px, 44px on a phone). */
+.box {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--r4);
+  background: var(--cardBg);
+  box-shadow: inset 0 0 0 var(--bw) var(--t3);
+  color: var(--cardBg);
+  cursor: pointer;
+  vertical-align: middle;
+  transition:
+    background-color var(--d-hover) var(--ease-in-water),
+    box-shadow var(--d-hover) var(--ease-in-water);
+}
+
+.box::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.box svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--d-base) var(--ease-in-water),
+    transform var(--d-base) var(--ease-in-water);
+}
+
+.box[aria-checked="true"],
+.box[aria-checked="mixed"] {
+  background: var(--t1);
+  box-shadow: none;
+}
+
+.box[aria-checked="true"] svg,
+.box[aria-checked="mixed"] svg {
+  opacity: 1;
+  transform: none;
+}
+
+.box:not([aria-checked="true"]):not([aria-checked="mixed"]):hover {
+  box-shadow: inset 0 0 0 var(--bw) var(--t1);
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.box:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* The bar of what is picked (.adbulk): it stays at the bottom of the page while the page scrolls, as wide as it needs. */
+.bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 16px auto 0;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r12);
+  background: var(--pop);
+  box-shadow: var(--shPop);
+  animation: rise var(--d-base) var(--ease-in-water) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.count {
+  font-size: var(--fs14);
+  line-height: 20px;
+  color: var(--t1);
+  white-space: nowrap;
+}
+
+.count b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 599px) {
+  .box::before {
+    inset: -14px;
+  }
+
+  /* Above the phone's bottom entries, the full width, its count on a line of its own. */
+  .bar {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    flex-wrap: wrap;
+    width: auto;
+    margin: 16px 0 0;
+    padding: 12px;
+  }
+
+  .count {
+    flex: 1 0 100%;
+  }
+
+  .bar button {
+    height: 44px;
+  }
+}

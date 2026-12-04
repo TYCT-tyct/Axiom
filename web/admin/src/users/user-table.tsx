@@ -1,5 +1,5 @@
 import { LoadMore } from "@axiom/app";
-import { Card, DataState, DataTable, EmptyState, TableToolbar, Text } from "@axiom/ui";
+import { Card, DataState, DataTable, EmptyState, TableToolbar } from "@axiom/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Columns } from "../list-table";
@@ -24,7 +24,6 @@ export function UserTable({
   unit,
   columns,
   keyOf,
-  lede,
   after,
   children,
 }: {
@@ -32,8 +31,7 @@ export function UserTable({
   unit: string;
   columns: Columns<User>;
   keyOf: (user: User) => string;
-  // A line above the table, and what goes under it.
-  lede?: string;
+  // What goes under the table.
   after?: ReactNode;
   children?: (open: Open) => ReactNode;
 }) {
@@ -44,7 +42,6 @@ export function UserTable({
   const searching = Boolean(q) || filter !== "all";
   return (
     <>
-      {lede ? <Text tone="muted">{lede}</Text> : null}
       <TableToolbar<UserFilter>
         label={label}
         search={{ label: t("users.search"), value: list.text, onChange: list.setText }}
