@@ -15,7 +15,7 @@ import { supply } from "./nav/supply";
 // file of its own under nav/, and the settings theirs in nav/settings.ts; this file sets the groups' order.
 
 // What waits on a page, counted from the queries the shell already has (pending.ts).
-export type Pending = "alerts" | "approvals" | "payments" | "inbox";
+export type Pending = "alerts" | "approvals" | "payments";
 
 // label names the route in ⌘K (shell.also); a route without one is a detail page, found from its list.
 type Also = { to: string; label?: keyof typeof shell.also; permissions?: readonly string[] };

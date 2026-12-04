@@ -1,11 +1,14 @@
 import { can, useSession } from "@axiom/app";
 import type { PaletteItem, PaletteSection, ShellEntry, ShellGroup } from "@axiom/ui";
 import { appearanceActions, usePreferences, useRecentPages } from "@axiom/ui";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import i18next from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { groups, permissionsForPage, settingsGroups, settingsRoutes } from "./nav";
+import { foundFrom, foundTargets } from "./palette-found";
+import { accountQuery, paymentOrdersQuery, usersQuery } from "./queries";
 
 type Navigation = { main: ShellGroup[]; settings?: { entry: ShellEntry; groups: ShellGroup[] } };
 
@@ -83,9 +86,61 @@ function useSettingItems(open: boolean): PaletteItem[] {
   });
 }
 
+// The query as it rests: the users and the orders are looked up a moment after the typing stops, not at each key.
+function useResting(query: string) {
+  const [resting, setResting] = useState(query);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setResting(query), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+  return resting;
+}
+
+// The found section (palette-found.ts): the users the server finds by the start of their email, the site's newest
+// orders whose number holds the query, and a request ID. Nothing is read until a query is long enough.
+function useFound(query: string): PaletteSection {
+  const { t } = useTranslation();
+  const session = useSession();
+  const navigate = useNavigate();
+  const q = useResting(query.trim().toLowerCase());
+  const allowed = {
+    users: can(session, "users.view"),
+    orders: can(session, "sites.manage"),
+    calls: can(session, "calls.search"),
+  };
+  const asked = q.length >= foundFrom;
+  const users = useInfiniteQuery({ ...usersQuery({ email_prefix: q }), enabled: asked && allowed.users });
+  const site = useQuery({ ...accountQuery(session.account), enabled: asked && allowed.orders }).data?.site_id;
+  // The orders tab's own first page (the same query), so an order found here is one the tab opens.
+  const orders = useInfiniteQuery({ ...paymentOrdersQuery(site ?? "", {}), enabled: asked && Boolean(site) });
+  const targets = foundTargets(
+    query,
+    { users: users.data?.pages[0]?.data.slice(0, 5) ?? [], orders: orders.data?.pages[0]?.data ?? [] },
+    allowed,
+  );
+  const meta = { user: t("shell.palette.user"), order: t("shell.palette.order"), request: t("shell.palette.request") };
+  const icons = { user: "user", order: "wallet", request: "logs" } as const;
+  return {
+    label: t("shell.palette.found"),
+    found: true,
+    items: targets.map((target) => ({
+      key: target.key,
+      label: target.label,
+      meta: meta[target.kind],
+      icon: icons[target.kind],
+      onSelect: () => void navigate({ to: target.to, search: target.search }),
+    })),
+  };
+}
+
 // The palette's sources (adPalItems): with no query, the recent pages, the actions, then every page; a query also
-// finds the settings and the tabs' routes.
-export function usePaletteSections(nav: Navigation, signOut: () => void, open: boolean): PaletteSection[] {
+// finds the settings, the tabs' routes, and the users, orders and requests it names.
+export function usePaletteSections(
+  nav: Navigation,
+  signOut: () => void,
+  open: boolean,
+  query: string,
+): PaletteSection[] {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const item =
@@ -108,6 +163,7 @@ export function usePaletteSections(nav: Navigation, signOut: () => void, open: b
   const tabPages = useTabPages(all);
   const actions = useActions(signOut);
   const settingRows = useSettingItems(open);
+  const found = useFound(query);
   const page = item(t("shell.palette.page"));
   return [
     {
@@ -119,5 +175,6 @@ export function usePaletteSections(nav: Navigation, signOut: () => void, open: b
     { label: t("shell.palette.pages"), idle: true, items: pages.map(page) },
     { label: t("shell.palette.setting"), items: [...settings.map(item(t("shell.palette.setting"))), ...settingRows] },
     { label: t("shell.palette.pages"), items: tabPages.map(page) },
+    found,
   ];
 }
