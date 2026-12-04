@@ -104,7 +104,8 @@ test.describe("suppliers", () => {
     await expect(page.getByRole("switch", { name: "停掉 vip-2" })).toBeChecked();
     expect(state.suppliers[1]?.groups[1]).toMatchObject({ selected: true, codename: "Code vip-2" });
 
-    await tab(page, "upstream.detail.tabs.keys");
+    // a relay's keys are its tokens
+    await tab(page, "upstream.detail.tabs.tokens");
     await press(page, "suppliers.bind.action").click();
     await dialog(page).getByLabel(words("suppliers.bind.group")).selectOption({ index: 1 });
     await send(page);
@@ -173,9 +174,14 @@ test.describe("suppliers", () => {
     await expect(press(page, "suppliers.unit.open")).toHaveCount(0);
     await expect(press(page, "suppliers.remove.open")).toHaveCount(0);
     await tab(page, "upstream.detail.tabs.models");
-    await page.getByText(zhText("upstream.models.listed"), { exact: true }).click();
     await expect(page.getByText("gpt-test-mini").first()).toBeVisible();
-    await expect(page.getByRole("button", { name: words("suppliers.test.title") })).toHaveCount(0);
+    // the names can be read but not picked or moved, and an endpoint opens without its test or switch
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: zhText("upstream.names.act.listedOff") })).toHaveCount(0);
+    await page.getByText("gpt-test-mini", { exact: true }).first().click();
+    await expect(page.getByRole("heading", { name: "gpt-test-mini", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: zhText("upstream.endpoint.test"), exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: zhText("upstream.endpoint.disable"), exact: true })).toHaveCount(0);
   });
 });
 
