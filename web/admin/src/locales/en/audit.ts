@@ -1,4 +1,20 @@
 export default {
+  search: "Search action, target or reason",
+  unit: "records",
+  unitLoaded: "records, loaded ones only",
+  loadedNone: {
+    title: "None of the records loaded match",
+    body: "Only the {{count}} loaded records were searched, and more are not loaded yet. Press Load more to keep looking.",
+  },
+  actorLabel: "Who made the change",
+  actors: { all: "All", user: "People", operations_agent: "Operations agent" },
+  actorKind: {
+    user: "Person",
+    operations_agent: "Operations agent",
+    system: "System job",
+    management_key: "Management key",
+  },
+  more: "More conditions",
   filters: {
     since: "From",
     until: "Until",
@@ -14,8 +30,7 @@ export default {
   },
   col: { at: "Time", action: "Action", actor: "Actor", target: "Target", reason: "Reason", request: "Request" },
   unknownEvent: "Other action",
-  empty: { title: "No records in this window", body: "Try a wider time range, or another filter." },
-  noMatch: { title: "No record matches", body: "Exact filters only: check the value, or widen the time range." },
+  empty: { title: "No changes recorded yet", body: "Every change made in the admin is recorded here." },
   copyId: "Copy record ID",
   drawer: { what: "The record" },
   actionId: "Action name",

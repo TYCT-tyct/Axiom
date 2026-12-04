@@ -96,14 +96,17 @@ test("the announcements page lists every announcement with where it stands, prev
   await expect(page.getByText(words("announcements.preview.none"))).toBeVisible();
   await expect(page.getByText(words("announcements.preview.waiting"))).toBeVisible();
 
-  await page.getByRole("button", { name: words("announcements.withdraw"), exact: true }).click();
-  await expect(dialog(page).getByText(words("announcements.withdrawWarn"))).toBeVisible();
+  // One that waits to start is cancelled, not withdrawn.
+  await page.getByRole("button", { name: words("announcements.cancel"), exact: true }).click();
+  await expect(dialog(page).getByText(words("announcements.cancelWarn"))).toBeVisible();
+  // The button that cancels the announcement is not named like the one that closes the dialog.
+  await expect(dialog(page).locator("button[type=submit]")).toHaveText(words("announcements.cancelAction"));
   await send(page, "maintenance cancelled");
-  await expect(page.getByRole("status").filter({ hasText: words("announcements.withdrawnToast") })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: words("announcements.cancelledToast") })).toBeVisible();
   await expect(page.getByRole("button", { name: zhText("change.undo") })).toHaveCount(0);
   await expect(page.getByText(words("announcements.state.withdrawn"))).toBeVisible();
   await snapshot(page, "announcements");
-  await expect(page.getByRole("button", { name: words("announcements.withdraw"), exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: words("announcements.cancel"), exact: true })).toHaveCount(0);
   expect(state.log).toContain("POST /announcements/ann_00000000000000000000000001/withdraw");
   expect(state.log.some((entry) => entry.startsWith("GET /announcements"))).toBe(true);
 });

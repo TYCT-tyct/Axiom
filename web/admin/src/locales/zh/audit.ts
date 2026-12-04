@@ -1,4 +1,15 @@
 export default {
+  search: "搜索操作、对象或原因",
+  unit: "条",
+  unitLoaded: "条，只查已载入的",
+  loadedNone: {
+    title: "已载入的记录里没有符合条件的",
+    body: "只查了已载入的 {{count}} 条，后面还有更多没载入。点下面的「加载更多」继续找。",
+  },
+  actorLabel: "谁改的",
+  actors: { all: "全部", user: "人", operations_agent: "运营 agent" },
+  actorKind: { user: "人", operations_agent: "运营 agent", system: "系统任务", management_key: "管理密钥" },
+  more: "更多条件",
   filters: {
     since: "从",
     until: "到",
@@ -14,8 +25,7 @@ export default {
   },
   col: { at: "时间", action: "操作", actor: "操作人", target: "对象", reason: "原因", request: "请求" },
   unknownEvent: "其他操作",
-  empty: { title: "这个时间范围内没有记录", body: "放宽时间范围，或换一个筛选条件。" },
-  noMatch: { title: "没有符合条件的记录", body: "只做精确匹配：检查填写的值，或放宽时间范围。" },
+  empty: { title: "还没有记录", body: "后台里的每一个改动都会记在这里。" },
   copyId: "复制记录编号",
   drawer: { what: "这条记录" },
   actionId: "操作的名字",

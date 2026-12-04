@@ -10,7 +10,7 @@ import s from "./chart.module.css";
 // A series takes the next category colour (--c0…--c4) unless it names one: the data colour in its three steps (the
 // admin's charts, one hue split into deeper and lighter), red for failures, grey for what is set aside.
 type Series = { key: string; label: string; colour?: "data" | "data2" | "data3" | "bad" | "muted" };
-// One time slot: its values by series key. A key it lacks is 0; a negative or non-finite value is drawn as 0, since a
+// One time slot: its values by series key. A key it lacks is 0 in a bar chart and a gap in a line chart; a negative or non-finite value is drawn as 0, since a
 // usage chart has no such value and the scale must stay finite.
 // A money value is the exact amount text the API gave and is shown as it is; a number is for counts, or money already in
 // whole units. Either way the drawing uses an approximate number, never the text shown.
@@ -70,14 +70,15 @@ function scaleOf(max: number, unit: Unit) {
 
 // The words of a chart, in the page's language and time zone: a value as a count or as money, a slot named in full for
 // the tooltip and the table, and short for the axis.
-function useChartWords(unit: Unit, step: Step, timeZone?: string) {
+function useChartWords(unit: Unit, step: Step, timeZone?: string, gaps = false) {
   const format = useFormat(timeZone);
   const amount = (value: number) =>
     unit === "count" ? format.number(value) : format.money({ amount: scaleAmount(value), currency: unit.currency });
   return {
     amount,
-    // What a value reads as: exact for an amount, the scale's own digits for a number.
-    value: (input: Value | undefined) => (typeof input === "object" ? format.money(input) : amount(clean(input))),
+    // What a value reads as: exact for an amount, the scale's own digits for a number, a dash for a gap in a line.
+    value: (input: Value | undefined) =>
+      typeof input === "object" ? format.money(input) : input === undefined && gaps ? "—" : amount(clean(input)),
     slot: (at: Date) => (step === "hour" ? format.dateTimeMinute(at) : format.dayFull(at)),
     tick: (at: Date) => (step === "hour" ? format.hour(at) : format.day(at)),
   };
@@ -134,7 +135,25 @@ function Bars({
   );
 }
 
-// A line per series through the slots' middles; one point is a dot (a zero-length round-capped segment keeps its size
+// The runs of slots a series has a value in, as slot numbers: a slot without one is a gap that ends the run, so a line
+// never drops to a zero nobody measured.
+function segments(points: readonly Point[], key: string) {
+  const runs: number[][] = [];
+  let open = false;
+  for (const [index, point] of points.entries()) {
+    if (point.values[key] === undefined) {
+      open = false;
+    } else if (open) {
+      runs[runs.length - 1]?.push(index);
+    } else {
+      runs.push([index]);
+      open = true;
+    }
+  }
+  return runs;
+}
+
+// A line per series through the slots' middles, broken at a slot with no value; one point is a dot (a zero-length round-capped segment keeps its size
 // when the drawing is stretched, which a circle would not). The active slot gets a dot on every line.
 function Lines({
   series,
@@ -153,11 +172,15 @@ function Lines({
       {series.map((one, order) => {
         const at = (index: number) =>
           `${slot * (index + 0.5)},${plotHeight - (Math.min(clean(points[index]?.values[one.key]), top) / top) * plotHeight}`;
-        const path = points.length === 1 ? `M${at(0)}h0` : `M${points.map((_, index) => at(index)).join("L")}`;
+        const path = segments(points, one.key)
+          .map((run) => (run.length === 1 ? `M${at(run[0] as number)}h0` : `M${run.map(at).join("L")}`))
+          .join(" ");
         return (
           <g key={one.key} className={colour(one, order)}>
             <path className={s.line} d={path} />
-            {active === null ? null : <path className={s.dot} d={`M${at(active)}h0`} />}
+            {active === null || points[active]?.values[one.key] === undefined ? null : (
+              <path className={s.dot} d={`M${at(active)}h0`} />
+            )}
           </g>
         );
       })}
@@ -325,7 +348,7 @@ function Plot({
 
 function Chart({ kind, ...props }: ChartProps & { kind: "bar" | "line" }) {
   const { series, points, unit, step, timeZone, current } = props;
-  const words = useChartWords(unit, step, timeZone);
+  const words = useChartWords(unit, step, timeZone, kind === "line");
   const highest = Math.max(
     0,
     ...points.map((point) => {

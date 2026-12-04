@@ -1,4 +1,4 @@
-import { DataState, Grid } from "@axiom/ui";
+import { DataState, Grid, Stack } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { Overview } from "./dashboard";
 import { MixCard, RevenueCard, SpendersCard, TokensCard } from "./dashboard-charts";
@@ -28,7 +28,7 @@ function MonitorLines() {
   return <DataState query={query}>{(monitor) => <LinesCard monitor={monitor} />}</DataState>;
 }
 
-// The cards under the dashboard's figures: the charts, what waits, the lines and balances, and the month's goals. They are
+// The cards under the dashboard's figures: the charts, what waits, the lines beside the balances and the month's goals. They are
 // a chunk of their own, loaded as the figures are drawn: the first screen is the head and the figures, which is what the
 // first-screen budget (scripts/budget.ts) is for.
 export default function Cards({
@@ -55,9 +55,11 @@ export default function Cards({
       </Grid>
       <Grid columns="2:1">
         <MonitorLines />
-        <BalancesCard />
+        <Stack>
+          <BalancesCard />
+          <GoalsCard anchor={anchor} />
+        </Stack>
       </Grid>
-      <GoalsCard anchor={anchor} />
     </>
   );
 }

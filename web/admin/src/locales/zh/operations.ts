@@ -19,6 +19,7 @@ export default {
       expired: "已过期",
     },
     platformScope: "平台资源",
+    join: "，",
     allSites: "全部站点",
     siteCount: "{{count}} 个站点",
     vendors: "提案厂商：{{list}}",

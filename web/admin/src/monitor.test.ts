@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { failureSplit, type Monitor, perMinute, ranges, switchRate } from "./monitor";
+import { failureSplit, type Monitor, pairCounts, perMinute, ranges, switchRate } from "./monitor";
 
 const hour = (at: number, calls: number) => ({
   at: `2026-11-26T${String(at).padStart(2, "0")}:00:00Z`,
@@ -69,4 +69,23 @@ it("turns the bins into ranges of seconds with their share, the last one open", 
     { from: 5, to: undefined, share: 5 },
   ]);
   expect(ranges([{ below_ms: 1000, calls: 0 }])).toEqual([{ from: 0, to: 1, share: 0 }]);
+});
+
+// A phone draws the last hour a bar per two minutes (the board's 手机上近 1 小时), and only what adds up: calls and
+// failures. A percentile of two minutes cannot be got from their two percentiles, so the first-token chart is not paired.
+it("pairs minute buckets into two-minute counts", () => {
+  const minute = (at: string, calls: number, failures: number) => ({
+    at: `2026-11-26T14:${at}:00Z`,
+    calls,
+    failures,
+    tokens: calls * 10,
+    first_token_ms_p50: 100,
+  });
+  expect(
+    pairCounts([minute("00", 4, 1), minute("01", 6, 0), minute("02", 0, 0), minute("03", 2, 2), minute("04", 5, 0)]),
+  ).toEqual([
+    { at: "2026-11-26T14:00:00Z", calls: 10, failures: 1 },
+    { at: "2026-11-26T14:02:00Z", calls: 2, failures: 2 },
+    { at: "2026-11-26T14:04:00Z", calls: 5, failures: 0 },
+  ]);
 });

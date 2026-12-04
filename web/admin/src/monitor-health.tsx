@@ -1,13 +1,13 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
 import { Card, RingChart, RowList, useFormat } from "@axiom/ui";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "./all-suppliers";
 import { type Cause, type Deduction, type Health, healthOf } from "./health";
 import { lineKey, useLineNames } from "./lines";
-import { credentialsQuery } from "./monitor-queries";
+import { useAllCredentials } from "./monitor-queries";
 import { alertEventsQuery } from "./policy-queries";
 
 type Monitor = AdminSchemas["OperationsMonitor"];
@@ -18,7 +18,7 @@ function useHealth(monitor: Monitor): { health: Health; supplier: (id: string) =
   const session = useSession();
   const { suppliers: all } = useAllSuppliers(can(session, "suppliers.view"));
   const alerts = useInfiniteQuery({ ...alertEventsQuery, enabled: can(session, "sites.manage") });
-  const credentials = useQuery({ ...credentialsQuery, enabled: can(session, "suppliers.view") });
+  const { credentials } = useAllCredentials(can(session, "suppliers.view"));
   const health = healthOf({
     lines: monitor.lines.map((line) => ({
       supplier: line.supplier_id,
@@ -28,7 +28,7 @@ function useHealth(monitor: Monitor): { health: Health; supplier: (id: string) =
     })),
     suppliers: all.map((one) => ({ id: one.id, status: one.status, balanceDays: one.balance_days })),
     unresolvedAlerts: (alerts.data?.pages[0]?.data ?? []).filter((event) => event.state !== "resolved").length,
-    credentials: credentials.data?.data ?? [],
+    credentials,
   });
   return { health, supplier: (id) => all.find((one) => one.id === id)?.name };
 }

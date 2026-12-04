@@ -30,6 +30,23 @@ export function failureSplit(monitor: Monitor) {
 export const switchRate = (monitor: Monitor) =>
   monitor.calls > 0 ? (monitor.switched_calls / monitor.calls) * 100 : undefined;
 
+type Bucket = Monitor["buckets"][number];
+
+// The last hour's minutes two at a time, for a screen too narrow for sixty bars: the calls and failures of the two add up.
+// Nothing else is paired: a percentile of two minutes is not a mean of their percentiles. A lone last minute stays as it
+// is.
+export function pairCounts(buckets: readonly Bucket[]): { at: string; calls: number; failures: number }[] {
+  return Array.from({ length: Math.ceil(buckets.length / 2) }, (_, index) => {
+    const first = buckets[2 * index] as Bucket;
+    const second = buckets[2 * index + 1];
+    return {
+      at: first.at,
+      calls: first.calls + (second?.calls ?? 0),
+      failures: first.failures + (second?.failures ?? 0),
+    };
+  });
+}
+
 export type Range = { from: number; to?: number; share: number };
 
 // The completion times' bins as ranges in seconds, each with its share of the completed calls in percent: bin `below_ms`

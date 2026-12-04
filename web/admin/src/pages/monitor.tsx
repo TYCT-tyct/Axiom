@@ -7,6 +7,7 @@ import {
   Grid,
   PageHead,
   SegmentedControl,
+  Stack,
   Text,
   useFormat,
 } from "@axiom/ui";
@@ -66,34 +67,64 @@ function Controls({ window, readAt }: { window: MonitorWindow; readAt: number })
   );
 }
 
-function Overview({ monitor }: { monitor: Monitor }) {
+// A window with no request has nothing to chart, and says so where the numbers and charts would be; the lines (a standby,
+// a paused line, one waiting for its first check), the health score and the balances are still the page's.
+function NoTraffic({ monitor }: { monitor: Monitor }) {
+  const { t } = useTranslation("monitor");
   return (
     <>
-      <Grid columns="1:1">
-        <HealthCard monitor={monitor} />
-        <Figures monitor={monitor} />
-      </Grid>
-      <Grid columns="1:1">
-        <RequestsCard monitor={monitor} />
-        <FirstTokenCard monitor={monitor} />
-      </Grid>
+      <HealthCard monitor={monitor} />
+      <EmptyState
+        title={t("empty.title")}
+        action={
+          <ActionButton asChild>
+            <Link to="/suppliers" search={{}}>
+              {t("empty.action")}
+            </Link>
+          </ActionButton>
+        }
+      >
+        {t("empty.body")}
+      </EmptyState>
       <Grid columns="2:1">
         <LinesCard monitor={monitor} detailed />
-        <CausesCard monitor={monitor} />
-      </Grid>
-      <Grid columns="1:1:1">
-        <FailedCard monitor={monitor} />
-        <SpreadCard monitor={monitor} />
         <BalancesCard />
       </Grid>
     </>
   );
 }
 
+function Overview({ monitor }: { monitor: Monitor }) {
+  if (monitor.calls === 0) {
+    return <NoTraffic monitor={monitor} />;
+  }
+  return (
+    <>
+      <Grid columns="1:1">
+        <HealthCard monitor={monitor} />
+        <Figures monitor={monitor} />
+      </Grid>
+      <Grid columns="1:1:1">
+        <RequestsCard monitor={monitor} />
+        <FirstTokenCard monitor={monitor} />
+        <SpreadCard monitor={monitor} />
+      </Grid>
+      <Grid columns="2:1">
+        <LinesCard monitor={monitor} detailed />
+        <Stack>
+          <CausesCard monitor={monitor} />
+          <FailedCard monitor={monitor} />
+          <BalancesCard />
+        </Stack>
+      </Grid>
+    </>
+  );
+}
+
 // 运维监控, the overview tab: the platform's health as a score with the reasons it lost points, the six numbers of the
-// window, the calls and the first token over it, then the lines, why calls failed, the last that did not succeed, how long
-// the completed ones took and what the suppliers have left. The window is the last hour (a point a minute) or day (a
-// point an hour); the whole page is one request of the monitor, and a node that has none says so without an error.
+// window, the calls, the first token and how long the completed ones took in a row of three charts, then the lines beside
+// why calls failed, the last that did not succeed and what the suppliers have left. The window is the last hour (a point
+// a minute, two minutes on a phone) or day (a point an hour); the whole page is one request of the monitor, and a node that has none says so without an error.
 export default function MonitorPage() {
   const { t } = useTranslation("monitor");
   const { window } = useSearch({ from: "/app/monitor" });
@@ -105,26 +136,7 @@ export default function MonitorPage() {
       {notBuilt(query.error) ? (
         <EmptyState title={t("notBuilt.title")}>{t("notBuilt.body")}</EmptyState>
       ) : (
-        <DataState
-          query={query}
-          isEmpty={(data) => data.calls === 0}
-          empty={
-            <EmptyState
-              title={t("empty.title")}
-              action={
-                <ActionButton asChild>
-                  <Link to="/suppliers" search={{}}>
-                    {t("empty.action")}
-                  </Link>
-                </ActionButton>
-              }
-            >
-              {t("empty.body")}
-            </EmptyState>
-          }
-        >
-          {(monitor) => <Overview monitor={monitor} />}
-        </DataState>
+        <DataState query={query}>{(monitor) => <Overview monitor={monitor} />}</DataState>
       )}
     </PageBody>
   );

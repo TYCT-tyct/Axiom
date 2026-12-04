@@ -22,6 +22,7 @@ export default {
       expired: "Expired",
     },
     platformScope: "Platform",
+    join: ", ",
     allSites: "All sites",
     siteCount: "{{count}} sites",
     vendors: "Proposer vendors: {{list}}",
