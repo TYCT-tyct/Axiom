@@ -159,6 +159,12 @@
   --dur: 250ms;
   --ease: ease-out;
   --easeB: ease-out;
+  /* the motion rules' curves and steps (POLISH.md): 入水 for what appears, 潮汐 for what changes place; colour and
+     hover 120ms, menus, tabs and the selection block 200ms */
+  --ease-in-water: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-tide: cubic-bezier(0.65, 0, 0.35, 1);
+  --d-hover: 120ms;
+  --d-base: 200ms;
 }
 
 :root[data-neutral="slate"] {
