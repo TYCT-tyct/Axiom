@@ -153,23 +153,12 @@ export function DataTable<Row>({
   const all = sections ? sections.flatMap((part) => part.rows) : (rows ?? []);
   return (
     <Table label={label} fixed={fixed} cols={select ? [{ width: 32 }, ...columns] : columns}>
-      <thead>
-        <tr>
-          {select ? <TickCell header>{tick(all, t("selection.all"))}</TickCell> : null}
-          {columns.map((column) => (
-            <Th
-              key={column.key}
-              align={column.align === "end" ? "end" : undefined}
-              from={column.from}
-              hint={column.hint}
-              sort={column.sort ? (sorting?.key === column.key ? sorting.order : "none") : undefined}
-              onSort={column.sort ? () => setSorting(nextSort(sorting, column.key)) : undefined}
-            >
-              {column.header}
-            </Th>
-          ))}
-        </tr>
-      </thead>
+      <HeadRow
+        columns={columns}
+        sorting={sorting}
+        onSort={(key) => setSorting(nextSort(sorting, key))}
+        tick={select ? tick(all, t("selection.all")) : undefined}
+      />
       {sections ? (
         sections.map((part) => (
           <tbody key={part.key}>
@@ -187,6 +176,39 @@ export function DataTable<Row>({
         <tbody>{body(all)}</tbody>
       )}
     </Table>
+  );
+}
+
+// The header: the tick for every row when rows can be picked, then each column's name, its tip and its sort button.
+function HeadRow<Row>({
+  columns,
+  sorting,
+  onSort,
+  tick,
+}: {
+  columns: readonly Column<Row>[];
+  sorting: Sorting;
+  onSort: (key: string) => void;
+  tick?: ReactNode;
+}) {
+  return (
+    <thead>
+      <tr>
+        {tick ? <TickCell header>{tick}</TickCell> : null}
+        {columns.map((column) => (
+          <Th
+            key={column.key}
+            align={column.align === "end" ? "end" : undefined}
+            from={column.from}
+            hint={column.hint}
+            sort={column.sort ? (sorting?.key === column.key ? sorting.order : "none") : undefined}
+            onSort={column.sort ? () => onSort(column.key) : undefined}
+          >
+            {column.header}
+          </Th>
+        ))}
+      </tr>
+    </thead>
   );
 }
 

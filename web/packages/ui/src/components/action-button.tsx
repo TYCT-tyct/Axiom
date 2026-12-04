@@ -14,20 +14,17 @@ import { Tooltip } from "./tooltip";
 // deniedReason is why the session's role may not do this (the design's 只读角色不能修改): the button keeps its place,
 // greyed and not pressable, and the reason shows in a tip from a hover or the keyboard, which reach the tip's holder
 // as a disabled button takes neither.
-export function ActionButton({
-  variant = "sec",
-  size = "md",
-  icon,
-  type = "button",
-  asChild = false,
-  pending = false,
-  square = false,
-  wide = false,
-  disabled,
-  deniedReason,
-  children,
-  ...props
-}: {
+export function ActionButton({ deniedReason, ...props }: ActionButtonProps & { deniedReason?: string }) {
+  return deniedReason === undefined ? (
+    <Pressable {...props} />
+  ) : (
+    <Tooltip text={deniedReason}>
+      <Pressable {...props} disabled />
+    </Tooltip>
+  );
+}
+
+type ActionButtonProps = {
   variant?: "pri" | "sec" | "gho" | "dan";
   size?: "md" | "sm";
   icon?: GlyphName | IconName;
@@ -38,9 +35,22 @@ export function ActionButton({
   square?: boolean;
   // wide fills its row, as a form's one submit button does on a narrow page.
   wide?: boolean;
-  deniedReason?: string;
   children?: ReactNode;
-} & Omit<ComponentProps<"button">, "className" | "style" | "type" | "children">) {
+} & Omit<ComponentProps<"button">, "className" | "style" | "type" | "children">;
+
+function Pressable({
+  variant = "sec",
+  size = "md",
+  icon,
+  type = "button",
+  asChild = false,
+  pending = false,
+  square = false,
+  wide = false,
+  disabled,
+  children,
+  ...props
+}: ActionButtonProps) {
   const className = classes(
     board.btn,
     board[variant],
@@ -55,11 +65,11 @@ export function ActionButton({
   if (asChild) {
     return <Slot.Root className={className}>{children}</Slot.Root>;
   }
-  const button = (
+  return (
     <button
       type={type}
       className={className}
-      disabled={pending || disabled || deniedReason !== undefined}
+      disabled={pending || disabled}
       aria-busy={pending || undefined}
       {...props}
     >
@@ -67,7 +77,6 @@ export function ActionButton({
       {children}
     </button>
   );
-  return deniedReason === undefined ? button : <Tooltip text={deniedReason}>{button}</Tooltip>;
 }
 
 function ButtonIcon({ name }: { name: GlyphName | IconName }) {
