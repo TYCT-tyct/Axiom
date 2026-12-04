@@ -6,6 +6,7 @@ import {
   type AdminShellText,
   BoardShell,
   CommandPalette,
+  LoadingSlot,
   paletteText,
   type ShellEntry,
   type ShellGroup,
@@ -141,7 +142,9 @@ export function Layout() {
         <StateActionsHost>
           <Shell signOut={() => signOut.isPending || signOut.mutate()}>
             <RouteGuard>
-              <Outlet />
+              <LoadingSlot>
+                <Outlet />
+              </LoadingSlot>
             </RouteGuard>
           </Shell>
         </StateActionsHost>

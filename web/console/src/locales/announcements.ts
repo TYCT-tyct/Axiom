@@ -4,7 +4,6 @@ import type { Messages } from "@axiom/ui";
 
 export const zh = {
   title: "站内公告",
-  loading: "正在加载公告…",
   unavailable: "公告暂不可用。",
   error: "公告加载失败，请重试。",
   retry: "重试",
@@ -14,7 +13,6 @@ export const zh = {
 
 export const en: Messages<typeof zh> = {
   title: "Site announcements",
-  loading: "Loading announcements…",
   unavailable: "Announcements are currently unavailable.",
   error: "Could not load announcements. Try again.",
   retry: "Try again",

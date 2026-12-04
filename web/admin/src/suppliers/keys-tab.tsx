@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, LoadMore, useSession } from "@axiom/app";
-import { ActionButton, Card, Cluster, EmptyState, LoadingState, MetricStrip, Text } from "@axiom/ui";
+import { ActionButton, Card, Cluster, EmptyState, Loading, MetricStrip, Text } from "@axiom/ui";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -50,46 +50,49 @@ export default function KeysTab({ credential }: { credential: string | undefined
   const count = { shown: shown.length, total: rows.length };
   const index = shown.findIndex((row) => row.id === credential);
   const opened = shown[index];
-  if (list.isPending) return <LoadingState />;
   return (
-    <>
-      {rows.length > 0 ? <Strip rows={rows} suppliers={suppliers} /> : null}
-      <Cluster justify="between">
-        <ModeFilter search={t("upstream.keys.search")} values={filters} onChange={setFilters} count={count} />
-        <TestAll />
-      </Cluster>
-      <Card layout="flush" foot={<Foot rows={rows} />}>
-        <BuiltState
-          query={list}
-          isEmpty={() => shown.length === 0}
-          empty={<Empty none={rows.length === 0 && filters.mode === "all"} />}
-        >
-          {() => (
-            <>
-              <CredentialTable
-                rows={shown}
-                suppliers={suppliers}
-                lineOf={lineOf}
-                across
-                onOpen={(row) => open(row.id)}
-                current={credential}
-              />
-            </>
-          )}
-        </BuiltState>
-        <LoadMore list={list} />
-      </Card>
-      {opened ? (
-        <CredentialDrawer
-          credential={opened}
-          supplier={suppliers.get(opened.supplier_id ?? "")}
-          line={lineOf(opened)}
-          all={rows}
-          steps={stepsOf(t, index, shown, (id) => open(id, true))}
-          onClose={() => open(undefined)}
-        />
-      ) : null}
-    </>
+    <Loading pending={list.isPending}>
+      {() => (
+        <>
+          {rows.length > 0 ? <Strip rows={rows} suppliers={suppliers} /> : null}
+          <Cluster justify="between">
+            <ModeFilter search={t("upstream.keys.search")} values={filters} onChange={setFilters} count={count} />
+            <TestAll />
+          </Cluster>
+          <Card layout="flush" foot={<Foot rows={rows} />}>
+            <BuiltState
+              query={list}
+              isEmpty={() => shown.length === 0}
+              empty={<Empty none={rows.length === 0 && filters.mode === "all"} />}
+            >
+              {() => (
+                <>
+                  <CredentialTable
+                    rows={shown}
+                    suppliers={suppliers}
+                    lineOf={lineOf}
+                    across
+                    onOpen={(row) => open(row.id)}
+                    current={credential}
+                  />
+                </>
+              )}
+            </BuiltState>
+            <LoadMore list={list} />
+          </Card>
+          {opened ? (
+            <CredentialDrawer
+              credential={opened}
+              supplier={suppliers.get(opened.supplier_id ?? "")}
+              line={lineOf(opened)}
+              all={rows}
+              steps={stepsOf(t, index, shown, (id) => open(id, true))}
+              onClose={() => open(undefined)}
+            />
+          ) : null}
+        </>
+      )}
+    </Loading>
   );
 }
 

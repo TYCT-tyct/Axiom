@@ -4,7 +4,7 @@ import LogsBtn from "@axiom/boards/AxApp/regions/LogsBtn";
 import btnZh from "@axiom/boards/AxApp/regions/LogsBtn.zh";
 import LogsSeg from "@axiom/boards/AxApp/regions/LogsSeg";
 import segZh from "@axiom/boards/AxApp/regions/LogsSeg.zh";
-import { useFormat, usePageTitle } from "@axiom/ui";
+import { Loading, useFormat, usePageTitle } from "@axiom/ui";
 import {
   type InfiniteData,
   keepPreviousData,
@@ -211,16 +211,20 @@ function CallsListTable(p: CallsListBodyProps) {
 }
 
 function CallsListBody(p: CallsListBodyProps) {
-  if (p.calls.isPending || p.calls.isError || !p.listShown) {
-    return (
-      <CallsQueryState
-        t={p.t}
-        error={p.calls.error}
-        isPending={!p.calls.isError}
-        onRetry={() => void p.calls.refetch()}
-      />
-    );
-  }
+  return (
+    <Loading pending={!p.calls.isError && (p.calls.isPending || !p.listShown)}>
+      {() =>
+        p.calls.isError ? (
+          <CallsQueryState t={p.t} error={p.calls.error} onRetry={() => void p.calls.refetch()} />
+        ) : (
+          <CallsListShown {...p} />
+        )
+      }
+    </Loading>
+  );
+}
+
+function CallsListShown(p: CallsListBodyProps) {
   if (p.callRows.length === 0) {
     return (
       <CallsCardNotice

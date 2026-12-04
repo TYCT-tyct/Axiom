@@ -1,4 +1,4 @@
-/* Scope host, compact padding, page h1 sizing, request ID monospace, and loading skeleton on top of the board's .stb
+/* Scope host, compact padding, page h1 sizing, request ID monospace on top of the board's .stb
    (AxApp/regions.css). */
 .host {
   display: contents;
@@ -39,52 +39,4 @@
 .faint {
   font-size: var(--fs12);
   color: var(--t3);
-}
-
-.loading {
-  padding: 24px;
-}
-
-.bars {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.bar {
-  height: 20px;
-  border-radius: var(--r4);
-  background: var(--hover);
-  animation: pulse 1.6s var(--ease-tide) infinite;
-}
-
-.w92 {
-  width: 92%;
-}
-
-.w80 {
-  width: 80%;
-}
-
-.w67 {
-  width: 67%;
-}
-
-.w50 {
-  width: 50%;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
-  }
 }

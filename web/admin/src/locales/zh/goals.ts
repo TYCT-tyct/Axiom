@@ -3,7 +3,6 @@ export default {
   title: "本月目标",
   lede: "{{month}}。竖线是按天数摊到今天应有的进度。",
   none: "这个月还没有设定目标，可以在右上角设定。",
-  loading: "正在读取目标…",
   failed: "目标读不出来。",
   revenue: "收入",
   paid: "付费账户",

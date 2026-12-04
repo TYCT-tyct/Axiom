@@ -1,6 +1,6 @@
 import type { Schemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { Button, Cluster, Sparkline, Stack, Text, useFormat } from "@axiom/ui";
+import { Button, Cluster, Loading, Sparkline, Stack, Text, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -46,12 +46,13 @@ export function KeyUsage({ apiKey }: { apiKey: Key }) {
         <Text size="sm" tone="bad">
           {t("keys.detail.monthFailed")}
         </Text>
-      ) : stats.isPending ? (
-        <Text size="sm" tone="faint">
-          {t("state.loading", { ns: "common" })}
-        </Text>
       ) : (
-        <Sparkline values={series.values} width={320} height={40} label={t("keys.detail.monthLabel")} />
+        <Loading
+          pending={stats.isPending}
+          skeleton={<Sparkline values={[0, 0]} width={320} height={40} label={t("keys.detail.monthLabel")} />}
+        >
+          {() => <Sparkline values={series.values} width={320} height={40} label={t("keys.detail.monthLabel")} />}
+        </Loading>
       )}
       {stats.isSuccess && series.total === 0 ? (
         <Text size="sm" tone="faint">

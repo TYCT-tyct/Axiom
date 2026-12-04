@@ -1,7 +1,7 @@
 import type { Schemas } from "@axiom/api";
 import { useSession } from "@axiom/app";
 import { siteQuery } from "@axiom/login";
-import { DataState, FormError, useFormat } from "@axiom/ui";
+import { DataState, FormError, Loading, placeholderText, useFormat } from "@axiom/ui";
 import {
   type InfiniteData,
   type UseInfiniteQueryResult,
@@ -167,6 +167,11 @@ function PasskeysLoadedView({
   );
 }
 
+// The row a security card is drawn with in the loading look: a name and a value of a usual length.
+const loadingRows = [
+  { key: "loading", kind: "0" as const, f0: "qses", f1: placeholderText(12), f2: placeholderText(28), f3: "", f4: "" },
+];
+
 export function PasskeysSection({
   wide,
   english,
@@ -176,7 +181,6 @@ export function PasskeysSection({
   english: boolean;
   list: UseQueryResult<Schemas["Passkeys"]>;
 }) {
-  const { t } = useTranslation();
   const site = useQuery(siteQuery);
   const actions = usePasskeyActions();
   const availability = passkeyRegistrationAvailability(site.data, passkeysLoc(), actions.supported);
@@ -197,28 +201,35 @@ export function PasskeysSection({
       </DataState>
     );
   }
-  if (!passkeys || (passkeys.length === 0 && site.isPending)) {
-    return (
-      <PasskeysCard
-        wide={wide}
-        english={english}
-        actions={actions}
-        canRegister={false}
-        onOpenAdd={() => {}}
-        onRemove={() => {}}
-        rows={[{ key: "loading", kind: "0", f0: "qses", f1: t("security.loading"), f2: "", f3: "", f4: "" }]}
-      />
-    );
-  }
+  const loaded = passkeys && !(passkeys.length === 0 && site.isPending) ? passkeys : undefined;
   return (
-    <PasskeysLoadedView
-      wide={wide}
-      english={english}
-      passkeys={passkeys}
-      actions={actions}
-      availability={site.isSuccess ? availability : "ready"}
-      canRegister={canRegister}
-    />
+    <Loading
+      pending={loaded === undefined}
+      skeleton={
+        <PasskeysCard
+          wide={wide}
+          english={english}
+          actions={actions}
+          canRegister={false}
+          onOpenAdd={() => {}}
+          onRemove={() => {}}
+          rows={loadingRows}
+        />
+      }
+    >
+      {() =>
+        loaded && (
+          <PasskeysLoadedView
+            wide={wide}
+            english={english}
+            passkeys={loaded}
+            actions={actions}
+            availability={site.isSuccess ? availability : "ready"}
+            canRegister={canRegister}
+          />
+        )
+      }
+    </Loading>
   );
 }
 
@@ -288,22 +299,21 @@ export function IdentitiesSection({ wide, english }: { wide: boolean; english: b
       </DataState>
     );
   }
-  if (!list.isSuccess || !site.isSuccess) {
-    return (
-      <AccountActionCard
-        wide={wide}
-        english={english}
-        title={t("security.identities.title")}
-        rows={[{ key: "loading", kind: "0", f0: "qses", f1: t("security.loading"), f2: "", f3: "", f4: "" }]}
-      />
-    );
-  }
-
-  const providers = site.data.oauth_providers ?? [];
-  const linked = new Map(list.data.identities.map((identity) => [identity.provider, identity]));
+  const providers = site.data?.oauth_providers ?? [];
+  const linked = new Map(list.data?.identities.map((identity) => [identity.provider, identity]));
   const names = [...new Set([...providers, ...linked.keys()])];
-  if (names.length === 0) return null;
-  return <IdentitiesLoadedView wide={wide} english={english} names={names} linked={linked} />;
+  return (
+    <Loading
+      pending={!list.isSuccess || !site.isSuccess}
+      skeleton={
+        <AccountActionCard wide={wide} english={english} title={t("security.identities.title")} rows={loadingRows} />
+      }
+    >
+      {() =>
+        names.length === 0 ? null : <IdentitiesLoadedView wide={wide} english={english} names={names} linked={linked} />
+      }
+    </Loading>
+  );
 }
 
 function useCopyInviteLink(link: string, onNotice: (message: string) => void) {
@@ -385,41 +395,38 @@ function InvitesRecordsCard({
   const { t } = useTranslation();
   const format = useFormat();
 
-  if (invitations.isError) {
-    return (
-      <DataState query={invitations} compact>
-        {() => null}
-      </DataState>
-    );
-  }
-  if (!invitations.isSuccess) {
-    return (
-      <AccountActionCard
-        wide={wide}
-        english={english}
-        title={t("security.invitations.title")}
-        last
-        rows={[{ key: "loading", kind: "0", f0: "qses", f1: t("security.loading"), f2: "", f3: "", f4: "" }]}
-      />
-    );
-  }
-
   return (
-    <AccountActionCard
-      wide={wide}
-      english={english}
-      title={t("security.invitations.title")}
-      last
-      actionLabel={
-        invitations.hasNextPage
-          ? invitations.isFetchingNextPage
-            ? t("security.loading")
-            : t("security.invitations.loadMore")
-          : ""
+    <DataState
+      query={invitations}
+      compact
+      skeleton={
+        <AccountActionCard
+          wide={wide}
+          english={english}
+          title={t("security.invitations.title")}
+          last
+          rows={loadingRows}
+        />
       }
-      actionDisabled={invitations.isFetchingNextPage}
-      onAction={() => void invitations.fetchNextPage()}
-      rows={buildInvitationRows(t, format.dateTime, flattenInvitees(invitations.data))}
-    />
+    >
+      {(data) => (
+        <AccountActionCard
+          wide={wide}
+          english={english}
+          title={t("security.invitations.title")}
+          last
+          actionLabel={
+            invitations.hasNextPage
+              ? invitations.isFetchingNextPage
+                ? t("security.loading")
+                : t("security.invitations.loadMore")
+              : ""
+          }
+          actionDisabled={invitations.isFetchingNextPage}
+          onAction={() => void invitations.fetchNextPage()}
+          rows={buildInvitationRows(t, format.dateTime, flattenInvitees(data))}
+        />
+      )}
+    </DataState>
   );
 }

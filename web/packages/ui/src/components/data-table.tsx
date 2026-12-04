@@ -2,6 +2,7 @@ import { type Key, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import s from "./data-table.module.css";
 import { pickedOf, SelectBox, type Selection } from "./selection";
+import { placeholderText } from "./skeleton";
 import { RowButton, SectionRow, type SortOrder, Table, Td, Th, TickCell, Tr } from "./table";
 
 type Column<Row> = {
@@ -107,6 +108,7 @@ export function DataTable<Row>({
   detail,
   expanded,
   select,
+  loading,
 }: {
   label: string;
   columns: readonly Column<Row>[];
@@ -118,6 +120,8 @@ export function DataTable<Row>({
   detail?: (row: Row) => ReactNode;
   expanded?: Key;
   select?: Select<Row>;
+  // How many rows to stand in with placeholder values while the rows are read, for DataState's skeleton.
+  loading?: number;
 } & ({ rows: readonly Row[]; sections?: never } | { sections: readonly TableSection<Row>[]; rows?: never })) {
   const { t } = useTranslation("common");
   const [sorting, setSorting] = useState<Sorting>(null);
@@ -173,10 +177,24 @@ export function DataTable<Row>({
           </tbody>
         ))
       ) : (
-        <tbody>{body(all)}</tbody>
+        <tbody>{loading ? <PlaceholderRows columns={columns} count={loading} /> : body(all)}</tbody>
       )}
     </Table>
   );
+}
+
+// Rows of placeholder values under the real columns: a value about as long as the column's name, varied from row to row
+// so the bars do not line up like a grid, and a figure's eight characters in a column of numbers.
+function PlaceholderRows<Row>({ columns, count }: { columns: readonly Column<Row>[]; count: number }) {
+  return Array.from({ length: count }, (_, row) => (
+    <Tr key={row}>
+      {columns.map((column, at) => (
+        <Td key={column.key} align={column.align === "end" ? "end" : undefined} muted={column.muted} from={column.from}>
+          {placeholderText(column.align === "end" ? 8 : column.header.length + 4 + ((row * 3 + at) % 5))}
+        </Td>
+      ))}
+    </Tr>
+  ));
 }
 
 // The header: the tick for every row when rows can be picked, then each column's name, its tip and its sort button.

@@ -31,6 +31,8 @@
   --pop: light-dark(var(--n1), var(--n3));
   --hover: var(--n3);
   --selected: var(--n4);
+  /* a loading view's bars and blocks (POLISH.md 「加载」): body text 7% into the card, so dark follows */
+  --skc: color-mix(in srgb, var(--t1) 7%, var(--cardBg));
 
   /* lines: decorative separators only (card outlines, table rules), drawn --bw wide */
   --line: var(--n6);

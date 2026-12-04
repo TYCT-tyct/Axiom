@@ -1,6 +1,6 @@
 import { ApiError } from "@axiom/api";
 import ModelsCard from "@axiom/boards/AxApp/regions/ModelsCard";
-import { Announcement, Text } from "@axiom/ui";
+import { Announcement, Loading, placeholderText, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,6 +28,13 @@ function ReadFailed({ status, retry }: { status: number | undefined; retry: () =
   );
 }
 
+// Two announcements of a usual length, for the loading look.
+const loadingItems = [16, 12].map((length) => (
+  <Announcement key={length} title={placeholderText(length)}>
+    <Text tone="muted">{placeholderText(length * 3)}</Text>
+  </Announcement>
+));
+
 // General site information is read on demand, separately from mandatory account notices. The server keeps the user's
 // own read marks (docs/domains/accounts.md「站内信箱」), and the inbox's unread count says whether any announcement is
 // unread without reading the list; opening the list reads them all, as the inbox page's "mark all as read" does.
@@ -54,15 +61,21 @@ export function Announcements() {
           {t("announcements.title")}
           {unread ? <span data-unread> {t("announcements.unread")}</span> : null}
         </summary>
-        {open && query.isPending && <p role="status">{t("announcements.loading")}</p>}
-        {query.isError && <ReadFailed status={status} retry={() => query.refetch()} />}
-        {query.isSuccess && items === undefined && <p>{t("announcements.unavailable")}</p>}
-        {items?.length === 0 && <p>{t("announcements.empty")}</p>}
-        {items?.map((item, index) => (
-          <Announcement key={item.id ?? index} title={item.title ?? t("announcements.unavailable")}>
-            <Text tone="muted">{item.body ?? t("announcements.unavailable")}</Text>
-          </Announcement>
-        ))}
+        {/* A closed entry reads nothing, so it waits for nothing; what was read before stays under it. */}
+        <Loading pending={open && query.isPending} skeleton={loadingItems}>
+          {() => (
+            <>
+              {query.isError && <ReadFailed status={status} retry={() => query.refetch()} />}
+              {query.isSuccess && items === undefined && <p>{t("announcements.unavailable")}</p>}
+              {items?.length === 0 && <p>{t("announcements.empty")}</p>}
+              {items?.map((item, index) => (
+                <Announcement key={item.id ?? index} title={item.title ?? t("announcements.unavailable")}>
+                  <Text tone="muted">{item.body ?? t("announcements.unavailable")}</Text>
+                </Announcement>
+              ))}
+            </>
+          )}
+        </Loading>
       </details>
     </ModelsCard>
   );

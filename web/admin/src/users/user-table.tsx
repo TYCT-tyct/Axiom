@@ -51,8 +51,7 @@ export function UserTable({
           options: userFilters.map((value) => ({ value, label: t(`users.filter.${value}`) })),
           onChange: list.setFilter,
         }}
-        shown={rows.length}
-        total={rows.length}
+        count={query.status === "success" ? { shown: rows.length, total: rows.length } : undefined}
         unit={unit}
       />
       <Card layout="flush">

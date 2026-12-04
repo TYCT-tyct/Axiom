@@ -22,6 +22,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useInboxMarks } from "../inbox-actions";
+import { loadingNotices, type Notice } from "../inbox-data";
 import { NoticeRow } from "../inbox-row";
 import { announcementsQuery, inboxQuery, inboxUnreadQuery } from "../queries";
 
@@ -97,28 +98,40 @@ function Notices() {
         empty={
           <EmptyState title={t(unreadOnly ? "inbox.emptyUnread" : "inbox.empty")}>{t("inbox.hiddenHint")}</EmptyState>
         }
+        skeleton={<NoticeCard notices={loadingNotices} currency={currency} />}
       >
         {(data) => (
           <>
-            <Card layout="flush">
-              <NoticeList>
-                {data.pages
-                  .flatMap((page) => page.data)
-                  .map((notice) => (
-                    <NoticeRow
-                      key={notice.id}
-                      notice={notice}
-                      currency={currency}
-                      onRead={(id) => marks.notice.mutate(id)}
-                    />
-                  ))}
-              </NoticeList>
-            </Card>
+            <NoticeCard
+              notices={data.pages.flatMap((page) => page.data)}
+              currency={currency}
+              onRead={(id) => marks.notice.mutate(id)}
+            />
             <LoadMore list={list} />
           </>
         )}
       </DataState>
     </Stack>
+  );
+}
+
+function NoticeCard({
+  notices,
+  currency,
+  onRead,
+}: {
+  notices: Notice[];
+  currency: string | undefined;
+  onRead?: (id: string) => void;
+}) {
+  return (
+    <Card layout="flush">
+      <NoticeList>
+        {notices.map((notice) => (
+          <NoticeRow key={notice.id} notice={notice} currency={currency} onRead={onRead} />
+        ))}
+      </NoticeList>
+    </Card>
   );
 }
 
