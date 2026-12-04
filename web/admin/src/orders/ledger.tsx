@@ -70,7 +70,7 @@ function LedgerTable<T, V extends string>({
 }
 
 // An order's number as the link that opens it on the orders tab, as a refund's drawer does.
-export function OrderLink({ id, children }: { id: string; children: ReactNode }) {
+function OrderLink({ id, children }: { id: string; children: ReactNode }) {
   return (
     <TextLink>
       <Link to="/orders" search={{ selected: id }}>
