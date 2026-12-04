@@ -1,5 +1,6 @@
 import { BoardSection, DiscoverRow, DiscoverTop, Pending } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
+import { loadingBoard } from "../home/models/loading";
 import { discover, type Model, priceOf, type Row } from "./data";
 import { BoardFrame, type Catalog, loadCatalog, makerOf, modelHref, useBoardFormat, useLoad } from "./page";
 
@@ -9,7 +10,12 @@ export function Discover() {
   const { t } = useTranslation();
   const query = useLoad(loadCatalog);
   return (
-    <BoardFrame title={t("modelPages.discover.title")} lede={t("modelPages.discover.lede")} query={query}>
+    <BoardFrame
+      title={t("modelPages.discover.title")}
+      lede={t("modelPages.discover.lede")}
+      query={query}
+      skeleton={<Picks data={loadingBoard} today={new Date(0)} />}
+    >
       {(data) => <Picks data={data} today={new Date()} />}
     </BoardFrame>
   );

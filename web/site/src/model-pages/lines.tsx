@@ -11,6 +11,7 @@ import {
 } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { loadingLines } from "../home/models/loading";
 import { filterLines, type Line, type LineFilter, lineCounts, noLineFilter } from "./data";
 import { BoardFrame, loadLines, useBoardFormat, useLoad } from "./page";
 
@@ -25,7 +26,8 @@ export function Lines() {
   const [filter, setFilter] = useState<LineFilter>(noLineFilter);
   const all = query.data ?? [];
   const shown = filterLines(all, filter);
-  const filters = <LineFilters lines={all} filter={filter} onChange={setFilter} />;
+  // the filters count the lines, so until the lines are read the page is drawn with the placeholders' counts, in its skeleton
+  const filters = <LineFilters lines={query.data ?? loadingLines} filter={filter} onChange={setFilter} />;
   return (
     <BoardFrame
       title={t("modelPages.line.title")}
@@ -42,6 +44,12 @@ export function Lines() {
       side={filters}
       nearSide={filters}
       query={query}
+      skeleton={
+        <>
+          <BoardNote>{t("modelPages.line.note")}</BoardNote>
+          <LineTable lines={loadingLines} />
+        </>
+      }
     >
       {() => (
         <>

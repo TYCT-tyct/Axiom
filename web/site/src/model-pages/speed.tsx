@@ -1,6 +1,7 @@
 import { BoardNote, BoardSection, BoardTable, MarkedName, MeterBar, SegmentedControl } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { loadingBoard, loadingLines } from "../home/models/loading";
 import { fastestRows, type Line, type Measure, type Row } from "./data";
 import {
   BoardFrame,
@@ -27,15 +28,25 @@ export function Speed() {
   const { t } = useTranslation();
   const query = useLoad(loadSpeed);
   return (
-    <BoardFrame title={t("modelPages.speed.title")} lede={t("modelPages.speed.lede")} query={query}>
-      {(data) => (
-        <>
-          <BoardNote>{t("modelPages.speed.places")}</BoardNote>
-          <Fastest data={data} />
-          <LineSpeed lines={data.lines} />
-        </>
-      )}
+    <BoardFrame
+      title={t("modelPages.speed.title")}
+      lede={t("modelPages.speed.lede")}
+      query={query}
+      skeleton={<Body data={{ ...loadingBoard, lines: loadingLines }} />}
+    >
+      {(data) => <Body data={data} />}
     </BoardFrame>
+  );
+}
+
+function Body({ data }: { data: Catalog & { lines: Line[] } }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <BoardNote>{t("modelPages.speed.places")}</BoardNote>
+      <Fastest data={data} />
+      <LineSpeed lines={data.lines} />
+    </>
   );
 }
 

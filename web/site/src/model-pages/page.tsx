@@ -4,6 +4,7 @@ import { BoardFoot, BoardNote, DataState, LinkButton, ModelsBoard, MoreButton, u
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type FeedbackAsk, FeedbackForm } from "../home/feedback";
+import { Placeholder } from "../home/models/loading";
 import { SiteShell } from "../home/models-frame";
 import type { Line, Model, Stats } from "./data";
 
@@ -58,7 +59,8 @@ export type From = "lines" | "discover" | "compare" | "rank" | "speed" | "evals"
 // A model's page, told which page the visitor came from so its back link returns there.
 export const modelHref = (id: string, from: From) => `/models/${id}?from=${from}`;
 
-// BoardFrame is a models page in the website's frame: its title and lede, its content in the four states, and the
+// BoardFrame is a models page in the website's frame: its title and lede, its content in the four states (a skeleton
+// while loading), and the
 // feedback line at its end, which opens the site's feedback form (the form sends the page's path with it).
 export function BoardFrame<T>({
   title,
@@ -67,6 +69,7 @@ export function BoardFrame<T>({
   side,
   nearSide,
   query,
+  skeleton,
   children,
 }: {
   title: string;
@@ -75,28 +78,37 @@ export function BoardFrame<T>({
   side?: ReactNode;
   nearSide?: ReactNode;
   query: Query<T>;
+  // the page's body drawn with the shape of an answer, for while the answer is on its way
+  skeleton: ReactNode;
   children: (data: T) => ReactNode;
 }) {
   const { t } = useTranslation();
   const [ask, setAsk] = useState<FeedbackAsk | null>(null);
   useEffect(() => arrivedWhole(), []);
+  const frame = (content: ReactNode) => (
+    <ModelsBoard
+      title={title}
+      lede={lede}
+      actions={actions}
+      side={side}
+      nearSide={nearSide}
+      foot={
+        <BoardFoot end={t("modelPages.copyright")}>
+          {t("modelPages.foot")}{" "}
+          <LinkButton onClick={() => setAsk({ kind: "data" })}>{t("modelPages.tell")}</LinkButton>
+        </BoardFoot>
+      }
+    >
+      {content}
+    </ModelsBoard>
+  );
+  // The whole page is the read's: while it is on its way the page is its skeleton (title, lede, filters and actions are
+  // figures and words of an answer not yet in), and when it fails the error is the page, its one h1.
   return (
     <SiteShell>
-      <ModelsBoard
-        title={title}
-        lede={lede}
-        actions={actions}
-        side={side}
-        nearSide={nearSide}
-        foot={
-          <BoardFoot end={t("modelPages.copyright")}>
-            {t("modelPages.foot")}{" "}
-            <LinkButton onClick={() => setAsk({ kind: "data" })}>{t("modelPages.tell")}</LinkButton>
-          </BoardFoot>
-        }
-      >
-        <DataState query={query}>{children}</DataState>
-      </ModelsBoard>
+      <DataState query={query} page skeleton={<Placeholder>{frame(skeleton)}</Placeholder>}>
+        {(data) => frame(children(data))}
+      </DataState>
       <FeedbackForm ask={ask} onClose={() => setAsk(null)} />
     </SiteShell>
   );

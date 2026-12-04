@@ -116,6 +116,11 @@
   text-wrap: pretty;
 }
 
+/* the box of the list, for the copies of the cards that left (flip.ts) */
+.results {
+  position: relative;
+}
+
 .cards {
   display: flex;
   flex-direction: column;

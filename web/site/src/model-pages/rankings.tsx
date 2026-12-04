@@ -12,6 +12,7 @@ import {
 } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { loadingBoard } from "../home/models/loading";
 import { makerSeries, openSeries, type Period, type RankRow, rankRows, type Series } from "./data";
 import { BoardFrame, type Catalog, loadCatalog, makerOf, modelHref, TopList, useBoardFormat, useLoad } from "./page";
 
@@ -26,16 +27,23 @@ export function Rankings() {
   const format = useBoardFormat();
   const through = query.data ? format.day(query.data.through) : t("modelPages.missing");
   return (
-    <BoardFrame title={t("modelPages.rank.title")} lede={t("modelPages.rank.lede", { day: through })} query={query}>
-      {(data) => (
-        <>
-          <UsedMost data={data} />
-          <WeekCharts data={data} />
-        </>
-      )}
+    <BoardFrame
+      title={t("modelPages.rank.title")}
+      lede={t("modelPages.rank.lede", { day: through })}
+      query={query}
+      skeleton={body(loadingBoard)}
+    >
+      {body}
     </BoardFrame>
   );
 }
+
+const body = (data: Catalog) => (
+  <>
+    <UsedMost data={data} />
+    <WeekCharts data={data} />
+  </>
+);
 
 // ChangeTag says how a model's week moved on the week before: new, flat, or the signed percent.
 function ChangeTag({ value }: { value?: number }) {

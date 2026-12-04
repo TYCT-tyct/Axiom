@@ -1,5 +1,9 @@
 /* The type tabs and the chosen conditions (models_page.css .mdtabs .mdtab .mdchips .mdchip .mdclr). */
 .tabs {
+  /* the sliding block's box (selection-block): it draws the chosen tab's background in the board's tab colour */
+  --selected: var(--hover);
+  position: relative;
+  isolation: isolate;
   display: flex;
   gap: 4px;
   min-width: 0;
@@ -28,6 +32,10 @@
 .tab.on {
   background: var(--hover);
   color: var(--t1);
+}
+
+.tabs[data-selection] .tab.on {
+  background: transparent;
 }
 
 .chips {

@@ -1,8 +1,9 @@
 import type { AdminSchemas } from "@axiom/api";
+import { SettingsFrame } from "@axiom/ui";
 import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { CardsContext, useCardRegistry } from "./settings-cards";
 import { type SettingDrafts, SettingsSubmit } from "./settings-drafts";
-import s from "./settings-layout.module.css";
 import { SettingsRail } from "./settings-rail";
 import type { SettingKey, SettingsPage } from "./settings-registry";
 
@@ -21,6 +22,7 @@ export function SettingsLayout<K extends SettingKey>({
   siteId?: AdminSchemas["SiteId"];
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { cards, rows, registry } = useCardRegistry();
   const review = () => {
@@ -29,10 +31,12 @@ export function SettingsLayout<K extends SettingKey>({
   };
   return (
     <CardsContext.Provider value={registry}>
-      <div className={s.layout}>
-        <div className={s.main}>{children}</div>
-        <SettingsRail drafts={drafts} page={page} siteId={siteId} cards={cards} rows={rows} review={review} />
-      </div>
+      <SettingsFrame
+        railLabel={t("rail.label")}
+        rail={<SettingsRail drafts={drafts} page={page} siteId={siteId} cards={cards} rows={rows} review={review} />}
+      >
+        {children}
+      </SettingsFrame>
       <SettingsSubmit drafts={drafts} open={open} onOpenChange={setOpen} />
     </CardsContext.Provider>
   );

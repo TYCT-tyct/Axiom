@@ -1,4 +1,4 @@
-import { classes, Glyph } from "@axiom/ui";
+import { classes, Glyph, useSelectionBlock } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { type Entry, modelTypes } from "./catalog";
 import { type Chip, chipsOf, cleared, type Filters, type Tab, tabCounts, withoutChip } from "./filters";
@@ -11,9 +11,11 @@ export function TypeTabs({ entries, filters, onChange }: Props) {
   const { t } = useTranslation();
   const counts = tabCounts(entries, filters);
   const tabs: Tab[] = ["all", ...modelTypes];
+  // the chosen tab's background is one block that slides between the tabs (POLISH.md「换页」), not each tab's own
+  const selection = useSelectionBlock(`.${s.on}`);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would draw a border and need a legend for a row of tabs.
-    <div className={s.tabs} role="group" aria-label={t("modelList.list.types")}>
+    <div className={s.tabs} role="group" aria-label={t("modelList.list.types")} ref={selection}>
       {tabs.map((tab) => (
         <button
           key={tab}

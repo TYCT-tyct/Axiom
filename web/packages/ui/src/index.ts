@@ -120,6 +120,7 @@ export { usePageTitle } from "./components/page-title";
 export { Panel } from "./components/panel";
 export { Popover } from "./components/popover";
 export { Globe, SeaIcon, strokeFor24 } from "./components/pref-icons";
+export { PresetGroup, PresetRecommended } from "./components/preset-group";
 export { QrMatrix } from "./components/qr-matrix";
 export { ReasonPicks } from "./components/reason-picks";
 export { RingChart, type RingPart } from "./components/ring-chart";
@@ -129,8 +130,19 @@ export { SecretField } from "./components/secret-field";
 export { SegmentedControl } from "./components/segmented-control";
 export { SelectBox } from "./components/select-box";
 export { type Selection, SelectionBar, useSelection } from "./components/selection";
-export { watchSelection } from "./components/selection-block";
+export { useSelectionBlock, watchSelection } from "./components/selection-block";
 export { SettingRow } from "./components/setting-row";
+export {
+  lightCard,
+  RailActions,
+  RailChange,
+  RailEntry,
+  RailLink,
+  RailNote,
+  RailSection,
+  RailTocItem,
+  SettingsFrame,
+} from "./components/settings-rail";
 export { shared } from "./components/shared";
 export { Loading, placeholderText } from "./components/skeleton";
 export { Sparkline } from "./components/sparkline";
