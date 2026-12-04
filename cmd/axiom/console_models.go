@@ -239,7 +239,7 @@ func catalogFacts(body *consoleapi.PublicModel, m gateway.PublicModel, snap *cat
 	if alias, ok := snap.AliasOf(m.Catalog); ok {
 		body.Alias = &alias
 	}
-	inputs, outputs, kind := modalities(cm)
+	inputs, outputs, kind := modalities(cm, m.Rerank)
 	body.InputModalities, body.OutputModalities, body.Type = &inputs, &outputs, &kind
 	if price, ok := snap.ReferencePrice(m.Catalog, "USD"); ok {
 		pricing := publicPricing(price.Schedule.View())
@@ -254,9 +254,14 @@ func nonEmpty(s string) *string {
 	return &s
 }
 
-// modalities are cm's modalities in the contract's shape and the type the pages file it under: the last of image and
-// audio it outputs, embedding for vectors, else text.
-func modalities(cm catalog.Model) (inputs []consoleapi.PublicModelInputModalities, outputs []consoleapi.PublicModelOutputModalities, kind consoleapi.PublicModelType) {
+// modalities are cm's modalities in the contract's shape and the type the pages file it under: rerank for a model
+// served only as rerank (gateway.PublicModel.Rerank), which reads text and answers with a ranking in text; otherwise the
+// last of image and audio it outputs, embedding for vectors, else text.
+func modalities(cm catalog.Model, rerank bool) (inputs []consoleapi.PublicModelInputModalities, outputs []consoleapi.PublicModelOutputModalities, kind consoleapi.PublicModelType) {
+	if rerank {
+		return []consoleapi.PublicModelInputModalities{consoleapi.PublicModelInputModalitiesText},
+			[]consoleapi.PublicModelOutputModalities{consoleapi.PublicModelOutputModalitiesText}, consoleapi.PublicModelTypeRerank
+	}
 	in, out := cm.Modalities()
 	kind = consoleapi.PublicModelTypeText
 	for _, m := range in {

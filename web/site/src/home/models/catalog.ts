@@ -10,7 +10,7 @@ export type OutputKind = "text" | "image" | "video" | "embedding";
 export type Feature = "tools" | "reasoning" | "structured_output" | "web_search" | "prompt_cache";
 export type Stats = Schemas["ModelStats"];
 
-export const modelTypes: readonly ModelType[] = ["text", "image", "video", "audio", "embedding"];
+export const modelTypes: readonly ModelType[] = ["text", "image", "video", "audio", "embedding", "rerank"];
 export const inputKinds: readonly InputKind[] = ["text", "image", "file", "audio", "video"];
 export const outputKinds: readonly OutputKind[] = ["text", "image", "video", "embedding"];
 export const features: readonly Feature[] = ["tools", "reasoning", "structured_output", "web_search", "prompt_cache"];
@@ -100,7 +100,7 @@ function inputsOf(model: Schemas["PublicModel"]): InputKind[] {
 function outputsOf(model: Schemas["PublicModel"], type: ModelType): OutputKind[] {
   const listed = model.output_modalities?.filter((kind): kind is OutputKind => kind !== "audio");
   if (listed) return listed;
-  return type === "audio" ? ["text"] : [type as OutputKind];
+  return type === "audio" || type === "rerank" ? ["text"] : [type as OutputKind];
 }
 
 function entryOf(model: Schemas["PublicModel"], stats?: Stats, spend?: Schemas["Money"]): Entry {

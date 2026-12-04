@@ -49,6 +49,8 @@ type PublicModel struct {
 	// reference price); SupportedParameters the request parameters it honours, as GET /api/v1/models lists them.
 	Catalog             catalog.ModelID
 	SupportedParameters []string
+	// Rerank is true for a model served only as rerank, in no embeddings endpoint: the pages show it the rerank route.
+	Rerank bool
 }
 
 // publicEndpoint is what the page keeps of a served endpoint from the build: the audience-independent attributes. The
@@ -113,6 +115,7 @@ func publicModelOf(entry *orModel, a billing.Audience) (PublicModel, bool) {
 		Pricing:       price.View(),
 		Endpoints:     publicEndpointsOfSold(entry, sold, abilities),
 		Catalog:       entry.model, SupportedParameters: slices.Clone(entry.SupportedParameters),
+		Rerank:        entry.rerank,
 	}, true
 }
 

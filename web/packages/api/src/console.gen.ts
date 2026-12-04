@@ -2450,10 +2450,10 @@ export interface components {
             /** @description Whether the vendor publishes the weights; absent until the catalog says. */
             open_weights?: boolean;
             /**
-             * @description What the model makes: `embedding` for a model served only as vectors, otherwise the first of video, image and audio its output modalities hold, else `text`. Absent from an older node.
+             * @description What the model makes: `rerank` for a model served only as rerank (`/v1/rerank`), whose output modality is text; `embedding` for a model served only as vectors; otherwise the first of video, image and audio its output modalities hold, else `text`. Absent from an older node.
              * @enum {string}
              */
-            type?: "text" | "image" | "video" | "audio" | "embedding";
+            type?: "text" | "image" | "video" | "audio" | "embedding" | "rerank";
             /** @description What a request may carry, derived from the abilities and billing items (text, image, file, audio, video). */
             input_modalities?: ("text" | "image" | "file" | "audio" | "video")[];
             /** @description What the model answers with, derived from the billing items and call formats. */

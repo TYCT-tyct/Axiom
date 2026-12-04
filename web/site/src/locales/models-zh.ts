@@ -5,7 +5,7 @@ export default {
   new: "新",
   pending: "待定",
   unit: { mtok: "百万 token", piece: "张", second: "秒", character: "字符", use: "次" },
-  type: { all: "全部", text: "文本", image: "图片", video: "视频", audio: "语音", embedding: "向量" },
+  type: { all: "全部", text: "文本", image: "图片", video: "视频", audio: "语音", embedding: "向量", rerank: "重排" },
   input: { text: "文本", image: "图片", file: "文件", audio: "音频", video: "视频" },
   output: { text: "文本", image: "图片", video: "视频", embedding: "向量" },
   feature: {
@@ -285,6 +285,7 @@ export default {
       messages: "Messages（Anthropic 格式）",
       gemini: "generateContent（Gemini 格式）",
       embeddings: "Embeddings",
+      rerank: "Rerank",
       none: "这类模型的调用接口还没有提供。",
       language: "语言",
       copy: "复制代码",

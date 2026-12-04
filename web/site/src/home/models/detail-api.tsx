@@ -19,8 +19,9 @@ const sampleLanguages = [
 
 // Only the routes the gateway serves (internal/gateway/handler.go): it has no endpoint for images, speech or video yet,
 // so a model of those types lists none and the page says 待定.
-function endpointsOf(entry: Entry): { key: string; path: string; native: boolean }[] {
+export function endpointsOf(entry: Entry): { key: string; path: string; native: boolean }[] {
   if (entry.type === "embedding") return [{ key: "embeddings", path: "/v1/embeddings", native: true }];
+  if (entry.type === "rerank") return [{ key: "rerank", path: "/v1/rerank", native: true }];
   if (entry.type !== "text") return [];
   return [
     { key: "chat", path: "/v1/chat/completions", native: entry.author !== "anthropic" && entry.author !== "google" },
@@ -29,9 +30,12 @@ function endpointsOf(entry: Entry): { key: string; path: string; native: boolean
   ];
 }
 
-function sample(entry: Entry, language: Language, v1: string, words: { hello: string; key: string }) {
+export function sample(entry: Entry, language: Language, v1: string, words: { hello: string; key: string }) {
   if (entry.type === "embedding") {
     return `curl ${v1}/embeddings \\\n  -H "Authorization: Bearer $AXIOM_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model": "${entry.id}", "input": "${words.hello}"}'`;
+  }
+  if (entry.type === "rerank") {
+    return `curl ${v1}/rerank \\\n  -H "Authorization: Bearer $AXIOM_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model": "${entry.id}", "query": "${words.hello}", "documents": ["${words.hello}"]}'`;
   }
   if (language === "python") {
     return `from openai import OpenAI\n\nclient = OpenAI(\n    base_url="${v1}",\n    api_key="${words.key}",\n)\nr = client.chat.completions.create(\n    model="${entry.id}",\n    messages=[{"role": "user", "content": "${words.hello}"}],\n)\nprint(r.choices[0].message.content)`;

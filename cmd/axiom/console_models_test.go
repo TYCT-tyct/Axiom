@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -370,6 +371,16 @@ func TestModelsEndpoints(t *testing.T) {
 // TestEndpointRecordLeavesOutWhatIsNotKnown: an endpoint's class is published by its names, its score, uptime and speeds
 // as measured, a valid score of 0 too; a class no longer live, a score not measured and a window not known are left
 // out, not sent as zero.
+// TestRerankModelIsItsOwnType: a model served only as rerank is filed as rerank, writing text, never as embeddings.
+func TestRerankModelIsItsOwnType(t *testing.T) {
+	t.Parallel()
+	inputs, outputs, kind := modalities(catalog.Model{}, true)
+	want := []consoleapi.PublicModelOutputModalities{consoleapi.PublicModelOutputModalitiesText}
+	if kind != consoleapi.PublicModelTypeRerank || !slices.Equal(outputs, want) || len(inputs) != 1 {
+		t.Errorf("a rerank model is %v, reading %v and writing %v; want rerank, reading and writing text", kind, inputs, outputs)
+	}
+}
+
 func TestEndpointRecordLeavesOutWhatIsNotKnown(t *testing.T) {
 	classes := map[string]consoleapi.SourceClassName{"relay": {Slug: "relay", Name: "Relay", NameZh: "中转"}}
 	score, zero := 87.25, 0.0
