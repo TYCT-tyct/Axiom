@@ -1,7 +1,6 @@
 // The redesign's primitives (#747) live beside the current components until every page has moved; the three whose
 // names the current ones still hold are ActionButton, SegmentedControl and DataTable.
 
-export { type MenuState, menuStep } from "./account-menu-state";
 export { boardMedia, pressBoardButton, useBoardMedia } from "./board-interaction";
 export { brandPreview, useBrandStyle } from "./brand";
 export { classes } from "./classes";
@@ -73,7 +72,7 @@ export { Icon } from "./components/icon";
 export { Id, IdText } from "./components/id";
 export { ImageBox } from "./components/image-box";
 export { InlineError } from "./components/inline-error";
-export { type Ask, LanguageList } from "./components/language-list";
+export { type Ask, LanguagePanel, LanguageSelect } from "./components/language-list";
 export { LanguageToast } from "./components/language-toast";
 export { Cluster, Grid, Stack } from "./components/layout";
 export { LinkButton } from "./components/link-button";
@@ -162,9 +161,9 @@ export { TrendChart } from "./components/trend-chart";
 export { UnsavedBar } from "./components/unsaved-bar";
 export { LoadingSlot } from "./components/use-loading-timing";
 export { moneyInput, parseMoney, setViewerTimeZone, useFormat } from "./format";
-export { type CommonMessages, chooseLanguage, type Language, languageNames, type Messages } from "./i18n";
+export { type CommonMessages, chooseLanguage, type Language, languageNames, locales, type Messages } from "./i18n";
 export { type GuideClient, type GuideProtocol, keyGuide } from "./key-guide";
-export { switchLanguage } from "./language";
+export { browserLanguage, switchLanguage } from "./language";
 export { modelAbilities } from "./model-abilities";
 export { motion } from "./motion";
 export {
@@ -176,6 +175,7 @@ export {
   systemScheme,
   toggledTheme,
 } from "./preferences";
+export { usePresence } from "./presence";
 export { type NavCounts, type NavPlace, navGroups, navPath, navPlace } from "./site-nav";
 export { startApp } from "./start";
 export { readStored, writeStored } from "./storage";

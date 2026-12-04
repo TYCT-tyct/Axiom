@@ -26,3 +26,9 @@
     padding: 30px 40px;
   }
 }
+
+/* after .page's padding, so its sides stay and its top and bottom go */
+.page.between {
+  padding-top: 0;
+  padding-bottom: 0;
+}

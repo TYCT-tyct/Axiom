@@ -1,12 +1,12 @@
-import type { Schemas } from "@axiom/api";
+import { consoleApi, type Schemas, unwrap } from "@axiom/api";
 import { classes, NavIcon, navGroups, navPath, parseMoney, shared, useFormat } from "@axiom/ui";
 import type { TFunction } from "i18next";
-import { type KeyboardEvent, useCallback, useEffect, useId, useMemo, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type FeedbackAsk, FeedbackForm } from "./feedback";
 import { Overlay } from "./overlay";
-import { subscribe } from "./public-models";
-import { type SearchEntry, type SearchModel, searchResults } from "./search-results";
+import { type Answer, subscribe } from "./public-models";
+import { byWeek, type Load, modelsNote, type SearchEntry, type SearchModel, searchResults } from "./search-results";
 import s from "./site-search.module.css";
 
 type Model = Schemas["PublicModel"];
@@ -97,17 +97,46 @@ type Row = { key: string; href: string; kind: "model" | "page" | "doc"; label: s
 
 type Counts = Record<Row["kind"], number>;
 
-function useRows(query: string): { rows: Row[]; counts: Counts } {
-  const { t } = useTranslation();
+// useModels is the published models and each one's tokens this week (listModelStats), read while the panel is open;
+// each says whether it has come. The week's figures only order and rank the models: a model without one is listed by
+// a query and never ranked.
+function useModels(): { list: SearchModel[]; models: Load; week: Load } {
   const format = useFormat();
-  const models = usePublicModelList(true);
-  const list: SearchModel[] = useMemo(
+  const [answer, setAnswer] = useState<Answer>({ status: "pending" });
+  const [week, setWeek] = useState<{ load: Load; tokens: Map<string, number> }>({ load: "pending", tokens: new Map() });
+  useEffect(() => subscribe(setAnswer), []);
+  useEffect(() => {
+    const control = new AbortController();
+    unwrap(consoleApi.GET("/api/console/v1/models/stats", { signal: control.signal })).then(
+      (stats) => {
+        const tokens = stats.data.flatMap((one) =>
+          one.tokens_week === undefined ? [] : [[one.model, one.tokens_week] as const],
+        );
+        setWeek({ load: "ready", tokens: new Map(tokens) });
+      },
+      () => control.signal.aborted || setWeek((was) => ({ ...was, load: "failed" })),
+    );
+    return () => control.abort();
+  }, []);
+  const list = useMemo(
     () =>
-      [...(models ?? [])]
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map((m) => ({ id: m.id, name: m.name, author: m.author, price: priceOf(m, format) })),
-    [models, format],
+      byWeek(
+        (answer.status === "ready" ? answer.models.data : []).map((m) => ({
+          id: m.id,
+          name: m.name,
+          author: m.author,
+          price: priceOf(m, format),
+          week: week.tokens.get(m.id),
+        })),
+      ),
+    [answer, week, format],
   );
+  return { list, models: answer.status === "ready" ? "ready" : answer.status, week: week.load };
+}
+
+function useRows(query: string) {
+  const { t } = useTranslation();
+  const { list, models, week } = useModels();
   const pages: SearchEntry[] = [...navGroups.models, ...navGroups.rankings].map((key) => ({
     key,
     label: t(`siteNav.pages.${key}`, { ns: "common" }),
@@ -118,8 +147,10 @@ function useRows(query: string): { rows: Row[]; counts: Counts } {
     note: t(`search.doc.${key}.note`),
   }));
   const found = searchResults(query, list, pages, docs);
+  const note = modelsNote(query, models, week);
+  const shown = note ? [] : found.models;
   const rows: Row[] = [
-    ...found.models.map((m) => ({
+    ...shown.map((m) => ({
       key: m.id,
       href: `/models/${m.id}`,
       kind: "model" as const,
@@ -141,7 +172,9 @@ function useRows(query: string): { rows: Row[]; counts: Counts } {
       note: d.note,
     })),
   ];
-  return { rows, counts: { model: found.models.length, page: found.pages.length, doc: found.docs.length } };
+  // the chips above an empty query are the names of its first four models, the week's most used
+  const hot = query.trim() ? [] : shown.slice(0, 4).map((m) => m.name);
+  return { rows, hot, note, counts: { model: shown.length, page: found.pages.length, doc: found.docs.length } };
 }
 
 // The row chosen: the arrows move round the rows, the pointer chooses the row under it, Enter or a press opens it.
@@ -168,14 +201,20 @@ function useChoice(rows: Row[], onClose: () => void) {
 function SearchBody({ onClose, onAsk }: { onClose: () => void; onAsk: (text: string) => void }) {
   const { t } = useTranslation();
   const id = useId();
+  const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const { rows, counts } = useRows(query);
+  const { rows, hot, note, counts } = useRows(query);
   const { at, setAt, go, onKeyDown } = useChoice(rows, onClose);
+  const type = (text: string) => {
+    setQuery(text);
+    setAt(0);
+  };
   return (
     <>
       <label className={s.input}>
         <SearchIcon size={18} />
         <input
+          ref={input}
           // biome-ignore lint/a11y/noAutofocus: the panel opens to be typed into
           autoFocus
           type="text"
@@ -188,17 +227,22 @@ function SearchBody({ onClose, onAsk }: { onClose: () => void; onAsk: (text: str
           autoComplete="off"
           spellCheck={false}
           value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setAt(0);
-          }}
+          onChange={(event) => type(event.target.value)}
           onKeyDown={onKeyDown}
         />
         <CloseKeys onClose={onClose} />
       </label>
-      <div className={s.list} id={`${id}-list`} role="listbox" aria-label={t("search.results")}>
-        {rows.length ? (
-          rows.map((row, i) => (
+      <div className={s.list}>
+        <Above
+          hot={hot}
+          note={note}
+          onPick={(name) => {
+            type(name);
+            input.current?.focus();
+          }}
+        />
+        <div id={`${id}-list`} role="listbox" aria-label={t("search.results")}>
+          {rows.map((row, i) => (
             <Result
               key={`${row.kind}:${row.key}`}
               id={`${id}-${i}`}
@@ -208,12 +252,36 @@ function SearchBody({ onClose, onAsk }: { onClose: () => void; onAsk: (text: str
               onPoint={() => setAt(i)}
               onPick={() => go(row)}
             />
-          ))
-        ) : (
-          <NotFound query={query.trim()} onAsk={onAsk} />
-        )}
+          ))}
+        </div>
+        {rows.length || note ? null : <NotFound query={query.trim()} onAsk={onAsk} />}
       </div>
       <KeyHints />
+    </>
+  );
+}
+
+// Above the rows: 本周最热, the names of the week's four most used models, each filling the search with itself; and
+// what the models' group says while it cannot list them.
+function Above({ hot, note, onPick }: { hot: string[]; note?: "loading" | "failed"; onPick: (name: string) => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {hot.length ? (
+        <div className={s.hot}>
+          <span>{t("search.hot")}</span>
+          {hot.map((name) => (
+            <button key={name} type="button" className={s.chip} onClick={() => onPick(name)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {note ? (
+        <p className={s.note} role="status">
+          {t(`search.${note}`)}
+        </p>
+      ) : null}
     </>
   );
 }

@@ -76,10 +76,6 @@
   opacity: 1;
 }
 
-.panel {
-  width: 288px;
-}
-
 @media (width >= 640px) {
   .globe,
   .icon {

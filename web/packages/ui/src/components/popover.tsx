@@ -26,11 +26,13 @@ export type TriggerProps = {
 const focusable = '[role^="menuitem"], button:not(:disabled), [href], input:not(:disabled), select, textarea';
 
 // Popover opens a panel under its trigger (.pw/.pm/.pm.r/.pm.open from AxApp/regions.css). The panel takes focus when
-// it opens; Esc closes it and gives focus back to the trigger; a press outside or focus leaving it closes it.
+// it opens; Esc closes it and gives focus back to the trigger; a press outside or focus leaving it closes it. A sheet
+// panel rises from the bottom of the window on a phone, as wide as the other sheets there.
 export function Popover({
   label,
   role = "dialog",
   align = "start",
+  sheet = false,
   trigger,
   onPanelKeyDown,
   children,
@@ -38,6 +40,7 @@ export function Popover({
   label: string;
   role?: "dialog" | "menu";
   align?: "start" | "end";
+  sheet?: boolean;
   trigger: (props: TriggerProps) => ReactNode;
   onPanelKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   children: (close: () => void) => ReactNode;
@@ -47,7 +50,8 @@ export function Popover({
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
-  const panelState = usePresence(open, motion.ms.hover);
+  // a sheet sinks for as long as a drawer leaves; the other panels go in 120ms
+  const panelState = usePresence(open, sheet ? motion.ms.base : motion.ms.hover);
   const close = useCallback(() => {
     setOpen(false);
     button.current?.focus();
@@ -94,6 +98,7 @@ export function Popover({
             align === "end" && board.r,
             s.panel,
             align === "end" && s.end,
+            sheet && s.sheet,
             panelState.leaving && s.leaving,
           )}
           inert={panelState.leaving || undefined}

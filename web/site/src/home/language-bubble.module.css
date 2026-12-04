@@ -1,0 +1,69 @@
+/* The browser's language bubble under the language button (topbar design .tbbub): it comes in 200ms on the arriving
+   curve and leaves in 120ms on the leaving one. */
+.bubble {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 46;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 280px;
+  padding: 12px 14px 14px;
+  border-radius: var(--r12);
+  background: var(--pop);
+  box-shadow:
+    0 0 0 var(--bw) var(--line2),
+    var(--floatSh);
+  color: var(--t1);
+  white-space: normal;
+  animation: in var(--d-base) var(--ease-in-water) both;
+}
+
+.bubble[data-leaving] {
+  animation: out var(--d-hover) var(--ease-out-water) both;
+}
+
+.bubble p {
+  margin: 0 0 10px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r8);
+  background: var(--priBg);
+  font: inherit;
+  font-size: var(--fs14);
+  font-weight: 500;
+  color: var(--priFg);
+  cursor: pointer;
+  transition: var(--tx-colour);
+}
+
+.go:hover {
+  background: var(--priHover);
+}
+
+.go:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

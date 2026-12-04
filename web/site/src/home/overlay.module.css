@@ -31,7 +31,7 @@
   left: 50%;
   width: min(600px, calc(100vw - 32px));
   max-height: calc(100dvh - 160px);
-  border-radius: 14px;
+  border-radius: var(--r16);
   transform: translateX(-50%);
   animation: grow var(--d-base) var(--ease-in-water);
 }

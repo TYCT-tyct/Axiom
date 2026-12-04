@@ -85,7 +85,7 @@ export function Topbar({
               <LanguageToast />
             </>
           ) : (
-            <Guest join={join} ask={ask} onSignIn={onSignIn} />
+            <Guest join={join} ask={ask} bubble={visitor.status === "guest"} onSignIn={onSignIn} />
           )}
         </span>
         <PhoneMenu place={place} counts={counts} member={member} ask={ask} onSignIn={onSignIn} />
@@ -96,21 +96,24 @@ export function Topbar({
 }
 
 // A guest's end of the bar: the language and the theme, signing in as a text button and registering as the main one;
-// a site that takes nobody new makes signing in the main one. A phone keeps only the main way in.
+// a site that takes nobody new makes signing in the main one. A phone keeps only the main way in. bubble is whether the
+// visitor is known to be a guest, to whom the browser's language may be offered.
 function Guest({
   join,
   ask,
+  bubble,
   onSignIn,
 }: {
   join: boolean;
   ask?: Ask;
+  bubble: boolean;
   onSignIn: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { t } = useTranslation();
   return (
     <>
       <span className={s.wideOnly}>
-        <LanguageButton ask={ask} />
+        <LanguageButton ask={ask} bubble={bubble} />
         <ThemeButton />
         {join ? (
           <a href={links.signIn} className={s.quiet} onClick={onSignIn}>

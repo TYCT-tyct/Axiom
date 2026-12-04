@@ -236,26 +236,6 @@ export function buildThemeRows(t: TFunction, active: ThemeChoice): SessionCardRo
   });
 }
 
-export function buildLanguageRows(t: TFunction, english: boolean): SessionCardRows {
-  const active = english ? "en" : "zh";
-  return (["zh", "en"] as const).map((lang) => {
-    const label = t(`settings.appearance.${lang}`);
-    const hint = t(`settings.appearance.${lang}Hint`);
-    return lang === active
-      ? { key: lang, kind: "0", f0: "qses", f1: label, f2: hint, f3: "qtag ok", f4: t("settings.appearance.current") }
-      : {
-          key: lang,
-          kind: "1",
-          f0: "qses",
-          f1: label,
-          f2: hint,
-          f3: "button",
-          f4: "btn sec sm ",
-          f5: t("settings.appearance.select"),
-        };
-  });
-}
-
 export function buildBillingRows(t: TFunction, data: Schemas["BillingPreference"]): SessionCardRows {
   const active = billingPreferenceChoice(data);
   return billingPreferenceChoices.map((option) => {
