@@ -1389,11 +1389,33 @@ export interface paths {
         put?: never;
         /**
          * Finish enabling two-step verification
-         * @description Needs the password again and a code from the new secret. Stores the secret, makes the 10 recovery codes (shown only in this response) and replaces the user's sessions as described by `FactorChange`. Only for a user who has not enabled it: once on, it stays on and cannot be replaced from the console (409); the person who runs the deployment can reset it from the command line.
+         * @description Needs the password again and a code from the new secret. Stores the secret, makes the 10 recovery codes (shown only in this response) and replaces the user's sessions as described by `FactorChange`. Only for a user who has not enabled it: once on, it stays on (409) and `replaceTotp` replaces it; the person who runs the deployment can reset it from the command line.
          *
          *     Limits: failed codes count against the user's 10 an hour.
          */
         post: operations["confirmTotpSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/auth/totp/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace two-step verification's secret
+         * @description Needs a session that passed two-step verification and proof of the factor being replaced: a current TOTP code or an unused recovery code in `current_code`. It also needs a code from the new secret, taken from `beginTotpSetup`, which stores nothing until this call. The old secret and every unused recovery code stop working, the user's other sessions end, and this device gets a new `mfa` session as `FactorChange` describes, all in one transaction with the audit entry. A factor that is not on is a 409; a user who lost both the authenticator and the recovery codes is reset from the command line.
+         *
+         *     Limits: failed current or new codes count against the user's 10 an hour, like sign-in's second factor.
+         */
+        post: operations["replaceTotp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1755,7 +1777,7 @@ export interface paths {
         get?: never;
         /**
          * Disable or enable user sign-in
-         * @description Idempotent state change with reason and transactional audit. Restoring grants requires a historical grant and a subset of the operator's held permissions.
+         * @description Idempotent state change with reason and transactional audit. Disabling ends the user's sessions. An operator's own sign-in is a 409 `self_change`, and disabling the last active administrator (a user who may sign in and holds the built-in admin role) a 409 `last_admin`; a refusal changes and records nothing.
          */
         put: operations["setUserSignIn"];
         post?: never;
@@ -1778,7 +1800,7 @@ export interface paths {
         get?: never;
         /**
          * Revoke or restore a platform grant
-         * @description Idempotent state change with reason and transactional audit. Restoring grants requires a historical grant and a subset of the operator's held permissions.
+         * @description Idempotent state change with reason and transactional audit. Restoring grants requires a historical grant and a subset of the operator's held permissions. An operator's own grants are a 409 `self_change`, and revoking the admin role of the last active administrator a 409 `last_admin`; a refusal changes and records nothing.
          */
         put: operations["setPlatformGrant"];
         post?: never;
@@ -4612,7 +4634,7 @@ export interface components {
          * @description The closed list of failure codes. A code is added in a contract change, so a client that translates every code fails to compile until it knows the new one.
          * @enum {string}
          */
-        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "invalid_email_code" | "email_code_expired" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable" | "account_deactivated";
+        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "invalid_email_code" | "email_code_expired" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable" | "account_deactivated" | "self_change" | "last_admin";
         OperationsOverview: {
             site_id?: components["schemas"]["SiteId"];
             /** Format: date-time */
@@ -4870,6 +4892,22 @@ export interface components {
              * @description When the newest announcement live on the account's site began, so the console can mark announcements it has not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an older node.
              */
             latest_announcement_at?: string;
+            /**
+             * Format: date-time
+             * @description When this session began: signing in, or the last change of the user's factors, which replaces the session. Sent by the admin; absent on the console and on an older node.
+             */
+            signed_in_at?: string;
+            /**
+             * Format: date-time
+             * @description The latest the session lasts however much it is used, as the site's session settings cut it now. Sent by the admin; absent on the console and on an older node.
+             */
+            max_expires_at?: string;
+            /** @description How long the session may go unused before it ends, as the site's session settings cut it now. Sent by the admin; absent on the console and on an older node. */
+            idle_timeout_seconds?: number;
+            /** @description How many of the user's recovery codes still work; never the codes. Sent by the admin to a session that passed two-step verification while the user has a TOTP factor; absent otherwise, on the console and on an older node. */
+            recovery_codes_left?: number;
+            /** @description The names of the platform roles the user holds, for showing; the permissions decide what the session may do. Sent by the admin to a session that passed two-step verification; absent before it, on the console and on an older node. */
+            platform_roles?: string[];
         };
         /** @description The legal documents the signed-in user has not accepted. A page built before this field shows nothing and the server refuses its requests with `consent_required` instead. */
         SessionConsent: {
@@ -4892,6 +4930,14 @@ export interface components {
             secret: string;
             /** @description The user's password, asked again. */
             password: string;
+            /** @description A code from the new secret. */
+            code: string;
+        };
+        TotpReplaceRequest: {
+            /** @description The new TOTP secret in base32, from `beginTotpSetup`. */
+            secret: string;
+            /** @description Proof of the factor being replaced: a current TOTP code (6 digits) or an unused recovery code (xxxx-xxxx-xxxx-xxxx, case and hyphens ignored). The server tells them apart by shape. */
+            current_code: string;
             /** @description A code from the new secret. */
             code: string;
         };
@@ -10990,6 +11036,37 @@ export interface operations {
         };
         responses: {
             /** @description Enabled. */
+            200: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SetCookie"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactorChange"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    replaceTotp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TotpReplaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Replaced. */
             200: {
                 headers: {
                     "Set-Cookie": components["headers"]["SetCookie"];

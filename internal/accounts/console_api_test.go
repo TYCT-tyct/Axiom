@@ -319,6 +319,9 @@ func TestSessionInfo(t *testing.T) {
 	want := accounts.SessionInfo{
 		User: x.user, Account: p.AccountID(), Email: "someone@example.com", InviteCode: info.InviteCode, Level: "password",
 		CSRFToken: first.CSRFToken, ExpiresAt: info.ExpiresAt, Permissions: []string{"api_keys.view", "calls.view"},
+		// The console's lifetimes in code; a console session holds no platform roles.
+		SignedInAt: info.SignedInAt, MaxExpiresAt: info.SignedInAt.Add(30 * 24 * time.Hour), IdleTimeout: 7 * 24 * time.Hour,
+		PlatformRoles: []string{},
 	}
 	if diff := cmp.Diff(want, info); diff != "" || len(info.InviteCode) < 6 || !info.ExpiresAt.After(time.Now()) {
 		t.Errorf("a password session (-want +got):\n%s", diff)

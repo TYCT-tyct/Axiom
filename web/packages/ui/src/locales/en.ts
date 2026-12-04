@@ -89,6 +89,8 @@ export default {
     email_unavailable:
       "This site sends no email, and this step must email you, so it can’t be done now. Contact the site’s administrator.",
     account_deactivated: "This account was deactivated. It can no longer be signed in to or restored.",
+    self_change: "You can’t disable your own sign-in or change your own roles. Ask another administrator.",
+    last_admin: "This is the last administrator who can sign in. Make someone else an administrator first.",
     network: "Can’t reach Axiom. Check your connection and try again.",
     unknown: "Something went wrong. Try again in a moment.",
     field: "This doesn’t meet the requirements.",
@@ -129,6 +131,17 @@ export default {
       title: "Save your recovery codes",
       body: "Each recovery code works once and is shown only now. Keep them in a password manager or print them.",
       done: "I’ve saved them",
+    },
+    replace: {
+      title: "Use another authenticator",
+      scan: "Scan this code with the authenticator app on your new phone. Once it is set up, the old one stops working.",
+      manual: "If you can’t scan it, enter this key by hand",
+      copySecret: "Copy key",
+      current: "The 6-digit code your current authenticator shows, or an unused recovery code",
+      currentMissing: "Enter your current authenticator’s code or a recovery code",
+      code: "The 6-digit code the new authenticator shows",
+      codeInvalid: "Enter 6 digits",
+      confirm: "Set up",
     },
     regenerate: {
       title: "Make new recovery codes",

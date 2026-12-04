@@ -11,6 +11,7 @@ export type AuthApi = {
   beginTotpSetup(): Promise<Schemas["TotpSetup"]>;
   confirmTotpSetup(body: Schemas["TotpConfirmRequest"]): Promise<Schemas["FactorChange"]>;
   regenerateRecoveryCodes(body: Schemas["RecoveryCodesRequest"]): Promise<Schemas["FactorChange"]>;
+  replaceTotp(body: Schemas["TotpReplaceRequest"]): Promise<Schemas["FactorChange"]>;
   version(signal: AbortSignal): Promise<Schemas["Version"]>;
 };
 
@@ -22,6 +23,7 @@ export const consoleAuth: AuthApi = {
   beginTotpSetup: () => unwrap(consoleApi.POST("/api/console/v1/auth/totp/setup")),
   confirmTotpSetup: (body) => unwrap(consoleApi.POST("/api/console/v1/auth/totp/confirm", { body })),
   regenerateRecoveryCodes: (body) => unwrap(consoleApi.POST("/api/console/v1/auth/recovery-codes", { body })),
+  replaceTotp: (body) => unwrap(consoleApi.POST("/api/console/v1/auth/totp/replace", { body })),
   version: (signal) => unwrap(consoleApi.GET("/api/console/v1/version", { signal })),
 };
 
@@ -33,5 +35,6 @@ export const adminAuth: AuthApi = {
   beginTotpSetup: () => unwrap(adminApi.POST("/api/admin/v1/auth/totp/setup")),
   confirmTotpSetup: (body) => unwrap(adminApi.POST("/api/admin/v1/auth/totp/confirm", { body })),
   regenerateRecoveryCodes: (body) => unwrap(adminApi.POST("/api/admin/v1/auth/recovery-codes", { body })),
+  replaceTotp: (body) => unwrap(adminApi.POST("/api/admin/v1/auth/totp/replace", { body })),
   version: (signal) => unwrap(adminApi.GET("/api/admin/v1/version", { signal })),
 };

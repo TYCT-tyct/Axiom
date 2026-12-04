@@ -109,6 +109,9 @@ type ServerInterface interface {
 	// ConfirmTotpSetup Finish enabling two-step verification
 	// (POST /api/admin/v1/auth/totp/confirm)
 	ConfirmTotpSetup(w http.ResponseWriter, r *http.Request)
+	// ReplaceTotp Replace two-step verification's secret
+	// (POST /api/admin/v1/auth/totp/replace)
+	ReplaceTotp(w http.ResponseWriter, r *http.Request)
 	// BeginTotpSetup Start enabling two-step verification
 	// (POST /api/admin/v1/auth/totp/setup)
 	BeginTotpSetup(w http.ResponseWriter, r *http.Request)
@@ -2075,6 +2078,20 @@ func (siw *ServerInterfaceWrapper) ConfirmTotpSetup(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ConfirmTotpSetup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplaceTotp operation middleware
+func (siw *ServerInterfaceWrapper) ReplaceTotp(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplaceTotp(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11219,6 +11236,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/session", wrapper.GetSession)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/admin/v1/auth/totp/setup", wrapper.BeginTotpSetup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/admin/v1/auth/totp/confirm", wrapper.ConfirmTotpSetup)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/admin/v1/auth/totp/replace", wrapper.ReplaceTotp)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/admin/v1/auth/recovery-codes", wrapper.RegenerateRecoveryCodes)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/admin/v1/sites/{site_id}/settings", wrapper.GetSiteSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/admin/v1/sites/{site_id}/settings", wrapper.UpdateSiteSettings)
@@ -14628,6 +14646,124 @@ type ConfirmTotpSetupdefaultJSONResponse struct {
 }
 
 func (response ConfirmTotpSetupdefaultJSONResponse) VisitConfirmTotpSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceTotpRequestObject struct {
+	Body *ReplaceTotpJSONRequestBody
+}
+
+type ReplaceTotpResponseObject interface {
+	VisitReplaceTotpResponse(w http.ResponseWriter) error
+}
+
+type ReplaceTotp200ResponseHeaders struct {
+	SetCookie string
+}
+
+type ReplaceTotp200JSONResponse struct {
+	Body    FactorChange
+	Headers ReplaceTotp200ResponseHeaders
+}
+
+func (response ReplaceTotp200JSONResponse) VisitReplaceTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Set-Cookie", fmt.Sprint(response.Headers.SetCookie))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceTotp400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ReplaceTotp400JSONResponse) VisitReplaceTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceTotp401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response ReplaceTotp401JSONResponse) VisitReplaceTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceTotp403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ReplaceTotp403JSONResponse) VisitReplaceTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceTotp409JSONResponse struct{ ConflictJSONResponse }
+
+func (response ReplaceTotp409JSONResponse) VisitReplaceTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceTotp429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response ReplaceTotp429JSONResponse) VisitReplaceTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceTotpdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ReplaceTotpdefaultJSONResponse) VisitReplaceTotpResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -35484,6 +35620,9 @@ type StrictServerInterface interface {
 	// ConfirmTotpSetup Finish enabling two-step verification
 	// (POST /api/admin/v1/auth/totp/confirm)
 	ConfirmTotpSetup(ctx context.Context, request ConfirmTotpSetupRequestObject) (ConfirmTotpSetupResponseObject, error)
+	// ReplaceTotp Replace two-step verification's secret
+	// (POST /api/admin/v1/auth/totp/replace)
+	ReplaceTotp(ctx context.Context, request ReplaceTotpRequestObject) (ReplaceTotpResponseObject, error)
 	// BeginTotpSetup Start enabling two-step verification
 	// (POST /api/admin/v1/auth/totp/setup)
 	BeginTotpSetup(ctx context.Context, request BeginTotpSetupRequestObject) (BeginTotpSetupResponseObject, error)
@@ -36982,6 +37121,37 @@ func (sh *strictHandler) ConfirmTotpSetup(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ConfirmTotpSetupResponseObject); ok {
 		if err := validResponse.VisitConfirmTotpSetupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplaceTotp operation middleware
+func (sh *strictHandler) ReplaceTotp(w http.ResponseWriter, r *http.Request) {
+	var request ReplaceTotpRequestObject
+
+	var body ReplaceTotpJSONRequestBody
+	if err := jsonx.Decode(r.Body, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReplaceTotp(ctx, request.(ReplaceTotpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplaceTotp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplaceTotpResponseObject); ok {
+		if err := validResponse.VisitReplaceTotpResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

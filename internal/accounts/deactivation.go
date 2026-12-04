@@ -88,6 +88,7 @@ func deactivationBlockers(ctx context.Context, tx pg.Tx, user, account uuid.UUID
 // transaction under the user's lock: closeFunds forfeits the money; then the user and the account are disabled and
 // marked deactivated, every session and platform grant ends, every key (call and management) is disabled, and the audit
 // entry is written.
+// The platform's last active administrator is ErrLastAdmin, before anything changes.
 // A second call finds the user deactivated and answers ErrAccountDeactivated, changing nothing. A wrong password or
 // code spends one of the user's failures.
 func (s *Service) Deactivate(ctx context.Context, p Principal, d Deactivation, closeFunds AccountTx) (err error) {
@@ -148,6 +149,11 @@ func (s *Service) deactivate(ctx context.Context, tx pg.Tx, p Principal, code st
 	}
 	if len(blockers) > 0 {
 		return &DeactivationBlocked{Reason: blockers[0]}
+	}
+	// Deactivating ends the user's platform grants and sign-in, so the last active administrator may not; asked before
+	// the money is touched, under the lock the admin's removals take after the user's row, as here.
+	if err := keepAnAdmin(ctx, tx, user); err != nil {
+		return err
 	}
 	if err := closeFunds(ctx, tx, locked.SiteID, account); err != nil {
 		return err

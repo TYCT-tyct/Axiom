@@ -28,6 +28,14 @@ type SessionInfo struct {
 	CallsPaused bool     // the account's calls are refused (SetAccountSuspended); signing in and paying still work
 	// LatestAnnouncement is when the newest live announcement of the site began; zero when there is none.
 	LatestAnnouncement time.Time
+	// SignedInAt is when this session began, MaxExpiresAt the latest it lasts however much it is used, and IdleTimeout
+	// how long it may go unused; each as the site's lifetimes cut it now.
+	SignedInAt, MaxExpiresAt time.Time
+	IdleTimeout              time.Duration
+	// RecoveryCodesLeft is how many of the user's recovery codes still work; meaningful only with TOTP.
+	RecoveryCodesLeft int
+	// PlatformRoles are the names of the platform roles the user holds, sorted; only an admin session reads them.
+	PlatformRoles []string
 }
 
 // SessionInfo reads p's session. The permissions are those of p's roles in its own account that the session's level
@@ -63,7 +71,25 @@ func (s *Service) SessionInfo(ctx context.Context, p Principal) (SessionInfo, er
 		MFAEnabled: r.Mfa || (r.Passkeys > 0 && p.surface == Console), TOTP: r.Mfa, Passkeys: int(r.Passkeys),
 		CSRFToken: r.CsrfToken, ExpiresAt: r.ExpiresAt.Time, Permissions: s.permissionsOf(p, roles), CallsPaused: r.CallsPaused,
 		LatestAnnouncement: r.LatestAnnouncement.Time,
+		SignedInAt:         r.CreatedAt.Time, MaxExpiresAt: r.MaxExpiresAt.Time, IdleTimeout: time.Duration(r.IdleSeconds) * time.Second,
+		RecoveryCodesLeft: int(r.RecoveryCodesLeft), PlatformRoles: s.platformRoleNames(p, roles),
 	}, nil
+}
+
+// platformRoleNames names the roles an admin session's user holds on the platform; a console session's roles are its
+// account's, not the platform's, so it has none.
+func (s *Service) platformRoleNames(p Principal, roles []uuid.UUID) []string {
+	names := []string{}
+	if p.surface != Admin {
+		return names
+	}
+	for name, id := range s.snapshot.Load().roleIDs {
+		if slices.Contains(roles, id) {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
 }
 
 // AccountTier is the tier whose sale prices the session's account pays. It reads the account row itself, not the site
