@@ -38,6 +38,16 @@ it("follows the list price in force each day, marks a change and weighs in the c
   expect(lastChange(changes.slice(0, 1))).toBeUndefined();
 });
 
+it("leaves a gap while the price is withdrawn", () => {
+  const changes = [
+    { at: "2026-11-01T00:00:00Z", pricing: pricing("2", "8", "0.2") },
+    { at: "2026-11-02T00:00:00Z" },
+    { at: "2026-11-03T00:00:00Z", pricing: pricing("3", "12", "0.3") },
+  ];
+  const days = daysBack("2026-11-03", 3);
+  expect(priceTrend(changes, [], "input", days).list).toEqual([2, undefined, 3]);
+});
+
 it.each([
   [{ input: 2, output: 0.5, hit: 0 }, 2 * 3 * 30 + 0.5 * 15 * 30],
   [{ input: 2, output: 0, hit: 50 }, (1 * 3 + 1 * 0.3) * 30],

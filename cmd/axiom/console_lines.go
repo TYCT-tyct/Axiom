@@ -189,7 +189,11 @@ func (c consoleAPI) ListModelPriceChanges(ctx context.Context, r consoleapi.List
 		}
 		out := consoleapi.ModelPriceChangeList{Data: make([]consoleapi.ModelPriceChange, len(prices))}
 		for i, p := range prices {
-			out.Data[i] = consoleapi.ModelPriceChange{At: p.PublishedAt, Pricing: publicPricing(p.Schedule.View())}
+			out.Data[i] = consoleapi.ModelPriceChange{At: p.At}
+			if p.Schedule != nil {
+				pricing := publicPricing(p.Schedule.View())
+				out.Data[i].Pricing = &pricing
+			}
 		}
 		return out, nil
 	})
@@ -263,7 +267,8 @@ func (consoleAPI) ListDocEntries(context.Context, consoleapi.ListDocEntriesReque
 	}, nil
 }
 
-// SendFeedback stores a visitor's feedback, with the account when the request carries a valid session of the site.
+// SendFeedback stores a visitor's feedback, with the account when the request carries a valid session of the site. A
+// session that cannot be checked is the request's error, never an anonymous sender (accounts.Service.Visitor).
 func (c consoleAPI) SendFeedback(ctx context.Context, r consoleapi.SendFeedbackRequestObject) (consoleapi.SendFeedbackResponseObject, error) {
 	call := callOf(ctx)
 	text := strings.TrimSpace(r.Body.Text)
@@ -280,14 +285,14 @@ func (c consoleAPI) SendFeedback(ctx context.Context, r consoleapi.SendFeedbackR
 	if r.Body.ModelId != nil {
 		f.Model = *r.Body.ModelId
 	}
-	if p, err := c.accounts.Authenticate(ctx, call.r, call.ip); err == nil {
-		f.Account = p.AccountID()
+	account, err := c.accounts.Visitor(ctx, call.r, call.ip)
+	switch {
+	case err == nil:
+		f.Account = account
+	case !errors.Is(err, accounts.ErrNoSession):
+		return nil, err
 	}
-	err := c.accounts.SendFeedback(ctx, f, call.ip)
-	if limited, ok := errors.AsType[*accounts.FeedbackLimited](err); ok {
-		return nil, &apiError{status: http.StatusTooManyRequests, code: codeRateLimited, message: "too much feedback from this network; try again later", retryAfter: retrySeconds(limited.Wait)}
-	}
-	if err != nil {
+	if err := c.accounts.SendFeedback(ctx, f, call.ip); err != nil {
 		return nil, err
 	}
 	return consoleapi.SendFeedback202Response{}, nil

@@ -33,6 +33,35 @@ func TestRouteDirectOnlyModelNeedsNoGenerationSpec(t *testing.T) {
 	}
 }
 
+// TestDirectOnlyModelIsOnThePages: a routed, priced model served only as embeddings is on the models pages with its
+// endpoint and price, though OpenRouter's list, which has no object for it, leaves it out.
+func TestDirectOnlyModelIsOnThePages(t *testing.T) {
+	t.Parallel()
+	f := newRouteFixture(t)
+	const rates = `{"v":1,"currency":"USD","rates":{"input":"0.0000045"}}`
+	id := f.seedPrice("acme/direct", `{"items":["input"],"tiers":["standard"],"context_length":8192}`, rates)
+	schedule, err := catalog.ParseSchedule([]byte(rates))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.prices[id] = billing.Sold{Version: uuid.NewV7(), Schedule: schedule}
+	f.build([]suppliers.Routable{routable(id, protocol.Embeddings)})
+	var page *PublicModel
+	for _, m := range f.models.Public(billing.Audience{}) {
+		if m.Catalog == id {
+			page = &m
+		}
+	}
+	if page == nil || page.ID != "acme/direct" || page.ContextLength != 8192 || len(page.Endpoints) != 1 || len(page.Pricing.Rates) == 0 {
+		t.Fatalf("the pages' entry %+v, want acme/direct with its endpoint and price", page)
+	}
+	for _, m := range f.models.published().models {
+		if m.model == id {
+			t.Error("OpenRouter's list has the direct-only model")
+		}
+	}
+}
+
 // TestDirectRequireParameters: provider.require_parameters reads a direct request's own members as its structure, not
 // as parameters no endpoint declares, so a rerank or embeddings call that asks for it is routed rather than refused.
 func TestDirectRequireParameters(t *testing.T) {

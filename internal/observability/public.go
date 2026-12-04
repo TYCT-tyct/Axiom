@@ -36,14 +36,15 @@ func (f *PublicFilter) endpoints() any {
 }
 
 // PublicDay is a UTC day of one key: the calls its line answered last, with their tokens, and the counted attempts on
-// the line. A call or attempt is counted when it succeeded or failed on the supplier's side.
+// the line. A call or attempt is counted when it succeeded or failed on the supplier's side; a call the client left is
+// in Requests alone. Input, CacheRead, CacheWrite and Output add up to Tokens.
 type PublicDay struct {
 	Day time.Time
 	PublicKey
-	Requests, Successes, Failures    int64
-	Tokens, Input, CacheRead, Output int64
-	CacheRateRead, CacheRateInput    int64 // cache reads and physical input of the calls that reported both
-	Attempts, AttemptFailures        int64
+	Requests, Successes, Failures                int64
+	Tokens, Input, CacheRead, CacheWrite, Output int64
+	CacheRateRead, CacheRateInput                int64 // cache reads and physical input of the calls that reported both
+	Attempts, AttemptFailures                    int64
 }
 
 // Measure is what a speed histogram counts.
@@ -90,7 +91,7 @@ func SpeedPercentile(h *Histogram, n int64) (float64, bool) {
 func ReadPublicDays(ctx context.Context, tx pg.Tx, site uuid.UUID, since, until time.Time, f *PublicFilter) ([]PublicDay, error) {
 	endpoints := f.endpoints()
 	rows, err := tx.Query(ctx, `SELECT day, model, endpoint_id, requests, successes, failures, tokens::bigint, input::bigint,
- cache_read::bigint, output::bigint, cache_rate_read::bigint, cache_rate_input::bigint, attempts, attempt_failures
+ cache_read::bigint, cache_write::bigint, output::bigint, cache_rate_read::bigint, cache_rate_input::bigint, attempts, attempt_failures
  FROM observability.public_daily
  WHERE site_id = $1 AND day >= $2::date AND day < $3::date
  AND ($4::uuid[] IS NULL OR endpoint_id = ANY($4))`,
@@ -103,7 +104,7 @@ func ReadPublicDays(ctx context.Context, tx pg.Tx, site uuid.UUID, since, until 
 	for rows.Next() {
 		var d PublicDay
 		if err := rows.Scan(&d.Day, &d.Model, &d.Endpoint, &d.Requests, &d.Successes, &d.Failures, &d.Tokens, &d.Input,
-			&d.CacheRead, &d.Output, &d.CacheRateRead, &d.CacheRateInput, &d.Attempts, &d.AttemptFailures); err != nil {
+			&d.CacheRead, &d.CacheWrite, &d.Output, &d.CacheRateRead, &d.CacheRateInput, &d.Attempts, &d.AttemptFailures); err != nil {
 			return nil, err
 		}
 		out = append(out, d)
@@ -185,10 +186,11 @@ type ModelSpend struct {
 }
 
 // ReadAccountSpend reads the account's spend since since, by model name and currency, from the hourly usage rollup, in
-// tx, which must hold the account's scope. A pending call is not in the rollup (README.md「写入」).
+// tx, which must hold the account's scope: every name it called successfully, a free one at zero. A pending call is not
+// in the rollup (README.md「写入」).
 func ReadAccountSpend(ctx context.Context, tx pg.Tx, account uuid.UUID, since time.Time) ([]ModelSpend, error) {
 	rows, err := tx.Query(ctx, `SELECT model, currency, sum(spend)::text FROM observability.usage_hourly
- WHERE account_id = $1 AND hour >= $2 GROUP BY 1, 2 HAVING sum(spend) > 0`, account, since)
+ WHERE account_id = $1 AND hour >= $2 GROUP BY 1, 2 HAVING sum(successes) > 0`, account, since)
 	if err != nil {
 		return nil, fmt.Errorf("observability: read the account's spend: %w", err)
 	}

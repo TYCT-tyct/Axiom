@@ -219,3 +219,92 @@ func TestPublicFilterPicksOneModel(t *testing.T) {
 		})
 	}
 }
+
+// TestPublicDaysLeaveOutTheClientAndAddUp: a call the client left counts neither as a success nor as a failure, so an
+// upstream timeout beside it is 0% available, not 50%, and it is no rescue; a day's token parts, cache writes included,
+// add up to its tokens, also when the reported caches overlap the prompt.
+func TestPublicDaysLeaveOutTheClientAndAddUp(t *testing.T) {
+	t.Parallel()
+	db := openDB(t)
+	site, a, b := uuid.NewV7(), uuid.NewV7(), uuid.NewV7()
+	at := time.Now().Add(-10 * time.Minute).UTC().Truncate(time.Second)
+	keep(t, db, leftCalls(site, a, b, at)...)
+	for usageBatch(t, db, 10) {
+	}
+	r := readPublic(t, db, site, at)
+	got := byKey(t, r.days, at.Truncate(24*time.Hour))
+	if d := got[PublicKey{Endpoint: a}]; d.Requests != 2 || d.Successes != 0 || d.Failures != 1 || d.Attempts != 1 || d.AttemptFailures != 1 {
+		t.Errorf("line a %+v: want 2 calls, no success, 1 failure, 1 counted attempt that failed", d)
+	}
+	d := got[PublicKey{Endpoint: b}]
+	if d.Tokens != 210 || d.Input+d.CacheRead+d.CacheWrite+d.Output != d.Tokens || d.CacheWrite != 30+20 || d.CacheRead != 20+80 {
+		t.Errorf("line b %+v: want 210 tokens in parts that add up to them, 50 written and 100 read from cache", d)
+	}
+	if len(r.rescues) != 0 {
+		t.Errorf("rescues %+v: a call the client left rescued nothing", r.rescues)
+	}
+}
+
+// leftCalls are TestPublicDaysLeaveOutTheClientAndAddUp's calls of site at at, on lines a and b.
+func leftCalls(site, a, b uuid.UUID, at time.Time) []CallRecord {
+	type attempt struct {
+		endpoint uuid.UUID
+		outcome  AttemptOutcome
+		kind     string
+	}
+	var calls []CallRecord
+	for i, c := range []struct {
+		kind     string
+		attempts []attempt
+		usage    map[catalog.Item]int64
+		physical int64
+	}{
+		{"timeout", []attempt{{a, AttemptFailed, "timeout"}}, nil, -1},
+		// Failed on b, then the client left while a answered: not a rescue, and no success of a.
+		{"", []attempt{{b, AttemptFailed, "upstream_error"}, {a, AttemptCommitted, "cancelled"}}, nil, -1},
+		{"", []attempt{{b, AttemptCommitted, ""}}, map[catalog.Item]int64{
+			catalog.ItemInput: 50, catalog.ItemCacheRead: 20, catalog.ItemCacheWrite: 30, catalog.ItemOutput: 10,
+		}, 100},
+		// The reported caches overlap: 80 read and 80 written of a 100-token prompt.
+		{"", []attempt{{b, AttemptCommitted, ""}}, map[catalog.Item]int64{catalog.ItemCacheRead: 80, catalog.ItemCacheWrite: 80}, 100},
+	} {
+		r := record(uuid.NewV7(), at.Add(time.Duration(i)*time.Second))
+		r.Site, r.ErrorKind, r.Usage, r.FirstToken, r.Attempts = site, c.kind, c.usage, 0, nil
+		if c.physical >= 0 {
+			r.PhysicalInput = &c.physical
+		}
+		for seq, e := range c.attempts {
+			r.Attempts = append(r.Attempts, AttemptRecord{
+				Seq: platform.AttemptSeq(seq + 1), Endpoint: e.endpoint, Supplier: uuid.NewV7(), Outcome: e.outcome, ErrorKind: e.kind,
+				StartedAt: r.At, FinishedAt: r.At.Add(time.Second),
+			})
+		}
+		calls = append(calls, r)
+	}
+	return calls
+}
+
+// TestAccountSpendListsFreeModels: a model the account called successfully this month is listed even at no spend; one it
+// only failed on is not.
+func TestAccountSpendListsFreeModels(t *testing.T) {
+	t.Parallel()
+	db := openDB(t)
+	account := uuid.NewV7()
+	at := time.Now().Add(-10 * time.Minute).UTC()
+	free, failed := record(account, at), record(account, at)
+	free.Model, free.ErrorKind, free.PriceNano, free.Free = "acme/free", "", 0, true
+	failed.Model, failed.PriceNano, failed.Free = "acme/failed", 0, true
+	keep(t, db, free, failed)
+	for usageBatch(t, db, 10) {
+	}
+	var got []ModelSpend
+	if err := db.ReadTx(t.Context(), accountScope(account), func(tx pg.Tx) (err error) {
+		got, err = ReadAccountSpend(t.Context(), tx, account, at.Add(-time.Hour))
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]ModelSpend{{Model: "acme/free", Currency: "USD", Nano: "0"}}, got); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}

@@ -113,7 +113,7 @@ func (q *Queries) ListCurrentPricesOfModel(ctx context.Context, db DBTX, modelID
 
 const listPriceHistory = `-- name: ListPriceHistory :many
 SELECT r.id, r.model_id, r.currency, r.source, r.schedule, r.schedule_sha256, r.published_at, r.supersedes FROM catalog.reference_price r
-WHERE r.model_id = $1 AND r.currency = $2 AND r.schedule IS NOT NULL
+WHERE r.model_id = $1 AND r.currency = $2
     AND r.published_at >= (SELECT coalesce(max(p.published_at), '-infinity'::timestamptz) FROM catalog.reference_price p
         WHERE p.model_id = $1 AND p.currency = $2 AND p.published_at <= $3::timestamptz)
 ORDER BY r.published_at, r.id
@@ -125,7 +125,8 @@ type ListPriceHistoryParams struct {
 	Since    time.Time
 }
 
-// The prices published in a currency since a moment, and the one in force then, oldest first; a withdrawal is left out.
+// The prices published in a currency since a moment, and the one in force then, oldest first; a withdrawal is a row
+// without a schedule.
 func (q *Queries) ListPriceHistory(ctx context.Context, db DBTX, arg ListPriceHistoryParams) ([]CatalogReferencePrice, error) {
 	rows, err := db.Query(ctx, listPriceHistory, arg.ModelID, arg.Currency, arg.Since)
 	if err != nil {

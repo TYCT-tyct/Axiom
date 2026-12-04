@@ -187,9 +187,16 @@ func ModelIn(ctx context.Context, tx pg.Tx, id ModelID) (ModelView, error) {
 	return view, nil
 }
 
-// PriceHistory is the model's reference prices in currency published since since, and the one in force then, oldest
-// first: the public price trend (docs/domains/catalog.md「公开读取」). A withdrawal ends a price and is not listed.
-func (c *Catalog) PriceHistory(ctx context.Context, id ModelID, currency string, since time.Time) ([]ReferencePrice, error) {
+// PriceChange is one entry of a currency's price history: the price published at At, or, with a nil Schedule, its
+// withdrawal, after which no price is in force until the next entry.
+type PriceChange struct {
+	At       time.Time
+	Schedule *Schedule
+}
+
+// PriceHistory is the model's reference prices in currency published or withdrawn since since, and the one in force
+// then, oldest first: the public price trend (docs/domains/catalog.md「公开读取」).
+func (c *Catalog) PriceHistory(ctx context.Context, id ModelID, currency string, since time.Time) ([]PriceChange, error) {
 	var rows []CatalogReferencePrice
 	if err := c.db.ReadTx(ctx, c.scope, func(tx pg.Tx) (err error) {
 		rows, err = New().ListPriceHistory(ctx, tx, ListPriceHistoryParams{ModelID: uuid.UUID(id), Currency: currency, Since: since})
@@ -197,13 +204,17 @@ func (c *Catalog) PriceHistory(ctx context.Context, id ModelID, currency string,
 	}); err != nil {
 		return nil, fmt.Errorf("read the model's price history: %w", err)
 	}
-	prices := make([]ReferencePrice, len(rows))
+	prices := make([]PriceChange, len(rows))
 	for i, r := range rows {
+		prices[i].At = r.PublishedAt
+		if r.Schedule == nil {
+			continue
+		}
 		p, err := priceFromRow(r)
 		if err != nil {
 			return nil, err
 		}
-		prices[i] = p
+		prices[i].Schedule = &p.Schedule
 	}
 	return prices, nil
 }

@@ -73,7 +73,8 @@ type detail struct {
 	lineDays  map[dayLine]*availability
 	cache     map[time.Time]*consoleapi.DailyCache
 	lineSpeed map[string]*speeds
-	tokens    map[string]int64
+	tokens    map[string]int64 // the last 24 hours' tokens on each published line
+	allTokens int64            // and on all of the model's endpoints, lines it is no longer published on included
 	rescued   map[dayLine]map[string]int64
 }
 
@@ -111,14 +112,15 @@ func (d *detail) addDay(k pageClock, line string, row observability.PublicDay) {
 func (d *detail) addUsage(key dayLine, row observability.PublicDay) {
 	u := d.usage[key]
 	if u == nil {
-		u = &consoleapi.DailyUsage{Day: dateOf(key.day), Input: new(int64), CacheRead: new(int64), Output: new(int64)}
+		u = &consoleapi.DailyUsage{Day: dateOf(key.day), Input: new(int64), CacheRead: new(int64), CacheWrite: new(int64), Output: new(int64)}
 		if key.line != "" {
 			u.Line = &key.line
 		}
 		d.usage[key] = u
 	}
 	u.Requests += row.Requests
-	*u.Input, *u.CacheRead, *u.Output = *u.Input+row.Input, *u.CacheRead+row.CacheRead, *u.Output+row.Output
+	*u.Input, *u.CacheRead, *u.CacheWrite = *u.Input+row.Input, *u.CacheRead+row.CacheRead, *u.CacheWrite+row.CacheWrite
+	*u.Output += row.Output
 }
 
 // addAvailability adds the day's calls to the model's availability through Axiom, and its attempts to the line's.
@@ -170,7 +172,12 @@ func tallyModel(v pageView, m gateway.PublicModel, k pageClock, rows modelRows) 
 		}
 	}
 	for _, t := range rows.tokens {
-		if line, ok := lineOf(t.Endpoint); ok {
+		model, line, ok := v.place(observability.PublicKey{Endpoint: t.Endpoint}, rows.endpoints)
+		if !ok || model != m.ID {
+			continue
+		}
+		d.allTokens += t.Tokens
+		if line != "" {
 			d.tokens[line] += t.Tokens
 		}
 	}
@@ -270,16 +277,15 @@ func (d *detail) incidents(k pageClock) []consoleapi.Incident {
 	return out
 }
 
-// lines are each line the model is published on or that served it lately, in codename order.
+// lines are each line the model is published on or that served it lately, in codename order; a line's share is of all
+// the model's tokens, a line no longer published on included without being named.
 func (d *detail) lines(m gateway.PublicModel) []consoleapi.ModelLineStats {
 	names := map[string]bool{}
 	for _, e := range m.Endpoints {
 		names[e.Name] = true
 	}
-	var total int64
-	for line, n := range d.tokens {
+	for line := range d.tokens {
 		names[line] = true
-		total += n
 	}
 	for line := range d.lineSpeed {
 		names[line] = true
@@ -292,7 +298,7 @@ func (d *detail) lines(m gateway.PublicModel) []consoleapi.ModelLineStats {
 			body.GenerationMsP50 = median(&s.generation)
 		}
 		if n := d.tokens[line]; n > 0 {
-			body.Share24h = share(n, total)
+			body.Share24h = share(n, d.allTokens)
 		}
 		out = append(out, body)
 	}

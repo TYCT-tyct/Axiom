@@ -22,14 +22,6 @@ const (
 // few enough that a script cannot bury the real ones.
 const feedbackPerHour = 10
 
-// FeedbackLimited is a network that sent feedbackPerHour pieces in the last hour; Wait is until the oldest of them is an
-// hour old.
-type FeedbackLimited struct{ Wait time.Duration }
-
-func (*FeedbackLimited) Error() string {
-	return "accounts: too much feedback from this network; try again later"
-}
-
 // Feedback is one piece of feedback. Account is the zero ID when the sender was not signed in; Page and Model are empty
 // when not given.
 type Feedback struct {
@@ -43,34 +35,28 @@ type Feedback struct {
 	Model   string
 }
 
-// SendFeedback stores f for its site from ip, refusing it with *FeedbackLimited when the address's network already sent
-// feedbackPerHour in the last hour. The network's advisory lock makes the count and the insert one step, so concurrent
-// requests never pass the limit together. The table refuses a kind, text, page or model the contract would.
+// SendFeedback stores f for its site, refusing it with *TooManyAttempts when ip's network (clientip.Group) has spent
+// its feedbackPerHour. The limit is counted where the attempts before sign-in are, in the shared store under the
+// network's keyed hash, so no address is kept with the feedback. The table refuses a kind, text, page or model the
+// contract would.
 func (s *Service) SendFeedback(ctx context.Context, f Feedback, ip netip.Addr) error {
 	network := clientip.Group(ip)
+	limit := loginLimit[siteIP]{
+		bucket: s.guards.feedback, key: siteIP{f.Site, network}, site: f.Site, kind: feedbackKind, value: network.String(),
+		size: feedbackPerHour, per: time.Hour / feedbackPerHour,
+	}
+	if _, wait := takeAttempt(s, ctx, limit); wait > 0 {
+		return &TooManyAttempts{RetryAfter: wait}
+	}
 	return s.db.Tx(ctx, pg.SiteScope(uuid.UUID(f.Site)), func(tx pg.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('accounts.feedback:' || $1::text || $2::text, 0))`,
-			uuid.UUID(f.Site), network.String()); err != nil {
-			return fmt.Errorf("accounts: lock the network's feedback: %w", err)
-		}
-		var sent int
-		var wait float64
-		if err := tx.QueryRow(ctx, `SELECT count(*), coalesce(extract(epoch FROM min(at) + interval '1 hour' - clock_timestamp()), 0)
- FROM accounts.feedback WHERE site_id = $1 AND network = $2::inet AND at > clock_timestamp() - interval '1 hour'`,
-			uuid.UUID(f.Site), network.String()).Scan(&sent, &wait); err != nil {
-			return fmt.Errorf("accounts: count the network's feedback: %w", err)
-		}
-		if sent >= feedbackPerHour {
-			return &FeedbackLimited{Wait: time.Duration(wait * float64(time.Second))}
-		}
 		var account *uuid.UUID
 		if f.Account != (AccountID{}) {
 			id := uuid.UUID(f.Account)
 			account = &id
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO accounts.feedback (id, site_id, account_id, network, kind, text, page, model_id)
- VALUES ($1, $2, $3, $4::inet, $5, $6, nullif($7, ''), nullif($8, ''))`,
-			uuid.NewV7(), uuid.UUID(f.Site), account, network.String(), f.Kind, f.Text, f.Page, f.Model)
+		_, err := tx.Exec(ctx, `INSERT INTO accounts.feedback (id, site_id, account_id, kind, text, page, model_id)
+ VALUES ($1, $2, $3, $4, $5, nullif($6, ''), nullif($7, ''))`,
+			uuid.NewV7(), uuid.UUID(f.Site), account, f.Kind, f.Text, f.Page, f.Model)
 		if err != nil {
 			return fmt.Errorf("accounts: store the feedback: %w", err)
 		}
