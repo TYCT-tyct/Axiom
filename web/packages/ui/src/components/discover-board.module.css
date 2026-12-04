@@ -1,0 +1,206 @@
+/* The 发现 page (.mddtop, .mddhero, .mddtr, .mddstats, .mddst, .mddsm, .mddrow, .mddmc in models_page3.css). */
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.hero {
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--raised);
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: var(--fs24);
+  line-height: var(--lh24);
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+.heroLede {
+  margin: 8px 0 16px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  color: var(--t2);
+  text-wrap: pretty;
+}
+
+.heroList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.heroItem + .heroItem {
+  box-shadow: inset 0 var(--bw) 0 var(--line);
+}
+
+.heroRow {
+  display: grid;
+  grid-template-columns: 16px 24px minmax(0, 1fr) minmax(0, 1.1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: var(--fs14);
+  color: var(--t1);
+  text-decoration: none;
+}
+
+.rank {
+  color: var(--t2);
+  font-variant-numeric: tabular-nums;
+}
+
+.strong {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.heroRow:hover .strong,
+.tile:hover .strong,
+.mini:hover .strong {
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 4px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* a pick: a card that links to its model */
+.tile,
+.mini {
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--raised);
+  color: var(--t1);
+  text-decoration: none;
+  transition: box-shadow 150ms ease-out;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 16px;
+}
+
+.tileLabel,
+.tileSub {
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+}
+
+.tileModel {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  margin: 10px 0 4px;
+  min-width: 0;
+  font-size: var(--fs14);
+}
+
+.tileValue {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: var(--fs16);
+  line-height: var(--lh16);
+  font-weight: 500;
+}
+
+.tilePending {
+  margin-top: 10px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mini {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+}
+
+.tile:hover,
+.mini:hover {
+  box-shadow: inset 0 0 0 var(--bw) var(--line3);
+}
+
+.heroRow:focus-visible,
+.tile:focus-visible,
+.mini:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.miniText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+}
+
+.miniValue {
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+
+@media (width < 1100px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width < 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tiles {
+    gap: 12px;
+  }
+
+  .hero {
+    padding: 16px;
+  }
+
+  .heroRow {
+    grid-template-columns: 16px 24px minmax(0, 1fr) auto;
+  }
+
+  .heroBar {
+    display: none;
+  }
+}
