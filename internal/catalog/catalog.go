@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"axiom/internal/platform/jsonx"
 	"axiom/internal/platform/pg"
@@ -254,7 +255,7 @@ func modelFromRow(row CatalogModel) (Model, error) {
 		VersionBasis: VersionBasis(row.VersionBasis), PriceSource: PriceSource(row.PriceSource),
 		spec: string(row.Spec), Rev: row.Rev, reportable: spec.reportable, serving: spec.serving, serves: spec.serves,
 		directServes: spec.directServes, dialect: spec.dialect, toolUses: spec.toolUses, speed: spec.speed,
-		reasoning: spec.reasoning, alwaysSearches: spec.alwaysSearches,
+		reasoning: spec.reasoning, alwaysSearches: spec.alwaysSearches, profile: spec.profile, Family: deref(row.Family),
 	}, nil
 }
 
@@ -287,6 +288,12 @@ type specJSON struct {
 	OutputSpeed      *int64    `json:"output_speed"`
 	ReasoningVisible *[]string `json:"reasoning_visible"`
 
+	// What the public models pages say of the model besides its limits (Profile); the catalog never reads them itself.
+	Description   *string `json:"description"`
+	DescriptionZh *string `json:"description_zh"`
+	Released      *string `json:"released"`
+	OpenWeights   *bool   `json:"open_weights"`
+
 	DialectKeys
 }
 
@@ -314,6 +321,7 @@ type spec struct {
 	speed          int64     // the fastest output, in tokens per second; 0 when the spec does not say
 	reasoning      FormatSet // the call formats in which the model's stream shows reasoning progress
 	alwaysSearches bool      // the model searches without a tool, so a plugin search would be a second one
+	profile        Profile
 }
 
 // parseSpec checks a spec is a JSON object whose items, tiers and abilities, if present, name billing items, service
@@ -339,11 +347,12 @@ func parseSpec(raw []byte) (spec, error) {
 	if err != nil {
 		return spec{}, err
 	}
-	speed, reasoning, err := parseStream(w)
+	optional, err := parseOptional(w)
 	if err != nil {
 		return spec{}, err
 	}
 	return spec{
+		profile:        optional.profile,
 		toolUses:       toolUses,
 		reportable:     reportable,
 		serving:        serving,
@@ -351,11 +360,54 @@ func parseSpec(raw []byte) (spec, error) {
 		declared:       w.Items != nil && w.Tiers != nil,
 		serves:         w.Context != nil && w.MaxOutput != nil && w.Streams != nil && w.Abilities != nil,
 		abilities:      w.Abilities != nil,
-		speed:          speed,
-		reasoning:      reasoning,
+		speed:          optional.speed,
+		reasoning:      optional.reasoning,
 		alwaysSearches: w.AlwaysSearches != nil && *w.AlwaysSearches,
 		directServes:   w.Context != nil,
 	}, nil
+}
+
+// optional is the model data a spec may leave out (docs/domains/catalog.md「目录基线」): what a segmented reservation
+// needs of the stream, and what the public pages say of the model.
+type optional struct {
+	speed     int64
+	reasoning FormatSet
+	profile   Profile
+}
+
+func parseOptional(w specJSON) (optional, error) {
+	speed, reasoning, err := parseStream(w)
+	if err != nil {
+		return optional{}, err
+	}
+	profile, err := parseProfile(w)
+	return optional{speed: speed, reasoning: reasoning, profile: profile}, err
+}
+
+// parseProfile reads what the public pages say of the model: a sentence in each language of 1 to 300 characters, the
+// vendor's release day, and whether its weights are published. Each is optional, and absent is not false.
+func parseProfile(w specJSON) (Profile, error) {
+	p := Profile{OpenWeights: w.OpenWeights}
+	for _, d := range []struct {
+		key      string
+		from, to *string
+	}{{"description", w.Description, &p.Description}, {"description_zh", w.DescriptionZh, &p.DescriptionZh}} {
+		if d.from == nil {
+			continue
+		}
+		if n := utf8.RuneCountInString(*d.from); n == 0 || n > 300 {
+			return Profile{}, fmt.Errorf("spec %s must be 1 to 300 characters, not %d", d.key, n)
+		}
+		*d.to = *d.from
+	}
+	if w.Released != nil {
+		day, err := time.Parse(time.DateOnly, *w.Released)
+		if err != nil {
+			return Profile{}, fmt.Errorf("spec released must be a day written YYYY-MM-DD, not %q", *w.Released)
+		}
+		p.Released = day
+	}
+	return p, nil
 }
 
 // parseStream reads the model data a reservation made in segments needs: the fastest output, which sizes the overshoot

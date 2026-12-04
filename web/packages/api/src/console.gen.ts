@@ -1868,7 +1868,7 @@ export interface paths {
         };
         /**
          * Every published model's usage, speed and availability on this site
-         * @description What the public models, ranking, speed, compare and discover pages show of each model, read from Axiom's own calls on the site of the `Host` (docs/domains/observability.md「模型页的统计」). Only the precomputed rollups are read, never the call log. Usage counts whole UTC days up to `through` (yesterday) apart from `tokens_today`, so the numbers change once a day; speed and availability cover the last 7 days of whole hours. A model with no calls in a window has no member for it, which the page shows as「—」, never 0. A model's ID is the public ID `listPublicModels` lists; a call is the model's whatever name the client wrote it under. Lines are the public codenames of `listLines`. The answer may be cached for a minute. An anonymous request is answered for the site of the `Host`; any other host is a 404.
+         * @description What the public models, ranking, speed, compare and discover pages show of each model, read from Axiom's own calls on the site of the `Host` (docs/domains/model-pages.md). Only the precomputed rollups are read, never the call log. Usage and availability count whole UTC days up to `through` (yesterday) apart from `tokens_today`, so they change once a day; speed covers the 168 whole hours before this one. A model with no calls in a window has no member for it, which the page shows as「—」, never 0. A model's ID is the public ID `listPublicModels` lists; a call is the model's whatever name the client wrote it under. Lines are the public codenames of `listLines`. The answer may be cached for a minute. An anonymous request is answered for the site of the `Host`; any other host is a 404.
          */
         get: operations["listModelStats"];
         put?: never;
@@ -3887,7 +3887,7 @@ export interface components {
             generation_ms_p50?: number;
             /**
              * Format: double
-             * @description The line's part of the model's tokens over the last 24 whole hours; absent when it served none.
+             * @description The line's part of the model's tokens since this hour yesterday; absent when it served none.
              */
             share_24h?: number;
         };
