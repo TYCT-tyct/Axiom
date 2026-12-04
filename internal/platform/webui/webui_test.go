@@ -161,6 +161,8 @@ func TestSinglePageFallback(t *testing.T) {
 		{"the console's root", navigate("/console/"), 200, "<console>"},
 		{"a script of a build that is gone", navigate("/console/assets/page-ZZZZZZZZ.js"), 404, "Not Found\n"},
 		{"a navigation to a file name", navigate("/missing.html"), 404, "Not Found\n"},
+		{"a page whose name holds a dot", navigate("/models/acme/claude-3.5"), 200, "<site>"},
+		{"a page whose name ends in a version tag", navigate("/models/acme/claude-haiku-4.5@20251001"), 200, "<site>"},
 		{"a path the client does not want a page for", request{target: "/pricing", header: json}, 404, "Not Found\n"},
 		{"a path with no Accept at all", request{target: "/pricing"}, 404, "Not Found\n"},
 		{"an API path, whatever is accepted", navigate("/api/console/v1/nothing-here"), 404, "Not Found\n"},

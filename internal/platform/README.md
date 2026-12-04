@@ -61,7 +61,7 @@
 - `webui` 嵌入 `just web-embed` 的产出，没嵌入时启动报错。
 - `assets/` 下以 8 位哈希结尾的文件 `public, max-age=31536000, immutable`，其余（含入口页和 404）`no-store`。
 - 构建时预压缩 br 和 gzip，按 `Accept-Encoding` 的 q 值选（同值 br 优先），带 `Vary`；`httpserver.Compress` 只在控制台接口上、只压至少 1 KiB 的 `application/json`，流式响应不压。
-- 只有 GET/HEAD、无扩展名、`Accept` 含 `text/html` 的未知路径回退到入口页，`/api/`、`/v1/` 下一律 404。公网处理器不持有管理后台的文件。
+- 只有 GET/HEAD、扩展名不是构建会提供的文件类型（模型名里的点不算）、`Accept` 含 `text/html` 的未知路径回退到入口页，`/api/`、`/v1/` 下一律 404。公网处理器不持有管理后台的文件。
 - 每个应答带 CSP（只在 `vite.shared.ts` 定义）、`nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy`。
 - `AXIOM_WEB_ASSETS_DIR`：按请求读其他构建的带哈希文件（本构建优先，入口页和策略不从目录读），`axiom web-assets <dir>` 写入本构建的，同名不同内容失败；滚动发布时旧页面因此取得到旧代码块。
 

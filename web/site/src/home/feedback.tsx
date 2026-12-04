@@ -35,7 +35,7 @@ function Form({ ask, onClose }: { ask: FeedbackAsk; onClose: () => void }) {
     event.preventDefault();
     if (state === "sending" || !text.trim()) return;
     setState("sending");
-    sendFeedback({ kind: ask.kind, text: text.trim(), page: window.location.href, model_id: ask.modelId }).then(
+    sendFeedback({ kind: ask.kind, text: text.trim(), page: (window.location.pathname + window.location.search).slice(0, 500), model_id: ask.modelId }).then(
       () => setState("sent"),
       () => setState("failed"),
     );

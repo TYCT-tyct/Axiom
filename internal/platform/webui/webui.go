@@ -139,10 +139,13 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // wantsPage says whether an unknown path is a page of the app's own router, which only the entry page can answer: a
-// navigation (the browser asks for HTML) to a path that names no file. Anything else unknown is missing: a script or
-// stylesheet of a build that is gone must fail as the 404 it is, not arrive as HTML.
+// navigation (the browser asks for HTML) to a path that names no kind of file the build serves. A page's path may hold
+// a dot that is no file extension (a model's name, /models/acme/claude-3.5), so only the extensions in contentTypes
+// count. Anything else unknown is missing: a script or stylesheet of a build that is gone must fail as the 404 it is,
+// not arrive as HTML.
 func wantsPage(r *http.Request, name string) bool {
-	return path.Ext(name) == "" && strings.Contains(r.Header.Get("Accept"), "text/html")
+	_, file := contentTypes[path.Ext(name)]
+	return !file && strings.Contains(r.Header.Get("Accept"), "text/html")
 }
 
 func reject(w http.ResponseWriter, status int) {

@@ -212,7 +212,7 @@ describe("the search", () => {
     expect(form?.querySelector("textarea")?.value).toBe("kimi k3");
     await act(async () => form?.querySelector("form")?.requestSubmit());
     expect(post).toHaveBeenCalledWith("/api/console/v1/feedback", {
-      body: { kind: "model", text: "kimi k3", page: window.location.href, model_id: undefined },
+      body: { kind: "model", text: "kimi k3", page: window.location.pathname + window.location.search, model_id: undefined },
     });
     expect(form?.textContent).toContain("Got it, thank you.");
   });
