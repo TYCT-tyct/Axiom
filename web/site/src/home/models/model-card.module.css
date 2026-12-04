@@ -103,6 +103,7 @@
 }
 
 .tick {
+  composes: tickMark from "@axiom/ui/shared.module.css";
   all: unset;
   box-sizing: border-box;
   position: relative;
@@ -124,12 +125,6 @@
 .tick svg {
   width: 14px;
   height: 14px;
-  color: var(--page);
-  opacity: 0;
-  transform: scale(0.6);
-  transition:
-    opacity var(--d-hover) var(--ease-in-water),
-    transform var(--d-base) var(--ease-in-water);
 }
 
 .tick.on {

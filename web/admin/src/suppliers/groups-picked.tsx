@@ -7,6 +7,7 @@ import { explainStopped, type Plan, planOf, runPlan } from "../bulk-run";
 import { ChangeDialog } from "../change";
 import type { SupplierView } from "../queries";
 import { say } from "../toasts";
+import { keepPicked } from "./parts";
 import { groupMove } from "./supplier-account";
 
 type Group = AdminSchemas["SupplierGroup"];
@@ -74,10 +75,7 @@ export function GroupsPicked({
           detail={detail}
           steps={stepsFor(detail, picked, open)}
           to={open}
-          onDone={(refused) => {
-            selection.clear();
-            selection.set(refused, true);
-          }}
+          onDone={keepPicked(selection)}
           onClose={() => setOpen(null)}
         />
       ) : null}

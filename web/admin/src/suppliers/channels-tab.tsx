@@ -26,7 +26,7 @@ import { inboxSummaryQuery, overviewQuery, supplierQuery } from "../queries";
 import { targetMonth } from "../targets";
 import { say } from "../toasts";
 import { BulkDialog, targetsOf } from "./bulk-dialogs";
-import { ModeFilter, type ModeFilters, NativeBalance, Rate, supplierTone, useTrafficRead } from "./parts";
+import { keepPicked, ModeFilter, type ModeFilters, NativeBalance, Rate, supplierTone, useTrafficRead } from "./parts";
 import { supplierTypesQuery } from "./queries";
 import {
   type BulkAction,
@@ -376,10 +376,7 @@ function Picked({
           picked={picked}
           linesOf={(supplier) => counts(supplier)?.inUse}
           traffic={traffic}
-          onDone={(refused) => {
-            selection.clear();
-            selection.set(refused, true);
-          }}
+          onDone={keepPicked(selection)}
           onClose={() => setOpen(null)}
         />
       ) : null}
