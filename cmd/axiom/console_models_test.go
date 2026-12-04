@@ -108,7 +108,7 @@ func TestPublicModelsFilterAndProject(t *testing.T) {
 	zero, above := int64(0), int64(100000)
 	quantization := "fp8"
 	endpoints := []consoleapi.PublicEndpoint{{
-		Name: "g-haiku", ContextLength: 100000, MaxOutput: 8000, Streams: true,
+		Name: "g-haiku", ContextLength: 100000, MaxOutput: positive(8000), Streams: true,
 		Abilities: []consoleapi.ModelAbility{consoleapi.ModelAbilityTools}, Quantization: &quantization, Verified: true,
 		Pricing: &consoleapi.ModelPricing{
 			Currency: "XXX",
@@ -139,7 +139,7 @@ func TestPublicModelsFilterAndProject(t *testing.T) {
 		},
 	}
 	want := consoleapi.PublicModel{
-		Id: "other/haiku", Name: "haiku", Author: "other", ContextLength: 100000, MaxOutput: 8000,
+		Id: "other/haiku", Name: "haiku", Author: "other", ContextLength: 100000, MaxOutput: positive(8000),
 		Abilities: []consoleapi.ModelAbility{consoleapi.ModelAbilityTools},
 		Pricing:   &pricing,
 		Endpoints: &endpoints,
@@ -381,6 +381,26 @@ func TestRerankModelIsItsOwnType(t *testing.T) {
 	}
 }
 
+// TestUnknownMaxOutputIsLeftOut: a model or endpoint that declares no output limit, as a direct-only model may, is sent
+// without max_output rather than with 0, which the contract's minimum of 1 forbids.
+func TestUnknownMaxOutputIsLeftOut(t *testing.T) {
+	t.Parallel()
+	limit := int64(100)
+	for _, tc := range []struct {
+		name string
+		max  int64
+		want *int64
+	}{{"declared", 100, &limit}, {"unknown", 0, nil}} {
+		body := publicModelBody(gateway.PublicModel{MaxOutput: tc.max, Endpoints: []gateway.PublicEndpoint{{MaxOutput: tc.max}}}, nil, false, nil)
+		if diff := cmp.Diff(tc.want, body.MaxOutput); diff != "" {
+			t.Errorf("%s: model max_output (-want +got):\n%s", tc.name, diff)
+		}
+		if diff := cmp.Diff(tc.want, (*body.Endpoints)[0].MaxOutput); diff != "" {
+			t.Errorf("%s: endpoint max_output (-want +got):\n%s", tc.name, diff)
+		}
+	}
+}
+
 func TestEndpointRecordLeavesOutWhatIsNotKnown(t *testing.T) {
 	classes := map[string]consoleapi.SourceClassName{"relay": {Slug: "relay", Name: "Relay", NameZh: "中转"}}
 	score, zero := 87.25, 0.0
@@ -393,9 +413,9 @@ func TestEndpointRecordLeavesOutWhatIsNotKnown(t *testing.T) {
 		in   gateway.PublicEndpoint
 		want string
 	}{
-		{"measured", measured, `{"abilities":[],"context_length":0,"latency_last_30m":{"p50":1000,"p75":1000,"p90":1000,"p99":1000},"max_output":0,"name":"","quality_score":87.3,"source_class":{"name":"Relay","name_zh":"中转","slug":"relay"},"streams":false,"throughput_last_30m":{"p50":40,"p75":30,"p90":20,"p99":10},"uptime_last_1d":90,"uptime_last_5m":100,"verified":false}`},
-		{"unknown", gateway.PublicEndpoint{SourceClass: "retired"}, `{"abilities":[],"context_length":0,"max_output":0,"name":"","streams":false,"verified":false}`},
-		{"scored zero", gateway.PublicEndpoint{Score: &zero}, `{"abilities":[],"context_length":0,"max_output":0,"name":"","quality_score":0,"streams":false,"verified":false}`},
+		{"measured", measured, `{"abilities":[],"context_length":0,"latency_last_30m":{"p50":1000,"p75":1000,"p90":1000,"p99":1000},"name":"","quality_score":87.3,"source_class":{"name":"Relay","name_zh":"中转","slug":"relay"},"streams":false,"throughput_last_30m":{"p50":40,"p75":30,"p90":20,"p99":10},"uptime_last_1d":90,"uptime_last_5m":100,"verified":false}`},
+		{"unknown", gateway.PublicEndpoint{SourceClass: "retired"}, `{"abilities":[],"context_length":0,"name":"","streams":false,"verified":false}`},
+		{"scored zero", gateway.PublicEndpoint{Score: &zero}, `{"abilities":[],"context_length":0,"name":"","quality_score":0,"streams":false,"verified":false}`},
 	} {
 		var out consoleapi.PublicEndpoint
 		endpointRecord(&out, tc.in, classes)

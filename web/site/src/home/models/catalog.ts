@@ -31,7 +31,7 @@ export type Entry = {
   descriptionZh?: string;
   openWeights?: boolean;
   context: number;
-  maxOutput: number;
+  maxOutput?: number;
   inputs: InputKind[];
   outputs: OutputKind[];
   features: Feature[];

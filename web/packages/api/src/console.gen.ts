@@ -2427,8 +2427,11 @@ export interface components {
             author: string;
             /** Format: int64 */
             context_length: number;
-            /** Format: int64 */
-            max_output: number;
+            /**
+             * Format: int64
+             * @description The most tokens a reply may hold; absent when not declared, as for a model served only as vectors or rerank.
+             */
+            max_output?: number;
             /** @description Whether the vendor streams the model's replies. */
             streams: boolean;
             abilities: components["schemas"]["ModelAbility"][];
@@ -2473,8 +2476,11 @@ export interface components {
             name: string;
             /** Format: int64 */
             context_length: number;
-            /** Format: int64 */
-            max_output: number;
+            /**
+             * Format: int64
+             * @description The endpoint's output limit; absent when not declared, under the same rule as the model's.
+             */
+            max_output?: number;
             streams: boolean;
             abilities: components["schemas"]["ModelAbility"][];
             /** @description The level an operator recorded for the endpoint; absent when none is recorded. */

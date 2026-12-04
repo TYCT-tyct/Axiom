@@ -116,7 +116,7 @@ func publicModelBody(m gateway.PublicModel, engines []websearch.Engine, prices b
 	endpoints := make([]consoleapi.PublicEndpoint, len(m.Endpoints))
 	for i, e := range m.Endpoints {
 		endpoints[i] = consoleapi.PublicEndpoint{
-			Name: e.Name, ContextLength: e.ContextLength, MaxOutput: e.MaxOutput, Streams: e.Streams,
+			Name: e.Name, ContextLength: e.ContextLength, MaxOutput: positive(e.MaxOutput), Streams: e.Streams,
 			Abilities: modelAbilities(e.Abilities), Verified: e.Verified,
 		}
 		if prices {
@@ -131,7 +131,7 @@ func publicModelBody(m gateway.PublicModel, engines []websearch.Engine, prices b
 	}
 	return consoleapi.PublicModel{
 		Id: m.ID, Name: m.Name, Author: m.Author,
-		ContextLength: m.ContextLength, MaxOutput: m.MaxOutput, Streams: m.Streams,
+		ContextLength: m.ContextLength, MaxOutput: positive(m.MaxOutput), Streams: m.Streams,
 		Abilities: abilities,
 		Pricing:   pricing,
 		Endpoints: &endpoints,
@@ -245,6 +245,14 @@ func catalogFacts(body *consoleapi.PublicModel, m gateway.PublicModel, snap *cat
 		pricing := publicPricing(price.Schedule.View())
 		body.ReferencePricing = &pricing
 	}
+}
+
+// positive is n, or nil when it is not a positive number: a limit not declared is left out, never sent as 0.
+func positive(n int64) *int64 {
+	if n <= 0 {
+		return nil
+	}
+	return &n
 }
 
 func nonEmpty(s string) *string {

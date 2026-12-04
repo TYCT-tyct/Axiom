@@ -4280,13 +4280,17 @@ components:
         One published model as a visitor may see it: its public name and limits, the abilities its spec declares, the
         sale prices of the audience that asked when the site publishes prices, and the endpoints that serve it with
         their own prices. No supplier name, upstream name, route, cost or internal name.
-      required: [id, name, author, context_length, max_output, streams, abilities]
+      required: [id, name, author, context_length, streams, abilities]
       properties:
         id: {type: string, description: "The public model ID, such as acme/claude-sonnet."}
         name: {type: string, description: "The vendor's name for the model, the part of the public ID after the author."}
         author: {type: string, description: "The author slug, the part of the public ID before the slash."}
         context_length: {type: integer, format: int64, minimum: 1}
-        max_output: {type: integer, format: int64, minimum: 1}
+        max_output:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The most tokens a reply may hold; absent when not declared, as for a model served only as vectors or rerank.
         streams: {type: boolean, description: Whether the vendor streams the model's replies.}
         abilities:
           type: array
@@ -4350,7 +4354,7 @@ components:
         codename for a reseller group, or the real name of a directly connected official API — with the limits and
         abilities it serves and, when the site publishes prices, the sale price this audience pays at it. No supplier
         name, upstream name, internal id or cost.
-      required: [name, context_length, max_output, streams, abilities, verified]
+      required: [name, context_length, streams, abilities, verified]
       properties:
         name:
           type: string
@@ -4359,7 +4363,11 @@ components:
             accept. It is assigned once per group, stays the same on every model, and never changes when the endpoint
             set does.
         context_length: {type: integer, format: int64, minimum: 1}
-        max_output: {type: integer, format: int64, minimum: 1}
+        max_output:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The endpoint's output limit; absent when not declared, under the same rule as the model's.
         streams: {type: boolean}
         abilities:
           type: array
