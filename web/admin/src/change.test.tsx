@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { ApiError } from "@axiom/api";
 import { act, type ComponentProps } from "react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -88,7 +91,7 @@ const press = async (dialog: HTMLElement, name: string) =>
 
 it("writes the reason itself when the person writes none: the title and what changes, shown before it is sent", async () => {
   const { send, dialog, submit } = await open();
-  const auto = "Edit: Who can sign up Invite code only → Open";
+  const auto = "Edit: Who can sign up";
   expect(dialog.textContent).toContain(`The audit log will record${auto}`);
   expect(dialog.querySelector("textarea")).toBeNull();
   await act(async () => submit.click());
@@ -99,7 +102,7 @@ it("lets the person rewrite it: the box opens with the sentence, what is typed i
   const { send, dialog, submit } = await open();
   await press(dialog, "Rewrite");
   const reason = dialog.querySelector("textarea") as HTMLTextAreaElement;
-  expect(reason.value).toBe("Edit: Who can sign up Invite code only → Open");
+  expect(reason.value).toBe("Edit: Who can sign up");
   expect(dialog.querySelector("label")?.textContent).toBe("Reason (optional)");
   await typeInto(reason, "My own");
   await act(async () => submit.click());
@@ -107,7 +110,7 @@ it("lets the person rewrite it: the box opens with the sentence, what is typed i
 });
 
 it.each([
-  { name: "an emptied box", typed: "   ", sent: "Edit: Who can sign up Invite code only → Open" },
+  { name: "an emptied box", typed: "   ", sent: "Edit: Who can sign up" },
   { name: "a typed reason", typed: " Because ", sent: "Because" },
 ])("a risky change shows its risk line and the box, and sends $name as $sent", async ({ typed, sent }) => {
   const { send, dialog, reason, submit } = await open({ risk: "money" });
@@ -159,22 +162,47 @@ it.each([
     props: {
       diff: [1, 2, 3, 4].map((n) => ({ label: `L${n}`, before: `b${n}`, after: `a${n}` })),
     },
-    auto: "Edit: L1 b1 → a1; L2 b2 → a2; L3 b3 → a3, 4 in all",
+    auto: "Edit: L1; L2; L3, 4 in all",
   },
   {
-    name: "a value that is not text left out",
+    name: "names only, never a value: a help link with a token in it stays out of the log",
     props: {
       diff: [
+        {
+          label: "Docs URL",
+          before: "https://docs.example/?token=old-secret",
+          after: "https://docs.example/?token=new-secret",
+        },
         { label: "Logo", before: <b />, after: <i /> },
-        { label: "Name", after: "Axiom" },
       ],
     },
-    auto: "Edit: Logo; Name set to Axiom",
+    auto: "Edit: Docs URL; Logo",
   },
 ])("the automatic reason is $name", async ({ props, auto }) => {
   const { send, submit } = await open(props);
   await act(async () => submit.click());
   expect(sentReason(send)).toBe(auto);
+});
+
+// The longest reason api/admin.yaml takes: Reason's maxLength.
+const api = readFileSync(resolve(__dirname, "../../../api/admin.yaml"), "utf8");
+const apiReasonMax = Number(/\n {4}Reason:\n {6}type: string\n {6}maxLength: (\d+)/.exec(api)?.[1]);
+
+it("never sends more than the API takes: an automatic reason is cut from the tail, by characters", async () => {
+  expect(apiReasonMax).toBe(1000);
+  const long = `${"a".repeat(apiReasonMax - 1)}😀tail`;
+  const { send, submit } = await open({ autoReason: long });
+  await act(async () => submit.click());
+  expect([...sentReason(send)]).toHaveLength(apiReasonMax);
+  expect(sentReason(send).endsWith("😀")).toBe(true);
+});
+
+it("keeps an undo's reason, with its prefix, to the API's length too", async () => {
+  const undo = vi.fn().mockResolvedValue(undefined);
+  await suspend(undo, { written: "b".repeat(apiReasonMax) });
+  const reason: string = undo.mock.calls[0]?.[1].reason;
+  expect(reason).toHaveLength(apiReasonMax);
+  expect(reason.startsWith("Undo: bbb")).toBe(true);
 });
 
 it("keeps the entered reason after the server rejects it and submits the corrected value", async () => {

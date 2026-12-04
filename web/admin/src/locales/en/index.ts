@@ -114,6 +114,10 @@ export const initial = {
       public: "Every user will see this. Say why.",
       approve: "Approving carries it out at once. Say what you checked.",
       reject: "This goes back to whoever proposed it. Say why you are not approving.",
+      refundApprove:
+        "Approving only records you as an approver: above the site limit a second person must approve before it is sent, and an offline refund still needs manual handling. Say what you checked.",
+      refundReject:
+        "Rejecting returns the frozen credits to the account and sends no refund. Say why you are not approving.",
     },
     replayedToast: "Already in effect; nothing was done twice",
     undo: "Undo",
@@ -141,6 +145,8 @@ export const initial = {
   drafts: {
     pending_one: "{{count}} change not submitted",
     pending_other: "{{count}} changes not submitted",
+    autoTitle_one: "Submitted {{count}} setting change",
+    autoTitle_other: "Submitted {{count}} setting changes",
     invalid_one: "{{count}} value is not valid; fix it to submit",
     invalid_other: "{{count}} values are not valid; fix them to submit",
     discard: "Discard",

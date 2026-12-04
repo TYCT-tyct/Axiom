@@ -4,6 +4,7 @@ import { Dialog } from "@axiom/boards/ds";
 import { SettingRow, Stack, Text, UnsavedBar } from "@axiom/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useSearch } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Context, type Problem } from "./change";
@@ -222,10 +223,40 @@ export function useSettingDrafts<K extends SettingKey>(options: Options<K>) {
     run: (submit: Plan<K>, { reason }: Context) => runPlan(submit, reason, told),
     undo: (done: Plan<K>, context: Context) => undoPlan(done, context, live.current),
     warning: () => options.warn?.(now(), changed),
-    // What the drafts as they stand risk: the strongest of their settings'.
-    risk: () => strongest(changed.map((key) => (settingsRegistry[key] as SettingEntry).risk)),
+    // What the audit log keeps when no reason is written: the drafts as they stand now (so after a partial success, the
+    // ones still to go), a value told only for a plain setting that is set on both sides.
+    sentence: () =>
+      sentenceOf<K>(t, options, plain, changed, { before: (key) => saved[key], after: drafts.value, label }),
     scope: options.scope,
   };
+}
+
+// sentenceOf is what the audit log keeps when a submit has no written reason: its drafts' names and, for a plain setting
+// (a number, an enum, a boolean) that has a value on both sides, the change of it. A cleared field is named only: its
+// request omits it, so it does not say "no limit" when the old value stays.
+function sentenceOf<K extends SettingKey>(
+  t: TFunction<"admin">,
+  options: Options<K>,
+  plain: Plain,
+  changed: readonly K[],
+  of: { before: (key: K) => SettingValue; after: (key: K) => SettingValue; label: (key: K) => string },
+) {
+  const told = (key: K, value: SettingValue) => {
+    if (typeof value === "boolean") return value ? plain.on : plain.off;
+    const entry = settingsRegistry[key] as SettingEntry;
+    return entry.plain && typeof value === "string" && value !== "" ? shown(options, plain, key, value) : undefined;
+  };
+  const parts = changed.slice(0, 3).map((key) => {
+    const [before, after] = [told(key, of.before(key)), told(key, of.after(key))];
+    const label = of.label(key);
+    if (after === undefined) return label;
+    return before === undefined
+      ? t("change.autoSet", { label, after })
+      : t("change.autoChange", { label, before, after });
+  });
+  const more = changed.length > 3 ? t("change.autoMore", { count: changed.length }) : "";
+  const title = t("drafts.autoTitle", { count: changed.length });
+  return t("change.autoWith", { title, changes: parts.join(t("change.autoJoin")) + more });
 }
 
 export type SettingDrafts<K extends SettingKey> = ReturnType<typeof useSettingDrafts<K>>;
@@ -277,9 +308,12 @@ export function SettingsSubmit<K extends SettingKey>({ drafts }: { drafts: Setti
 
 function SubmitDialog<K extends SettingKey>({ drafts, onClose }: { drafts: SettingDrafts<K>; onClose: () => void }) {
   const { t } = useTranslation();
-  // The count and the risk the dialog was opened with: rows clear as their operations go through.
+  // The count, risk and secrets the dialog was opened with: rows clear as their operations go through.
   const [count] = useState(drafts.changed.length);
-  const [risk] = useState(() => drafts.risk());
+  const entries = drafts.changed.map((key) => settingsRegistry[key] as SettingEntry);
+  const [risk] = useState(() => strongest(entries.map((entry) => entry.risk)));
+  // A write-only secret's old value is not known, so a submit with one cannot be undone.
+  const [secret] = useState(() => entries.some((entry) => entry.secret));
   return (
     <ChangeDialog
       operation={drafts.scope}
@@ -288,13 +322,14 @@ function SubmitDialog<K extends SettingKey>({ drafts, onClose }: { drafts: Setti
       diff={drafts.diff()}
       warn={drafts.warning()}
       risk={risk}
+      autoReason={drafts.sentence()}
       action={t("drafts.action")}
       fields={() => <Outcomes drafts={drafts} />}
       read={drafts.plan}
       send={drafts.run}
       done={() => <p>{t("drafts.done")}</p>}
       toast={() => t("drafts.submitted", { count })}
-      undo={drafts.undo}
+      undo={secret ? undefined : drafts.undo}
       reload={drafts.reload}
       onClose={onClose}
     />

@@ -13,13 +13,16 @@ import { afterEach, expect, it, vi } from "vitest";
 import { type SettingDrafts, SettingsSubmit, type SettingValue, useSettingDrafts } from "./settings-drafts";
 import type { SettingKey } from "./settings-registry";
 import { renderInDom, typeInto } from "./test-dom";
+import { Toasts } from "./toasts";
 
-// Two operations: the first saves a.one and a.two, the second b.one.
+// Two operations: the first saves a.one, a.two and s.one, the second b.one. a.one and b.one are numbers (told in the
+// audit sentence), a.two is free text, s.one a write-only secret.
 vi.mock("./settings-registry", () => {
   const settingsRegistry = {
-    "a.one": { page: "site", operation: "updateSiteSettings", risk: "money", label: "test.a1" },
+    "a.one": { page: "site", operation: "updateSiteSettings", risk: "money", plain: true, label: "test.a1" },
     "a.two": { page: "site", operation: "updateSiteSettings", label: "test.a2" },
-    "b.one": { page: "site", operation: "updateSiteRegistration", label: "test.b1" },
+    "s.one": { page: "site", operation: "updateSiteSettings", secret: true, label: "test.s1" },
+    "b.one": { page: "site", operation: "updateSiteRegistration", plain: true, label: "test.b1" },
   };
   return { settingsRegistry, settingKeys: Object.keys(settingsRegistry) };
 });
@@ -37,10 +40,15 @@ let setSaved: (saved: Values) => void;
 const writes = { updateSiteSettings: vi.fn(), updateSiteRegistration: vi.fn() };
 
 function Page() {
-  const [saved, set] = useState<Values>({ "a.one": "0", "a.two": "0", "b.one": "0" });
+  const [saved, set] = useState<Values>({ "a.one": "0", "a.two": "0", "s.one": "", "b.one": "0" });
   setSaved = set;
   drafts = useSettingDrafts<Key>({ scope: `settings:test:${Math.random()}`, saved, writes } as never);
-  return <SettingsSubmit drafts={drafts} />;
+  return (
+    <>
+      <SettingsSubmit drafts={drafts} />
+      <Toasts />
+    </>
+  );
 }
 
 async function open() {
@@ -76,7 +84,7 @@ async function submit(reason?: string) {
   await act(async () => (dialog.querySelector("button[type=submit]") as HTMLButtonElement).click());
 }
 
-async function edit(values: Values) {
+async function edit(values: Partial<Values>) {
   await act(async () => {
     for (const [key, value] of Object.entries(values)) drafts.set(key as Key, value as SettingValue);
   });
@@ -172,4 +180,46 @@ it("reverts one row, and asks before the page is left with drafts", async () => 
   await vi.waitFor(() => expect(button("Leave")).toBeDefined());
   await act(async () => button("Leave")?.click());
   await vi.waitFor(() => expect(router.state.location.pathname).toBe("/other"));
+});
+
+// The sentence the log keeps when no reason is written: values only for plain settings set on both sides.
+it.each([
+  {
+    name: "numbers are told, free text is named only (a link with a token stays out)",
+    edited: { "a.one": "1", "a.two": "https://docs.example/?token=abc123" },
+    says: "Submitted 2 setting changes: test.a1 0 → 1; test.a2",
+  },
+  {
+    name: "a cleared number is named only: the request omits it and keeps the old value",
+    edited: { "a.one": "", "b.one": "2" },
+    says: "Submitted 2 setting changes: test.a1; test.b1 0 → 2",
+  },
+])("the audit sentence of a submit: $name", async ({ edited, says }) => {
+  await open();
+  await edit(edited);
+  expect(drafts.sentence()).toBe(says);
+});
+
+it("says only the drafts still to go after a partial success, in the sentence and in what is sent", async () => {
+  await open();
+  writes.updateSiteSettings.mockResolvedValue(done);
+  writes.updateSiteRegistration.mockRejectedValueOnce(refused).mockResolvedValueOnce(done);
+  await edit({ "a.one": "1", "b.one": "2" });
+  await act(async () => button("Review and submit")?.click());
+  await submit("Routine maintenance");
+  await vi.waitFor(() => expect(drafts.changed).toEqual(["b.one"]));
+  expect(drafts.sentence()).toBe("Submitted 1 setting change: test.b1 0 → 2");
+});
+
+it.each([
+  { name: "a plain setting", edited: { "a.one": "1" }, undo: true },
+  { name: "a write-only secret, whose old value is not known", edited: { "s.one": "hunter2" }, undo: false },
+])("a submit of $name offers an undo: $undo", async ({ edited, undo }) => {
+  await open();
+  writes.updateSiteSettings.mockResolvedValue(done);
+  await edit(edited);
+  await act(async () => button("Review and submit")?.click());
+  await submit("Routine maintenance");
+  await vi.waitFor(() => expect(document.querySelector("[role=status]")?.textContent).toContain("submitted"));
+  expect(button("Undo") !== undefined).toBe(undo);
 });

@@ -185,26 +185,22 @@ function useDialogLabels() {
   };
 }
 
-// The reason when nobody writes one (adWhy in admin_set2.js): the page's own sentence, else the title with what is
-// changed, as the dialog shows it ("Sign-in attempts 5 → 3"). A value that is not plain text is left out, so the sentence
-// never says more than the dialog does: a secret is shown there as a word, never as its value.
-const clip = (text: string) => (text.length > 60 ? `${text.slice(0, 59)}…` : text);
-const plainText = (node: ReactNode) =>
-  typeof node === "string" || typeof node === "number" ? clip(String(node)) : undefined;
+// The longest reason the API takes (Reason in api/admin.yaml, checked by change.test.tsx). Every reason sent, typed,
+// automatic or an undo's, is cut to it from the tail, counting characters as the schema does.
+const reasonMax = 1000;
+const clampReason = (reason: string) => [...reason].slice(0, reasonMax).join("");
 
+// The reason when nobody writes one (adWhy in admin_set2.js): the page's own sentence, else the title with the names of
+// what is changed ("Edit: Sign-in attempts; Lockout"). It never carries a value: a dialog's rows are shown text and
+// cannot tell a number from a URL with a token in it, and the log is kept for good. A page that knows its values are
+// safe to tell (settings-drafts.tsx: numbers, enums, booleans) passes its own sentence.
 function useAutoReason({ title, diff, autoReason }: Pick<Props<unknown, unknown>, "title" | "diff" | "autoReason">) {
   const { t } = useTranslation();
-  if (autoReason !== undefined) return autoReason;
-  if (!diff?.length) return title;
-  const changes = diff.slice(0, 3).map(({ label, before, after }) => {
-    const [was, now] = [plainText(before), plainText(after)];
-    if (now === undefined) return label;
-    return was
-      ? t("change.autoChange", { label, before: was, after: now })
-      : t("change.autoSet", { label, after: now });
-  });
+  if (autoReason !== undefined) return clampReason(autoReason);
+  if (!diff?.length) return clampReason(title);
+  const names = diff.slice(0, 3).map(({ label }) => label);
   const more = diff.length > 3 ? t("change.autoMore", { count: diff.length }) : "";
-  return t("change.autoWith", { title, changes: changes.join(t("change.autoJoin")) + more });
+  return clampReason(t("change.autoWith", { title, changes: names.join(t("change.autoJoin")) + more }));
 }
 
 export function ChangeDialog<Input, Out>(props: Props<Input, Out>) {
@@ -265,7 +261,7 @@ export function ChangeDialog<Input, Out>(props: Props<Input, Out>) {
 }
 
 // The reason that is sent: what the person wrote, else the sentence the dialog wrote.
-const reasonOf = (typed: string, auto: string) => typed || auto;
+const reasonOf = (typed: string, auto: string) => clampReason(typed || auto);
 
 function useChangeForm<Input, Out>(props: Props<Input, Out>, change: Change<Out>) {
   const { read, send, confirm, reload } = props;
@@ -460,7 +456,7 @@ function ChangeFields({
           picks={picks.map((pick) => t(`change.picks.${pick}`))}
           value={reason.value}
           onChange={reason.onChange}
-          maxLength={1000}
+          maxLength={reasonMax}
           error={problem?.field === "reason" ? problem.message : errors.field(error, "reason")}
         />
       ) : (
@@ -552,7 +548,7 @@ function useToastResult<Input, Out>({ toast, undo: inverse, operation, onClose }
   const errors = useErrors();
   const queryClient = useQueryClient();
   const reverse = (made: Made<Out>, inverse: NonNullable<typeof undo>) => {
-    const context = { reason: t("change.undoReason", { reason: made.reason }), key: newKey() };
+    const context = { reason: clampReason(t("change.undoReason", { reason: made.reason })), key: newKey() };
     inverse(made.data, context)
       .then(
         () => say(t("change.undone")),
