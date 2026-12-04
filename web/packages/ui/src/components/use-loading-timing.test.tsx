@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { routerDefaults } from "./app-shell";
 import { Loading } from "./skeleton";
 import { LoadingState } from "./states";
-import { type LoadingPhase, useLoadingTiming } from "./use-loading-timing";
+import { type LoadingPhase, LoadingSlot, useLoadingTiming } from "./use-loading-timing";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -77,10 +77,18 @@ const Answer = () => <p id="answer">{"answer"}</p>;
 // A part's fallback (a code-split part) stands in until the part is there; the part's own view, mounting as the fallback
 // leaves at 350ms, keeps the look on until 400ms after it first showed, then fades in: no 50ms flash.
 it("keeps a fallback's look its least time through the part that replaces it", () => {
-  const set = mount(<LoadingState />);
+  const set = mount(
+    <LoadingSlot>
+      <LoadingState />
+    </LoadingSlot>,
+  );
   wait(350);
   expect(look()).toBe(true);
-  set(<Loading pending={false}>{() => <Answer />}</Loading>);
+  set(
+    <LoadingSlot>
+      <Loading pending={false}>{() => <Answer />}</Loading>
+    </LoadingSlot>,
+  );
   expect(look()).toBe(true);
   wait(340);
   expect(look()).toBe(true);
@@ -93,13 +101,48 @@ it("keeps a fallback's look its least time through the part that replaces it", (
 // on the way goes on with that look, without a blank gap or a second quiet start, and its answer fades in as it lands.
 it("goes on with the route's look in the page that replaces it", () => {
   const Pending = routerDefaults.defaultPendingComponent;
-  const set = mount(<Pending />);
+  const set = mount(
+    <LoadingSlot>
+      <Pending />
+    </LoadingSlot>,
+  );
   wait(500);
-  set(<Loading pending>{() => <Answer />}</Loading>);
+  set(
+    <LoadingSlot>
+      <Loading pending>{() => <Answer />}</Loading>
+    </LoadingSlot>,
+  );
   expect(look()).toBe(true);
   wait(50);
   expect(look()).toBe(true);
-  set(<Loading pending={false}>{() => <Answer />}</Loading>);
+  set(
+    <LoadingSlot>
+      <Loading pending={false}>{() => <Answer />}</Loading>
+    </LoadingSlot>,
+  );
   expect(look()).toBe(false);
   expect(answer()).toBe(true);
+});
+
+// Two blocks side by side: A's fallback leaves for A's part as B starts reading in the same commit. A's part goes on with
+// A's look; B, in a place of its own, keeps its own quiet first 300ms, so a quick answer to B never flashes the look.
+it("hands a leaving look to its own place's view only", () => {
+  const looks = (id: string) => document.querySelector(`#${id} [data-loading]`) !== null;
+  const blocks = (a: ReactNode, b: ReactNode) => (
+    <>
+      <div id="a">
+        <LoadingSlot>{a}</LoadingSlot>
+      </div>
+      <div id="b">
+        <LoadingSlot>{b}</LoadingSlot>
+      </div>
+    </>
+  );
+  const set = mount(blocks(<LoadingState />, null));
+  wait(350);
+  set(blocks(<Loading pending>{() => <Answer />}</Loading>, <Loading pending>{() => <Answer />}</Loading>));
+  expect(looks("a")).toBe(true);
+  expect(looks("b")).toBe(false);
+  wait(200);
+  expect(looks("b")).toBe(false);
 });

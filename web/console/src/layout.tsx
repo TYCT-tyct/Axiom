@@ -18,6 +18,7 @@ import {
   followSystem,
   type GlyphName,
   LanguageToast,
+  LoadingSlot,
   Notice,
   paletteText,
   pressBoardButton,
@@ -217,7 +218,9 @@ export function Layout() {
           logoUrl={site.data?.logo_url}
           signOut={() => signOut.isPending || signOut.mutate()}
         >
-          <Outlet />
+          <LoadingSlot>
+            <Outlet />
+          </LoadingSlot>
         </ConsoleShell>
       </BoardShell>
     </Gate>
