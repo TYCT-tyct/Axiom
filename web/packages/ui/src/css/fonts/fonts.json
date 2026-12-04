@@ -1,17 +1,17 @@
 {
-  "inputs": "aee0f03c9f516f0834edeb9b67903d3c27227cd376cb6032a979a90e6f05ac79",
+  "inputs": "80eb8408a2631861fef63b8cf7e8a1321a464ba15d2646a06824e30e74badb95",
   "faces": [
     {
       "family": "Axiom Sans",
       "weight": "400 600",
-      "pages": ["console", "admin", "site/home", "site/models"],
+      "pages": ["console", "admin", "site/home", "site/models", "site/model-pages"],
       "style": "normal",
       "script": "latin",
       "absent": "¹⁸≥⌘",
       "files": [
         {
           "file": "axiom-sans-400-600.woff2",
-          "pages": ["console", "admin", "site/home", "site/models"],
+          "pages": ["console", "admin", "site/home", "site/models", "site/model-pages"],
           "bytes": 20136,
           "sha256": "28754caed407ba52fed0060e76c6b52c24dd274e23b98298064586353c5bb84d",
           "chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~¥©·×÷–—’“”•…↑→−"
@@ -21,14 +21,14 @@
     {
       "family": "Axiom Mono",
       "weight": "400",
-      "pages": ["console", "admin", "site/home", "site/models"],
+      "pages": ["console", "admin", "site/home", "site/models", "site/model-pages"],
       "style": "normal",
       "script": "latin",
       "absent": "",
       "files": [
         {
           "file": "axiom-mono-400.woff2",
-          "pages": ["console", "admin", "site/home", "site/models"],
+          "pages": ["console", "admin", "site/home", "site/models", "site/model-pages"],
           "bytes": 16700,
           "sha256": "06cda416dc128b0c8cd57c23ae3ca2df05117bdce8cf4c9f9c653c44e6b1f2db",
           "chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~¥©·¹×÷–—’“”•…⁸↑→−≥⌘"
@@ -73,7 +73,6 @@
       "weight": "400",
       "pages": [
         "site/home",
-        "site/models",
         "site/first",
         "console/auth/login-frame",
         "console/auth/sign-in",
@@ -87,24 +86,8 @@
       "absent": "",
       "files": [
         {
-          "file": "axiom-cjk-400.2a493759.woff2",
-          "pages": ["site/home"],
-          "bytes": 10536,
-          "sha256": "c2c8ca491ea2df90a9c77ea2138e6f014ab7b55c7fd2a4022374fbc64d9baa0a",
-          "chars": "且云交亿令估例假健兼凭划办叫听响喂围圆增奇尽屏左己幅康强往怎总感扣拦挑损敏旗架楚止浮演潜画白种笔累终给综耗背舰花范补规让说谁质身辑适锁靠鱼鲨鲸"
-        },
-        {
-          "file": "axiom-cjk-400.98219cac.woff2",
-          "pages": ["site/home", "site/models"],
-          "bytes": 11380,
-          "sha256": "0f5bbe5c6505be630896fddf52fb793247f5137ecf834aa4318417928f91b076",
-          "chars": "久么义之什传候元免共几函势半占卡参右向吗含周国坏学官家少序很息想慢懂拿掉故样根段涨清港源满灰热然独率留省真短票程类约练编美考致荐虚视训谢越较边钱门陆降障香高"
-        },
-        {
-          "file": "axiom-cjk-400.e394e86f.woff2",
+          "file": "axiom-cjk-400.b46304f4.woff2",
           "pages": [
-            "site/home",
-            "site/models",
             "console/auth/login-frame",
             "console/auth/sign-in",
             "console/auth/mfa",
@@ -112,15 +95,36 @@
             "console/auth/reset-password",
             "console/auth/register"
           ],
-          "bytes": 45968,
-          "sha256": "46d57b0edf10e1cec48d65326a229fa6b6d6fb1f334e31db8c65c65972dbf0bb",
-          "chars": "、《》万下不两串为也了事二于些人仅今仍从他付代以件任份优会似但位低何余作使供侧便保信值做停像允充先兑公其具内再写冲准出分列则刚创删别制刷刻力功加动助化匹区匿印即厂原去及受变口另只可台号各合同名后否吧启员命和品哪售商器四因团图地圾址均垃域基填处备复多大天太失好如字存它安完定宜容密封将小尝就展工布带帮平年并应废异式引张弱弹当形径待得必志忘快态性恢情意成或户手才打执扫把护报持指据控推描提插操擎支收改放政效数整料断新方无日旧时明显暂更最月期未末本权束来构析林果某标栏校检概次款正水求泄法活流浏消游点照片版状理用由申疑百目直相着知码础确示私秒称移稍稳空突立站端符第等答策筛算管箱精繁级组经绑结络继续维缓网置者联能自表被览解订认记许设证试话该详误请读调负责败账资走起超足跳转载输达过近还进远连述退送通邀那邮都配里重量金钟钥链错长间阅队附限除隐需露音项预频额验默（）：；"
+          "bytes": 19496,
+          "sha256": "d94b741b24173a08bffead6b8bc7f572129662e9448ce5d179da901c56eca340",
+          "chars": "《》串二人仅今付任优似但何侧信像兑公冲刻力加助化匹区匿印原及受吧启员售器四因团均域基处备太安密小展带帮年废异引弱弹形径得忘恢意执扫护指推描插操擎效料断明期未末权构析林栏校检概水活浏理疑相知础秒移稳空突立符管箱精繁级络继续维缓网被览解订证该读负责资足跳载达远述邮钥链长阅队附需频验默"
         },
         {
-          "file": "axiom-cjk-400.6626424e.woff2",
+          "file": "axiom-cjk-400.2a493759.woff2",
+          "pages": ["site/home"],
+          "bytes": 12580,
+          "sha256": "b2884bb141115561125c7e8c5860b33b5ee0657b3b8a718da545a0269a4f237b",
+          "chars": "且么之云交什令估例假健元免兼几凭办参叫向吗含听响喂围国奇官家少尽屏己幅康往怎想感懂扣拦拿挑损掉敏架样楚止浮涨清源演潜率白票种笔类累终给编考耗背花范规让说谁谢身较辑钱锁高鱼鲨鲸"
+        },
+        {
+          "file": "axiom-cjk-400.1db2ecd4.woff2",
           "pages": [
             "site/home",
-            "site/models",
+            "console/auth/login-frame",
+            "console/auth/sign-in",
+            "console/auth/mfa",
+            "console/auth/consent",
+            "console/auth/reset-password",
+            "console/auth/register"
+          ],
+          "bytes": 28436,
+          "sha256": "2f23eeb53befd7622be72508b20211930c8eaa247a7c1bd8d8c1017bab56a1df",
+          "chars": "、万下不两为也了事于些仍从他代以件份会位低余作使供便保值做停允充先其具内再写准出分列则刚创删别制刷功动即厂去变口另只可台号各合同名后否命和品哪商图地圾址垃填复多大天失好如字存它完定宜容封将尝就工布平并应式张当待必志快态性情成或户手才打把报持据控提支收改放政数整新方无日旧时显暂更最月本束来果某标次款正求泄法流消游点照片版状用由申百目直着码确示私称稍站端第等答策筛算组经绑结置者联能自表认记许设试话详误请调败账走起超转输过近还进连退送通邀那都配里重量金钟错间限除隐露音项预额（）：；"
+        },
+        {
+          "file": "axiom-cjk-400.72037b1d.woff2",
+          "pages": [
+            "site/home",
             "site/first",
             "console/auth/login-frame",
             "console/auth/sign-in",
@@ -133,6 +137,37 @@
           "sha256": "d809bb657b2129dea69808ce917d72cff9baf34e7be789f5cb3ac77241406d00",
           "chars": "。「」一三上与个中主产们价体你入全关册切到前务单发取告回在型外始实对导已常底度建开录我所找择按换排接搜撤文是有服条查格档榜模步每比没注浅测海深现生登的看简系索线统航色英获菜行要见观言计议评诉语费跟路返这选速部销闭问际随面页题首，？",
           "preload": ["site/first"]
+        }
+      ]
+    },
+    {
+      "family": "Axiom CJK Models",
+      "weight": "400",
+      "pages": ["site/models", "site/model-pages"],
+      "style": "normal",
+      "script": "han",
+      "absent": "",
+      "files": [
+        {
+          "file": "axiom-cjk-models-400.810fbac2.woff2",
+          "pages": ["site/model-pages"],
+          "bytes": 4484,
+          "sha256": "62913f3419257c024c2e13898a4470fe39f969ae05febcc7f7e24b6195cab13e",
+          "chars": "主亿划区各圆增宜左己强总执挑旗演画终综舰花补规质进适靠"
+        },
+        {
+          "file": "axiom-cjk-models-400.153871d7.woff2",
+          "pages": ["site/models"],
+          "bytes": 8088,
+          "sha256": "f9b55a2657dc746cb0a1a5901c3077f50c885ac78f9cbf7d8042b36f9f34e7bd",
+          "chars": "义之付传供候元函列势半卡变右吗含命四址均坏官序应式张当很性息慢故整某根流涨灰热然独着空类致荐记调较边门际降障；"
+        },
+        {
+          "file": "axiom-cjk-models-400.7a025bd0.woff2",
+          "pages": ["site/models", "site/model-pages"],
+          "bytes": 51420,
+          "sha256": "828ed7b3b2596a6495c6e6e1ad7df5ca8eb77ef7ec42cf2f3f62444db7e3282f",
+          "chars": "、。「」一万三上下不与两个中串久么也了事二于些人什今仍从他代以们件价任份会但位低体何作你使便保值做停允充先免兑入全公共关其具内册再写冲几出分切刚删别到制刷刻前力功加务动化单占印厂原去参发取受口另只可台号合同名后向吧启告员周和哪商器回因国图在地型域填处备复外多大天太失好如始字存学它完定实家容密对导小少尝就工已布常平年并废度建开弱录形待得快态恢想意懂成我或户所手打扫找把择拿持按换据掉排接控推描提搜撤操支收改放政效数文断新方无旧时明是显暂更最月有服期本权条来构果查标校样格档检榜模次款正步段每比求没法注浅测浏消深清港源满点片版状率现理生用由留登百的目直省看真短码示票私秒称移程稍突立站符第策筛简算管箱系索繁约线练组经绑结络统维缓编网置美考者联能自航色英获菜行表被要见观视览解言计认训议许设证评诉试话该语误请读谢负责败账费资走起超越跟路跳载输达过近返还这连退送选通速邀那邮部都配里重量金钥钱链销错长闭问间阅附陆限除随隐需面音页项预频题额首香验高默（），：？"
         }
       ]
     },
@@ -492,6 +527,7 @@
       "pages": [
         "site/home",
         "site/models",
+        "site/model-pages",
         "console/auth/sign-in",
         "console/auth/mfa",
         "console/auth/consent",
@@ -503,10 +539,11 @@
       "absent": "",
       "files": [
         {
-          "file": "ax-serif-600.53655250.woff2",
+          "file": "ax-serif-600.2c203746.woff2",
           "pages": [
             "site/home",
             "site/models",
+            "site/model-pages",
             "console/auth/sign-in",
             "console/auth/mfa",
             "console/auth/consent",
@@ -525,6 +562,7 @@
       "pages": [
         "site/home",
         "site/models",
+        "site/model-pages",
         "console/auth/sign-in",
         "console/auth/mfa",
         "console/auth/consent",
@@ -540,6 +578,7 @@
           "pages": [
             "site/home",
             "site/models",
+            "site/model-pages",
             "console/auth/sign-in",
             "console/auth/mfa",
             "console/auth/consent",

@@ -42,25 +42,25 @@ console                      Axiom Sans 400 600 normal: 106 chars in 1 files, 20
 console/auth/consent         AX Serif 600 normal: 96 chars in 1 files, 13160 bytes
 console/auth/consent         AX Serif 600 normal: 98 chars in 1 files, 23784 bytes
 console/auth/consent         AX Serif Latin 400 italic: 8 chars in 1 files, 3828 bytes
-console/auth/consent         Axiom CJK 400 normal: 466 chars in 2 files, 60924 bytes
+console/auth/consent         Axiom CJK 400 normal: 466 chars in 3 files, 62888 bytes
 console/auth/login-frame     AX Serif Latin 400 italic: 8 chars in 1 files, 3828 bytes
-console/auth/login-frame     Axiom CJK 400 normal: 461 chars in 2 files, 60924 bytes
+console/auth/login-frame     Axiom CJK 400 normal: 461 chars in 3 files, 62888 bytes
 console/auth/mfa             AX Serif 600 normal: 96 chars in 1 files, 13160 bytes
 console/auth/mfa             AX Serif 600 normal: 98 chars in 1 files, 23784 bytes
 console/auth/mfa             AX Serif Latin 400 italic: 8 chars in 1 files, 3828 bytes
-console/auth/mfa             Axiom CJK 400 normal: 465 chars in 2 files, 60924 bytes
+console/auth/mfa             Axiom CJK 400 normal: 465 chars in 3 files, 62888 bytes
 console/auth/register        AX Serif 600 normal: 96 chars in 1 files, 13160 bytes
 console/auth/register        AX Serif 600 normal: 98 chars in 1 files, 23784 bytes
 console/auth/register        AX Serif Latin 400 italic: 8 chars in 1 files, 3828 bytes
-console/auth/register        Axiom CJK 400 normal: 485 chars in 2 files, 60924 bytes
+console/auth/register        Axiom CJK 400 normal: 485 chars in 3 files, 62888 bytes
 console/auth/reset-password  AX Serif 600 normal: 96 chars in 1 files, 13160 bytes
 console/auth/reset-password  AX Serif 600 normal: 98 chars in 1 files, 23784 bytes
 console/auth/reset-password  AX Serif Latin 400 italic: 8 chars in 1 files, 3828 bytes
-console/auth/reset-password  Axiom CJK 400 normal: 480 chars in 2 files, 60924 bytes
+console/auth/reset-password  Axiom CJK 400 normal: 480 chars in 3 files, 62888 bytes
 console/auth/sign-in         AX Serif 600 normal: 96 chars in 1 files, 13160 bytes
 console/auth/sign-in         AX Serif 600 normal: 98 chars in 1 files, 23784 bytes
 console/auth/sign-in         AX Serif Latin 400 italic: 8 chars in 1 files, 3828 bytes
-console/auth/sign-in         Axiom CJK 400 normal: 467 chars in 2 files, 60924 bytes
+console/auth/sign-in         Axiom CJK 400 normal: 467 chars in 3 files, 62888 bytes
 console/pages/balance        Axiom CJK Console 400 normal: 536 chars in 2 files, 72800 bytes
 console/pages/call           Axiom CJK Console 400 normal: 518 chars in 3 files, 77684 bytes
 console/pages/calls          Axiom CJK Console 400 normal: 538 chars in 3 files, 77684 bytes
@@ -87,11 +87,16 @@ site/first                   Axiom CJK 400 normal: 115 chars in 1 files, 14956 b
 site/home                    AX Serif 600 normal: 96 chars in 1 files, 13160 bytes
 site/home                    AX Serif 600 normal: 98 chars in 1 files, 23784 bytes
 site/home                    AX Serif Latin 400 italic: 8 chars in 1 files, 3828 bytes
-site/home                    Axiom CJK 400 normal: 525 chars in 4 files, 82840 bytes
-site/home                    Axiom Mono 400 normal: 108 chars in 1 files, 16700 bytes
-site/home                    Axiom Sans 400 600 normal: 107 chars in 1 files, 20136 bytes; not in the font: ¹⁸≥⌘
+site/home                    Axiom CJK 400 normal: 433 chars in 3 files, 55972 bytes
+site/home                    Axiom Mono 400 normal: 107 chars in 1 files, 16700 bytes
+site/home                    Axiom Sans 400 600 normal: 106 chars in 1 files, 20136 bytes; not in the font: ¹⁸≥⌘
+site/model-pages             AX Serif 600 normal: 96 chars in 1 files, 13160 bytes
+site/model-pages             AX Serif 600 normal: 98 chars in 1 files, 23784 bytes
+site/model-pages             Axiom CJK Models 400 normal: 453 chars in 2 files, 55904 bytes
+site/model-pages             Axiom Mono 400 normal: 101 chars in 1 files, 16700 bytes
+site/model-pages             Axiom Sans 400 600 normal: 101 chars in 1 files, 20136 bytes; not in the font: ¹⁸≥⌘
 site/models                  AX Serif 600 normal: 96 chars in 1 files, 13160 bytes
 site/models                  AX Serif 600 normal: 98 chars in 1 files, 23784 bytes
-site/models                  Axiom CJK 400 normal: 481 chars in 3 files, 72304 bytes
+site/models                  Axiom CJK Models 400 normal: 481 chars in 2 files, 59508 bytes
 site/models                  Axiom Mono 400 normal: 101 chars in 1 files, 16700 bytes
 site/models                  Axiom Sans 400 600 normal: 101 chars in 1 files, 20136 bytes; not in the font: ¹⁸≥⌘

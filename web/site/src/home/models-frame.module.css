@@ -7,6 +7,8 @@
   min-height: 100dvh;
   background: var(--page);
   color: var(--t1);
+  /* the models documents' own Chinese face (fonts.css), cut to the words these pages show */
+  --family-ui: var(--family-site-models);
   font-family: var(--family-ui);
 }
 
