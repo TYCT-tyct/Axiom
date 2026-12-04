@@ -57,7 +57,7 @@ describe("icon motion", () => {
     expect(times.length).toBeGreaterThan(0);
     for (const time of times) {
       if (time.includes("stroke-dashoffset")) continue;
-      expect(time).toMatch(/var\(--dur-icon\) var\(--ease-in-water\)$/);
+      expect(time).toMatch(/var\(--d-base\) var\(--ease-in-water\)$/);
     }
   });
 });

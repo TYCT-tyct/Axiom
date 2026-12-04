@@ -11,6 +11,7 @@ import { Icon } from "./icon";
 import { NavGroup } from "./nav-group";
 import { Popover } from "./popover";
 import { Segmented } from "./segmented";
+import { useSelectionBlock } from "./selection-block";
 import { type Shortcut, ShortcutList } from "./shortcut-list";
 
 // One page of the navigation: where it is, what it is called, its icon, whether it is the page open now, and how many
@@ -381,10 +382,14 @@ function Entry({
 function Sidebar(props: AdminShellProps & { rail: boolean; settingsOpen: boolean; onToggle: () => void }) {
   const { settings, text, rail } = props;
   const main = !(props.settingsOpen && settings);
+  // one block slides between the entries (POLISH.md「换页」); the settings' navigation is a nav of its own, so going in
+  // or out of it puts the block in place
+  const selection = useSelectionBlock('[aria-current="page"]');
   return (
     <aside className={s.sidebar}>
       <nav
         key={main ? "main" : "settings"}
+        ref={selection}
         className={s.nav}
         aria-label={main ? text.navigation : text.settingsNavigation}
       >

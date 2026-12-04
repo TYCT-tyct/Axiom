@@ -22,12 +22,12 @@
 .icon [data-p] {
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform var(--dur-icon) var(--ease-in-water);
+  transition: transform var(--d-base) var(--ease-in-water);
 }
 
 .o,
 .f {
-  transition: opacity var(--dur-icon) var(--ease-in-water);
+  transition: opacity var(--d-base) var(--ease-in-water);
 }
 
 .f {

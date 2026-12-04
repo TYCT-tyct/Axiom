@@ -237,6 +237,30 @@
   }
 }
 
+/* 换页 in the console's board (POLISH.md): the sidebar's selection is one sliding block (selection-block.ts), so the
+   open page's entry keeps no background of its own; a page only fades in, 200ms 入水, without the board's 6px rise.
+   Unlayered, these outrank the board's layer. */
+.ov .qsl > .qpn {
+  isolation: isolate;
+}
+.ov .qsl > .qpn[data-selection] .ni.on {
+  background: transparent;
+}
+.ov .qpg {
+  animation: ax-page-in var(--d-base) var(--ease-in-water) backwards;
+}
+@keyframes ax-page-in {
+  from {
+    opacity: 0;
+  }
+}
+/* The board also raises a page's children 8px, 40 and 80ms apart (fxIn on .qpg > *). An unlayered @keyframes outranks
+   the board layer's of the same name, so this empty one takes the rise and the stagger away from exactly the elements
+   that play it, while a child's own entrance (a component's module) is left alone (scripts/page-change.test.ts). */
+/* biome-ignore lint/suspicious/noEmptyBlock: the empty keyframes are the point */
+@keyframes fxIn {
+}
+
 /* Going from one of the apps' pages to another is never a blank page between them: the page left stays on screen until
    the page come to is whole, then the two cross-fade (packages/fx crossing.ts). */
 @view-transition {

@@ -1,5 +1,7 @@
 /* In-page text tabs (.adtabs in admin_style.css), with the count badge in the accent wash (round 5's colours). */
 .root {
+  position: relative;
+  isolation: isolate;
   display: flex;
   gap: 2px;
   margin: -4px 0 16px;
@@ -39,6 +41,32 @@
 
 .current:hover {
   background: var(--selected);
+}
+
+/* The sliding block draws the current tab's background (selection-block.ts). */
+.root[data-selection] .current {
+  background: transparent;
+}
+
+/* The body after the row fades in, 200ms 入水, when the tab changes; dialogs keep their own entrance. */
+.root[data-turn="a"] ~ :not(dialog) {
+  animation: turn-a var(--d-base) var(--ease-in-water) backwards;
+}
+
+.root[data-turn="b"] ~ :not(dialog) {
+  animation: turn-b var(--d-base) var(--ease-in-water) backwards;
+}
+
+@keyframes turn-a {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes turn-b {
+  from {
+    opacity: 0;
+  }
 }
 
 .tab:focus-visible {

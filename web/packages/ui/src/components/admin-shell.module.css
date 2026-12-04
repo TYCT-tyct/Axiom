@@ -320,6 +320,8 @@
 }
 
 .nav {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -340,6 +342,18 @@
 
 .main:focus {
   outline: none;
+}
+
+/* A page only fades in, 200ms 入水, with no shift (POLISH.md「换页」): another page is a new element here. Dialogs keep
+   their own entrance. */
+.main > :not(dialog) {
+  animation: page-in var(--d-base) var(--ease-in-water) backwards;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .entry {
@@ -373,6 +387,11 @@
   --cut: var(--selected);
   background: var(--selected);
   color: var(--t1);
+}
+
+/* In the sidebar the sliding block draws the current entry's background (selection-block.ts). */
+.nav[data-selection] .entry[aria-current="page"] {
+  background: transparent;
 }
 
 .label {
