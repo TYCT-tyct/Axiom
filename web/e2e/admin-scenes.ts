@@ -158,7 +158,9 @@ const connectDetails = scene(
     await press(p, "upstream.add");
     await p
       .getByRole("dialog")
-      .getByRole("button", { name: /New API/ })
+      .getByRole("button", {
+        name: new RegExp(words("upstream.wizard.way.relay.title").source.replace(/\$$/, "")),
+      })
       .click();
     await p.getByRole("dialog").locator("input[name=origin]").fill("https://api.example.cn");
     await p.getByRole("dialog").locator("button[type=submit]").click();
