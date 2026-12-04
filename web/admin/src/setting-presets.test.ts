@@ -43,6 +43,7 @@ it.each([
 
 describe("levelOf", () => {
   const recommended = ["4096", "30"];
+  const offered = ["loose", "recommended", "strict"] as const;
   it.each([
     { name: "the design's 宽松", values: ["16384", "60"], custom: false, level: "loose" },
     { name: "a typed number equal to 严格", values: ["1024.0", "10"], custom: false, level: "strict" },
@@ -50,11 +51,19 @@ describe("levelOf", () => {
     { name: "a mix of levels", values: ["4096", "60"], custom: false, level: "custom" },
     { name: "a level the person left for 自定义", values: ["4096", "30"], custom: true, level: "custom" },
   ])("$name", ({ values, custom, level }) => {
-    expect(levelOf("gatewayHold", values, recommended, custom)).toBe(level);
+    expect(levelOf("gatewayHold", values, recommended, custom, offered)).toBe(level);
   });
 
   it("is never 推荐 where there is none", () => {
-    expect(levelOf("gatewayHold", ["4096", "30"], undefined, false)).toBe("custom");
+    expect(levelOf("gatewayHold", ["4096", "30"], undefined, false, ["loose", "strict"])).toBe("custom");
+  });
+
+  // 严格 was left out of the choices, so the rows that equal it stand at 自定义, as the control shows them.
+  it("is never a level that is not offered", () => {
+    expect(levelOf("gatewayHold", ["1024", "10"], ["2000", "2"], false, ["loose", "recommended"])).toBe("custom");
+    expect(levelOf("gatewayHold", ["1024", "10"], ["2000", "2"], false, ["loose", "recommended", "strict"])).toBe(
+      "strict",
+    );
   });
 });
 

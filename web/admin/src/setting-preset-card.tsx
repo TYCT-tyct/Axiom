@@ -60,7 +60,8 @@ export function PresetCard<K extends SettingKey>({
   useEffect(() => {
     if (flashed) setOpen(true);
   }, [flashed]);
-  const level = levelOf(id, values, recommended, custom);
+  const choices = offeredLevels(id, recommended, (key, value) => drafts.accepts(key as K, value));
+  const level = levelOf(id, values, recommended, custom, choices);
   const choose = (next: Level) => {
     if (next === "custom") {
       setCustom(true);
@@ -71,10 +72,7 @@ export function PresetCard<K extends SettingKey>({
     const filled = levelValues(id, next, recommended) as readonly SettingValue[];
     for (const [at, key] of keys.entries()) drafts.set(key, filled[at] as SettingValue);
   };
-  const offered: Level[] = [
-    ...offeredLevels(id, recommended, (key, value) => drafts.accepts(key as K, value)),
-    "custom",
-  ];
+  const offered: Level[] = [...choices, "custom"];
   return (
     <SettingsCard scope={scope} title={title} lede={lede} note={t(`presets.level.${level}`)}>
       {top}

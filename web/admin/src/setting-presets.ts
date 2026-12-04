@@ -138,15 +138,17 @@ export function levelValues(
 }
 
 // levelOf is the level the rows stand at, 自定义 when they match none, or when the person chose 自定义 and has not chosen
-// a level since (their numbers may well equal one).
+// a level since (their numbers may well equal one). A level that is not among the offered ones (offeredLevels) is none the
+// rows can stand at, so rows that equal it are 自定义, as the control that does not have it shows them.
 export function levelOf(
   id: PresetId,
   values: readonly SettingValue[],
   recommended: readonly SettingValue[] | undefined,
   custom: boolean,
+  offered: readonly LevelId[],
 ): Level {
   if (custom) return "custom";
-  const level = levelIds.find((candidate) => {
+  const level = offered.find((candidate) => {
     const wanted = levelValues(id, candidate, recommended);
     return wanted?.every((value, at) => sameValue(value, values[at] as SettingValue));
   });

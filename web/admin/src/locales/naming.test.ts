@@ -10,6 +10,7 @@ const paymentOrNotice = [
   "audit-events.alert_channel.",
   "orders.",
   "payment-discrepancies.",
+  "setting-presets.rail.events.alert_channel.",
   "setting-words.setting.payments.",
   "settings.payments.",
   "subscriptions.grant.",

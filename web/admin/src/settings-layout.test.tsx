@@ -34,11 +34,11 @@ const entry = (id: string, action: string, at: string) => ({ id, action, actor_k
 const answers = (data: unknown[]) => Promise.resolve({ data: { data }, response: new Response() });
 const refuses = (status: number) => Promise.resolve({ error: {}, response: new Response(null, { status }) });
 
-const saved = { "gateway.outputTokens": "2048", "gateway.overshoot": "30" };
+const stored = { "gateway.outputTokens": "2048", "gateway.overshoot": "30" };
 const defaults = { "gateway.outputTokens": "4096", "gateway.overshoot": "30" };
 
-function Page({ given }: { given: Partial<Record<keyof typeof saved, string>> }) {
-  const drafts = useSettingDrafts<keyof typeof saved>({
+function Page({ given, saved }: { given: Partial<Record<keyof typeof stored, string>>; saved: typeof stored }) {
+  const drafts = useSettingDrafts<keyof typeof stored>({
     scope: "settings:test",
     saved,
     check: (_, value) => /^\d+$/.test(String(value)),
@@ -60,11 +60,11 @@ afterEach(async () => {
   audit.mockReset();
 });
 
-async function open(given: Partial<Record<keyof typeof saved, string>>) {
+async function open(given: Partial<Record<keyof typeof stored, string>>, saved = stored) {
   const root = createRootRoute({ component: Outlet });
   const router = createRouter({
     routeTree: root.addChildren([
-      createRoute({ getParentRoute: () => root, path: "/", component: () => <Page given={given} /> }),
+      createRoute({ getParentRoute: () => root, path: "/", component: () => <Page given={given} saved={saved} /> }),
     ]),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   });
@@ -93,7 +93,7 @@ it("a level fills the rows as drafts, which the column and the sentence follow",
   expect(numbers()).toEqual(["2048", "30"]);
   await choose("Loose");
   expect(numbers()).toEqual(["16384", "60"]);
-  expect(text()).toContain("reserves 16384 tokens");
+  expect(text()).toContain("each freezes 16384 tokens");
   expect(text()).toContain("2 changes not submitted");
   expect(text()).toContain("2048");
   await choose("Recommended");
@@ -110,6 +110,18 @@ it("says so where a row is wrong, rather than read a value that is not one", asy
   expect(text()).toContain("One of the values is not right");
   expect(text()).not.toContain("reserves abc");
   expect(text()).toContain("1 value is not valid; fix it to submit");
+});
+
+// 严格 is left out where the API's own default is stricter than it; rows that equal it are then Custom, in the control too.
+it("rows that equal a level that is not offered stand at Custom", async () => {
+  audit.mockImplementation(() => answers([]));
+  await open(
+    { "gateway.outputTokens": "500", "gateway.overshoot": "2" },
+    { "gateway.outputTokens": "1024", "gateway.overshoot": "10" },
+  );
+  expect(levelRadio("Strict")).toBeUndefined();
+  expect(levelRadio("Custom")?.checked).toBe(true);
+  expect(levelRadio("Loose")?.checked).toBe(false);
 });
 
 it("a group the API gives no default for has no Recommended", async () => {

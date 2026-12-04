@@ -24,28 +24,35 @@ export default {
       sum: "控制台 {{consoleIdle}} 天不用就退出，最长保持 {{consoleMax}} 天；管理后台 {{adminIdle}} 分钟不操作就退出，最长 {{adminMax}} 小时。",
     },
     sessionTry: {
-      sum: "同一个 IP 每分钟最多试 {{perMinute}} 次登录，短时间内最多 {{burst}} 次；同一个邮箱连续输错 {{emailFail}} 次密码，或者同一个用户连续输错 {{codeFail}} 次验证码，会被暂时拦下。",
+      // login.go: ipLimit, emailLimit, userLimit (token buckets: one attempt takes a token, the bucket refills one per window / size; a success gives back only its own)
+      sum: "同一个 IP 一次最多试 {{burst}} 次，之后每分钟补回 {{perMinute}} 次；同一个邮箱最多记 {{emailFail}} 次密码错误，15 分钟补满；同一个用户最多记 {{codeFail}} 次验证码错误，1 小时补满。",
     },
     registrationBot: {
-      sum: "{{proof}}；同一个邮箱域名一小时最多注册 {{perHour}} 个，短时间内最多 {{burst}} 个。",
+      // register.go: registrationStarted (proofWorked), domainLimit (a bucket of burst, refilled perHour an hour; a success does not give it back)
+      sum: "{{proof}}；同一个邮箱域名一次最多注册 {{burst}} 个，之后每小时补回 {{perHour}} 个。",
     },
     accountLimits: {
       sum: "每个账户最多 {{maxKeys}} 个 Key，每小时最多新建 {{perHour}} 个；每个团队最多 {{maxWorkspaces}} 个工作区。",
     },
     gatewayHold: {
-      sum: "没有写输出上限的请求，开始时先冻结 {{tokens}} token 的额度；输出超过这个数以后，最多再放行 {{overshoot}} 秒。",
+      // billing/quote.go: Segments.Allowance (overshoot x the fastest output speed, in tokens); gateway/meter.go: attempt.extend asks for the next segment as output is used
+      sum: "没有写输出上限的请求按段预留：每段冻结 {{tokens}} token 的额度，另加 {{overshoot}} 秒按该模型最快输出速度折算的余量，用完一段再追加下一段。",
     },
     gatewayProbe: {
-      sum: "每个端点{{every}}复查一次，没通过的 {{retry}}后再测；每小时最多测 {{budget}} 次，同时测 {{concurrency}} 个，单次最多等 {{base}} 秒；结果 {{maxAge}} 小时后过期。",
+      // quality/breaker.go: Monitor.delay (the first recovery probe waits probe_base, then doubles); quality/verify_loop.go (the fingerprint check: verify_every, verify_retry, verify_max_age)
+      sum: "恢复探测每小时最多 {{budget}} 次、同时 {{concurrency}} 个，出问题的端点第一次隔 {{base}} 秒再探，之后越隔越久；指纹检查{{every}}一次，没通过的 {{retry}}后再查，结果 {{maxAge}} 小时后过期。",
     },
     spendDetection: {
-      sum: "花费超过 {{floor}} 的账户，最近 {{window}}的花费比之前 {{baseline}} 小时的平均高出 {{ratio}} 倍，就发告警；从新地区调用满 {{region}} 次、调用新模型满 {{model}} 次，也会提醒。",
+      // observability/spend.go: spendAnomalyFor (the floor and the ratio, only for an account with calls in the baseline), addNewValues (a region or model with none in the baseline)
+      sum: "只看之前 {{baseline}} 小时里有过调用的账户：最近 {{window}}的花费不少于 {{floor}}，并且至少是之前同样长时间平均花费的 {{ratio}} 倍，就发告警；新地区调用满 {{region}} 次、新模型调用满 {{model}} 次，也会提醒。",
     },
     agentExecution: {
-      sum: "运营 agent 每分钟最多发 {{requests}} 次请求、做 {{moneyMinute}} 次资金操作；每小时最多 {{moneyHour}} 次资金操作、{{alerts}} 条告警。",
+      // accounts/agent_limits.go: Service.spendAgent (a window of grants kept per credential, on each node)
+      sum: "每份运营 agent 凭证在每个节点上：每分钟最多 {{requests}} 次请求、{{moneyMinute}} 次资金操作；每小时最多 {{moneyHour}} 次资金操作、{{alerts}} 条告警。",
     },
     agentEnvelope: {
-      sum: "调价后毛利率不能低于 {{margin}}%，一个模型一天最多变动 {{change}}%；一天最多改 {{changes}} 次价、动 {{models}} 个模型。",
+      // operations/prices.go: ProposePrice, ProposePrices (within the envelope a price change is approved; outside it the owner is asked)
+      sum: "agent 的调价落在这个范围内就直接生效：毛利率不低于 {{margin}}%，一个模型一个 UTC 日涨跌合计不超过 {{change}}%，一个 UTC 日最多改 {{changes}} 次价、动 {{models}} 个模型；超出的交负责人批准。",
     },
   },
   rail: {
@@ -84,6 +91,21 @@ export default {
       "alert_configuration.update": "修改告警规则",
       "agent_limits.set": "设置运营 agent 的上限",
       "price_envelope.set": "设置价格包络",
+      "site_oauth_provider.set": "设置第三方登录",
+      "site_oauth_provider.delete": "移除第三方登录",
+      "site_logo.update": "修改站点 logo",
+      "registration_code.create": "生成注册码",
+      "registration_code.revoke": "作废注册码",
+      "merchant.create": "添加支付商户",
+      "merchant.update": "修改支付商户",
+      "merchant.disable": "停用支付商户",
+      "alert_channel.rotate_secret": "更换告警渠道的签名密钥",
+      "operations_credential.create": "创建运营凭证",
+      "operations_credential.rotate": "轮换运营凭证",
+      "operations_credential.revoke": "撤销运营凭证",
+      "operations_agent.stop": "停止运营 agent",
+      "cap_policy.set": "设置上限策略",
+      "cap_counters.repair": "修复上限计数",
     },
     actor: { user: "人", operations_agent: "运营 agent", system: "系统任务", management_key: "管理密钥" },
   },
