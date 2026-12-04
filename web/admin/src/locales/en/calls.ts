@@ -64,6 +64,7 @@ export default {
   failed: "Failed",
   ok: "OK",
   ms: "{{ms}} ms",
+  join: ", ",
   site: "Site",
   copyId: "Copy request ID",
   routeTitle: "Route",

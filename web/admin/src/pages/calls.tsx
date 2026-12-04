@@ -9,8 +9,8 @@ import {
   MetricStrip,
   Notice,
   PageHead,
+  StatusDot,
   type StripItem,
-  Tag,
   TextLink,
   useFormat,
 } from "@axiom/ui";
@@ -25,7 +25,7 @@ import zh from "../locales/zh/calls";
 import type { CallsEmptyKind } from "../overview";
 import { callStatus, callsArchivedWhole, callsCoverage, callsEmptyKind, lastDay } from "../overview";
 import { usePanelSteps } from "../panel-steps";
-import { ChoiceFilter, FilterBar, PageBody, State, text, toInstant, toLocalInput } from "../parts";
+import { ChoiceFilter, FilterBar, PageBody, text, toInstant, toLocalInput } from "../parts";
 import { adminPlugins, callPlugin } from "../plugins";
 import { adminCallsQuery, overviewQuery } from "../queries";
 
@@ -338,14 +338,15 @@ function Window({ filters }: { filters: CallFilters }) {
   );
 }
 
-// A call's plugins, a tag for each, so the list shows which requests searched the web or read a file.
-function PluginTags({ call }: { call: Call }) {
+// A call's plugins, one line each, so the list shows which requests searched the web or read a file; a run that failed
+// has the red dot (a kind is written as words, never a tag).
+function PluginRuns({ call }: { call: Call }) {
   const { t } = useTranslation();
   if (!call.plugins?.length) return "—";
   return call.plugins.map((run) => (
-    <Tag key={run.plugin} tone={run.ok ? "neutral" : "bad"}>
-      {t(`calls.plugin.${run.plugin}`)}
-    </Tag>
+    <div key={run.plugin}>
+      {run.ok ? t(`calls.plugin.${run.plugin}`) : <StatusDot tone="bad">{t(`calls.plugin.${run.plugin}`)}</StatusDot>}
+    </div>
   ));
 }
 
@@ -373,7 +374,7 @@ function CallsTable({
         id,
         account,
         model,
-        { key: "plugins", header: t("calls.col.plugins"), from: "xl", cell: (call) => <PluginTags call={call} /> },
+        { key: "plugins", header: t("calls.col.plugins"), from: "xl", cell: (call) => <PluginRuns call={call} /> },
         {
           key: "latency",
           header: t("calls.col.latency"),
@@ -393,7 +394,9 @@ function CallsTable({
           key: "result",
           header: t("calls.col.result"),
           cell: (call) => (
-            <State tone={call.error_kind ? "bad" : "good"}>{call.error_kind ? t("calls.failed") : t("calls.ok")}</State>
+            <StatusDot tone={call.error_kind ? "bad" : "ok"}>
+              {call.error_kind ? t("calls.failed") : t("calls.ok")}
+            </StatusDot>
           ),
         },
       ]}

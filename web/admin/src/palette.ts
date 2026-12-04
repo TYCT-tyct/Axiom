@@ -6,8 +6,9 @@ import { useNavigate } from "@tanstack/react-router";
 import i18next from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { fetchesMore } from "./every-page";
 import { groups, permissionsForPage, settingsGroups, settingsRoutes } from "./nav";
-import { fetchesMore, foundTargets, lookups, pagedOrder } from "./palette-found";
+import { foundTargets, lookups, pagedOrder } from "./palette-found";
 import { accountQuery, adminCallsQuery, paymentOrdersQuery, usersQuery } from "./queries";
 
 type Navigation = { main: ShellGroup[]; settings?: { entry: ShellEntry; groups: ShellGroup[] } };

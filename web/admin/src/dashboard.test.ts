@@ -1,5 +1,17 @@
 import { expect, it } from "vitest";
-import { byUrgency, change, failureRate, margin, mixOf, shift, tokenParts, tokenTotal, trendOf } from "./dashboard";
+import {
+  byUrgency,
+  change,
+  failureRate,
+  margin,
+  mixOf,
+  shift,
+  splitAlerts,
+  todoStatus,
+  tokenParts,
+  tokenTotal,
+  trendOf,
+} from "./dashboard";
 
 const usd = (amount: string) => ({ amount, currency: "USD" });
 
@@ -76,6 +88,50 @@ it("shares each measure among the listed models and the rest of the window", () 
   // With nothing beyond the listed models there is no "others", and with no total there is none to take from.
   expect(mixOf({ ...overview, calls: 80 }, "calls")).toHaveLength(2);
   expect(mixOf({ top_models: overview.top_models }, "calls")).toHaveLength(2);
+});
+
+// A resolved alert needs nothing; the spend anomalies are counted as one entry and are not also rows of their own.
+it("sets the open spend anomalies apart from the other open alerts", () => {
+  const alert = (id: string, kind: string, state: string) => ({ id, kind, state });
+  const { anomalies, others } = splitAlerts([
+    alert("a", "observability.spend_anomaly", "firing"),
+    alert("b", "observability.write_lag", "delivered"),
+    alert("c", "observability.spend_anomaly", "resolved"),
+    alert("d", "observability.spend_anomaly", "delivered"),
+  ]);
+  expect(anomalies.map((one) => one.id)).toEqual(["a", "d"]);
+  expect(others.map((one) => one.id)).toEqual(["b"]);
+});
+
+// The list says "nothing needs doing" only when every list it reads answered and was read to its end; a list the session
+// may not read is not one of them.
+it.each([
+  { case: "nothing read", sources: [], want: { state: "ready", complete: true } },
+  {
+    case: "a list still loading",
+    sources: [{ enabled: true, pending: true, failed: false, more: false }],
+    want: { state: "loading", complete: true },
+  },
+  {
+    case: "a list that failed, and another still loading",
+    sources: [
+      { enabled: true, pending: false, failed: true, more: false },
+      { enabled: true, pending: true, failed: false, more: false },
+    ],
+    want: { state: "failed", complete: true },
+  },
+  {
+    case: "a list with more pages than were read",
+    sources: [{ enabled: true, pending: false, failed: false, more: true }],
+    want: { state: "ready", complete: false },
+  },
+  {
+    case: "lists the session may not read",
+    sources: [{ enabled: false, pending: true, failed: true, more: true }],
+    want: { state: "ready", complete: true },
+  },
+] as const)("reads $case as $want.state", ({ sources, want }) => {
+  expect(todoStatus(sources)).toEqual(want);
 });
 
 it("puts what is failing first and keeps the order of the equally pressing", () => {

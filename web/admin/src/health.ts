@@ -49,17 +49,20 @@ const lineDeductions = (lines: HealthInput["lines"]): Deduction[] =>
       : [];
   });
 
-const balanceDeductions = (suppliers: HealthInput["suppliers"]): Deduction[] =>
+// The suppliers that route traffic whose balance lasts under 5 days: what the score takes points off for and what the
+// dashboard lists as needing a top-up.
+export const shortBalances = (suppliers: HealthInput["suppliers"]): { id: string; days: number }[] =>
   suppliers.flatMap((supplier) =>
     serving.has(supplier.status) && supplier.balanceDays !== undefined && supplier.balanceDays < balanceDays
-      ? [
-          {
-            points: balanceLoss,
-            cause: { kind: "balance" as const, supplier: supplier.id, days: supplier.balanceDays },
-          },
-        ]
+      ? [{ id: supplier.id, days: supplier.balanceDays }]
       : [],
   );
+
+const balanceDeductions = (suppliers: HealthInput["suppliers"]): Deduction[] =>
+  shortBalances(suppliers).map(({ id, days }) => ({
+    points: balanceLoss,
+    cause: { kind: "balance" as const, supplier: id, days },
+  }));
 
 const alertDeductions = (count: number): Deduction[] =>
   count > 0 ? [{ points: Math.min(alertCap, count * alertLoss), cause: { kind: "alerts", count } }] : [];

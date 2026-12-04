@@ -10,7 +10,7 @@ import {
   Mono,
   type PanelSteps,
   SidePanel,
-  Tag,
+  StatusDot,
   Text,
   Timeline,
   type TimelineStep,
@@ -18,7 +18,8 @@ import {
 } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Json, State } from "./parts";
+import { useAttemptLines } from "./call-lines";
+import { Json } from "./parts";
 import { adminCallQuery } from "./queries";
 
 type Summary = AdminSchemas["AdminCallSummary"];
@@ -94,9 +95,9 @@ function Summary({ call, note = false }: { call: Summary; note?: boolean }) {
         rows={[
           [
             t("calls.col.result"),
-            <State key="result" tone={failed ? "bad" : "good"}>
+            <StatusDot key="result" tone={failed ? "bad" : "ok"}>
               {t(failed ? "calls.failed" : "calls.ok")}
-            </State>,
+            </StatusDot>,
           ],
           ...(call.error_kind ? [[t("calls.drawer.error"), <Mono key="error">{call.error_kind}</Mono>] as const] : []),
           [t("calls.col.account"), call.account_id ? <Id value={call.account_id} /> : missing],
@@ -128,18 +129,24 @@ function PluginRuns({ call }: { call: Summary }) {
       rows={call.plugins.map((run) => [
         t(`calls.plugin.${run.plugin}`),
         <span key={run.plugin}>
-          <Tag tone={run.ok ? "ok" : "bad"}>{t(run.ok ? "calls.ok" : "calls.failed")}</Tag>{" "}
+          <StatusDot tone={run.ok ? "ok" : "bad"}>{t(run.ok ? "calls.ok" : "calls.failed")}</StatusDot>{" "}
           {[
             run.engine,
             run.ms === undefined ? undefined : t("calls.ms", { ms: format.number(run.ms) }),
             run.price ? format.money(run.price) : undefined,
           ]
             .filter(Boolean)
-            .join(" · ")}
+            .join(t("calls.join"))}
         </span>,
       ])}
     />
   );
+}
+
+// The line an attempt went to by its name; its endpoint's ID when the line is not known (no permission to read suppliers,
+// or the endpoint is gone).
+function AttemptLine({ name, attempt }: { name: string | undefined; attempt: Attempt }) {
+  return name ?? <Mono>{attempt.endpoint_id ?? missing}</Mono>;
 }
 
 // The lines the request went through, in order: the one it went to first, each one it switched to after a failure, how
@@ -147,6 +154,7 @@ function PluginRuns({ call }: { call: Summary }) {
 function useRouteSteps(call: Summary, attempts: readonly Attempt[]): TimelineStep[] {
   const { t } = useTranslation();
   const format = useFormat();
+  const lineOf = useAttemptLines(attempts);
   if (attempts.length === 0) {
     return [
       {
@@ -171,10 +179,11 @@ function useRouteSteps(call: Summary, attempts: readonly Attempt[]): TimelineSte
       key: attempt.seq ?? index,
       title: (
         <>
-          {t(index === 0 ? "calls.step.first" : "calls.step.switch")} <Mono>{attempt.endpoint_id ?? missing}</Mono>
+          {t(index === 0 ? "calls.step.first" : "calls.step.switch")}{" "}
+          <AttemptLine name={lineOf(attempt)} attempt={attempt} />
         </>
       ),
-      detail: detail.join(" · "),
+      detail: detail.join(t("calls.join")),
       state: outcome === "committed" ? "done" : outcome === "failed" ? "failed" : "current",
     };
   });

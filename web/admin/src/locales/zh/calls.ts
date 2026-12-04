@@ -62,6 +62,7 @@ export default {
   failed: "失败",
   ok: "成功",
   ms: "{{ms}} 毫秒",
+  join: "，",
   site: "站点",
   copyId: "复制请求 ID",
   routeTitle: "路由",

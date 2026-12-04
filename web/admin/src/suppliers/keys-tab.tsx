@@ -3,8 +3,9 @@ import { can, LoadMore, useSession } from "@axiom/app";
 import { ActionButton, Card, Cluster, EmptyState, Loading, MetricStrip, Text } from "@axiom/ui";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useEveryPage } from "../every-page";
 import { useLines } from "../lines";
 import { PurgeDialog, TestAllDialog } from "./credential-dialogs";
 import { CredentialDrawer } from "./credential-drawer";
@@ -103,10 +104,8 @@ function useWholeList(mode: ModeFilters["mode"]) {
     ...credentialsListQuery({ mode: mode === "all" ? undefined : mode }),
     placeholderData: keepPreviousData,
   });
-  const { hasNextPage, isFetchingNextPage, fetchNextPage, isError } = list;
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !isError) void fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
+  useEveryPage(list);
+  const { hasNextPage, isError } = list;
   return { list, whole: !hasNextPage && !isError, reading: list.isPending || (hasNextPage && !isError) };
 }
 

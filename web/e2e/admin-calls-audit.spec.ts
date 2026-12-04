@@ -142,6 +142,8 @@ test.describe("calls and audit", () => {
     // An action the words do not know reads as a generic label with its own name in mono.
     const unknown = page.locator("tbody tr").filter({ hasText: "credit.grant" }).first();
     await expect(unknown).toContainText(zhText("audit.unknownEvent"));
+    // The exact conditions are folded under 更多条件 and asked of the server.
+    await page.getByText(zhText("audit.more"), { exact: true }).click();
     await page.getByLabel(zhText("audit.filters.action"), { exact: true }).fill("account.tier_change");
     await page.getByRole("button", { name: zhText("filter.apply") }).click();
     await expect(page).toHaveURL(/action=account.tier_change/);

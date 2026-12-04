@@ -79,6 +79,37 @@ export function mixOf(overview: Overview, kind: MixKind): MixPart[] {
   return total !== undefined && total > listed ? [...parts, { model: undefined, value: total - listed }] : parts;
 }
 
+// The kind the offline check of account spend raises when an account's spend jumps (docs/domains/observability.md).
+const spendAnomalyKind = "observability.spend_anomaly";
+
+// The alerts not yet resolved, apart: the spend anomalies are one entry of what needs doing (异常花费), counted, and the
+// rest each have a row of their own.
+export function splitAlerts<T extends { kind?: string; state?: string }>(alerts: readonly T[]) {
+  const open = alerts.filter((alert) => alert.state !== "resolved");
+  return {
+    anomalies: open.filter((alert) => alert.kind === spendAnomalyKind),
+    others: open.filter((alert) => alert.kind !== spendAnomalyKind),
+  };
+}
+
+// One list the to-do reads: whether the session reads it at all, and how the read stands (more: there are pages that
+// were not read).
+export type Source = { enabled: boolean; pending: boolean; failed: boolean; more: boolean };
+
+// How far the to-do can be trusted: it is loading while a list it reads has not answered, failed when one failed, and
+// complete only when every list was read to its end; "nothing needs doing" is said of a ready, complete list only.
+export function todoStatus(sources: readonly Source[]) {
+  const read = sources.filter((source) => source.enabled);
+  return {
+    state: read.some((source) => source.failed)
+      ? ("failed" as const)
+      : read.some((source) => source.pending)
+        ? ("loading" as const)
+        : ("ready" as const),
+    complete: !read.some((source) => source.more),
+  };
+}
+
 // What needs doing, most pressing first (adTodo): an alert that is failing, then approvals waiting, then the alerts that
 // warn, then the rest. Equally pressing ones keep the order they came in.
 export type Todo = { rank: 0 | 1 | 2 | 3 };

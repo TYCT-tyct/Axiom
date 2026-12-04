@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEveryPage } from "./every-page";
 import { suppliersQuery } from "./queries";
 
 // useAllSuppliers reads every page of the supplier list, for what needs them all rather than a page to show: a picker,
@@ -8,10 +8,8 @@ import { suppliersQuery } from "./queries";
 // to read keeps its own paging (the channels tab).
 export function useAllSuppliers(enabled = true) {
   const list = useInfiniteQuery({ ...suppliersQuery(), enabled });
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  useEveryPage(list, enabled);
+  const { hasNextPage } = list;
   const suppliers: AdminSchemas["Supplier"][] = list.data?.pages.flatMap((page) => page.data) ?? [];
   // query is the list's own state, for a page that shows it loading or failing (DataState).
   return { suppliers, ready: enabled && !list.isPending && !hasNextPage, query: list };
