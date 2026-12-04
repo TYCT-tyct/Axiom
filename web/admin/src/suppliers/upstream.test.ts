@@ -51,8 +51,9 @@ describe("traffic", () => {
     expect(traffic.ofSupplier("s1")).toMatchObject({ calls: 400, share: 1, rate: 0.99 });
     expect(traffic.ofGroup("g2")).toMatchObject({ share: 0.25, rate: 0.99 });
     expect(traffic.ofSupplier("s2").rate).toBeUndefined();
-    expect(traffic.ofGroup("none")).toEqual({ calls: 0, share: 0, rate: undefined, firstTokenMs: undefined });
-    expect(trafficOf([]).ofSupplier("s1").share).toBe(0);
+    expect(traffic.ofGroup("none")).toMatchObject({ calls: 0, share: 0 });
+    expect(trafficOf([]).ofSupplier("s1").share).toBeUndefined();
+    expect(trafficOf([], 0).ofSupplier("s1").share).toBeUndefined();
   });
 });
 

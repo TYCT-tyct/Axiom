@@ -216,7 +216,7 @@ const withEndpoints = detail({ endpoints: [endpoint("routed", true), endpoint("i
 
 it("puts every name in one of its five states", async () => {
   names();
-  const container = await render(<ModelNames detail={withEndpoints} manage />);
+  const container = await render(<ModelNames detail={withEndpoints} rights={{ suppliers: true, catalog: true }} />);
   await vi.waitFor(() => expect(container.querySelector("table")).not.toBeNull());
   const state = (upstream: string) =>
     [...container.querySelectorAll("tbody tr")].find((row) => row.textContent?.includes(upstream))?.textContent;
@@ -230,14 +230,14 @@ it("puts every name in one of its five states", async () => {
 
 it("shows a pile's failure, with no count or empty message", async () => {
   names("known");
-  const container = await render(<ModelNames detail={withEndpoints} manage />);
+  const container = await render(<ModelNames detail={withEndpoints} rights={{ suppliers: true, catalog: true }} />);
   await vi.waitFor(() => expect(container.textContent).toContain("state.errorTitle"), { timeout: 15_000 });
   expect(container.textContent).not.toMatch(/listed|lists no models/);
 }, 20_000);
 
 it("gives no count while a pile has pages to come", async () => {
   names(undefined, "listed");
-  const container = await render(<ModelNames detail={withEndpoints} manage />);
+  const container = await render(<ModelNames detail={withEndpoints} rights={{ suppliers: true, catalog: true }} />);
   await vi.waitFor(() => expect(api.GET.mock.calls.some(([, init]) => init?.params?.query?.cursor)).toBe(true));
   await act(async () => {});
   expect(container.textContent).not.toMatch(/listed|lists no models/);
@@ -246,16 +246,73 @@ it("gives no count while a pile has pages to come", async () => {
 it("adds to routing only the picked names on sale and out of it", async () => {
   names();
   api.PUT.mockResolvedValue(ok(endpoint("idle", true)));
-  const container = await render(<ModelNames detail={withEndpoints} manage />);
+  const container = await render(<ModelNames detail={withEndpoints} rights={{ suppliers: true, catalog: true }} />);
   await vi.waitFor(() => expect(container.querySelector("table")).not.toBeNull());
   await tick(container, "routed");
   await tick(container, "idle");
   await tick(container, "draft");
   // The bar's button, not the row's own.
   await press(container.querySelector('[aria-label="selection.region"]') as HTMLElement, "Add to routing");
+  // A relay names each with its group, as two groups may list one name.
+  expect(document.querySelector("dialog")?.textContent).toContain("idle · vip");
   await submit("Launch");
   await vi.waitFor(() => expect(document.body.textContent).toContain("models added to routing"));
   expect(api.PUT.mock.calls.map(([, init]) => [init.params.path.endpoint_id, init.body.enabled])).toEqual([
     ["idle", true],
   ]);
+});
+
+it("keeps an endpoint whose name the upstream withdrew, with its switch", async () => {
+  names();
+  const gone = endpoint("retired", true);
+  const container = await render(
+    <ModelNames
+      detail={detail({ endpoints: [endpoint("routed", true), endpoint("idle", false), gone] })}
+      rights={{ suppliers: true, catalog: true }}
+    />,
+  );
+  await vi.waitFor(() => expect(container.querySelector("table")).not.toBeNull());
+  const row = [...container.querySelectorAll("tbody tr")].find((r) => r.textContent?.includes("retired"));
+  expect(row?.textContent).toContain("Withdrawn upstream");
+  expect(row?.textContent).toContain("Disable");
+  expect(container.textContent).toContain("6 of 6 listed");
+});
+
+it.each([
+  [{ suppliers: true, catalog: false }, ["Add to routing"], ["Put on sale"]],
+  [{ suppliers: false, catalog: true }, ["Put on sale"], ["Add to routing", "Match to a model"]],
+])("offers only the actions the session may take: %j", async (rights, offered, withheld) => {
+  names();
+  const container = await render(<ModelNames detail={withEndpoints} rights={rights} />);
+  await vi.waitFor(() => expect(container.querySelector("table")).not.toBeNull());
+  await tick(container, "draft");
+  const buttons = [...container.querySelectorAll("button")].map((b) => b.textContent);
+  for (const words of offered) expect(buttons).toContain(words);
+  for (const words of withheld) expect(buttons).not.toContain(words);
+});
+
+it("puts at most 200 models on sale at once", async () => {
+  answer((path, init) =>
+    path.endsWith("/models")
+      ? ok({
+          data:
+            init?.params?.query?.pile === "known"
+              ? Array.from({ length: 201 }, (_, n) => name("known", `draft-${n}`, { model_id: `m${n}` }))
+              : [],
+          next_cursor: null,
+        })
+      : undefined,
+  );
+  const container = await render(<ModelNames detail={withEndpoints} rights={{ suppliers: true, catalog: true }} />);
+  await vi.waitFor(() => expect(container.querySelector("table")).not.toBeNull());
+  await act(async () => container.querySelector<HTMLButtonElement>("thead [role=checkbox]")?.click());
+  await press(container.querySelector('[aria-label="selection.region"]') as HTMLElement, "Put on sale");
+  expect(document.querySelector("dialog")).toBeNull();
+  await vi.waitFor(() => expect(document.body.textContent).toContain("At most 200 models"));
+});
+
+it("gives no share when the window had no requests at all", async () => {
+  api.GET.mockImplementation(() => Promise.resolve(monitor([], 0)));
+  const container = await render(<SupplierFigures detail={ready()} />);
+  await vi.waitFor(() => expect(container.textContent).toContain("Share of traffic—"));
 });

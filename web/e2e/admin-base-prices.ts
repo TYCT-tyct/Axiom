@@ -6,15 +6,15 @@ import { fail, type Handler, ok, paged } from "./mock.ts";
 
 const find = (state: AdminState, id: string | undefined) => state.suppliers.find((s) => s.supplier.id === id);
 
-// listSupplierModels for the listed pile only: each endpoint's name, mapped to the endpoint's model, as the server lists
-// a name on sale. The other piles answer as a node without the read did before, so the pages that show them are as
-// they were.
+// listSupplierModels: in the listed pile each endpoint's name, mapped to the endpoint's model, as the server lists a
+// name on sale; the other piles are empty.
 function listSupplierModels({ params, query, state }: Ctx<"/api/admin/v1/suppliers/{supplier_id}/models", "get">) {
   const detail = find(state, params.supplier_id);
-  if (!detail || query.get("pile") !== "listed") {
+  if (!detail) {
     return fail(404, "not_found");
   }
-  const rows = (detail.endpoints ?? []).map((e) => ({
+  const listed = query.get("pile") === "listed";
+  const rows = (listed ? (detail.endpoints ?? []) : []).map((e) => ({
     group_id: e.group_id,
     upstream_name: e.upstream_name,
     formats: e.formats,

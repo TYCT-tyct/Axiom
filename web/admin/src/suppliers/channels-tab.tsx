@@ -28,7 +28,16 @@ import { say } from "../toasts";
 import { BulkDialog, targetsOf } from "./bulk-dialogs";
 import { ModeFilter, type ModeFilters, NativeBalance, Rate, supplierTone, useTrafficRead } from "./parts";
 import { supplierTypesQuery } from "./queries";
-import { type BulkAction, hostOf, lineCounts, type Mode, modeOf, sectionsOf, type Traffic } from "./upstream";
+import {
+  type BulkAction,
+  hostOf,
+  lineCounts,
+  type Mode,
+  modeOf,
+  percentOf,
+  sectionsOf,
+  type Traffic,
+} from "./upstream";
 
 type Supplier = AdminSchemas["Supplier"];
 type Traffics = ReturnType<typeof useTrafficRead>["traffic"];
@@ -269,8 +278,7 @@ function channelColumns(
             from: "md" as const,
             hint: t("upstream.channels.col.shareHint"),
             sort: (row: Supplier) => of(row)?.share,
-            cell: (row: Supplier) =>
-              row.status === "connecting" ? "—" : `${((of(row)?.share ?? 0) * 100).toFixed(0)}%`,
+            cell: (row: Supplier) => (row.status === "connecting" ? "—" : percentOf(of(row)?.share)),
           },
         ]
       : []),

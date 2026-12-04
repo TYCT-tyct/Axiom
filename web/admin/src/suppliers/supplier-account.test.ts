@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { expect, it } from "vitest";
-import { groupMove, modelState } from "./supplier-account";
+import { groupMove, modelState, withdrawnOf } from "./supplier-account";
 
 type Group = AdminSchemas["SupplierGroup"];
 const group = (over: Partial<Group>): Group => ({
@@ -34,11 +34,33 @@ it.each([
   [{ pile: "listed", endpoint_id: "off" }, "listedOff"],
   [{ pile: "listed" }, "listedOff"],
   [{ pile: "listed", endpoint_id: "unknown" }, "listedOff"],
+  [{ pile: "listed", endpoint_id: "unpriced" }, "listedOff"],
 ] as const)("a name %j is %s", (row, want) => {
   const endpoint = (id: string, enabled: boolean): [string, AdminSchemas["SupplierEndpoint"]] => [
     id,
     { id, group_id: "g", model_id: "m", upstream_name: "n", formats: ["chat"], cost_state: "known", enabled },
   ];
-  const endpoints = new Map([endpoint("on", true), endpoint("off", false)]);
+  const endpoints = new Map([
+    endpoint("on", true),
+    endpoint("off", false),
+    ["unpriced", { ...endpoint("unpriced", true)[1], cost_state: "unknown" }] as [
+      string,
+      AdminSchemas["SupplierEndpoint"],
+    ],
+  ]);
   expect(modelState(row, endpoints)).toBe(want);
+});
+
+it("names the endpoints no listed name points at as withdrawn", () => {
+  const endpoint = (id: string): AdminSchemas["SupplierEndpoint"] => ({
+    id,
+    group_id: "g",
+    model_id: "m",
+    upstream_name: id,
+    formats: ["chat"],
+    cost_state: "known",
+    enabled: true,
+  });
+  const rows = withdrawnOf([{ endpoint_id: "a" }, {}], [endpoint("a"), endpoint("b")]);
+  expect(rows.map((row) => [row.upstream_name, row.endpoint_id])).toEqual([["b", "b"]]);
 });

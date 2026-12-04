@@ -53,8 +53,8 @@ function trafficItems(t: T, format: ReturnType<typeof useFormat>, own: Traffic, 
     {
       key: "share",
       label: t("upstream.detail.share"),
-      value: (own.share * 100).toFixed(0),
-      suffix: "%",
+      value: own.share === undefined ? "—" : (own.share * 100).toFixed(0),
+      suffix: own.share === undefined ? undefined : "%",
       note: t("upstream.detail.shareOf"),
     },
   ];

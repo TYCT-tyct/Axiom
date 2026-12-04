@@ -26,7 +26,7 @@ import { Setup } from "./setup";
 import { groupMove } from "./supplier-account";
 import { AddKeysDialog, ConnectGroupDialog, PauseGroupDialog } from "./supplier-dialogs";
 import { SupplierFigures } from "./supplier-figures";
-import { credentialName, modeOf } from "./upstream";
+import { credentialName, modeOf, percentOf } from "./upstream";
 
 type Group = AdminSchemas["SupplierGroup"];
 type Credential = AdminSchemas["SupplierCredential"];
@@ -148,7 +148,7 @@ function groupColumns({ t, format, traffic, credentials, manage, toggle, paste }
           header: t("upstream.groups.col.share"),
           align: "end" as const,
           from: "md" as const,
-          cell: (group: Group) => (group.selected ? `${(traffic.ofGroup(group.id).share * 100).toFixed(0)}%` : "—"),
+          cell: (group: Group) => (group.selected ? percentOf(traffic.ofGroup(group.id).share) : "—"),
         },
       ]
     : [];

@@ -28,7 +28,7 @@ import { EndpointEnabledDialog } from "./dialogs";
 import { FamilyDialog } from "./intake-dialogs";
 import { MapDialog, type Unmatched } from "./map-dialog";
 import { supplierModelsQuery } from "./queries";
-import { type ModelState, modelState, modelStates } from "./supplier-account";
+import { type ModelState, modelState, modelStates, withdrawnOf } from "./supplier-account";
 import { modeOf } from "./upstream";
 
 type Name = AdminSchemas["SupplierModel"];
@@ -42,9 +42,27 @@ const tones = {
   unlisted: "neutral",
   unmatched: "warn",
   outdated: "neutral",
+  withdrawn: "neutral",
 } as const satisfies Record<ModelState, ComponentProps<typeof StatusDot>["tone"]>;
 
 const nameKey = (row: Pick<Name, "group_id" | "upstream_name">) => `${row.group_id}/${row.upstream_name}`;
+
+// What a group goes by on this page: its code name once it has one, as its endpoints' tests name it.
+export function groupLabel(groups: readonly AdminSchemas["SupplierGroup"][], id: string) {
+  const group = groups.find((one) => one.id === id);
+  return group?.codename ?? group?.name ?? "—";
+}
+
+// A name as a tick, a dialog or a toast says it: on a relay with its group, as two groups may list the same name.
+const labelOf = (row: Pick<Name, "group_id" | "upstream_name">, relay: boolean, groupName: (id: string) => string) =>
+  relay ? `${row.upstream_name} · ${groupName(row.group_id)}` : row.upstream_name;
+
+// What the session may do on this page, by the permission each write needs: 加进路由, 对应到模型 and switching an
+// endpoint are the account's (suppliers.manage); 上架 is the catalog's (catalog.manage).
+export type NameRights = { suppliers: boolean; catalog: boolean };
+
+// The most models one 上架 sends (putModelsOnSale's models, maxItems 200).
+const listingCap = 200;
 
 // Every name of one pile, every page of it.
 function usePile(supplierId: string, pile: AdminSchemas["SupplierModelPile"]) {
@@ -57,7 +75,7 @@ function usePile(supplierId: string, pile: AdminSchemas["SupplierModelPile"]) {
 // button that moves it on, filtered by state; picked names are put on sale or added to routing together. The four
 // piles are read whole before the table shows: a count of a list read in part would not be the count, and a pile that
 // fails shows its error, with its retry. The design's 检查上游变化 and 忽略 have no operation and are not offered.
-export function ModelNames({ detail, manage }: { detail: SupplierView; manage: boolean }) {
+export function ModelNames({ detail, rights }: { detail: SupplierView; rights: NameRights }) {
   const { t } = useTranslation();
   const id = detail.supplier.id;
   const reads = [usePile(id, "review"), usePile(id, "listed"), usePile(id, "known"), usePile(id, "outdated")];
@@ -66,9 +84,12 @@ export function ModelNames({ detail, manage }: { detail: SupplierView; manage: b
   const failed = reads.find((read) => read.isError);
   const reading = reads.some((read) => read.isPending || read.hasNextPage);
   const endpoints = new Map((detail.endpoints ?? []).map((one) => [one.id, one] as const));
-  const rows: Row[] = reads
-    .flatMap((read) => read.data?.pages.flatMap((page) => page.data) ?? [])
-    .map((row) => ({ ...row, state: modelState(row, endpoints) }));
+  const names = reads.flatMap((read) => read.data?.pages.flatMap((page) => page.data) ?? []);
+  const rows: Row[] = [
+    ...names.map((row) => ({ ...row, state: modelState(row, endpoints) })),
+    ...withdrawnOf(names, detail.endpoints ?? []).map((row) => ({ ...row, state: "withdrawn" as const })),
+  ];
+  const picking = rights.suppliers || rights.catalog;
   const shown = only === "all" ? rows : rows.filter((row) => row.state === only);
   if (failed) return <DataState query={failed}>{() => null}</DataState>;
   return (
@@ -95,9 +116,11 @@ export function ModelNames({ detail, manage }: { detail: SupplierView; manage: b
           {shown.length === 0 ? (
             <EmptyState compact title={t(rows.length === 0 ? "upstream.names.none" : "upstream.names.noneOfState")} />
           ) : (
-            <NameTable detail={detail} rows={shown} manage={manage} selection={selection} endpoints={endpoints} />
+            <NameTable detail={detail} rows={shown} rights={rights} selection={selection} endpoints={endpoints} />
           )}
-          {manage ? <NamesPicked detail={detail} rows={rows} selection={selection} endpoints={endpoints} /> : null}
+          {picking ? (
+            <NamesPicked detail={detail} rows={rows} rights={rights} selection={selection} endpoints={endpoints} />
+          ) : null}
         </Card>
       )}
     </Loading>
@@ -109,13 +132,13 @@ type Open = { kind: "route"; endpoint: Endpoint } | { kind: "list"; row: Row } |
 function NameTable({
   detail,
   rows,
-  manage,
+  rights,
   selection,
   endpoints,
 }: {
   detail: SupplierView;
   rows: Row[];
-  manage: boolean;
+  rights: NameRights;
   selection: ReturnType<typeof useSelection>;
   endpoints: ReadonlyMap<string, Endpoint>;
 }) {
@@ -123,7 +146,7 @@ function NameTable({
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open | null>(null);
   const { supplier, groups } = detail;
-  const groupName = (id: string) => groups.find((group) => group.id === id)?.name ?? "—";
+  const groupName = (id: string) => groupLabel(groups, id);
   const show = (row: Row) =>
     row.endpoint_id
       ? void navigate({
@@ -132,8 +155,8 @@ function NameTable({
           search: { tab: "models", endpoint: row.endpoint_id },
         })
       : undefined;
-  const act = (row: Row) =>
-    manage ? actionOf(t, row, { supplierId: supplier.id, endpoints, groupName }, setOpen) : null;
+  const relay = modeOf(supplier) === "relay";
+  const act = (row: Row) => actionOf(t, row, { supplierId: supplier.id, endpoints, groupName, rights, show }, setOpen);
   return (
     <>
       <DataTable
@@ -141,8 +164,10 @@ function NameTable({
         rows={rows}
         rowKey={nameKey}
         onOpen={show}
-        select={manage ? { selection, label: (row) => row.upstream_name } : undefined}
-        columns={nameColumns(t, modeOf(supplier) === "relay", groupName, act)}
+        select={
+          rights.suppliers || rights.catalog ? { selection, label: (row) => labelOf(row, relay, groupName) } : undefined
+        }
+        columns={nameColumns(t, relay, groupName, act)}
       />
       {open?.kind === "route" ? (
         <EndpointEnabledDialog
@@ -165,8 +190,8 @@ function NameTable({
   );
 }
 
-// The names table's columns: the upstream's name, the catalog's model it is (none until it is matched), its group on a
-// relay, its state and its button.
+// The names table's columns: the upstream's name with its group under it on a relay (two groups may list one name, and
+// a phone shows no more columns), the catalog's model it is (none until it is matched), its state and its button.
 function nameColumns(
   t: T,
   relay: boolean,
@@ -174,18 +199,21 @@ function nameColumns(
   act: (row: Row) => ReactNode,
 ): ComponentProps<typeof DataTable<Row>>["columns"] {
   return [
-    { key: "name", header: t("upstream.names.col.name"), cell: (row) => <Code>{row.upstream_name}</Code> },
+    {
+      key: "name",
+      header: t("upstream.names.col.name"),
+      cell: (row) => (
+        <>
+          <Code>{row.upstream_name}</Code>
+          {relay ? (
+            <Text size="sm" tone="muted">
+              {groupName(row.group_id)}
+            </Text>
+          ) : null}
+        </>
+      ),
+    },
     { key: "model", header: t("upstream.names.col.model"), from: "md", cell: (row) => row.model_slug ?? "—" },
-    ...(relay
-      ? [
-          {
-            key: "group",
-            header: t("upstream.names.col.group"),
-            from: "lg" as const,
-            cell: (row: Row) => groupName(row.group_id),
-          },
-        ]
-      : []),
     {
       key: "state",
       header: t("upstream.names.col.state"),
@@ -195,72 +223,86 @@ function nameColumns(
   ];
 }
 
-// The one button of a name's state: 看路由, 加进路由 (its endpoint switched on), 上架, 对应到模型; an old version has none.
-function actionOf(
-  t: T,
-  row: Row,
-  {
-    supplierId,
-    endpoints,
-    groupName,
-  }: { supplierId: string; endpoints: ReadonlyMap<string, Endpoint>; groupName: (id: string) => string },
-  open: (open: Open) => void,
-) {
-  const endpoint = row.endpoint_id ? endpoints.get(row.endpoint_id) : undefined;
-  switch (row.state) {
-    case "inRoute":
-      return (
-        <ActionButton size="sm" variant="gho" asChild>
-          <Link to="/routing">{t("upstream.names.act.inRoute")}</Link>
-        </ActionButton>
-      );
-    case "listedOff":
-      return endpoint ? (
-        <ActionButton size="sm" onClick={() => open({ kind: "route", endpoint })}>
-          {t("upstream.names.act.listedOff")}
-        </ActionButton>
-      ) : null;
-    case "unlisted":
-      return row.model_id ? (
-        <ActionButton size="sm" onClick={() => open({ kind: "list", row })}>
-          {t("upstream.names.act.unlisted")}
-        </ActionButton>
-      ) : null;
-    case "unmatched":
-      return (
-        <ActionButton
-          size="sm"
-          onClick={() =>
-            open({
-              kind: "map",
-              unmatched: {
-                supplierId,
-                groupId: row.group_id,
-                group: groupName(row.group_id),
-                upstreamName: row.upstream_name,
-                closest: row.suggested_model_slug,
-              },
-            })
-          }
-        >
-          {t("upstream.names.act.unmatched")}
-        </ActionButton>
-      );
-    default:
-      return null;
+type Context = {
+  supplierId: string;
+  endpoints: ReadonlyMap<string, Endpoint>;
+  groupName: (id: string) => string;
+  rights: NameRights;
+  show: (row: Row) => void;
+};
+type Move = { label: "listedOff" | "withdrawn" | "unlisted" | "unmatched" | "cost"; then: Open | "show" };
+
+// What a name's button does, when the session may do it: 加进路由 (its endpoint switched on), 停用 a withdrawn one,
+// 上架, 对应到模型, or for one switched on whose cost is not known, 看成本 in its drawer. In routing and old versions
+// have none here.
+function moveOf(row: Row, context: Context): Move | undefined {
+  if (row.state === "listedOff" || row.state === "withdrawn") return endpointMove(row, context);
+  if (row.state === "unlisted") {
+    return row.model_id && context.rights.catalog ? { label: "unlisted", then: { kind: "list", row } } : undefined;
   }
+  return row.state === "unmatched" && context.rights.suppliers ? mapMove(row, context) : undefined;
+}
+
+// A name with an endpoint: one switched off is added to routing; one switched on whose cost is not known shows its
+// drawer; a withdrawn one switched on can be switched off.
+function endpointMove(row: Row, { endpoints, rights }: Context): Move | undefined {
+  const endpoint = row.endpoint_id ? endpoints.get(row.endpoint_id) : undefined;
+  if (row.state === "listedOff" && endpoint?.enabled) return { label: "cost", then: "show" };
+  if (!endpoint || !rights.suppliers) return undefined;
+  if (row.state === "withdrawn")
+    return endpoint.enabled ? { label: "withdrawn", then: { kind: "route", endpoint } } : undefined;
+  return { label: "listedOff", then: { kind: "route", endpoint } };
+}
+
+// A name no model matches, mapped to one (mapSupplierModel).
+function mapMove(row: Row, { supplierId, groupName }: Context): Move {
+  return {
+    label: "unmatched",
+    then: {
+      kind: "map",
+      unmatched: {
+        supplierId,
+        groupId: row.group_id,
+        group: groupName(row.group_id),
+        upstreamName: row.upstream_name,
+        closest: row.suggested_model_slug,
+      },
+    },
+  };
+}
+
+// The one button of a name's state: 看路由 for one in routing, or its move (moveOf).
+function actionOf(t: T, row: Row, context: Context, open: (open: Open) => void) {
+  if (row.state === "inRoute") {
+    return (
+      <ActionButton size="sm" variant="gho" asChild>
+        <Link to="/routing">{t("upstream.names.act.inRoute")}</Link>
+      </ActionButton>
+    );
+  }
+  const move = moveOf(row, context);
+  if (!move) return null;
+  const { then } = move;
+  return (
+    <ActionButton size="sm" onClick={() => (then === "show" ? context.show(row) : open(then))}>
+      {t(`upstream.names.act.${move.label}`)}
+    </ActionButton>
+  );
 }
 
 // The bar while names are picked: 加进路由 switches on the endpoints of the picked names on sale but not in routing,
-// and 上架 puts the models of the picked names not on sale on sale, each once.
+// and 上架 puts the models of the picked names not on sale on sale, each once and at most listingCap at a time; each
+// button only for a session that may do it.
 function NamesPicked({
   detail,
   rows,
+  rights,
   selection,
   endpoints,
 }: {
   detail: SupplierView;
   rows: Row[];
+  rights: NameRights;
   selection: ReturnType<typeof useSelection>;
   endpoints: ReadonlyMap<string, Endpoint>;
 }) {
@@ -269,25 +311,31 @@ function NamesPicked({
   const picked = rows.filter((row) => selection.keys.has(nameKey(row)));
   const routable = picked.flatMap((row) => {
     const endpoint = row.state === "listedOff" && row.endpoint_id ? endpoints.get(row.endpoint_id) : undefined;
-    return endpoint ? [endpoint] : [];
+    return endpoint && !endpoint.enabled ? [endpoint] : [];
   });
   const models = [
     ...new Set(picked.flatMap((row) => (row.state === "unlisted" && row.model_id ? [row.model_id] : []))),
   ];
-  const start = (to: "route" | "list") =>
-    (to === "route" ? routable : models).length > 0
-      ? setOpen(to)
-      : say(t(`upstream.names.bulk.${to}None`), { kind: "bad" });
+  const start = (to: "route" | "list") => {
+    if ((to === "route" ? routable : models).length === 0) say(t(`upstream.names.bulk.${to}None`), { kind: "bad" });
+    else if (to === "list" && models.length > listingCap)
+      say(t("upstream.names.bulk.listCap", { cap: listingCap }), { kind: "bad" });
+    else setOpen(to);
+  };
   const done = () => selection.clear();
   return (
     <>
       <SelectionBar selection={selection} unit={t("upstream.names.unit")}>
-        <ActionButton variant="sec" size="sm" onClick={() => start("route")}>
-          {t("upstream.names.bulk.route")}
-        </ActionButton>
-        <ActionButton variant="sec" size="sm" onClick={() => start("list")}>
-          {t("upstream.names.bulk.list")}
-        </ActionButton>
+        {rights.suppliers ? (
+          <ActionButton variant="sec" size="sm" onClick={() => start("route")}>
+            {t("upstream.names.bulk.route")}
+          </ActionButton>
+        ) : null}
+        {rights.catalog ? (
+          <ActionButton variant="sec" size="sm" onClick={() => start("list")}>
+            {t("upstream.names.bulk.list")}
+          </ActionButton>
+        ) : null}
       </SelectionBar>
       {open === "route" ? (
         <RouteDialog detail={detail} endpoints={routable} onDone={done} onClose={() => setOpen(null)} />
@@ -322,12 +370,15 @@ function RouteDialog({
   const { t } = useTranslation();
   const errors = useErrors();
   const [endpoints] = useState(given);
+  const relay = modeOf(detail.supplier) === "relay";
+  const groupName = (id: string) => groupLabel(detail.groups, id);
+  const nameOf = (one: Endpoint) => labelOf(one, relay, groupName);
   const said = (plan: Plan<Endpoint, unknown>) => {
     onDone();
     const words = t("upstream.names.bulk.routed", { count: plan.answers.size });
     const refused = endpoints
       .filter((one) => plan.refused.has(one.id))
-      .map((one) => t("upstream.bulk.why", { name: one.upstream_name, why: errors.message(plan.refused.get(one.id)) }));
+      .map((one) => t("upstream.bulk.why", { name: nameOf(one), why: errors.message(plan.refused.get(one.id)) }));
     if (refused.length === 0) return words;
     return `${words}${t("upstream.bulk.sep.sentence")}${t("upstream.bulk.refused", { names: refused.join("、") })}`;
   };
@@ -335,7 +386,7 @@ function RouteDialog({
     <ChangeDialog
       operation={`endpoints-on:${endpoints.map((one) => one.id).join(",")}`}
       title={t("upstream.names.bulk.routeTitle", { count: endpoints.length })}
-      intro={<p>{endpoints.map((one) => one.upstream_name).join("、")}</p>}
+      intro={<p>{endpoints.map(nameOf).join("、")}</p>}
       action={t("upstream.names.bulk.route")}
       read={() => planOf<Endpoint>(endpoints)}
       send={(plan, { reason }) =>

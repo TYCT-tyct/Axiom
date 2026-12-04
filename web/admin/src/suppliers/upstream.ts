@@ -31,7 +31,8 @@ export type BulkAction = keyof typeof bulkActions;
 
 // What the calls of the last day say of a supplier or a line (getOperationsMonitor's lines, by the last attempt): its
 // share of all the calls, and the share of its own that did not fail. Nothing is said of one that had no calls.
-export type Traffic = { calls: number; share: number; rate?: number; firstTokenMs?: number };
+// share is unknown (undefined) when the window had no calls at all: a share of nothing is not 0%.
+export type Traffic = { calls: number; share?: number; rate?: number; firstTokenMs?: number };
 
 type MonitorLine = AdminSchemas["MonitorLine"];
 
@@ -56,7 +57,7 @@ export function trafficOf(lines: readonly MonitorLine[], calls?: number) {
     const calls = counted?.calls ?? 0;
     return {
       calls,
-      share: total > 0 ? calls / total : 0,
+      share: total > 0 ? calls / total : undefined,
       rate: counted && calls > 0 ? (calls - counted.failures) / calls : undefined,
       firstTokenMs: counted?.ms,
     };
@@ -69,6 +70,9 @@ export function trafficOf(lines: readonly MonitorLine[], calls?: number) {
     ofGroup: (id: string) => traffic(groups.get(id)),
   };
 }
+
+// A share as a list writes it: a whole percent, or 「—」 when it is not known.
+export const percentOf = (share: number | undefined) => (share === undefined ? "—" : `${(share * 100).toFixed(0)}%`);
 
 // Whether calls is at least half of total, in whole calls, so that a sum of shares rounded in floating point cannot
 // fall just under the line (the design's 占到一半以上按危险操作处理).

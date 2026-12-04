@@ -4,12 +4,11 @@ import { Card, SegmentedControl, SettingRow } from "@axiom/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLines } from "../lines";
 import type { SupplierView } from "../queries";
 import { takesBases } from "./base-price";
 import { EndpointDrawer } from "./endpoint-drawer";
 import { IntakeDialog } from "./intake-dialogs";
-import { ModelNames } from "./model-names";
+import { groupLabel, ModelNames } from "./model-names";
 import { Unpriced } from "./unpriced";
 import { modeOf } from "./upstream";
 
@@ -20,12 +19,15 @@ const rules = ["listed", "known", "names"] as const satisfies readonly Mode[];
 // every name the account lists in its five states (model-names.tsx). A name with an endpoint opens it in a drawer, with
 // its price lines, test, switch and precision.
 export default function SupplierModelsTab({ detail, endpoint }: { detail: SupplierView; endpoint?: string }) {
-  const manage = can(useSession(), "suppliers.manage") && detail.supplier.status !== "removed";
+  const session = useSession();
+  const live = detail.supplier.status !== "removed";
+  const manage = can(session, "suppliers.manage") && live;
+  const rights = { suppliers: manage, catalog: can(session, "catalog.manage") && live };
   return (
     <>
       {detail.intake_rule && modeOf(detail.supplier) === "relay" ? <Rule detail={detail} manage={manage} /> : null}
       {manage && takesBases(detail.supplier) ? <Unpriced detail={detail} /> : null}
-      <ModelNames detail={detail} manage={manage} />
+      <ModelNames detail={detail} rights={rights} />
       <Drawer detail={detail} endpoint={endpoint} />
     </>
   );
@@ -54,7 +56,6 @@ function Rule({ detail, manage }: { detail: SupplierView; manage: boolean }) {
 // The endpoint the address names, in its drawer; closing it takes the name out of the address.
 function Drawer({ detail, endpoint }: { detail: SupplierView; endpoint?: string }) {
   const navigate = useNavigate();
-  const { byGroup } = useLines();
   const { supplier } = detail;
   const opened = detail.endpoints?.find((one) => one.id === endpoint);
   if (!opened) return null;
@@ -62,7 +63,7 @@ function Drawer({ detail, endpoint }: { detail: SupplierView; endpoint?: string 
     <EndpointDrawer
       supplier={supplier}
       endpoint={opened}
-      line={byGroup.get(opened.group_id)?.name ?? supplier.name}
+      line={groupLabel(detail.groups, opened.group_id)}
       onClose={() =>
         void navigate({ to: "/suppliers/$supplierId", params: { supplierId: supplier.id }, search: { tab: "models" } })
       }
