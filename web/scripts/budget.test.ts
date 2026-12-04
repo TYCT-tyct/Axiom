@@ -29,3 +29,25 @@ it("counts nothing for an app that loads nothing later", () => {
   const only = { "index.html": { file: "index.js", isEntry: true } };
   expect(deferred(only, closure(only, "index.html"))).toEqual({ chunks: new Set(), assets: new Set() });
 });
+
+it("leaves out a page another address opens, and what only it reaches: its document is a first screen of its own", () => {
+  const routed: Record<string, Chunk> = {
+    ...manifest,
+    "index.html": {
+      file: "index.js",
+      isEntry: true,
+      imports: ["_ui.js"],
+      dynamicImports: ["sea.ts", "prefs.ts", "models.tsx"],
+    },
+    "models.tsx": {
+      file: "models.js",
+      isDynamicEntry: true,
+      imports: ["_models-only.js", "_math.js"],
+      dynamicImports: ["chart.ts"],
+    },
+    "_models-only.js": { file: "models-only.js" },
+    "chart.ts": { file: "chart.js", isDynamicEntry: true },
+  };
+  const later = deferred(routed, closure(routed, "index.html"), new Set(["models.tsx"]));
+  expect([...later.chunks].sort()).toEqual(["_math.js", "dive.ts", "prefs.ts", "sea.ts"]);
+});
