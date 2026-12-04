@@ -2010,7 +2010,7 @@ export interface paths {
         put?: never;
         /**
          * Tell the site about a missing model or language, or a page that is wrong
-         * @description One form for the three kinds of feedback the pages ask for: `model`, a model the visitor did not find (`text` holds what they searched for); `language`, a language the visitor wants; `data`, a number on a page that is wrong or unclear, with the page and the model it was about. Anyone may send it; a request that carries a valid session of the site records its account as well. Each network may send 10 an hour on a site: past that the request is `rate_limited`. The text is kept as sent and shown only to the platform's administrators.
+         * @description One form for the three kinds of feedback the pages ask for: `model`, a model the visitor did not find (`text` holds what they searched for); `language`, a language the visitor wants; `data`, a number on a page that is wrong or unclear, with the page and the model it was about. Anyone may send it; a request that carries a session of the site records its account as well, and must carry the session's CSRF token like every session write, or it is refused and nothing is stored. Each network may send 10 an hour on a site: past that the request is `rate_limited`. The text is kept as sent and shown only to the platform's administrators.
          */
         post: operations["sendFeedback"];
         delete?: never;

@@ -267,8 +267,9 @@ func (consoleAPI) ListDocEntries(context.Context, consoleapi.ListDocEntriesReque
 	}, nil
 }
 
-// SendFeedback stores a visitor's feedback, with the account when the request carries a valid session of the site. A
-// session that cannot be checked is the request's error, never an anonymous sender (accounts.Service.Visitor).
+// SendFeedback stores a visitor's feedback, with the account when the request carries a session of the site, checked as
+// every session write is, CSRF token included. A session that fails the check is the request's error, never an
+// anonymous sender; only a request without a session is one.
 func (c consoleAPI) SendFeedback(ctx context.Context, r consoleapi.SendFeedbackRequestObject) (consoleapi.SendFeedbackResponseObject, error) {
 	call := callOf(ctx)
 	text := strings.TrimSpace(r.Body.Text)
@@ -285,10 +286,10 @@ func (c consoleAPI) SendFeedback(ctx context.Context, r consoleapi.SendFeedbackR
 	if r.Body.ModelId != nil {
 		f.Model = *r.Body.ModelId
 	}
-	account, err := c.accounts.Visitor(ctx, call.r, call.ip)
+	p, err := c.accounts.Authenticate(ctx, call.r, call.ip)
 	switch {
 	case err == nil:
-		f.Account = account
+		f.Account = p.AccountID()
 	case !errors.Is(err, accounts.ErrNoSession):
 		return nil, err
 	}

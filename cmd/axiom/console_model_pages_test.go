@@ -201,8 +201,8 @@ func TestSpeedPointReadsSpeedsFromTheTop(t *testing.T) {
 	}
 }
 
-// TestSendFeedback: anyone may send feedback; a signed-in sender's account is kept even from a page that never fetched
-// the session's CSRF token, and a session cookie on a forged origin is refused rather than stored as anonymous; blank
+// TestSendFeedback: anyone may send feedback; a signed-in sender's account is kept, and a session cookie on a forged
+// origin, or without or with a wrong CSRF token, is refused and nothing is stored rather than stored as anonymous; blank
 // text is refused; the eleventh within an hour from one network is refused with the wait; no stored row holds the
 // sender's address.
 func TestSendFeedback(t *testing.T) {
@@ -214,7 +214,11 @@ func TestSendFeedback(t *testing.T) {
 	cookieOnly := func(r *http.Request) { r.AddCookie(owner.cookie) }
 	expect(t, "signed in, forged origin", f.do(http.MethodPost, path, `{"kind":"data","text":"forged"}`, cookieOnly, header("Origin", "https://evil.example")),
 		http.StatusForbidden, consoleapi.ErrorCodeOriginRejected)
-	expect(t, "signed in without the CSRF token", f.do(http.MethodPost, path, `{"kind":"data","text":"wrong","page":"/models/acme/m","model_id":"acme/m"}`, cookieOnly),
+	expect(t, "signed in without the CSRF token", f.do(http.MethodPost, path, `{"kind":"data","text":"no token"}`, cookieOnly),
+		http.StatusForbidden, consoleapi.ErrorCodeOriginRejected)
+	expect(t, "signed in with a wrong CSRF token", f.do(http.MethodPost, path, `{"kind":"data","text":"wrong token"}`, cookieOnly, header("X-Csrf-Token", "wrong")),
+		http.StatusForbidden, consoleapi.ErrorCodeOriginRejected)
+	expect(t, "signed in", f.do(http.MethodPost, path, `{"kind":"data","text":"right","page":"/models/acme/m","model_id":"acme/m"}`, as(owner)),
 		http.StatusAccepted, "")
 	for range 9 {
 		expect(t, "anonymous", f.do(http.MethodPost, path, `{"kind":"language","text":"Deutsch"}`), http.StatusAccepted, "")

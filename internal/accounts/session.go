@@ -272,21 +272,6 @@ func (s *Service) AuthenticateAny(ctx context.Context, r *http.Request, ip netip
 	return s.authenticate(ctx, r, ip, true)
 }
 
-// Visitor is the account of the request's signed-in session, for a write that only attributes itself to it, such as
-// feedback: it checks the Origin and the JSON body as Authenticate does, but not the CSRF token, which a page that never
-// asked for the session does not hold. A forged cross-site request fails the Origin check before the token would
-// matter. ErrNoSession means the visitor is not signed in; any other error is the request's.
-func (s *Service) Visitor(ctx context.Context, r *http.Request, ip netip.Addr) (AccountID, error) {
-	p, d, _, err := s.session(ctx, r, ip, false)
-	if err == nil {
-		err = checkCSRF(r, d, "")
-	}
-	if err != nil {
-		return AccountID{}, err
-	}
-	return p.account, nil
-}
-
 func (s *Service) authenticate(ctx context.Context, r *http.Request, ip netip.Addr, pendingToo bool) (Principal, error) {
 	p, d, csrf, err := s.session(ctx, r, ip, pendingToo)
 	if err != nil {
