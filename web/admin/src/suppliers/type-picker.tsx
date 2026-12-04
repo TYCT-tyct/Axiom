@@ -95,8 +95,8 @@ function typeRow(type: SupplierType, t: TFunction<"admin">, onPick: (type: Suppl
   };
 }
 
-// The type chosen, over the fields it asks for, with the way back to the picker.
-export function ChosenType({ type, onChange }: { type: SupplierType; onChange: () => void }) {
+// The type chosen, over the fields it asks for, with the way back to the picker when one is given.
+export function ChosenType({ type, onChange }: { type: SupplierType; onChange?: () => void }) {
   const { t } = useTranslation();
   return (
     <Cluster justify="between">
@@ -109,9 +109,11 @@ export function ChosenType({ type, onChange }: { type: SupplierType; onChange: (
           </Text>
         </Stack>
       </Cluster>
-      <ActionButton size="sm" variant="gho" onClick={onChange}>
-        {t("upstream.types.change")}
-      </ActionButton>
+      {onChange ? (
+        <ActionButton size="sm" variant="gho" onClick={onChange}>
+          {t("upstream.types.change")}
+        </ActionButton>
+      ) : null}
     </Cluster>
   );
 }

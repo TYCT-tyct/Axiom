@@ -51,6 +51,13 @@ export default {
     },
   },
   connect: {
+    refused: "The site could not be recognised: {{message}}. With only a token of it, add it as a custom API",
+    loginMode: "Sign in with",
+    modes: {
+      token:
+        "An access token: the system reads the balance, groups and models with it and makes a key at the site for each group taken in (a New API token needs to read, write and reveal keys)",
+      password: "The account's password (an account with two-step sign-in cannot)",
+    },
     open: "Connect supplier",
     title: "Connect a supplier",
     detectIntro:

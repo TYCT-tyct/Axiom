@@ -50,6 +50,13 @@ export default {
     unit: { title: "确认单位价值", todo: "告诉 Axiom 供应商余额的 1 个单位值多少钱；确认之前它的端点不会进入路由。" },
   },
   connect: {
+    refused: "没能识别这个站点：{{message}}。如果只有它的一个令牌，可以用「自定义接口」接进来",
+    loginMode: "登录方式",
+    modes: {
+      token:
+        "访问令牌（系统用它读余额、分组和模型，并在对方站上为接入的分组建 Key；New API 的令牌要有 Key 的读、写和查看权限）",
+      password: "账号和密码（开了两步验证的账号登录不了）",
+    },
     open: "接入供应商",
     title: "接入供应商",
     detectIntro: "先填供应商的网址，Axiom 会探测它是什么系统、登录要哪些信息。探测不会保存任何东西。",
