@@ -138,6 +138,21 @@ func TestOnlyTheMainSitePublishesTheProjection(t *testing.T) {
 	}
 }
 
+// TestAnotherSitesAccountSeesNoneOfTheProjection: a signed-in account of another site is offered none of the main
+// site's models, lines or prices, as that site's public pages are not.
+func TestAnotherSitesAccountSeesNoneOfTheProjection(t *testing.T) {
+	t.Parallel()
+	api := consoleAPI{models: &fakeModelProjection{models: []gateway.PublicModel{{ID: "acme/m", Endpoints: []gateway.PublicEndpoint{{Name: "ga"}}}}}}
+	ctx := context.WithValue(t.Context(), callKey{}, call{site: accounts.Site{Main: false}})
+	answer, err := api.ListAccountModels(ctx, consoleapi.ListAccountModelsRequestObject{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list := answer.(consoleapi.ListAccountModels200JSONResponse); len(list.Data) != 0 {
+		t.Errorf("another site's account is offered %+v, want none", list.Data)
+	}
+}
+
 // TestModelDetailCountsWithdrawnLines: a line the model is no longer published on stays in the 24 hours' share
 // denominator without being named, and a day's usage carries its cache writes.
 func TestModelDetailCountsWithdrawnLines(t *testing.T) {

@@ -34,24 +34,28 @@ func (c consoleAPI) ListPublicModels(ctx context.Context, request consoleapi.Lis
 // site's published prices (salePrices), so it is the main site's alone: another site's pages list none of its models
 // or lines rather than the main site's.
 func (c consoleAPI) siteModels(site accounts.Site, audience billing.Audience) []gateway.PublicModel {
-	if c.models == nil || !site.Main {
+	if !c.publishes(site) {
 		return nil
 	}
 	return c.models.Public(audience)
 }
 
+// publishes says whether site's pages and accounts are shown the node's projection: only the main site's are.
+func (c consoleAPI) publishes(site accounts.Site) bool { return c.models != nil && site.Main }
+
 // ListAccountModels answers the console's models and prices page at the signed-in account's current tier. The account
 // row is read in the session's own scope; a tier change shows on the next request. Prices are always part of this
-// answer, whether or not the site publishes them to visitors: the caller is a member of the site.
+// answer, whether or not the site publishes them to visitors: the caller is a member of the site. An account of a site
+// the projection is not published on is offered none of it, as that site's public pages are not (siteModels).
 func (c consoleAPI) ListAccountModels(ctx context.Context, request consoleapi.ListAccountModelsRequestObject) (consoleapi.ListAccountModelsResponseObject, error) {
-	principal := callOf(ctx).principal
-	tier, err := c.accounts.AccountTier(ctx, principal)
-	if err != nil {
-		return nil, err
-	}
+	cl := callOf(ctx)
 	var models []gateway.PublicModel
-	if c.models != nil {
-		models = c.models.Public(billing.Audience{Account: principal.AccountID(), Tier: tier})
+	if c.publishes(cl.site) {
+		tier, err := c.accounts.AccountTier(ctx, cl.principal)
+		if err != nil {
+			return nil, err
+		}
+		models = c.siteModels(cl.site, billing.Audience{Account: cl.principal.AccountID(), Tier: tier})
 	}
 	return consoleapi.ListAccountModels200JSONResponse(c.publicModels(consoleapi.ListPublicModelsParams(request.Params), models, true)), nil
 }
