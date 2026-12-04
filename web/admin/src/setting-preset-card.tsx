@@ -1,5 +1,6 @@
-import { SegmentedControl } from "@axiom/ui";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { PresetGroup, SegmentedControl } from "@axiom/ui";
+import type { TFunction } from "i18next";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   factsOf,
@@ -14,7 +15,6 @@ import {
   recommendedOf,
   sameValue,
 } from "./setting-presets";
-import s from "./setting-presets.module.css";
 import { type Scope, SettingsCard } from "./setting-rows";
 import type { SettingDrafts, SettingValue } from "./settings-drafts";
 import type { SettingKey } from "./settings-registry";
@@ -77,28 +77,26 @@ export function PresetCard<K extends SettingKey>({
   return (
     <SettingsCard scope={scope} title={title} lede={lede} note={t(`presets.level.${level}`)}>
       {top}
-      <div className={`${s.group} ${top ? s.ruled : ""}`}>
-        <div className={`${s.head} ${dimmed ? s.dim : ""}`} inert={dimmed}>
+      <PresetGroup
+        ruled={Boolean(top)}
+        dimmed={dimmed}
+        levels={
           <SegmentedControl
             label={title}
             value={level}
             options={offered.map((value) => ({ value, label: t(`presets.level.${value}`) }))}
             onChange={choose}
           />
-          {hasSentence(id) ? (
-            <p className={s.sentence}>
-              <Sentence id={id} drafts={drafts} params={params} />
-            </p>
-          ) : null}
-        </div>
-        <Fold id={id} drafts={drafts} recommended={recommended} open={open} onToggle={() => setOpen(!open)}>
-          <PresetRowsContext.Provider
-            value={{ recommended: recommendedRows(id, recommended), custom: level === "custom" }}
-          >
-            {children}
-          </PresetRowsContext.Provider>
-        </Fold>
-      </div>
+        }
+        sentence={hasSentence(id) ? <Sentence id={id} drafts={drafts} params={params} /> : undefined}
+        fold={foldOf(id, drafts, recommended, open, () => setOpen(!open), t)}
+      >
+        <PresetRowsContext.Provider
+          value={{ recommended: recommendedRows(id, recommended), custom: level === "custom" }}
+        >
+          {children}
+        </PresetRowsContext.Provider>
+      </PresetGroup>
     </SettingsCard>
   );
 }
@@ -137,23 +135,15 @@ function Sentence<K extends SettingKey>({
   return say(`presets.${id}.sum`, { ...factsOf(id, values, t), ...params });
 }
 
-function Fold<K extends SettingKey>({
-  id,
-  drafts,
-  recommended,
-  open,
-  onToggle,
-  children,
-}: {
-  id: PresetId;
-  drafts: SettingDrafts<K>;
-  recommended: readonly SettingValue[] | undefined;
-  open: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}) {
-  const { t } = useTranslation();
-  const rows = useId();
+// The fold under a group's levels: how many rows there are, how many differ from 推荐 or are changed and not submitted.
+function foldOf<K extends SettingKey>(
+  id: PresetId,
+  drafts: SettingDrafts<K>,
+  recommended: readonly SettingValue[] | undefined,
+  open: boolean,
+  onToggle: () => void,
+  t: TFunction<"admin">,
+) {
   const keys = keysOf<K>(id);
   const changed = keys.filter((key) => drafts.dirty(key)).length;
   const differing = recommended
@@ -164,18 +154,12 @@ function Fold<K extends SettingKey>({
     : differing
       ? t("presets.differs", { count: differing })
       : t("presets.items", { count: keys.length });
-  return (
-    <>
-      <button type="button" className={s.more} aria-expanded={open} aria-controls={rows} onClick={onToggle}>
-        <span>{t("presets.adjust")}</span>
-        <em className={changed ? s.changed : undefined}>{summary}</em>
-        <b>{t(open ? "presets.collapse" : "presets.expand")}</b>
-      </button>
-      <div className={`${s.rows} ${open ? s.open : ""}`}>
-        <div id={rows} inert={!open}>
-          {children}
-        </div>
-      </div>
-    </>
-  );
+  return {
+    label: t("presets.adjust"),
+    summary,
+    changed: changed > 0,
+    action: t(open ? "presets.collapse" : "presets.expand"),
+    open,
+    onToggle,
+  };
 }

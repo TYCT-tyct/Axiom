@@ -4,6 +4,7 @@ import {
   ChipField,
   DataState,
   NumberField,
+  PresetRecommended,
   SecretField,
   SegmentedControl,
   SelectBox,
@@ -14,7 +15,6 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { PresetRowsContext, sameValue } from "./setting-presets";
-import s from "./setting-presets.module.css";
 import { CardIdContext, useCardRegistration } from "./settings-cards";
 import { DraftRow, type SettingDrafts, type SettingValue } from "./settings-drafts";
 import type { SettingKey } from "./settings-registry";
@@ -95,12 +95,11 @@ function useRecommended<K extends SettingKey>(
   const recommended = rows?.recommended[setting];
   if (!rows?.custom || recommended === undefined || sameValue(recommended, drafts.value(setting))) return undefined;
   return (
-    <span className={s.recommended}>
-      {t("presets.recommended", { value: show(recommended) })}
-      <button type="button" onClick={() => drafts.set(setting, recommended)}>
-        {t("presets.useRecommended")}
-      </button>
-    </span>
+    <PresetRecommended
+      text={t("presets.recommended", { value: show(recommended) })}
+      action={t("presets.useRecommended")}
+      onUse={() => drafts.set(setting, recommended)}
+    />
   );
 }
 
