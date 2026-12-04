@@ -1888,7 +1888,7 @@ export interface paths {
         };
         /**
          * What the signed-in account spent on each model this month
-         * @description The account's spend in its own currency on each public model since the start of the current UTC month, from the hourly usage rollup (the source of `getUsageStatistics`): what the models pages show as「你这个月」and what「只看我用过的」filters by. A model the account did not call this month is absent. Calls under an alias or a dated name count for the model the name resolves to now; a name that resolves to nothing is left out. Pending calls are not counted, as in `listCalls`.
+         * @description The account's spend in its own currency on each public model since the start of the current UTC month, from the hourly usage rollup (the source of `getUsageStatistics`): what the models pages show as「你这个月」and what「只看我用过的」filters by. A model the account called successfully this month is listed, a free one at zero spend; one it did not is absent. Calls under an alias or a dated name count for the model the name resolves to now; a name that resolves to nothing is left out. Pending calls are not counted, as in `listCalls`.
          */
         get: operations["listModelSpend"];
         put?: never;
@@ -1948,7 +1948,7 @@ export interface paths {
         };
         /**
          * The model's reference price over the last year
-         * @description Every reference price the catalog published for the model in US dollars over the last 366 days, oldest first, and the one in force when the window began: the price trend's 标价 line and its 降价 and 涨价 marks (docs/domains/catalog.md「公开读取」). A model the catalog prices only in another currency has an empty list. The answer may be cached for a minute.
+         * @description Every reference price the catalog published for the model in US dollars over the last 366 days, oldest first, and the one in force when the window began: the price trend's 标价 line and its 降价 and 涨价 marks (docs/domains/catalog.md「公开读取」). A withdrawal is listed without a price: no price was in force from then until the next one. A model the catalog prices only in another currency has an empty list. The answer may be cached for a minute.
          */
         get: operations["listModelPriceChanges"];
         put?: never;
@@ -3846,11 +3846,16 @@ export interface components {
             requests: number;
             /**
              * Format: int64
-             * @description Uncached input tokens, text, audio and image.
+             * @description Uncached input tokens, text, audio and image. Input, cache_read, cache_write and output add up to the day's tokens, which count a prompt once: a reported cache that overlaps is taken from the prompt only as far as it reaches.
              */
             input?: number;
             /** Format: int64 */
             cache_read?: number;
+            /**
+             * Format: int64
+             * @description Cache writes, both lifetimes.
+             */
+            cache_write?: number;
             /**
              * Format: int64
              * @description Output tokens, reasoning, audio and image included.
@@ -3887,7 +3892,7 @@ export interface components {
             generation_ms_p50?: number;
             /**
              * Format: double
-             * @description The line's part of the model's tokens since this hour yesterday; absent when it served none.
+             * @description The line's part of the model's tokens since this hour yesterday, out of all of them, those of lines the model is no longer published on included; absent when it served none.
              */
             share_24h?: number;
         };
@@ -3941,10 +3946,11 @@ export interface components {
         ModelPriceChange: {
             /**
              * Format: date-time
-             * @description When the catalog published this reference price.
+             * @description When the catalog published this reference price or withdrew it.
              */
             at: string;
-            pricing: components["schemas"]["ModelPricing"];
+            /** @description The price; absent for a withdrawal. */
+            pricing?: components["schemas"]["ModelPricing"];
         };
         ModelSpendList: {
             /**

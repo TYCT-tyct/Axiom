@@ -40,11 +40,48 @@ func TestPriceHistoryOfAYear(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var ids []uuid.UUID
-	for _, p := range got {
-		ids = append(ids, p.ID)
+	if want := []string{"0.0000005", "0.0000004"}; !slices.Equal(inputRates(t, got), want) {
+		t.Fatalf("history %v, want %v", inputRates(t, got), want)
 	}
-	if want := rows[1:]; !slices.Equal(ids, want) {
-		t.Fatalf("history %v, want %v", ids, want)
+}
+
+// inputRates are the history's input prices, "-" for a withdrawal.
+func inputRates(t *testing.T, history []catalog.PriceChange) []string {
+	t.Helper()
+	out := make([]string, len(history))
+	for i, p := range history {
+		out[i] = "-"
+		if p.Schedule != nil {
+			rate, ok := p.Schedule.BaseRate(catalog.ItemInput)
+			if !ok {
+				t.Fatalf("entry %d has no input price", i)
+			}
+			out[i] = rate.String()
+		}
+	}
+	return out
+}
+
+// TestPriceHistoryShowsAWithdrawal: a price withdrawn and published again later is a gap in between, not the old price
+// carried over.
+func TestPriceHistoryShowsAWithdrawal(t *testing.T) {
+	t.Parallel()
+	s := newStore(t)
+	id, first := s.seed("acme/alpha", basicSpec, basic)
+	withdrawn := uuid.NewV7()
+	if err := pgtest.Run(t.Context(), s.database.Superuser, fmt.Sprintf(`INSERT INTO catalog.reference_price
+		(id, model_id, currency, source, supersedes) VALUES ('%s', '%s', 'USD', 'manual', '%s')`, withdrawn, uuid.UUID(id), first)); err != nil {
+		t.Fatal(err)
+	}
+	s.must(s.c.PublishPrice(t.Context(), catalog.PublishPriceRequest{
+		Op: op(), Model: id, Base: &withdrawn, Source: catalog.SourceManual, Evidence: raw(evidence),
+		Schedule: raw(`{"v":1,"currency":"USD","rates":{"input":"0.000003","output":"0.000004"}}`),
+	}))
+	got, err := s.c.PriceHistory(t.Context(), id, "USD", time.Now().AddDate(-1, 0, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"0.000001", "-", "0.000003"}; !slices.Equal(inputRates(t, got), want) {
+		t.Fatalf("history %v, want %v: the withdrawal is a gap", inputRates(t, got), want)
 	}
 }

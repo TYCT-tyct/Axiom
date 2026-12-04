@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 	"uuid"
@@ -9,6 +11,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"axiom/internal/accounts"
+	"axiom/internal/billing"
 	"axiom/internal/catalog"
 	"axiom/internal/gateway"
 	"axiom/internal/observability"
@@ -114,6 +117,57 @@ func TestPlaceNamesPublishedLines(t *testing.T) {
 	}
 }
 
+// TestOnlyTheMainSitePublishesTheProjection: the node's projection is the main site's, so another site's public pages
+// list none of its models, and so none of its lines.
+func TestOnlyTheMainSitePublishesTheProjection(t *testing.T) {
+	t.Parallel()
+	api := consoleAPI{models: &fakeModelProjection{models: []gateway.PublicModel{{ID: "acme/m", Endpoints: []gateway.PublicEndpoint{{Name: "ga"}}}}}}
+	for _, c := range []struct {
+		name string
+		main bool
+		want int
+	}{{"main site", true, 1}, {"another site", false, 0}} {
+		site := accounts.Site{Main: c.main}
+		if got := len(api.siteModels(site, billing.Audience{})); got != c.want {
+			t.Errorf("%s publishes %d models, want %d", c.name, got, c.want)
+		}
+		v := api.pageView(context.WithValue(t.Context(), callKey{}, call{site: site}))
+		if got := len(publishedLines(v)); got != c.want {
+			t.Errorf("%s publishes %d lines, want %d", c.name, got, c.want)
+		}
+	}
+}
+
+// TestModelDetailCountsWithdrawnLines: a line the model is no longer published on stays in the 24 hours' share
+// denominator without being named, and a day's usage carries its cache writes.
+func TestModelDetailCountsWithdrawnLines(t *testing.T) {
+	t.Parallel()
+	k := clockAt(pagesNow)
+	model := uuid.NewV7()
+	m := gateway.PublicModel{ID: "acme/m", Catalog: catalog.ModelID(model), Endpoints: []gateway.PublicEndpoint{{Name: "gb"}}}
+	v := pageView{
+		models: []gateway.PublicModel{m}, byID: map[string]int{"acme/m": 0},
+		byCatalog: map[catalog.ModelID]string{catalog.ModelID(model): "acme/m"}, lines: map[string]map[string]bool{"acme/m": {"gb": true}},
+	}
+	withdrawn, published := uuid.NewV7(), uuid.NewV7()
+	rows := modelRows{
+		endpoints: map[uuid.UUID]suppliers.PublicEndpoint{withdrawn: {Codename: "ga", Model: model}, published: {Codename: "gb", Model: model}},
+		tokens:    []observability.PublicTokens{{Endpoint: withdrawn, Tokens: 90}, {Endpoint: published, Tokens: 10}},
+		days: []observability.PublicDay{{
+			Day: day(k, 0), Endpoint: published, Requests: 1, Tokens: 110,
+			Input: 50, CacheRead: 20, CacheWrite: 30, Output: 10,
+		}},
+	}
+	out := tallyModel(v, m, k, rows).body(m, k)
+	part := 0.1
+	if diff := cmp.Diff([]consoleapi.ModelLineStats{{Line: "gb", Share24h: &part}}, out.Lines); diff != "" {
+		t.Errorf("lines (-want +got):\n%s", diff)
+	}
+	if len(out.DailyUsage) != 1 || out.DailyUsage[0].CacheWrite == nil || *out.DailyUsage[0].CacheWrite != 30 {
+		t.Errorf("usage %+v: want the day's 30 cache writes", out.DailyUsage)
+	}
+}
+
 // TestSpeedPointReadsSpeedsFromTheTop: the output speed's pN is the speed N% of replies reached, so p90 is the lowest;
 // a time's p90 is the highest.
 func TestSpeedPointReadsSpeedsFromTheTop(t *testing.T) {
@@ -132,15 +186,20 @@ func TestSpeedPointReadsSpeedsFromTheTop(t *testing.T) {
 	}
 }
 
-// TestSendFeedback: anyone may send feedback; a signed-in sender's account is kept; blank text is refused; the eleventh
-// within an hour from one network is refused with the wait.
+// TestSendFeedback: anyone may send feedback; a signed-in sender's account is kept even from a page that never fetched
+// the session's CSRF token, and a session cookie on a forged origin is refused rather than stored as anonymous; blank
+// text is refused; the eleventh within an hour from one network is refused with the wait; no stored row holds the
+// sender's address.
 func TestSendFeedback(t *testing.T) {
 	f := newConsoleFixture(t)
 	const path = "/feedback"
 	expect(t, "blank text", f.do(http.MethodPost, path, `{"kind":"model","text":"  "}`), http.StatusBadRequest, consoleapi.ErrorCodeInvalidRequest)
 	expect(t, "unknown kind", f.do(http.MethodPost, path, `{"kind":"price","text":"x"}`), http.StatusBadRequest, consoleapi.ErrorCodeInvalidRequest)
 	owner := f.owner()
-	expect(t, "signed in", f.do(http.MethodPost, path, `{"kind":"data","text":"wrong","page":"/models/acme/m","model_id":"acme/m"}`, as(owner)),
+	cookieOnly := func(r *http.Request) { r.AddCookie(owner.cookie) }
+	expect(t, "signed in, forged origin", f.do(http.MethodPost, path, `{"kind":"data","text":"forged"}`, cookieOnly, header("Origin", "https://evil.example")),
+		http.StatusForbidden, consoleapi.ErrorCodeOriginRejected)
+	expect(t, "signed in without the CSRF token", f.do(http.MethodPost, path, `{"kind":"data","text":"wrong","page":"/models/acme/m","model_id":"acme/m"}`, cookieOnly),
 		http.StatusAccepted, "")
 	for range 9 {
 		expect(t, "anonymous", f.do(http.MethodPost, path, `{"kind":"language","text":"Deutsch"}`), http.StatusAccepted, "")
@@ -151,14 +210,20 @@ func TestSendFeedback(t *testing.T) {
 		t.Error("the refusal names no wait")
 	}
 	var page []accounts.Feedback
+	var rows string
 	if err := f.db.ReadTx(t.Context(), pg.PlatformScope(), func(tx pg.Tx) (err error) {
-		page, _, err = accounts.ListFeedback(t.Context(), tx, accounts.FeedbackQuery{Kind: accounts.FeedbackData, PageSize: 5})
-		return err
+		if page, _, err = accounts.ListFeedback(t.Context(), tx, accounts.FeedbackQuery{Kind: accounts.FeedbackData, PageSize: 5}); err != nil {
+			return err
+		}
+		return tx.QueryRow(t.Context(), `SELECT coalesce(string_agg(to_jsonb(f)::text, ' '), '') FROM accounts.feedback f`).Scan(&rows)
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if len(page) != 1 || page[0].Account == (accounts.AccountID{}) || page[0].Page != "/models/acme/m" || page[0].Model != "acme/m" {
 		t.Errorf("the signed-in feedback is stored as %+v", page)
+	}
+	if strings.Contains(rows, "192.0.2") {
+		t.Errorf("a stored feedback holds the sender's address: %s", rows)
 	}
 }
 

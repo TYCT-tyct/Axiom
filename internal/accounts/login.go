@@ -22,6 +22,9 @@ const (
 	emailKind  = "email"
 	userKind   = "user"
 	domainKind = "signup_domain"
+	// feedbackKind is a network's feedback from the models pages, which is not an attempt at signing in but is
+	// limited the same way and kept no longer.
+	feedbackKind = "feedback"
 )
 
 // takeScript spends one of a bucket's attempts, and giveScript returns one it spent: the same GCRA as buckets.take and

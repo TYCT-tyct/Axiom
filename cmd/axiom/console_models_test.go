@@ -66,7 +66,7 @@ func TestPublicModelsFilterAndProject(t *testing.T) {
 		},
 	}}
 	api := consoleAPI{models: fake}
-	ctx := context.WithValue(context.Background(), callKey{}, call{site: accounts.Site{DefaultTier: tier, ModelPricesPublic: true, ModelPricesPublicReady: true}})
+	ctx := context.WithValue(context.Background(), callKey{}, call{site: accounts.Site{Main: true, DefaultTier: tier, ModelPricesPublic: true, ModelPricesPublicReady: true}})
 	call := func(params consoleapi.ListPublicModelsParams) consoleapi.PublicModelList {
 		t.Helper()
 		response, err := api.ListPublicModels(ctx, consoleapi.ListPublicModelsRequestObject{Params: params})
@@ -180,7 +180,7 @@ func TestPublicPricingDisplayAmountIsExact(t *testing.T) {
 func TestPublicModelsOmitPricesWhenHidden(t *testing.T) {
 	fake := pricedFakeModel(t)
 	api := consoleAPI{models: fake}
-	list := api.publicModels(consoleapi.ListPublicModelsParams{}, billing.Audience{}, false)
+	list := api.publicModels(consoleapi.ListPublicModelsParams{}, fake.Public(billing.Audience{}), false)
 	if len(list.Data) != 1 || list.Data[0].Pricing != nil || (*list.Data[0].Endpoints)[0].Pricing != nil {
 		t.Fatalf("hidden prices: %+v", list)
 	}

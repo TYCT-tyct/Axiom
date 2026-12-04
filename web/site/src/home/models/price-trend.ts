@@ -18,7 +18,7 @@ function inForce(changes: readonly Change[], day: string) {
   for (const change of changes) {
     if (Date.parse(change.at) <= end) found = change;
   }
-  return found?.pricing.currency === "USD" ? found.pricing : undefined;
+  return found?.pricing?.currency === "USD" ? found.pricing : undefined;
 }
 
 export function priceTrend(changes: readonly Change[], kind: TrendKind, days: readonly string[]) {

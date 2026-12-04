@@ -7,7 +7,8 @@
 -- pages read and the rollup deletes the rest (PrunePublic); a record older than its table's keep is not rolled into it.
 -- They start empty: the pages show the calls since this migration.
 
--- By UTC day: the calls whose last attempt was on endpoint_id, with their tokens, and the counted attempts on it.
+-- By UTC day: the calls whose last attempt was on endpoint_id, with their tokens in parts that add up to them (input,
+-- cache reads, cache writes, output), and the counted attempts on it.
 -- Kept 400 days: a year of the price trend's cache hits, 90 days of availability, 12 weeks of usage.
 CREATE TABLE observability.public_daily (
     site_id uuid NOT NULL,
@@ -20,6 +21,7 @@ CREATE TABLE observability.public_daily (
     tokens numeric NOT NULL,
     input numeric NOT NULL,
     cache_read numeric NOT NULL,
+    cache_write numeric NOT NULL,
     output numeric NOT NULL,
     cache_rate_read numeric NOT NULL,
     cache_rate_input numeric NOT NULL,

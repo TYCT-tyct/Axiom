@@ -8,6 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"axiom/internal/accounts"
 	"axiom/internal/billing"
 	"axiom/internal/catalog"
 	"axiom/internal/gateway"
@@ -24,8 +25,19 @@ type modelProjection interface {
 // a key (gateway.PublicAudience). A site may keep its prices to signed-in members; the models, their limits and
 // endpoints stay public, only the prices are left out.
 func (c consoleAPI) ListPublicModels(ctx context.Context, request consoleapi.ListPublicModelsRequestObject) (consoleapi.ListPublicModelsResponseObject, error) {
-	audience, prices := gateway.PublicAudience(callOf(ctx).site)
-	return consoleapi.ListPublicModels200JSONResponse(c.publicModels(request.Params, audience, prices)), nil
+	site := callOf(ctx).site
+	audience, prices := gateway.PublicAudience(site)
+	return consoleapi.ListPublicModels200JSONResponse(c.publicModels(request.Params, c.siteModels(site, audience), prices)), nil
+}
+
+// siteModels is what site publishes to audience on its public pages. A node builds one projection, from the main
+// site's published prices (salePrices), so it is the main site's alone: another site's pages list none of its models
+// or lines rather than the main site's.
+func (c consoleAPI) siteModels(site accounts.Site, audience billing.Audience) []gateway.PublicModel {
+	if c.models == nil || !site.Main {
+		return nil
+	}
+	return c.models.Public(audience)
 }
 
 // ListAccountModels answers the console's models and prices page at the signed-in account's current tier. The account
@@ -37,18 +49,17 @@ func (c consoleAPI) ListAccountModels(ctx context.Context, request consoleapi.Li
 	if err != nil {
 		return nil, err
 	}
-	audience := billing.Audience{Account: principal.AccountID(), Tier: tier}
-	return consoleapi.ListAccountModels200JSONResponse(c.publicModels(consoleapi.ListPublicModelsParams(request.Params), audience, true)), nil
-}
-
-// publicModels filters the projection and writes it in the contract's shape. Filtering here, not in the gateway, keeps
-// the pages' three query parameters together with the shape they narrow. prices says whether this caller may see the
-// sale prices; when it is false, a model's and an endpoint's pricing is left out rather than sent as zero.
-func (c consoleAPI) publicModels(params consoleapi.ListPublicModelsParams, audience billing.Audience, prices bool) consoleapi.PublicModelList {
 	var models []gateway.PublicModel
 	if c.models != nil {
-		models = c.models.Public(audience)
+		models = c.models.Public(billing.Audience{Account: principal.AccountID(), Tier: tier})
 	}
+	return consoleapi.ListAccountModels200JSONResponse(c.publicModels(consoleapi.ListPublicModelsParams(request.Params), models, true)), nil
+}
+
+// publicModels filters the projected models and writes them in the contract's shape. Filtering here, not in the
+// gateway, keeps the pages' three query parameters together with the shape they narrow. prices says whether this caller
+// may see the sale prices; when it is false, a model's and an endpoint's pricing is left out rather than sent as zero.
+func (c consoleAPI) publicModels(params consoleapi.ListPublicModelsParams, models []gateway.PublicModel, prices bool) consoleapi.PublicModelList {
 	var snap *catalog.Snapshot
 	if c.catalog != nil {
 		snap, _ = c.catalog.Current() //nolint:errcheck // a stale catalog leaves the catalog's facts out, as an older node does

@@ -152,9 +152,12 @@ WITH batch AS (
     WHERE c.at >= now() - interval '400 days'
         AND ((a.outcome = 'committed' AND a.error_kind = '') OR a.error_kind IN ('upstream_error', 'timeout', 'transport'))
 ), outputs AS (
-    -- A pending call's usage was never known: it counts as a call, with no tokens.
+    -- A pending call's usage was never known: it counts as a call, with no tokens. A call the client left has no error
+    -- kind, but its attempt the leaving ended has `cancelled`: it neither succeeded nor failed, as the line's attempt.
     SELECT c.request_id, c.site_id, c.at, c.endpoint_id, c.error_kind, c.latency_ms, c.first_token_ms, c.usage,
         c.physical_input, c.billing_pending,
+        c.error_kind = '' AND NOT EXISTS (SELECT 1 FROM observability.call_attempt a
+            WHERE a.request_id = c.request_id AND a.at = c.at AND a.error_kind = 'cancelled') AS succeeded,
         CASE WHEN c.endpoint_id = '00000000-0000-0000-0000-000000000000' THEN c.model ELSE '' END AS model,
         (c.at AT TIME ZONE 'UTC')::date AS day,
         date_trunc('hour', c.at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS hour,
@@ -166,23 +169,29 @@ WITH batch AS (
     WHERE c.at >= now() - interval '400 days'
 ), public_calls AS (
     -- A reply is timed for its speed when it succeeded, streamed, and had at least 50 output tokens after its first, as
-    -- quality times an endpoint.
-    SELECT o.*, o.error_kind = '' AND NOT o.billing_pending AND o.first_token_ms > 0 AND o.latency_ms > o.first_token_ms
-            AND o.output_tokens >= 50 AS timed
+    -- quality times an endpoint. The tokens are parted so the parts add up to them: the prompt is the tokens less the
+    -- output, its cache reads and then its cache writes are taken from it as far as it reaches (a reported cache can
+    -- overlap), and the rest is input.
+    SELECT o.*, o.succeeded AND NOT o.billing_pending AND o.first_token_ms > 0 AND o.latency_ms > o.first_token_ms
+            AND o.output_tokens >= 50 AS timed,
+        o.counted_tokens - o.output_tokens - r.cache_read - w.cache_write AS input_part, r.cache_read AS cache_read_part,
+        w.cache_write AS cache_write_part
     FROM outputs o
+    CROSS JOIN LATERAL (SELECT least(CASE WHEN o.billing_pending THEN 0 ELSE coalesce((o.usage->>'cache_read')::numeric,0) END,
+        o.counted_tokens - o.output_tokens) AS cache_read) r
+    CROSS JOIN LATERAL (SELECT least(CASE WHEN o.billing_pending THEN 0 ELSE coalesce((o.usage->>'cache_write')::numeric,0)
+        + coalesce((o.usage->>'cache_write_1h')::numeric,0) END, o.counted_tokens - o.output_tokens - r.cache_read) AS cache_write) w
 ), public_days AS (
     -- One insert per row key: the call's own counts and its attempts' are summed before they are written.
     INSERT INTO observability.public_daily AS d (site_id,day,model,endpoint_id,requests,successes,failures,tokens,input,
-        cache_read,output,cache_rate_read,cache_rate_input,attempts,attempt_failures)
+        cache_read,cache_write,output,cache_rate_read,cache_rate_input,attempts,attempt_failures)
     SELECT site_id, day, model, endpoint_id, sum(requests), sum(successes), sum(failures), sum(tokens), sum(input),
-        sum(cache_read), sum(output), sum(cache_rate_read), sum(cache_rate_input), sum(attempts), sum(attempt_failures)
+        sum(cache_read), sum(cache_write), sum(output), sum(cache_rate_read), sum(cache_rate_input), sum(attempts),
+        sum(attempt_failures)
     FROM (
-        SELECT site_id, day, model, endpoint_id, 1 AS requests, (error_kind = '')::int AS successes,
+        SELECT site_id, day, model, endpoint_id, 1 AS requests, succeeded::int AS successes,
             (error_kind IN ('upstream_error', 'timeout', 'no_endpoint'))::int AS failures, counted_tokens AS tokens,
-            CASE WHEN billing_pending THEN 0 ELSE coalesce((usage->>'input')::numeric,0)
-                + coalesce((usage->>'audio_in')::numeric,0) + coalesce((usage->>'image_in')::numeric,0) END AS input,
-            CASE WHEN billing_pending THEN 0 ELSE coalesce((usage->>'cache_read')::numeric,0) END AS cache_read,
-            output_tokens AS output,
+            input_part AS input, cache_read_part AS cache_read, cache_write_part AS cache_write, output_tokens AS output,
             CASE WHEN usage ? 'cache_read' AND physical_input >= 0 AND NOT billing_pending
                 THEN (usage->>'cache_read')::numeric ELSE 0 END AS cache_rate_read,
             CASE WHEN usage ? 'cache_read' AND physical_input >= 0 AND NOT billing_pending
@@ -190,7 +199,7 @@ WITH batch AS (
             0 AS attempts, 0 AS attempt_failures
         FROM public_calls
         UNION ALL
-        SELECT site_id, (at AT TIME ZONE 'UTC')::date, '', endpoint_id, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, failed::int
+        SELECT site_id, (at AT TIME ZONE 'UTC')::date, '', endpoint_id, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, failed::int
         FROM counted_attempts
     ) parts
     GROUP BY 1, 2, 3, 4
@@ -198,7 +207,8 @@ WITH batch AS (
     ON CONFLICT (site_id,day,model,endpoint_id) DO UPDATE SET
         requests=d.requests+excluded.requests, successes=d.successes+excluded.successes,
         failures=d.failures+excluded.failures, tokens=d.tokens+excluded.tokens, input=d.input+excluded.input,
-        cache_read=d.cache_read+excluded.cache_read, output=d.output+excluded.output,
+        cache_read=d.cache_read+excluded.cache_read, cache_write=d.cache_write+excluded.cache_write,
+        output=d.output+excluded.output,
         cache_rate_read=d.cache_rate_read+excluded.cache_rate_read,
         cache_rate_input=d.cache_rate_input+excluded.cache_rate_input,
         attempts=d.attempts+excluded.attempts, attempt_failures=d.attempt_failures+excluded.attempt_failures
@@ -212,7 +222,7 @@ WITH batch AS (
         (1::smallint, p.first_token_ms::numeric, p.first_token_ms > 0),
         (2::smallint, p.output_tokens * 100000 / nullif(p.latency_ms - p.first_token_ms, 0), p.timed),
         (3::smallint, p.first_token_ms + 500 * (p.latency_ms - p.first_token_ms) / nullif(p.output_tokens, 0), p.timed),
-        (4::smallint, p.latency_ms::numeric, p.error_kind = '' AND p.first_token_ms = 0)) AS v(measure, value, kept)
+        (4::smallint, p.latency_ms::numeric, p.succeeded AND p.first_token_ms = 0)) AS v(measure, value, kept)
     WHERE v.kept AND p.at >= now() - interval '31 days' AND p.endpoint_id <> '00000000-0000-0000-0000-000000000000'
     GROUP BY 1, 2, 3, 4, 5
     ORDER BY 1, 2, 3, 4, 5
@@ -232,7 +242,7 @@ WITH batch AS (
     INSERT INTO observability.public_rescues AS r (site_id,day,failed_endpoint,rescue_endpoint,calls)
     SELECT p.site_id, p.day, a.endpoint_id, p.endpoint_id, count(DISTINCT p.request_id)
     FROM public_calls p JOIN counted_attempts a ON a.request_id = p.request_id
-    WHERE p.error_kind = '' AND a.failed AND a.endpoint_id <> p.endpoint_id AND p.at >= now() - interval '31 days'
+    WHERE p.succeeded AND a.failed AND a.endpoint_id <> p.endpoint_id AND p.at >= now() - interval '31 days'
     GROUP BY 1, 2, 3, 4
     ORDER BY 1, 2, 3, 4
     ON CONFLICT (site_id,day,failed_endpoint,rescue_endpoint) DO UPDATE SET calls=r.calls+excluded.calls

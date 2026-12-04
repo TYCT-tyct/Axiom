@@ -52,8 +52,8 @@ func cached[T any](c *pageCache, key string, now time.Time, build func() (T, err
 	c.mu.Lock()
 	e, ok := c.entries[key]
 	c.mu.Unlock()
-	if ok && now.Sub(e.at) < pageTTL {
-		return e.value.(T), nil //nolint:forcetypeassert // only this function stores under a key, with the key's T
+	if v, isT := e.value.(T); ok && isT && now.Sub(e.at) < pageTTL {
+		return v, nil
 	}
 	v, err := build()
 	if err != nil {
@@ -83,9 +83,9 @@ type pageView struct {
 func (c consoleAPI) pageView(ctx context.Context) pageView {
 	site := callOf(ctx).site
 	audience, _ := gateway.PublicAudience(site)
-	v := pageView{site: uuid.UUID(site.ID), byID: map[string]int{}, byCatalog: map[catalog.ModelID]string{}, lines: map[string]map[string]bool{}}
-	if c.models != nil {
-		v.models = c.models.Public(audience)
+	v := pageView{
+		site: uuid.UUID(site.ID), models: c.siteModels(site, audience),
+		byID: map[string]int{}, byCatalog: map[catalog.ModelID]string{}, lines: map[string]map[string]bool{},
 	}
 	if c.catalog != nil {
 		v.snap, _ = c.catalog.Current() //nolint:errcheck // a stale catalog only leaves names unresolved
