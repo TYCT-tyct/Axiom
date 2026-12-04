@@ -1,11 +1,9 @@
-import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
-import { can, LoadMore, useSession } from "@axiom/app";
-import { ActionButton, Card, RowList, Text, useFormat } from "@axiom/ui";
+import type { AdminSchemas } from "@axiom/api";
+import { LoadMore } from "@axiom/app";
+import { Card, RowList, Text, useFormat } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChangeDialog } from "../change";
 import type { SupplierView } from "../queries";
 import { basisPoints } from "./inbox";
 import { BuiltState } from "./parts";
@@ -50,7 +48,6 @@ function Runs({ detail }: { detail: SupplierView }) {
           ? t("upstream.sync.last", { what, at: format.dateTimeMinute(new Date(last)) })
           : t("upstream.sync.never", { what })
       }
-      actions={<SyncNow supplier={supplier} />}
     >
       <BuiltState query={runs}>
         {() => (
@@ -90,41 +87,6 @@ function describe(t: TFunction<"admin">, run: Run) {
       }),
     )
     .join("；");
-}
-
-// 现在同步: every part of the sync made due now; what it changed shows in the list once it has run.
-function SyncNow({ supplier }: { supplier: AdminSchemas["Supplier"] }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const synced = supplier.status === "connecting" || supplier.status === "active" || supplier.status === "low_balance";
-  if (!can(useSession(), "suppliers.manage") || !synced || modeOf(supplier) !== "relay") return null;
-  return (
-    <>
-      <ActionButton size="sm" icon="status" onClick={() => setOpen(true)}>
-        {t("upstream.sync.now")}
-      </ActionButton>
-      {open ? (
-        <ChangeDialog
-          operation={`supplier-sync:${supplier.id}`}
-          title={t("upstream.sync.nowTitle", { name: supplier.name })}
-          intro={<p>{t("upstream.sync.nowBody")}</p>}
-          action={t("upstream.sync.nowAction")}
-          read={() => null}
-          send={(_, { reason, key }) =>
-            unwrapChange(
-              adminApi.POST("/api/admin/v1/suppliers/{supplier_id}/sync-requests", {
-                params: { path: { supplier_id: supplier.id }, header: { "Idempotency-Key": key } },
-                body: { reason },
-              }),
-            )
-          }
-          done={() => null}
-          toast={() => t("upstream.sync.queued")}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
-    </>
-  );
 }
 
 function Reconciliation({ supplierId }: { supplierId: string }) {

@@ -120,17 +120,28 @@ test.describe("site brand, workspace and login limits", () => {
   });
 });
 
+// An endpoint of the open channel's models tab, opened in its drawer from the row of its name and group.
+async function openEndpoint(page: Page, name: string, group: string) {
+  await page
+    .getByRole("row")
+    .filter({ hasText: name })
+    .filter({ hasText: group })
+    .getByText(name, { exact: true })
+    .click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+}
+
 test.describe("supplier endpoint toggle and credential limits", () => {
   test("disabling and enabling an endpoint updates routing state through ChangeDialog", async ({ page }) => {
     const state = await open(page, `/suppliers/${uuid(2, 1)}?tab=models`);
-    await page.getByText(zhText("upstream.models.listed"), { exact: true }).click();
-    await page.getByRole("button", { name: "停用端点 gpt-test-mini（分组 Maple）" }).click();
+    await openEndpoint(page, "gpt-test-mini", "Maple");
+    await press(page, "upstream.endpoint.disable").click();
     await send(page, "temporarily take endpoint out of rotation");
     await expect(done(page)).toBeVisible();
     expect(state.suppliers[0]?.endpoints[1]?.enabled).toBe(false);
     await close(page);
 
-    await page.getByRole("button", { name: "启用端点 gpt-test-mini（分组 Maple）" }).click();
+    await press(page, "upstream.endpoint.enable").click();
     await send(page, "return endpoint after upstream fix");
     await expect(done(page)).toBeVisible();
     expect(state.suppliers[0]?.endpoints[1]?.enabled).toBe(true);
@@ -150,11 +161,11 @@ test.describe("supplier endpoint toggle and credential limits", () => {
     endpoint.model_id = uuid(5, 1);
     endpoint.cost_reason = "unpriced";
     await page.goto(`/suppliers/${uuid(2, 2)}?tab=models`);
-    await page.getByText(zhText("upstream.models.listed"), { exact: true }).click();
     const row = page.getByRole("row").filter({ hasText: "unpriced-model" });
-    await expect(row).toContainText(zhText("suppliers.endpoints.state.unknown"));
+    await expect(row).toContainText(zhText("upstream.names.states.listedOff"));
 
-    await page.getByRole("button", { name: "确认 unpriced-model 的底价（分组 Maple 2）" }).click();
+    await openEndpoint(page, "unpriced-model", "Maple 2");
+    await press(page, "upstream.basePrice.open").click();
     // the official price is the default (input 3 per million tokens); the cost is the server's, said as a formula
     await expect(dialog(page).getByText("3", { exact: true })).toBeVisible();
     await expect(dialog(page)).toContainText(zhText("upstream.basePrice.formula"));
@@ -162,10 +173,9 @@ test.describe("supplier endpoint toggle and credential limits", () => {
     await expect(done(page)).toBeVisible();
     expect(endpoint.cost_state).toBe("known");
     await close(page);
-    await expect(row).toContainText(zhText("suppliers.endpoints.state.ready"));
+    await expect(row).toContainText(zhText("upstream.names.states.inRoute"));
 
     // the price lines are the server's figure: the base times the group ratio 1.5
-    await page.getByRole("button", { name: "打开 unpriced-model 的价目和检测" }).click();
     await expect(page.getByText(zhText("upstream.endpoint.sources.confirmed"))).toBeVisible();
     await expect(page.getByText("4.5 USD")).toBeVisible();
     await press(page, "upstream.basePrice.clear").click();
@@ -193,13 +203,16 @@ test.describe("supplier endpoint toggle and credential limits", () => {
     if (!reference) throw new Error("the usual data prices model 1");
     reference.source = "manual";
     await page.goto(`/suppliers/${uuid(2, 1)}?tab=models`);
-    await page.getByText(zhText("upstream.models.listed"), { exact: true }).click();
     await expect(page.getByRole("row").filter({ hasText: "rate-limited-model" })).toContainText(
-      zhText("suppliers.endpoints.state.unknown"),
+      zhText("upstream.names.states.listedOff"),
     );
-    const offer = page.getByRole("button", { name: "确认 unpriced-model 的底价（分组 Maple）" });
-    await expect(offer).toBeVisible();
-    await expect(page.getByRole("button", { name: "确认 rate-limited-model 的底价（分组 Maple）" })).toHaveCount(0);
+    // the price it cannot express has no base to offer; the one it does not publish has
+    await openEndpoint(page, "rate-limited-model", "Maple");
+    await expect(page.getByText(zhText("upstream.endpoint.noCost"))).toBeVisible();
+    await expect(press(page, "upstream.basePrice.open")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await openEndpoint(page, "unpriced-model", "Maple");
+    const offer = press(page, "upstream.basePrice.open");
     await offer.click();
     await expect(dialog(page)).toContainText(`（${zhText("models.source.manual")}）`);
     const sent = page.waitForRequest(

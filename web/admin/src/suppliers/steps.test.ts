@@ -114,8 +114,8 @@ describe("steps", () => {
   });
 
   it.each([
-    ["direct", false, ["connected", "pasted", "line", "models", "cost"]],
-    ["cloud", false, ["credential", "regions", "line", "models", "cost"]],
+    ["direct", false, ["connected", "pasted", "models", "cost"]],
+    ["cloud", false, ["credential", "regions", "models", "cost"]],
   ] as const)("names a %s supplier's steps by its way in", (mode, regionless, keys) => {
     const all = steps(input({ mode, regionless, endpoints: [] }));
     expect(all.map((step) => step.key)).toEqual(keys);

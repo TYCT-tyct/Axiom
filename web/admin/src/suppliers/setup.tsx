@@ -20,15 +20,7 @@ export function Setup({ detail }: { detail: SupplierView }) {
   const [unit, setUnit] = useState(false);
   const { supplier } = detail;
   const mode = modeOf(supplier);
-  const all = steps({
-    mode,
-    status: supplier.status,
-    groups: detail.groups,
-    credentials: detail.credentials,
-    endpoints: detail.endpoints,
-    hasUnitValue: supplier.unit_value !== undefined,
-    regionless: supplier.kind === "azure",
-  });
+  const all = stepsOf(detail);
   // The dialog that does the last step outlives the checklist it was opened from, which goes once every step is done:
   // it sits beside the card, in the same place either way, so it keeps what it showed.
   const dialog = unit ? <UnitValueDialog supplier={supplier} onClose={() => setUnit(false)} /> : null;
@@ -67,6 +59,23 @@ export function Setup({ detail }: { detail: SupplierView }) {
     </>
   );
 }
+
+// The account's steps, from its detail.
+function stepsOf({ supplier, groups, credentials, endpoints }: SupplierView) {
+  return steps({
+    mode: modeOf(supplier),
+    status: supplier.status,
+    groups,
+    credentials,
+    endpoints,
+    hasUnitValue: supplier.unit_value !== undefined,
+    regionless: supplier.kind === "azure",
+  });
+}
+
+// Whether every step is done: the account then takes traffic and shows its figures (while it is being connected, the
+// checklist is at the top and the five figures are not).
+export const connected = (detail: SupplierView) => stepsOf(detail).every((step) => step.done);
 
 function titleOf(t: T, step: Step, mode: ReturnType<typeof modeOf>) {
   if (step.key === "connected")
