@@ -35,10 +35,10 @@ export type Filters = {
   view: View;
 };
 
-export const ctxStops = [0, 128_000, 256_000, 1_000_000] as const;
+const ctxStops = [0, 128_000, 256_000, 1_000_000] as const;
 // left to right: free only, $1, $5, any price
-export const priceStops = [0, 1, 5, Number.POSITIVE_INFINITY] as const;
-export const tpsStops = [0, 50, 100, 200] as const;
+const priceStops = [0, 1, 5, Number.POSITIVE_INFINITY] as const;
+const tpsStops = [0, 50, 100, 200] as const;
 const anyPrice = priceStops.length - 1;
 
 export const emptyFilters: Filters = {
@@ -68,8 +68,6 @@ const has: Record<ListGroup, (entry: Entry, value: string) => boolean> = {
   makers: (entry, value) => entry.author === value,
   lines: (entry, value) => entry.lines.includes(value),
 };
-
-export const hasOption = (entry: Entry, group: ListGroup, value: string) => has[group](entry, value);
 
 function searched(entry: Entry, q: string) {
   const words = q.trim().toLowerCase();

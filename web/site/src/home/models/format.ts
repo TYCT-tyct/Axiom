@@ -62,7 +62,7 @@ export function secondsText(ms: number | undefined, lang: Lang) {
   return lang === "zh" ? `${text} 秒` : `${text} s`;
 }
 
-export const pctText = (ratio: number | undefined, digits = 1) =>
+const pctText = (ratio: number | undefined, digits = 1) =>
   ratio === undefined || !Number.isFinite(ratio) ? missing : `${(ratio * 100).toFixed(digits)}%`;
 
 export function changeText(ratio: number) {

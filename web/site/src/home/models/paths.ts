@@ -24,7 +24,7 @@ const fromPaths = {
   speed: "/rankings/speed",
   evals: "/rankings/evals",
 } as const;
-export type From = keyof typeof fromPaths | "list";
+type From = keyof typeof fromPaths | "list";
 
 // backTarget is where a model's 返回 goes and what it is called: the page named by ?from=, or the list. When the page
 // before in this tab is that same page, going back to it keeps its filters and its scroll (`history`).

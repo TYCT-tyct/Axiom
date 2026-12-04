@@ -7,14 +7,14 @@ import { takeCsrfToken } from "./public-session";
 
 // The three things a visitor can tell us (topbar design 「需要的数据」「反馈」): a model the site lacks (with the search's
 // words), a language it lacks, and a number on a page that is wrong or unclear (with the page and the model on it).
-export type FeedbackKind = "model" | "language" | "data";
+type FeedbackKind = "model" | "language" | "data";
 export type FeedbackAsk = { kind: FeedbackKind; text?: string; modelId?: string };
 
 type Body = { kind: FeedbackKind; text: string; page: string; model_id?: string };
 
 // The send takes the session's token first, so a signed-in visitor's feedback is recorded as theirs whichever page it
 // is sent from; it answers 202 without a body, which is success.
-export const sendFeedback = async (body: Body) => {
+const sendFeedback = async (body: Body) => {
   await takeCsrfToken();
   await unwrapEmpty(consoleApi.POST("/api/console/v1/feedback", { body }));
 };

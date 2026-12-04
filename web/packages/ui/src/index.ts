@@ -88,7 +88,6 @@ export {
   ModelFilterForm,
   type ModelFilters,
   modelAbilities,
-  type PublicModel,
 } from "./components/models";
 export {
   BoardCard,
@@ -108,7 +107,7 @@ export {
   Uptime,
 } from "./components/models-board";
 export { Mono } from "./components/mono";
-export { NavChevron, NavFold, NavIcon, NavMenus, NavPanel, NavRows, useNavMenu } from "./components/nav-menus";
+export { NavFold, NavIcon, NavMenus, NavPanel, NavRows, useNavMenu } from "./components/nav-menus";
 export { Note } from "./components/note";
 export { Notice } from "./components/notice";
 export { NoticeActions, NoticeList, NoticeNote, NoticeRow } from "./components/notice-row";
@@ -171,7 +170,7 @@ export {
   systemScheme,
   toggledTheme,
 } from "./preferences";
-export { type NavCounts, type NavGroup, type NavPage, type NavPlace, navGroups, navPath, navPlace } from "./site-nav";
+export { type NavCounts, type NavPlace, navGroups, navPath, navPlace } from "./site-nav";
 export { startApp } from "./start";
 export { readStored, writeStored } from "./storage";
 export { useUrlParams, useUrlSelection } from "./url-state";

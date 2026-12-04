@@ -45,7 +45,7 @@ export function NavIcon({ page, size = 16 }: { page: NavPage | "docs"; size?: nu
 }
 
 // The small arrow after a trigger's name: it says the trigger opens a menu, and turns up while it is open.
-export function NavChevron({ size = 12 }: { size?: number }) {
+function NavChevron({ size = 12 }: { size?: number }) {
   return (
     <svg className={s.chevron} width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">
       <path

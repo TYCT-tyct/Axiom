@@ -17,7 +17,7 @@ export const features: readonly Feature[] = ["tools", "reasoning", "structured_o
 
 // A price the pages show: the vendor's reference price per million tokens, or per unit of another kind (an image, a
 // second of audio). `text` is the API's decimal as sent; `value` is only for sorting, filtering and arithmetic.
-export type PriceUnit = "mtok" | "piece" | "second" | "character" | "use";
+type PriceUnit = "mtok" | "piece" | "second" | "character" | "use";
 export type Price = { text: string; value: number; unit: PriceUnit };
 
 export type Entry = {

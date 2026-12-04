@@ -13,7 +13,7 @@ export type Query<T> = {
   refetch: () => void;
 };
 
-export function useCall<T>(call: ((signal: AbortSignal) => Promise<T>) | null, deps: readonly unknown[]): Query<T> {
+function useCall<T>(call: ((signal: AbortSignal) => Promise<T>) | null, deps: readonly unknown[]): Query<T> {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<Omit<Query<T>, "refetch">>({
     status: "pending",
