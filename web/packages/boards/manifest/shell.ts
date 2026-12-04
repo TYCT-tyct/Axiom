@@ -169,8 +169,8 @@ const stays: NonNullable<Region["css"]> = { ".ov .qgav": "view-transition-name:a
 // the space switch's menus (O1, #816), and the help menu's models and docs, which moved to the bar (menus above). Left
 // out, they cost the console nothing; the drawing is unchanged.
 const omitted = [
-  ".qhlp > [onclick*=soonD]",
-  ".qhlp > [onclick*=soonM]",
+  ".qhlp > .pmi:has(.ic-docs)",
+  ".qhlp > .pmi:has(.ic-models)",
   ".qhlp > .pmd:nth-of-type(2)",
   ".qdrs",
   ".qdr",
