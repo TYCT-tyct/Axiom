@@ -27,7 +27,7 @@
   height: 100%;
   border-radius: inherit;
   background: var(--adData);
-  transition: width var(--dur) var(--ease);
+  transition: width var(--d-base) var(--ease-tide);
 }
 
 .warn {

@@ -16,6 +16,7 @@ import { join } from "node:path";
 import ts from "typescript";
 import { contrast } from "../packages/ui/src/brand.ts";
 import { generatedBoard } from "./boards.ts";
+import { motionFindings } from "./motion-check.ts";
 
 type Rule =
   | "class-name"
@@ -556,7 +557,8 @@ export function check(files: Record<string, string>, baseline: Baseline): string
     Object.fromEntries(Object.entries(files).filter(([path, text]) => !generatedBoard(path, text))),
   );
   const now = counts(found);
-  const failures: string[] = [];
+  // The motion scale has no baseline and reads the generated boards too: they are what the pages load.
+  const failures: string[] = motionFindings(files);
   const rules = new Set([...Object.keys(now), ...Object.keys(baseline.counts)] as Rule[]);
   for (const rule of rules) {
     const was = baseline.counts[rule] ?? {};

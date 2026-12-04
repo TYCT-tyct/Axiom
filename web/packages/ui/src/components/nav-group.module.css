@@ -15,8 +15,8 @@
   line-height: 28px;
   white-space: nowrap;
   transition:
-    height 250ms ease-out,
-    color 250ms ease-out;
+    height var(--d-base) var(--ease-tide),
+    color var(--d-hover) var(--ease-in-water);
 }
 
 .tiles {

@@ -22,7 +22,7 @@
   background: var(--cardBg);
   box-shadow: inset 0 0 0 1px var(--ctl-line);
   color: var(--t3);
-  transition: box-shadow var(--dur) var(--ease);
+  transition: box-shadow var(--d-hover) var(--ease-in-water);
 }
 
 .search svg {
@@ -64,7 +64,7 @@
   line-height: 18px;
   text-align: center;
   color: var(--t3);
-  transition: opacity var(--dur) var(--ease);
+  transition: opacity var(--d-base) var(--ease-in-water);
 }
 
 .search:focus-within kbd,

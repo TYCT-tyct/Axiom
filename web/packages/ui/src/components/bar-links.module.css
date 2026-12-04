@@ -15,8 +15,8 @@
   color: var(--t2);
   white-space: nowrap;
   transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
+    background-color var(--d-hover) var(--ease-in-water),
+    color var(--d-hover) var(--ease-in-water);
 }
 
 .link:hover {

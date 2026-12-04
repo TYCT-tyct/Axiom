@@ -55,7 +55,7 @@
   height: 20px;
   border-radius: var(--r4);
   background: var(--hover);
-  animation: pulse 1.6s var(--ease) infinite;
+  animation: pulse 1.6s var(--ease-tide) infinite;
 }
 
 .w92 {

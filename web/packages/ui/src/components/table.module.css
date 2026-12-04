@@ -82,8 +82,8 @@
   font: inherit;
   cursor: pointer;
   transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
+    background-color var(--d-hover) var(--ease-in-water),
+    color var(--d-hover) var(--ease-in-water);
 }
 
 .end .sort {
@@ -110,7 +110,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0;
-  transition: opacity var(--dur) var(--ease);
+  transition: opacity var(--d-base) var(--ease-in-water);
 }
 
 .sort:hover svg {
@@ -154,7 +154,7 @@
    the selected wash with the accent bar on its first cell. */
 .open {
   cursor: pointer;
-  transition: background-color var(--dur) var(--ease);
+  transition: background-color var(--d-hover) var(--ease-in-water);
 }
 
 .open:hover {
@@ -170,7 +170,7 @@
 /* A row an edit just changed lights once in the accent's wash and fades (the admin's adRowFlash): a highlight that
    holds, then goes, so it runs the board's 1500ms rather than a transition's 250. */
 .flash > td {
-  animation: flash 1500ms var(--ease) both;
+  animation: flash 1500ms var(--ease-in-water) both;
 }
 
 @keyframes flash {

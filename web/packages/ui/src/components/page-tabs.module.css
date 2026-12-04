@@ -22,8 +22,8 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 250ms ease-out,
-    color 250ms ease-out;
+    background-color var(--d-hover) var(--ease-in-water),
+    color var(--d-hover) var(--ease-in-water);
 }
 
 .tab:hover {

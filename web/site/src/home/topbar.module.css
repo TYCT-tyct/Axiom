@@ -63,8 +63,8 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 250ms ease-out,
-    color 250ms ease-out;
+    background-color var(--d-hover) var(--ease-in-water),
+    color var(--d-hover) var(--ease-in-water);
 }
 
 .page:hover,
@@ -119,7 +119,7 @@
   font-weight: 500;
   color: var(--priFg);
   white-space: nowrap;
-  transition: background-color 250ms ease-out;
+  transition: background-color var(--d-hover) var(--ease-in-water);
 }
 
 .primary:hover,
@@ -198,7 +198,7 @@
   opacity: 0;
   pointer-events: none;
   transform: translateX(-50%);
-  transition: opacity 250ms ease-out;
+  transition: opacity var(--d-base) var(--ease-in-water);
 }
 
 .hint[data-on] {
@@ -224,7 +224,7 @@
   font-size: var(--fs16);
   line-height: 22px;
   color: var(--t1);
-  transition: background-color 150ms ease-out;
+  transition: background-color var(--d-hover) var(--ease-in-water);
 }
 
 .menuItem:hover {
