@@ -159,6 +159,9 @@
   --dur: 250ms;
   --ease: ease-out;
   --easeB: ease-out;
+  /* an icon's small motion on hover and its fill on selection (AxIcons: 200ms, the water curve) */
+  --dur-icon: 200ms;
+  --ease-in-water: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root[data-neutral="slate"] {

@@ -95,7 +95,7 @@ export { type PageTab, PageTabs } from "./components/page-tabs";
 export { usePageTitle } from "./components/page-title";
 export { Panel } from "./components/panel";
 export { Popover } from "./components/popover";
-export { Globe, SeaIcon } from "./components/pref-icons";
+export { Globe, SeaIcon, strokeFor24 } from "./components/pref-icons";
 export { ProposalCard } from "./components/proposal-card";
 export { QrMatrix } from "./components/qr-matrix";
 export { ReasonPicks } from "./components/reason-picks";

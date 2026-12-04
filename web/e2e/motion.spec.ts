@@ -24,6 +24,6 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
     expect(rest.length).toBeGreaterThan(0);
     await button.hover();
     await expect.poll(async () => (await read()).some((part, i) => part.transform !== rest[i]?.transform)).toBe(true);
-    // 250ms (tokens.css --dur): a global override to 1ms would show here as 0.001s
-    for (const { duration } of await read()) expect(duration).toBe("0.25s");
+    // 200ms (tokens.css --dur-icon): a global override to 1ms would show here as 0.001s
+    for (const { duration } of await read()) expect(duration).toBe("0.2s");
   });

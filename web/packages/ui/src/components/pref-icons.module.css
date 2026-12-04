@@ -39,9 +39,16 @@
 }
 
 .globe {
+  --icon-go: var(--icon-hover, 0);
   display: block;
   flex: none;
   overflow: visible;
+  rotate: calc(var(--icon-go) * 24deg);
+  transition: rotate var(--dur-icon) var(--ease-in-water);
+}
+
+.globe:hover {
+  --icon-go: 1;
 }
 
 .look {

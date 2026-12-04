@@ -86,6 +86,10 @@
   background: var(--hover);
 }
 
+.globe:hover {
+  --icon-hover: 1;
+}
+
 .icon,
 .globe {
   width: 44px;
