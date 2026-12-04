@@ -11,6 +11,7 @@ import settingWords from "../locales/settings";
 import zh from "../locales/zh/legal-documents";
 import { Actions, Head, Time } from "../parts";
 import { legalDocumentQuery } from "../policy-queries";
+import { useCardScope } from "../setting-rows";
 import { SiteContentPage } from "../site-content-page";
 
 // The scope label of the card is a word of the settings.
@@ -24,7 +25,7 @@ type Document = AdminSchemas["LegalDocument"];
 export default function LegalDocuments() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.legal")} description={t("legalDocs.description")}>
+    <SiteContentPage title={t("shell.nav.legal")} scope="site">
       {(siteId) => <History siteId={siteId} />}
     </SiteContentPage>
   );
@@ -32,6 +33,7 @@ export default function LegalDocuments() {
 
 function History({ siteId }: { siteId: string }) {
   const { t } = useTranslation();
+  const cardScope = useCardScope("site");
   const query = useInfiniteQuery(legalDocumentQuery(siteId));
   const [selected, setSelected] = useState<Document>();
   const [publishing, setPublishing] = useState(false);
@@ -45,7 +47,7 @@ function History({ siteId }: { siteId: string }) {
           </ActionButton>
         </Actions>
       ) : null}
-      <Card title={t("legalDocs.history")} layout="flush" scope={{ label: t("scope.site"), tip: t("scope.siteTip") }}>
+      <Card title={t("legalDocs.history")} layout="flush" scope={cardScope}>
         <DataState query={query} isEmpty={() => rows.length === 0} empty={<EmptyState title={t("legalDocs.empty")} />}>
           {() => <Versions documents={rows} select={setSelected} />}
         </DataState>

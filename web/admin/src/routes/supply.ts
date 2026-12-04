@@ -3,7 +3,7 @@ import { modelStatus } from "../models/catalog";
 import { tabOf } from "../tab-of";
 import { movedPage, shellPage, text } from "./shell";
 
-// 渠道与模型: the upstreams, models, routing, pricing and plugins.
+// 上游与模型: the upstreams, models, routing, pricing and plugins.
 export const supplyRoutes = [
   shellPage(
     "/suppliers",

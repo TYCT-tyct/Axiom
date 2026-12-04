@@ -29,7 +29,6 @@ export function AccountsTab() {
       unit={t("users.unitAccount")}
       keyOf={(user) => user.account_id}
       columns={accountColumns(t, format)}
-      lede={t("users.accountsLede")}
     >
       {({ selected, keys, select }) => (selected ? <AccountDrawer id={selected} keys={keys} select={select} /> : null)}
     </UserTable>

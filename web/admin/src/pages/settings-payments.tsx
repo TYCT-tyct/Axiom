@@ -20,7 +20,7 @@ type Key = "payments.open" | "payments.min" | "payments.max" | "payments.buffer"
 export default function PaymentSettings() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.payments")} description={t("settings.pages.payments.lede")}>
+    <SiteContentPage title={t("shell.nav.payments")} scope="site">
       {(siteId, currency) => (
         <>
           <Loaded siteId={siteId} currency={currency} />

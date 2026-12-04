@@ -235,3 +235,59 @@
     display: none;
   }
 }
+
+/* A row its tick picked (the admin's tr.adsel) sits in the selected wash. */
+.picked > td {
+  background: var(--selected);
+}
+
+/* A header with a tip on how it is worked out: its words underlined in dashes (the design's 列名下有一条虚线). */
+.hint {
+  text-decoration: underline dashed var(--line3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: help;
+}
+
+/* The narrow column of the rows' ticks (td.adckc): the box's width, no gap to the next column. */
+.tick {
+  width: 16px;
+  padding-right: 0;
+}
+
+/* One section's head across the table (tr.adzh): the hover wash, its name, a few words and an action at the end. */
+.section > th,
+.section > td {
+  padding-block: 8px;
+  background: var(--hover);
+  font-weight: 400;
+  text-align: left;
+}
+
+.sectionLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sectionLine b {
+  flex: none;
+  font-size: var(--fs14);
+  font-weight: 500;
+  color: var(--t1);
+}
+
+.sectionMeta {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs12);
+  color: var(--t2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sectionAction {
+  flex: none;
+  margin-left: auto;
+}

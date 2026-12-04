@@ -12,8 +12,19 @@ const gap = 6;
 // when it takes focus, so a keyboard reaches every tip. Esc, leaving, a press or a scroll hides it. Without children it
 // is a truncated cell (the admin's adEll): the text cut to the column with an ellipsis, the tip holding all of it. The
 // tip is in the top layer (a manual popover), so a table's scroll box or a panel does not clip it; it sits above the
-// trigger, or under it where the window has no room.
-export function Tooltip({ text, children, width }: { text: string; children?: ReactNode; width?: number }) {
+// trigger, or under it where the window has no room. A passive tip shows on hover only and takes no focus, for words
+// inside a control that already takes it (a sortable header), which then carries the text as its description.
+export function Tooltip({
+  text,
+  children,
+  width,
+  passive = false,
+}: {
+  text: string;
+  children?: ReactNode;
+  width?: number;
+  passive?: boolean;
+}) {
   const id = useId();
   const trigger = useRef<HTMLSpanElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
@@ -45,8 +56,8 @@ export function Tooltip({ text, children, width }: { text: string; children?: Re
     // biome-ignore lint/a11y/noStaticElementInteractions: the handlers only show and hide the tip; the trigger does nothing.
     <span
       ref={trigger}
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: the tip has to be reachable from the keyboard, so its trigger takes focus.
-      tabIndex={0}
+      // A passive tip is inside a control that takes focus; any other one is reached from the keyboard by its trigger.
+      tabIndex={passive ? undefined : 0}
       className={classes(s.root, !children && s.clip)}
       style={width ? ({ "--w": `${width}px` } as Record<`--${string}`, string>) : undefined}
       aria-describedby={open && children ? id : undefined}
@@ -56,7 +67,7 @@ export function Tooltip({ text, children, width }: { text: string; children?: Re
       }}
       onPointerLeave={hide}
       onPointerDown={hide}
-      onFocus={() => setOpen(true)}
+      onFocus={passive ? undefined : () => setOpen(true)}
       onBlur={hide}
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {

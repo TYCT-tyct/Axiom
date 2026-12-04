@@ -130,12 +130,15 @@ export default {
       denyDetail: "和允许的冲突时，以这里为准。常见的一次性邮箱可以加在这里。",
     },
   },
-  // How far a change on a settings card reaches, in the card's top right (adscope in admin_set.js).
+  // How far a settings page reaches, written once beside its title (adHead's adpsc), and a card that reaches otherwise
+  // in its own top right (adscope in admin_set.js).
   scope: {
     site: "当前站点",
     siteTip: "只对当前站点生效",
     platform: "整个平台",
     platformTip: "对平台上的所有站点生效",
+    sitePageTip: "这一页的设置只对当前站点生效",
+    platformPageTip: "这一页的设置对平台上的所有站点生效",
   },
   // The units a settings row's number is in, written inside its box.
   unit: {

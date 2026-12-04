@@ -35,7 +35,6 @@ export default function Models() {
   return (
     <TabbedPage
       title={t("nav.models")}
-      lede={tab === "catalog" ? t("models.description") : undefined}
       label={t("models.tabs.label")}
       tabs={tabs}
       actions={

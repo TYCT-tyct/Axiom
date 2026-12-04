@@ -35,7 +35,6 @@ export default function Upstream() {
   return (
     <TabbedPage
       title={t("upstream.title")}
-      lede={t(`upstream.lede.${tab}`)}
       label={t("upstream.tabs.label")}
       tabs={tabs}
       actions={

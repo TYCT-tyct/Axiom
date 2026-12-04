@@ -8,7 +8,15 @@ import { ChangeDialog, isProblem, type Problem } from "../change";
 import { readMail } from "../mail-read";
 import { PageBody } from "../parts";
 import { mailSettingsQuery } from "../queries";
-import { NumberSetting, SecretSetting, SettingsCard, SwitchSetting, TextSetting } from "../setting-rows";
+import {
+  NumberSetting,
+  PageScope,
+  SecretSetting,
+  SettingsCard,
+  SwitchSetting,
+  TextSetting,
+  usePageScope,
+} from "../setting-rows";
 import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
 import { say } from "../toasts";
 
@@ -17,11 +25,12 @@ type Key = "mail.enabled" | "mail.host" | "mail.port" | "mail.username" | "mail.
 
 export default function MailSettings() {
   const { t } = useTranslation();
+  const reach = usePageScope("platform");
   const query = useQuery(mailSettingsQuery);
   if (query.data === undefined) {
     return (
       <PageBody>
-        <PageHead title={t("shell.nav.mail")} lede={t("settings.pages.mail.lede")} />
+        <PageHead title={t("shell.nav.mail")} scope={reach} />
         <DataState query={query}>{() => null}</DataState>
       </PageBody>
     );
@@ -84,6 +93,7 @@ function useMailDrafts(view: Settings) {
 
 function Rows({ view }: { view: Settings }) {
   const { t } = useTranslation();
+  const reach = usePageScope("platform");
   const drafts = useMailDrafts(view);
   const [testing, setTesting] = useState(false);
   const test = () => {
@@ -91,11 +101,11 @@ function Rows({ view }: { view: Settings }) {
     else setTesting(true);
   };
   return (
-    <>
+    <PageScope.Provider value="platform">
       <PageBody>
         <PageHead
           title={t("shell.nav.mail")}
-          lede={t("settings.pages.mail.lede")}
+          scope={reach}
           actions={
             <ActionButton icon="mail" onClick={test}>
               {t("settings.mail.test")}
@@ -118,7 +128,7 @@ function Rows({ view }: { view: Settings }) {
         <SettingsSubmit drafts={drafts} />
       </PageBody>
       {testing ? <MailTestDialog onClose={() => setTesting(false)} /> : null}
-    </>
+    </PageScope.Provider>
   );
 }
 

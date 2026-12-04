@@ -1,5 +1,4 @@
 export default {
-  description: "Shown at the top of the console, and taken down by themselves at their end time.",
   listTitle: "Published announcements",
   listLede: "Those that start latest come first; ended and withdrawn ones are here too.",
   empty: {

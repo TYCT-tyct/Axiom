@@ -1,10 +1,14 @@
 import { type Key, type ReactNode, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import s from "./data-table.module.css";
-import { RowButton, type SortOrder, Table, Td, Th, Tr } from "./table";
+import { pickedOf, SelectBox, type Selection } from "./selection";
+import { RowButton, SectionRow, type SortOrder, Table, Td, Th, TickCell, Tr } from "./table";
 
 type Column<Row> = {
   key: string;
   header: string;
+  // How the column is worked out, in a tip on its header (the design's 列名虚线提示).
+  hint?: string;
   cell: (row: Row) => ReactNode;
   // end aligns numbers and amounts to the right, in figures of one width; muted is for secondary values.
   align?: "start" | "end";
@@ -68,17 +72,33 @@ function Cell<Row>({
   );
 }
 
+// One part of a table listed in parts under one header (the design's 一张表分几段): its rows under a row that names it.
+export type TableSection<Row> = {
+  key: string;
+  title: string;
+  meta?: ReactNode;
+  action?: ReactNode;
+  rows: readonly Row[];
+};
+
+// What picks rows (the design's 多选): the page's selection, and the words that name a row for its tick.
+type Select<Row> = { selection: Selection; label: (row: Row) => string };
+
 // DataTable lists rows under named columns, from data: the Table with its columns described once. A long identifier
 // goes in the cell as an Id, in a fixed table with the column's width. A column with a sort number can be sorted from
-// its header. How many rows a filter leaves is the filter row's to say (TableToolbar, FilterBar's count), not the
-// table's. flash names a row an edit just changed, which lights once. Given onOpen, a row opens its detail (the admin's data-kind rows): a press anywhere on it that is not on a control of its own, and the
-// button a keyboard reaches, which is the first column's text, so that column holds text and no control. selected is
-// the key of the row whose detail is open. Given detail, a row opens in place instead (the admin's 按模型, .admv): onOpen toggles
-// it, the row named by expanded shows detail in a full-width row under it, and its button says it is expanded.
+// its header, and one with a hint explains itself in a tip there. How many rows a filter leaves is the filter row's to
+// say (TableToolbar, FilterBar's count), not the table's. flash names a row an edit just changed, which lights once.
+// Given onOpen, a row opens its detail (the admin's data-kind rows): a press anywhere on it that is not on a control of
+// its own, and the button a keyboard reaches, which is the first column's text, so that column holds text and no
+// control. selected is the key of the row whose detail is open. Given detail, a row opens in place instead (the admin's
+// 按模型, .admv): onOpen toggles it, the row named by expanded shows detail in a full-width row under it, and its
+// button says it is expanded. sections, in place of rows, lists the rows in parts, each sorted within itself. select
+// puts a tick before each row, one in the header for every row listed and one in each section's head for its rows.
 export function DataTable<Row>({
   label,
   columns,
   rows,
+  sections,
   rowKey,
   fixed = false,
   flash,
@@ -86,10 +106,10 @@ export function DataTable<Row>({
   selected,
   detail,
   expanded,
+  select,
 }: {
   label: string;
   columns: readonly Column<Row>[];
-  rows: readonly Row[];
   rowKey: (row: Row) => Key;
   fixed?: boolean;
   flash?: Key;
@@ -97,49 +117,98 @@ export function DataTable<Row>({
   selected?: Key | null;
   detail?: (row: Row) => ReactNode;
   expanded?: Key;
-}) {
+  select?: Select<Row>;
+} & ({ rows: readonly Row[]; sections?: never } | { sections: readonly TableSection<Row>[]; rows?: never })) {
+  const { t } = useTranslation("common");
   const [sorting, setSorting] = useState<Sorting>(null);
   const [lit, setLit] = useState(flash);
   useEffect(() => setLit(flash), [flash]);
-  const shown = sorted(
-    rows,
-    columns.find((column) => column.key === sorting?.key),
-    sorting,
-  );
+  const sortColumn = columns.find((column) => column.key === sorting?.key);
+  const keysOf = (list: readonly Row[]) => list.map((row) => String(rowKey(row)));
+  const tick = (list: readonly Row[], name: string) =>
+    select ? (
+      <SelectBox
+        checked={pickedOf(select.selection, keysOf(list))}
+        label={name}
+        disabled={list.length === 0}
+        onChange={() => select.selection.set(keysOf(list), pickedOf(select.selection, keysOf(list)) !== true)}
+      />
+    ) : undefined;
+  const body = (list: readonly Row[]) =>
+    sorted(list, sortColumn, sorting).map((row) => (
+      <BodyRow
+        key={rowKey(row)}
+        row={row}
+        id={rowKey(row)}
+        columns={columns}
+        lit={lit}
+        onLit={() => setLit(undefined)}
+        onOpen={onOpen}
+        selected={selected}
+        detail={detail}
+        expanded={expanded}
+        select={select}
+      />
+    ));
+  const all = sections ? sections.flatMap((part) => part.rows) : (rows ?? []);
   return (
-    <Table label={label} fixed={fixed} cols={columns}>
-      <thead>
-        <tr>
-          {columns.map((column) => (
-            <Th
-              key={column.key}
-              align={column.align === "end" ? "end" : undefined}
-              from={column.from}
-              sort={column.sort ? (sorting?.key === column.key ? sorting.order : "none") : undefined}
-              onSort={column.sort ? () => setSorting(nextSort(sorting, column.key)) : undefined}
-            >
-              {column.header}
-            </Th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {shown.map((row) => (
-          <BodyRow
-            key={rowKey(row)}
-            row={row}
-            id={rowKey(row)}
-            columns={columns}
-            lit={lit}
-            onLit={() => setLit(undefined)}
-            onOpen={onOpen}
-            selected={selected}
-            detail={detail}
-            expanded={expanded}
-          />
-        ))}
-      </tbody>
+    <Table label={label} fixed={fixed} cols={select ? [{ width: 32 }, ...columns] : columns}>
+      <HeadRow
+        columns={columns}
+        sorting={sorting}
+        onSort={(key) => setSorting(nextSort(sorting, key))}
+        tick={select ? tick(all, t("selection.all")) : undefined}
+      />
+      {sections ? (
+        sections.map((part) => (
+          <tbody key={part.key}>
+            <SectionRow
+              title={part.title}
+              meta={part.meta}
+              action={part.action}
+              tick={tick(part.rows, t("selection.allIn", { section: part.title }))}
+              span={columns.length}
+            />
+            {body(part.rows)}
+          </tbody>
+        ))
+      ) : (
+        <tbody>{body(all)}</tbody>
+      )}
     </Table>
+  );
+}
+
+// The header: the tick for every row when rows can be picked, then each column's name, its tip and its sort button.
+function HeadRow<Row>({
+  columns,
+  sorting,
+  onSort,
+  tick,
+}: {
+  columns: readonly Column<Row>[];
+  sorting: Sorting;
+  onSort: (key: string) => void;
+  tick?: ReactNode;
+}) {
+  return (
+    <thead>
+      <tr>
+        {tick ? <TickCell header>{tick}</TickCell> : null}
+        {columns.map((column) => (
+          <Th
+            key={column.key}
+            align={column.align === "end" ? "end" : undefined}
+            from={column.from}
+            hint={column.hint}
+            sort={column.sort ? (sorting?.key === column.key ? sorting.order : "none") : undefined}
+            onSort={column.sort ? () => onSort(column.key) : undefined}
+          >
+            {column.header}
+          </Th>
+        ))}
+      </tr>
+    </thead>
   );
 }
 
@@ -154,6 +223,7 @@ function BodyRow<Item>({
   selected,
   detail,
   expanded,
+  select,
 }: {
   row: Item;
   id: Key;
@@ -164,8 +234,11 @@ function BodyRow<Item>({
   selected?: Key | null;
   detail?: (row: Item) => ReactNode;
   expanded?: Key;
+  select?: Select<Item>;
 }) {
+  const { t } = useTranslation("common");
   const open = detail !== undefined && expanded === id;
+  const picked = select?.selection.keys.has(String(id)) ?? false;
   return (
     <>
       <Tr
@@ -173,7 +246,17 @@ function BodyRow<Item>({
         onFlashEnd={onLit}
         onOpen={onOpen && (() => onOpen(row))}
         selected={selected === id || open}
+        picked={picked}
       >
+        {select ? (
+          <TickCell>
+            <SelectBox
+              checked={picked}
+              label={t("selection.pick", { name: select.label(row) })}
+              onChange={() => select.selection.toggle(String(id))}
+            />
+          </TickCell>
+        ) : null}
         {columns.map((column, at) => (
           <Cell
             key={column.key}
@@ -186,7 +269,7 @@ function BodyRow<Item>({
       </Tr>
       {open ? (
         <tr className={s.detail}>
-          <td colSpan={columns.length}>{detail(row)}</td>
+          <td colSpan={columns.length + (select ? 1 : 0)}>{detail(row)}</td>
         </tr>
       ) : null}
     </>

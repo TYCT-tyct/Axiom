@@ -117,7 +117,7 @@ export {
   PageFailedState,
   StateActionsProvider,
 } from "./components/states";
-export { StatusDot } from "./components/status-dot";
+export { StatusDot, successTone } from "./components/status-dot";
 export { StepList } from "./components/step-list";
 export { Switch } from "./components/switch";
 export { SwitchLine } from "./components/switch-line";

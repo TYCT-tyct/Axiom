@@ -49,7 +49,6 @@ export default function Approvals() {
     <PageBody>
       <PageHead
         title={t("shell.nav.approvals")}
-        lede={t("approvals.board.lede")}
         actions={
           <ActionButton asChild size="sm">
             <Link to="/operations-credentials">{t("approvals.board.agent")}</Link>

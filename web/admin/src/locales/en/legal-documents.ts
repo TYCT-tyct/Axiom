@@ -1,6 +1,4 @@
 export default {
-  description:
-    "The terms people agree to when they sign up and top up. After a new version is published, existing users are asked to agree again at their next sign-in.",
   history: "Publication history",
   empty: "No legal documents published",
   document: "{{kind}} · Version {{version}}",

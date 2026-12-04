@@ -1,6 +1,4 @@
 export default {
-  description:
-    "默认显示最近 24 小时的调用，最新的在前。点一行看这次请求走过的线路、向用户收多少、付给上游多少；客服视图只有摘要，不含线路和成本。",
   strip: {
     label: "近 24 小时",
     requests: "请求",
@@ -75,7 +73,7 @@ export default {
     request: "请求",
     error: "错误",
     routeJson: "路由是怎么选的",
-    supportNote: "线路、渠道和成本要有运营追踪的权限才能看。",
+    supportNote: "线路、上游账号和成本要有运营追踪的权限才能看。",
   },
   step: {
     first: "先走",

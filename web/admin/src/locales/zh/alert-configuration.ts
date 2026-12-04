@@ -1,5 +1,4 @@
 export default {
-  description: "什么情况触发告警、通知发到哪里。已触发的告警在「告警」页。",
   seeEvents: "查看告警",
   ruleSummary: "阈值 {{threshold}}，持续 {{seconds}} 秒，通知 {{channel}}",
   noChannel: "不通知",

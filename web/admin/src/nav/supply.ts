@@ -6,7 +6,6 @@ export const supply: readonly NavEntry[] = [
     to: "/suppliers",
     icon: "byok",
     permission: "suppliers.view",
-    pending: "inbox",
     also: [
       { to: "/suppliers?tab=models", label: "upstreamModels" },
       { to: "/suppliers?tab=inbox", label: "inbox" },

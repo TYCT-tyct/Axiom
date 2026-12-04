@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { board } from "../board-classes";
 import { classes } from "../classes";
 import { Icon, type IconName } from "./icon";
@@ -33,4 +34,23 @@ export function Tag({
       {children}
     </span>
   );
+}
+
+// The reminders a name may still carry as a tag (the design's 状态和标签: 带底色的标签只用在名字后面、要提醒的少数地方),
+// each with its colour: what was switched off in grey, what wants watching in yellow, a price that loses money in red,
+// and what is new or the default in the accent. Every other state is a StatusDot.
+export const reminders = {
+  disabled: "neutral",
+  lowBalance: "warn",
+  new: "accent",
+  unsaved: "warn",
+  belowFloor: "bad",
+  aboveSale: "bad",
+  platformDefault: "accent",
+  default: "accent",
+} as const satisfies Record<string, keyof typeof tones>;
+
+export function Reminder({ kind }: { kind: keyof typeof reminders }) {
+  const { t } = useTranslation("common");
+  return <Tag tone={reminders[kind]}>{t(`reminder.${kind}`)}</Tag>;
 }

@@ -11,7 +11,7 @@ import {
   TextBox,
 } from "@axiom/ui";
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { DraftRow, type SettingDrafts } from "./settings-drafts";
 import type { SettingKey } from "./settings-registry";
@@ -19,7 +19,25 @@ import type { SettingKey } from "./settings-registry";
 // The rows a settings page is made of, each one a registered setting's control in its DraftRow: the page says which
 // setting and what its control needs (a unit, a bound), and the control reads and writes the setting's draft.
 
-// SettingsCard is a card of rows with where its changes reach in the top right (adCard in admin_set.js).
+export type Scope = "site" | "platform";
+
+// How far a settings page's changes reach, which its head says once (the design's 设置页在标题旁边写一次): the
+// page provides it, and only a card that reaches otherwise says its own.
+export const PageScope = createContext<Scope | undefined>(undefined);
+
+export function usePageScope(scope: Scope) {
+  const { t } = useTranslation();
+  return { label: t(`scope.${scope}`), tip: t(`scope.${scope}PageTip`) };
+}
+
+// A card's scope for its top right, or nothing when it is the page's.
+export function useCardScope(scope: Scope) {
+  const { t } = useTranslation();
+  return scope === useContext(PageScope) ? undefined : { label: t(`scope.${scope}`), tip: t(`scope.${scope}Tip`) };
+}
+
+// SettingsCard is a card of rows with where its changes reach in the top right, unless that is the page's
+// (adCard in admin_set.js).
 export function SettingsCard({
   scope,
   title,
@@ -27,21 +45,14 @@ export function SettingsCard({
   actions,
   children,
 }: {
-  scope: "site" | "platform";
+  scope: Scope;
   title: string;
   lede?: string;
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const { t } = useTranslation();
   return (
-    <Card
-      layout="rows"
-      title={title}
-      lede={lede}
-      actions={actions}
-      scope={{ label: t(`scope.${scope}`), tip: t(`scope.${scope}Tip`) }}
-    >
+    <Card layout="rows" title={title} lede={lede} actions={actions} scope={useCardScope(scope)}>
       {children}
     </Card>
   );
