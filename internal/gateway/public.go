@@ -45,6 +45,10 @@ type PublicModel struct {
 	Abilities     []string
 	Pricing       catalog.ScheduleView
 	Endpoints     []PublicEndpoint
+	// Catalog is the catalog's model, for what the page shows of it besides the sale (its profile, family and
+	// reference price); SupportedParameters the request parameters it honours, as GET /api/v1/models lists them.
+	Catalog             catalog.ModelID
+	SupportedParameters []string
 }
 
 // publicEndpoint is what the page keeps of a served endpoint from the build: the audience-independent attributes. The
@@ -91,6 +95,7 @@ func (m *ModelList) Public(a billing.Audience) []PublicModel {
 			Abilities:     abilities,
 			Pricing:       price.View(),
 			Endpoints:     publicEndpointsOfSold(entry, sold, abilities),
+			Catalog:       entry.model, SupportedParameters: slices.Clone(entry.SupportedParameters),
 		})
 	}
 	slices.SortFunc(models, func(a, b PublicModel) int {

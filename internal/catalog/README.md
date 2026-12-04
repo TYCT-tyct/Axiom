@@ -145,8 +145,9 @@ func Normalize(name string) string
 
 func (s *Snapshot) ResolvePublic(name string) (Resolution, error) // 零分配；ErrRetired
 func (s *Snapshot) Recognize(name string) (Recognition, bool)
-// Snapshot 另有 Revision、Model、ReferencePrice(id, currency)、Models（只有 listed）、OfficialName
-// Model：Serving、ServingDirect、Dialect、Reportable、ToolUses（副本）、OutputSpeed、ReasoningVisible、AlwaysSearches、Free、Spec
+// Snapshot 另有 Revision、Model、ReferencePrice(id, currency)、Models（只有 listed）、OfficialName、AliasOf
+// Model：Serving、ServingDirect、Dialect、Reportable、ToolUses（副本）、OutputSpeed、ReasoningVisible、AlwaysSearches、Free、Spec、
+// Profile、Modalities；字段 Family
 type Resolution struct{ Model ModelID; Floating bool }
 type Recognition struct{ Model ModelID; Exact bool } // Exact：名字本身就是版本证据
 func ReadSnapshot(ctx context.Context, tx pg.Tx) (*Snapshot, error)
@@ -160,9 +161,9 @@ type Config struct {
 func Open(db *pg.DB, scope pg.Scope, cfg Config) (*Catalog, error)
 func (c *Catalog) Current() (*Snapshot, error) // 一个请求只用一个快照
 func (c *Catalog) Run(ctx context.Context) error // 每 PollEvery 调 Refresh；另有 Ready、AllowSchedule、FileParse
-// 读取与管理操作见「管理操作」
+// 读取与管理操作见「管理操作」；PriceHistory 读参考价的历史
 
-func NewFetcher(client *egress.Client) *Fetcher // 测试用 NewTestFetcher 覆盖地址
+func NewFetcher(client *egress.Client) *Fetcher
 func (c *Catalog) Fetch(ctx context.Context, f *Fetcher, src PriceSource) (Fetched, error) // At 取自数据库时钟
 func ParseLiteLLM(body []byte) ([]Entry, error) // ParseOpenRouter 同；坏条目记在 Entry.Err
 func (c *Catalog) SyncDataset(ctx context.Context, f Fetched, publish bool) (SyncReport, error) // publish 为假是演习

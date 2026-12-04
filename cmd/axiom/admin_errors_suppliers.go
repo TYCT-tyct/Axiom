@@ -11,6 +11,7 @@ import (
 var adminSuppliersRefusals = []refusal{
 	{suppliers.ErrNoSupplier, http.StatusNotFound, codeNotFound, "no such resource"},
 	{suppliers.ErrNoGroup, http.StatusNotFound, codeNotFound, "no such resource"},
+	{suppliers.ErrNoLine, http.StatusNotFound, codeNotFound, "no such resource"},
 	{suppliers.ErrNoCredential, http.StatusNotFound, codeNotFound, "no such resource"},
 	{suppliers.ErrNoSupplierEndpoint, http.StatusNotFound, codeNotFound, "no such resource"},
 	{suppliers.ErrSupplierExists, http.StatusConflict, codeConflict, "that origin and account are already connected"},

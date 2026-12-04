@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	"axiom/internal/billing"
 	"axiom/internal/catalog"
 	"axiom/internal/gateway"
@@ -47,6 +49,10 @@ func (c consoleAPI) publicModels(params consoleapi.ListPublicModelsParams, audie
 	if c.models != nil {
 		models = c.models.Public(audience)
 	}
+	var snap *catalog.Snapshot
+	if c.catalog != nil {
+		snap, _ = c.catalog.Current() //nolint:errcheck // a stale catalog leaves the catalog's facts out, as an older node does
+	}
 	list := consoleapi.PublicModelList{Data: make([]consoleapi.PublicModel, 0, len(models))}
 	classes := map[string]consoleapi.SourceClassName{}
 	if c.classes != nil {
@@ -64,7 +70,9 @@ func (c consoleAPI) publicModels(params consoleapi.ListPublicModelsParams, audie
 		if params.Ability != nil && !slices.Contains(m.Abilities, string(*params.Ability)) {
 			continue
 		}
-		list.Data = append(list.Data, publicModelBody(m, c.search, prices, classes))
+		body := publicModelBody(m, c.search, prices, classes)
+		catalogFacts(&body, m, snap)
+		list.Data = append(list.Data, body)
 	}
 	return list
 }
@@ -191,4 +199,62 @@ func publicPricing(pricing catalog.ScheduleView) consoleapi.ModelPricing {
 		Basis:    basis,
 		Rates:    rates,
 	}
+}
+
+// catalogFacts adds what the catalog says of m besides its sale: the author's name, its profile, family and alias, its
+// modalities and type, the parameters it honours and the vendor's US-dollar price (docs/domains/catalog.md「公开读取」).
+// Without a snapshot, or for a model the snapshot lacks, they are left out, as an older node leaves them.
+func catalogFacts(body *consoleapi.PublicModel, m gateway.PublicModel, snap *catalog.Snapshot) {
+	if m.SupportedParameters != nil {
+		params := slices.Clone(m.SupportedParameters)
+		body.SupportedParameters = &params
+	}
+	if snap == nil {
+		return
+	}
+	cm, ok := snap.Model(m.Catalog)
+	if !ok {
+		return
+	}
+	body.AuthorName = &cm.AuthorName
+	profile := cm.Profile()
+	body.Description, body.DescriptionZh = nonEmpty(profile.Description), nonEmpty(profile.DescriptionZh)
+	body.OpenWeights = profile.OpenWeights
+	if !profile.Released.IsZero() {
+		body.Released = &openapi_types.Date{Time: profile.Released}
+	}
+	body.Family = nonEmpty(cm.Family)
+	if alias, ok := snap.AliasOf(m.Catalog); ok {
+		body.Alias = &alias
+	}
+	inputs, outputs, kind := modalities(cm)
+	body.InputModalities, body.OutputModalities, body.Type = &inputs, &outputs, &kind
+	if price, ok := snap.ReferencePrice(m.Catalog, "USD"); ok {
+		pricing := publicPricing(price.Schedule.View())
+		body.ReferencePricing = &pricing
+	}
+}
+
+func nonEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+// modalities are cm's modalities in the contract's shape and the type the pages file it under: the last of image and
+// audio it outputs, embedding for vectors, else text.
+func modalities(cm catalog.Model) (inputs []consoleapi.PublicModelInputModalities, outputs []consoleapi.PublicModelOutputModalities, kind consoleapi.PublicModelType) {
+	in, out := cm.Modalities()
+	kind = consoleapi.PublicModelTypeText
+	for _, m := range in {
+		inputs = append(inputs, consoleapi.PublicModelInputModalities(m))
+	}
+	for _, m := range out {
+		outputs = append(outputs, consoleapi.PublicModelOutputModalities(m))
+		if m != "text" {
+			kind = consoleapi.PublicModelType(m)
+		}
+	}
+	return inputs, outputs, kind
 }

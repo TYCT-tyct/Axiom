@@ -88,10 +88,14 @@ func rollupUsageBatch(ctx context.Context, tx pg.Tx, size int32) (bool, error) {
 	return !done || n == consumeSize, err
 }
 
-// pruneMonitor deletes the monitor's rows that no window reaches any more, once a turn: the rollup only adds to them.
+// pruneMonitor deletes the monitor's and the models pages' rows that no window reaches any more, once a turn: the
+// rollup only adds to them.
 func pruneMonitor(ctx context.Context, tx pg.Tx) error {
 	if err := store.New().PruneMonitor(ctx, tx); err != nil {
 		return err
 	}
-	return store.New().PruneMonitorLatency(ctx, tx)
+	if err := store.New().PruneMonitorLatency(ctx, tx); err != nil {
+		return err
+	}
+	return store.New().PrunePublic(ctx, tx)
 }
