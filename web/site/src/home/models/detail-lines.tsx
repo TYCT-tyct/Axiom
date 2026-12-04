@@ -68,7 +68,7 @@ function useRows(data: DetailData): LineRow[] {
   });
 }
 
-export function DayCells({ cells }: { cells: readonly Cell[] }) {
+function DayCells({ cells }: { cells: readonly Cell[] }) {
   return (
     <span className={s.cells} aria-hidden="true">
       {cells.map((cell, at) => (

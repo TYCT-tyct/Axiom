@@ -49,7 +49,7 @@ export function CompareBar({
         {t("modelList.compare.clear")}
       </button>
       <ActionButton variant="pri" asChild>
-        <a href={comparePath}>{t("modelList.compare.go")}</a>
+        <a href={`${comparePath}?ids=${picked.join(",")}`}>{t("modelList.compare.go")}</a>
       </ActionButton>
     </section>
   );

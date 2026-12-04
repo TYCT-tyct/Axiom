@@ -131,7 +131,7 @@ const average = (values: readonly (number | undefined)[]) => {
 
 // The last 30 days through Axiom against the first line alone, on an axis that starts a whole percent under the worst
 // day so a small dip still shows; the values are drawn as percent points above that floor.
-export function versusOf(stats: Stats, line: string) {
+function versusOf(stats: Stats, line: string) {
   const days = daysBack(stats.through, 30);
   const ours = strip(stats.availability, days).map((cell) => cell?.ratio);
   const alone = strip(stats.availability, days, line).map((cell) => cell?.ratio);

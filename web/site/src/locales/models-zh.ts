@@ -114,7 +114,7 @@ export default {
   detail: {
     back: {
       list: "全部模型",
-      rankings: "模型排行",
+      rank: "模型排行",
       compare: "对比",
       speed: "速度排行",
       evals: "评测",
@@ -354,18 +354,6 @@ export default {
   feedback: {
     line: "页面上的数字有误，或者有地方看不懂？",
     link: "告诉我们",
-    title: "告诉我们",
-    modelTitle: "告诉我们你要的模型",
-    label: "想说的话",
-    placeholder: "哪里不对，或者哪里看不懂",
-    modelPlaceholder: "模型的名字，或者它能做什么",
-    send: "发送",
-    sending: "正在发送",
-    sent: "收到了，谢谢。",
-    failed: "没能发出去，请稍后再试。",
-    limited: "发得太频繁了，请过一会儿再试。",
-    page: "会带上这一页的地址{{model}}。",
-    withModel: "和正在看的模型",
     copyright: "© {{year}} {{site}}",
   },
 };

@@ -24,7 +24,7 @@ function split(row: Row, byKind: boolean, measure: Measure): [string, number][] 
   return [[row.line ?? "", (row.input ?? 0) + (row.cache_read ?? 0) + (row.output ?? 0)]];
 }
 
-export function usageSeries(rows: readonly Row[], days: readonly string[], by: By, measure: Measure) {
+function usageSeries(rows: readonly Row[], days: readonly string[], by: By, measure: Measure) {
   const at = new Map(days.map((day, index) => [day, index]));
   const series = new Map<string, number[]>();
   const byKind = by === "kind" && measure === "tokens";

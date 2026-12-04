@@ -117,7 +117,7 @@ export default {
   detail: {
     back: {
       list: "All models",
-      rankings: "Model rankings",
+      rank: "Model rankings",
       compare: "Compare",
       speed: "Speed rankings",
       evals: "Evaluations",
@@ -365,18 +365,6 @@ export default {
   feedback: {
     line: "A number on this page is wrong, or something is unclear?",
     link: "Tell us",
-    title: "Tell us",
-    modelTitle: "Tell us the model you want",
-    label: "Your message",
-    placeholder: "What is wrong or unclear",
-    modelPlaceholder: "The model's name, or what it should do",
-    send: "Send",
-    sending: "Sending",
-    sent: "Got it, thank you.",
-    failed: "It could not be sent; try again later.",
-    limited: "Too many messages; try again in a while.",
-    page: "This page's address{{model}} goes with it.",
-    withModel: " and the model it shows",
     copyright: "© {{year}} {{site}}",
   },
 } satisfies Messages<typeof zh>;

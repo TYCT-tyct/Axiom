@@ -17,7 +17,7 @@ const sampleLanguages = [
   { value: "node", label: "Node.js" },
 ] as const satisfies readonly { value: Language; label: string }[];
 
-export function endpointsOf(entry: Entry): { key: string; path: string; native: boolean }[] {
+function endpointsOf(entry: Entry): { key: string; path: string; native: boolean }[] {
   if (entry.type === "embedding") return [{ key: "embeddings", path: "/v1/embeddings", native: true }];
   if (entry.type === "image") return [{ key: "images", path: "/v1/images/generations", native: true }];
   return [
@@ -27,7 +27,7 @@ export function endpointsOf(entry: Entry): { key: string; path: string; native: 
   ];
 }
 
-export function sample(entry: Entry, language: Language, v1: string, words: { hello: string; key: string }) {
+function sample(entry: Entry, language: Language, v1: string, words: { hello: string; key: string }) {
   if (entry.type === "embedding") {
     return `curl ${v1}/embeddings \\\n  -H "Authorization: Bearer $AXIOM_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model": "${entry.id}", "input": "${words.hello}"}'`;
   }

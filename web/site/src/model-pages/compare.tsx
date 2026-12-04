@@ -12,6 +12,7 @@ import {
 } from "@axiom/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { setCompare, useCompare } from "../home/models/compare-store";
 import {
   bestOf,
   compareSets,
@@ -25,12 +26,16 @@ import {
 } from "./data";
 import { BoardFrame, type Catalog, loadCatalog, makerOf, modelHref, useBoardFormat, useLoad } from "./page";
 
-// The picked models live in the address (?ids=a/x,b/y), so a comparison can be shared and survives a reload.
-// TODO(models-pages): read and write the list page's compare selection once that store is on this branch.
+// The picked models are the selection the list and the model pages keep (home/models/compare-store.ts), and are in the
+// address too (?ids=a/x,b/y), so a comparison can be shared: a link that brings ids replaces the selection, and every
+// change is written to both.
 function usePicked() {
-  const [ids, setIds] = useState(() => readIds(window.location.search));
+  useState(() => {
+    if (new URLSearchParams(window.location.search).has("ids")) setCompare(readIds(window.location.search));
+  });
+  const ids = useCompare();
   const change = (next: string[]) => {
-    setIds(next);
+    setCompare(next);
     window.history.replaceState(null, "", `${window.location.pathname}${withIds(window.location.search, next)}`);
   };
   return [ids, change] as const;

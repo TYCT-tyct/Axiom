@@ -1,29 +1,4 @@
-/* The feedback form and the line at the foot of every models page (models_page4.css .mdfoot, .mdlnk). */
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.note {
-  margin: 0;
-  font-size: var(--fs12);
-  line-height: var(--lh12);
-  color: var(--t2);
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.done {
-  margin: 0;
-  font-size: var(--fs14);
-  line-height: var(--lh14);
-  color: var(--t1);
-}
-
+/* The line at the foot of every models page and the list's ask (models_page4.css .mdfoot, .mdlnk). */
 .foot {
   display: flex;
   flex-wrap: wrap;

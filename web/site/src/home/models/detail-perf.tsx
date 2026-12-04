@@ -15,11 +15,11 @@ import { Box, Controls, Fine, Lede, Pending } from "./parts";
 type Percentile = "p50" | "p75" | "p90" | "p99";
 type Measure = Schemas["SpeedSeries"]["measure"];
 
-export type SpeedLines = { hours: string[]; lines: { key: string; values: (number | undefined)[] }[] };
+type SpeedLines = { hours: string[]; lines: { key: string; values: (number | undefined)[] }[] };
 
 // speedLines lays one measure's series over the hours any of them has, oldest first: a series per line, or the
 // model's one series when no line has its own.
-export function speedLines(speed: Schemas["ModelSpeed"] | undefined, measure: Measure, p: Percentile): SpeedLines {
+function speedLines(speed: Schemas["ModelSpeed"] | undefined, measure: Measure, p: Percentile): SpeedLines {
   const all = (speed?.series ?? []).filter((one) => one.measure === measure);
   const perLine = all.filter((one) => one.line !== undefined);
   const chosen = perLine.length ? perLine : all;

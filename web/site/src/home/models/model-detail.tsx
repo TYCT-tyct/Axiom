@@ -149,23 +149,21 @@ function Page({ data }: { data: DetailData }) {
 
 function BackLink() {
   const { t } = useTranslation();
-  const [back] = useState(() => backTarget(document.referrer, window.location.origin));
-  const label = t(`modelList.detail.back.${back.from}`, { defaultValue: t("modelList.detail.back.list") });
-  const cameFromHere = document.referrer !== "" && back.href !== listPath;
+  const [back] = useState(() => backTarget(window.location.search, document.referrer, window.location.origin));
   return (
     <a
       href={back.href}
       className={s.back}
       onClick={(event) => {
         // the page it came from is the one before in this tab: going back keeps its scroll and its state
-        if (cameFromHere && window.history.length > 1) {
+        if (back.history && window.history.length > 1) {
           event.preventDefault();
           window.history.back();
         }
       }}
     >
       <Icon name="left" width="16" height="16" />
-      <span>{label}</span>
+      <span>{t(`modelList.detail.back.${back.from}`)}</span>
     </a>
   );
 }
@@ -175,7 +173,7 @@ function Actions({ entry, member, small = false }: { entry: Entry; member: boole
   const picked = useCompare().includes(entry.id);
   const size = small ? "sm" : "md";
   return (
-    <div className={classes(s.actions, small && s.small)}>
+    <div className={s.actions}>
       <ActionButton size={size} aria-pressed={picked} onClick={() => toggleCompare(entry.id)}>
         {t(picked ? "modelList.detail.compared" : "modelList.detail.compare")}
       </ActionButton>

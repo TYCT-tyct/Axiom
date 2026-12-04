@@ -103,7 +103,7 @@ function outputsOf(model: Schemas["PublicModel"], type: ModelType): OutputKind[]
   return type === "audio" ? ["text"] : [type as OutputKind];
 }
 
-export function entryOf(model: Schemas["PublicModel"], stats?: Stats, spend?: Schemas["Money"]): Entry {
+function entryOf(model: Schemas["PublicModel"], stats?: Stats, spend?: Schemas["Money"]): Entry {
   const type = model.type ?? "text";
   const prices = pricesOf(model.reference_pricing);
   const free =
@@ -137,7 +137,7 @@ export function entryOf(model: Schemas["PublicModel"], stats?: Stats, spend?: Sc
 }
 
 // Newer first: by release day, a model without one after those with, then by ID so the order is total.
-export const byRelease = (a: Entry, b: Entry) =>
+const byRelease = (a: Entry, b: Entry) =>
   (b.released ?? "").localeCompare(a.released ?? "") || a.id.localeCompare(b.id);
 
 // buildCatalog joins the three answers. A family's newest model stands for the family in the list and carries the

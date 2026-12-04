@@ -130,7 +130,7 @@ function Question({ question, answer }: { question: string; answer: string }) {
 }
 
 // The same kind of model nearest in price, at most three and, given enough, from different makers.
-export function similarTo(entry: Entry, entries: readonly Entry[]) {
+function similarTo(entry: Entry, entries: readonly Entry[]) {
   const cost = (x: Entry) => (x.input?.value ?? 0) + (x.output?.value ?? 0);
   const near = entries
     .filter((x) => x.id !== entry.id && x.type === entry.type)

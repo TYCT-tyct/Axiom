@@ -16,7 +16,7 @@ export function descriptionOf(entry: Entry, lang: string) {
 // The week's figure and the last 8 weeks' line, oldest first.
 export const weeksOf = (entry: Entry, n = 8) => entry.stats?.weekly_tokens?.slice(-n) ?? [];
 
-export function useMetaLine(entry: Entry, member: boolean) {
+function useMetaLine(entry: Entry, member: boolean) {
   const { t } = useTranslation();
   const format = useModelFormat();
   const money = useFormat();
@@ -49,7 +49,7 @@ export function CompareTick({ entry, on, onToggle }: { entry: Entry; on: boolean
   );
 }
 
-export function Week({ entry, format, compact = false }: { entry: Entry; format: ModelFormat; compact?: boolean }) {
+function Week({ entry, format, compact = false }: { entry: Entry; format: ModelFormat; compact?: boolean }) {
   const { t } = useTranslation();
   const weeks = weeksOf(entry);
   return (
