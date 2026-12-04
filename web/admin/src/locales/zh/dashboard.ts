@@ -11,8 +11,8 @@ export default {
   rangeName: { today: "今天", "7d": "近 7 天", month: "本月" },
   empty: {
     title: "还没有调用",
-    body: "接入第一个渠道、上架模型之后，这里会出现收入、成本和线路的情况。",
-    action: "接入渠道",
+    body: "接入第一个上游账号、上架模型之后，这里会出现收入、成本和线路的情况。",
+    action: "添加上游账号",
   },
   coverage: {
     unavailable: "这个节点说不准更早的调用有没有归档，调用数和排行可能不全。",

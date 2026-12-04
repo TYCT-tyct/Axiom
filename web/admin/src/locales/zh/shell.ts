@@ -1,6 +1,6 @@
 // The admin shell's words: the navigation in the admin board's names (ADMIN_HOWTO「导航怎么分」), the top bar and ⌘K.
 export default {
-  groups: { run: "运行", people: "用户与收入", supply: "渠道与模型", records: "内容与记录" },
+  groups: { run: "运行", people: "用户与收入", supply: "上游与模型", records: "内容与记录" },
   settingsGroups: { site: "站点", access: "登录与注册", limits: "额度与限制", services: "服务", running: "运行" },
   nav: {
     overview: "仪表盘",

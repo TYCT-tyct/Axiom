@@ -77,7 +77,7 @@ export default {
     request: "Request",
     error: "Error",
     routeJson: "How the route was chosen",
-    supportNote: "Lines, channels and cost need the operations trace permission.",
+    supportNote: "Lines, upstream accounts and cost need the operations trace permission.",
   },
   step: {
     first: "Went first to",

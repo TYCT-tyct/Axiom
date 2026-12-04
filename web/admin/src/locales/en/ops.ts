@@ -24,8 +24,8 @@ export default {
   balances: {
     title: "Upstream balances",
     lede: "Estimated from the last 7 days' average spend",
-    none: "No channel is connected yet.",
-    noneReadable: "No channel has a balance that can be read.",
+    none: "No upstream account is connected yet.",
+    noneReadable: "No upstream account has a balance that can be read.",
     noSpend: "No spend in the last 7 days to estimate from",
     short_one: "Lasts only {{count}} day",
     short_other: "Lasts only {{count}} days",

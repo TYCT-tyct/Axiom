@@ -5,7 +5,7 @@ export default {
   groups: {
     run: "Operations",
     people: "Users and revenue",
-    supply: "Supply and models",
+    supply: "Upstreams and models",
     records: "Content and records",
   },
   settingsGroups: {

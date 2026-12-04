@@ -75,7 +75,7 @@ export default {
     request: "请求",
     error: "错误",
     routeJson: "路由是怎么选的",
-    supportNote: "线路、渠道和成本要有运营追踪的权限才能看。",
+    supportNote: "线路、上游账号和成本要有运营追踪的权限才能看。",
   },
   step: {
     first: "先走",

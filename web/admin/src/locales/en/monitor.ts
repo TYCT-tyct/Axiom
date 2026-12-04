@@ -16,7 +16,7 @@ export default {
   empty: {
     title: "No requests yet",
     body: "There were no requests in this period. Once there are, the request volume, latency and failures show up here.",
-    action: "View channels",
+    action: "View upstream accounts",
   },
   notBuilt: {
     title: "The monitor summary is not available yet",
