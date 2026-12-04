@@ -9,7 +9,7 @@ export const supplyRoutes = [
     "/suppliers",
     () => loadTranslatedPage(import("../pages/suppliers")),
     (search) => ({
-      tab: tabOf(search.tab, ["models", "inbox", "keys"] as const),
+      tab: tabOf(search.tab, ["inbox", "keys"] as const),
       credential: text(search.credential),
     }),
   ),

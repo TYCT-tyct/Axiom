@@ -9,6 +9,25 @@ export const modes = ["relay", "direct", "cloud"] as const satisfies readonly Mo
 // How Axiom reaches a supplier; a server of an earlier release had only relays and does not say.
 export const modeOf = (supplier: Pick<Supplier, "mode">): Mode => supplier.mode ?? "relay";
 
+// The upstream list's sections (the design's 一张表分三段): each way in, in the design's order, with its suppliers; only
+// the one the filter keeps when it keeps one.
+export const sectionsOf = <T extends Pick<Supplier, "mode">>(rows: readonly T[], only: Mode | "all") =>
+  modes
+    .filter((mode) => only === "all" || only === mode)
+    .map((mode) => ({ mode, rows: rows.filter((row) => modeOf(row) === mode) }));
+
+// What each action of the list's selection can be done to, as the API takes it: a sync is of a relay the sync runs
+// for (requestSupplierSync), a pause of a supplier taking traffic (setSupplierStatus), and a test of the credentials of
+// any supplier that is not gone (testSupplierCredentials). The others are named as left out rather than sent to a 409.
+const gone: readonly Supplier["status"][] = ["removing", "removed"];
+export const bulkActions = {
+  sync: (s: Pick<Supplier, "mode" | "status">) =>
+    modeOf(s) === "relay" && ["connecting", "active", "low_balance"].includes(s.status),
+  test: (s: Pick<Supplier, "status">) => !gone.includes(s.status),
+  pause: (s: Pick<Supplier, "status">) => s.status === "active" || s.status === "low_balance",
+} as const;
+export type BulkAction = keyof typeof bulkActions;
+
 // What the calls of the last day say of a supplier or a line (getOperationsMonitor's lines, by the last attempt): its
 // share of all the calls, and the share of its own that did not fail. Nothing is said of one that had no calls.
 export type Traffic = { calls: number; share: number; rate?: number; firstTokenMs?: number };
@@ -71,6 +90,24 @@ export function credentialName(credential: Pick<Credential, "last4" | "region" |
   if (credential.last4) return `…${credential.last4}`;
   return credential.region ?? credential.upstream_key_ref;
 }
+
+// The address a list writes under a supplier's name: its host, without the scheme or the path.
+export const hostOf = (origin: string) => origin.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/\/.*$/, "");
+
+// A line in use that has no key to call with (全部 Key's foot): its supplier takes traffic and its group is taken in and
+// listed, but the group's key is still to be made or the last try failed. A server that does not say how the key stands
+// says nothing of it.
+export const keylessLine = ({
+  supplier,
+  group,
+}: {
+  supplier: Pick<Supplier, "status">;
+  group: Pick<AdminSchemas["SupplierGroup"], "selected" | "present" | "key_state">;
+}) =>
+  (supplier.status === "active" || supplier.status === "low_balance") &&
+  group.selected &&
+  group.present &&
+  (group.key_state === "pending" || group.key_state === "failed");
 
 // A credential that routing can pick now.
 export const usableCredential = (credential: Pick<Credential, "status">) => credential.status === "active";

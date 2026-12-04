@@ -5,12 +5,13 @@ import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLines } from "../lines";
 import { PurgeDialog, TestAllDialog } from "./credential-dialogs";
 import { CredentialDrawer } from "./credential-drawer";
 import { CredentialTable, standingOf, useSuppliers } from "./credentials";
 import { BuiltState, ModeFilter, type ModeFilters, stepsOf } from "./parts";
 import { credentialsListQuery } from "./queries";
-import { credentialName, type Mode, modeOf } from "./upstream";
+import { credentialName, keylessLine, type Mode, modeOf } from "./upstream";
 
 type Credential = AdminSchemas["SupplierCredential"];
 type Supplier = AdminSchemas["Supplier"];
@@ -117,14 +118,25 @@ function TestAll() {
   );
 }
 
-// Under the table: what a key shows once stored, or how many the supplier refused, with the way to erase them.
+// Under the table: the lines in use that have no key to call with, then what a key shows once stored, or how many the
+// supplier refused, with the way to erase them.
 function Foot({ rows }: { rows: readonly Credential[] }) {
   const { t } = useTranslation();
   const manage = can(useSession(), "suppliers.manage");
+  const { all } = useLines();
   const [open, setOpen] = useState(false);
   const rejected = rows.filter((row) => row.status === "rejected");
+  const keyless = all.filter(keylessLine);
   return (
     <>
+      {keyless.length > 0 ? (
+        <Text size="sm" tone="warn">
+          {t("upstream.keys.keylessFoot", {
+            names: keyless.map((line) => line.name).join("、"),
+            count: keyless.length,
+          })}
+        </Text>
+      ) : null}
       <Text size="sm" tone={rejected.length > 0 ? "warn" : "muted"}>
         {rejected.length > 0 ? t("upstream.keys.deadFoot", { count: rejected.length }) : t("upstream.keys.foot")}
       </Text>
@@ -162,7 +174,7 @@ function Strip({ rows, suppliers }: { rows: readonly Credential[]; suppliers: Re
           key: "accounts",
           label: t("upstream.keys.accounts"),
           value: String(rows.length),
-          suffix: t("upstream.keys.unit"),
+          suffix: t("upstream.keys.keyUnit"),
           note: t("upstream.keys.accountsNote", { relay: by("relay"), direct: by("direct"), cloud: by("cloud") }),
         },
         {

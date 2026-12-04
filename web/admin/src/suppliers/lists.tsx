@@ -1,7 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
-import { ActionButton, Cluster, EmptyState, Table, Tag, Td } from "@axiom/ui";
+import { ActionButton, Cluster, EmptyState, StatusDot, Table, Td } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
-import { Code, Head, State } from "../parts";
+import { Code, Head } from "../parts";
 import type { BaseTarget } from "./base-price";
 import { endpointState, testFormats } from "./endpoint-test";
 import type { Open } from "./open";
@@ -65,8 +65,8 @@ const endpointTones = {
   off: "neutral",
   unknown: "warn",
   conflict: "bad",
-  ready: "good",
-} as const satisfies Record<ReturnType<typeof endpointState>, "neutral" | "good" | "warn" | "bad">;
+  ready: "ok",
+} as const satisfies Record<ReturnType<typeof endpointState>, "neutral" | "ok" | "warn" | "bad">;
 
 // The supplier's endpoints, one per model of a group, by upstream name: what a person tests. Only one that may be called
 // in a format a test can use offers the test; the state says why another is not called. Two groups can offer the same model at different costs, so the
@@ -142,16 +142,10 @@ function EndpointRow({
         <Code>{endpoint.upstream_name}</Code>
       </Td>
       <Td>{group}</Td>
-      <Td>
-        <Cluster gap={4}>
-          {endpoint.formats.map((format) => (
-            <Tag key={format}>{t(`suppliers.test.format_${format}`)}</Tag>
-          ))}
-        </Cluster>
-      </Td>
+      <Td>{endpoint.formats.map((format) => t(`suppliers.test.format_${format}`)).join("、")}</Td>
       <Td>{endpoint.quantization ?? t("suppliers.quantization.none")}</Td>
       <Td>
-        <State tone={endpointTones[state]}>{t(`suppliers.endpoints.state.${state}`)}</State>
+        <StatusDot tone={endpointTones[state]}>{t(`suppliers.endpoints.state.${state}`)}</StatusDot>
       </Td>
       <Td actions>
         <Cluster gap={4} justify="end">

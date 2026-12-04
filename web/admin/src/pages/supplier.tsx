@@ -1,12 +1,13 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Cluster, DataState, Icon, Tag } from "@axiom/ui";
+import { ActionButton, Cluster, DataState, Icon, StatusDot } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { lazy, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type SupplierView, supplierQuery } from "../queries";
 import { StatusDialog } from "../suppliers/dialogs";
+import { supplierTone } from "../suppliers/parts";
 import { Lazily } from "../suppliers/tabs";
 import { modeOf } from "../suppliers/upstream";
 import { TabbedPage, useTabs } from "../tabbed-page";
@@ -32,16 +33,6 @@ export default function SupplierPage() {
   );
 }
 
-const tones = {
-  connecting: "warn",
-  active: "ok",
-  low_balance: "warn",
-  needs_attention: "bad",
-  paused: "neutral",
-  removing: "neutral",
-  removed: "neutral",
-} as const satisfies Record<AdminSchemas["SupplierStatus"], "ok" | "warn" | "bad" | "neutral">;
-
 function Channel({ detail }: { detail: SupplierView }) {
   const { t } = useTranslation();
   const search = useSearch({ from: "/app/suppliers/$supplierId" });
@@ -63,11 +54,7 @@ function Channel({ detail }: { detail: SupplierView }) {
   return (
     <TabbedPage
       title={supplier.name}
-      tag={
-        <Tag tone={tones[supplier.status]} dot>
-          {t(`suppliers.state.${supplier.status}`)}
-        </Tag>
-      }
+      tag={<StatusDot tone={supplierTone[supplier.status]}>{t(`suppliers.state.${supplier.status}`)}</StatusDot>}
       lede={`${supplier.kind}　${supplier.origin}`}
       label={t("upstream.detail.tabs.label")}
       tabs={tabs}
