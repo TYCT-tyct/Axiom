@@ -15,8 +15,9 @@ import {
   useFormat,
 } from "@axiom/ui";
 import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useEveryPage } from "../every-page";
 import { type Line, type Lines, useLines } from "../lines";
 import { showRate } from "../models/price-fields";
 import { Code } from "../parts";
@@ -42,10 +43,7 @@ const chunk = <T,>(all: readonly T[], size: number) =>
 export default function ByModelTab() {
   const { t } = useTranslation();
   const models = useInfiniteQuery(listedModelsQuery);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = models;
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  useEveryPage(models);
   const rows = models.data?.pages.flatMap((page) => page.data) ?? [];
   const lines = useLines();
   const views = useViews(rows, lines);

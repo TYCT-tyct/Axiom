@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { fetchesMore, foundTargets, idTime, lookups, pagedOrder } from "./palette-found";
+import { fetchesMore } from "./every-page";
+import { foundTargets, idTime, lookups, pagedOrder } from "./palette-found";
 
 const user = { id: "user_01jabcdefghjkmnpqrstvwxyz0", email: "lin@example.com" };
 // The TypeID specification's example: 01h455vb4pex5vsknk084sn02q is the UUIDv7 01890a5d-ac96-774b-bcce-b302099a8057,

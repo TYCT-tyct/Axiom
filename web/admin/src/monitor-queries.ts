@@ -1,7 +1,7 @@
 import { type AdminSchemas, ApiError, adminApi, isTransient, unwrap } from "@axiom/api";
 import { accountKey } from "@axiom/app";
 import { infiniteQueryOptions, queryOptions, useInfiniteQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEveryPage } from "./every-page";
 
 const base = "/api/admin/v1";
 
@@ -43,10 +43,8 @@ const credentialsQuery = infiniteQueryOptions({
 // useAllCredentials reads every page of them. read is true only when the last page is in: a sum over fewer is not the sum.
 export function useAllCredentials(enabled: boolean) {
   const list = useInfiniteQuery({ ...credentialsQuery, enabled });
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  useEveryPage(list, enabled);
+  const { hasNextPage } = list;
   return {
     credentials: list.data?.pages.flatMap((page) => page.data) ?? [],
     read: enabled && list.isSuccess && !hasNextPage,
