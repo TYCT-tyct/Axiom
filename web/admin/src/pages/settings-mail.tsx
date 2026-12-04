@@ -17,7 +17,8 @@ import {
   TextSetting,
   usePageScope,
 } from "../setting-rows";
-import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { SettingsLayout } from "../settings-layout";
 import { say } from "../toasts";
 
 type Settings = AdminSchemas["MailSettings"];
@@ -112,20 +113,21 @@ function Rows({ view }: { view: Settings }) {
             </ActionButton>
           }
         />
-        <SettingsCard
-          scope="platform"
-          title={t("settings.pages.mail.service")}
-          lede={t("settings.pages.mail.serviceLede")}
-        >
-          <SwitchSetting drafts={drafts} setting="mail.enabled" />
-          <TextSetting drafts={drafts} setting="mail.host" width={240} mono />
-          <NumberSetting drafts={drafts} setting="mail.port" min={1} max={65_535} />
-          <TextSetting drafts={drafts} setting="mail.username" width={240} />
-          <SecretSetting drafts={drafts} setting="mail.password" isSet={view.has_password === true} />
-          <TextSetting drafts={drafts} setting="mail.from" width={280} />
-          <Origin view={view} />
-        </SettingsCard>
-        <SettingsSubmit drafts={drafts} />
+        <SettingsLayout drafts={drafts} page="mail">
+          <SettingsCard
+            scope="platform"
+            title={t("settings.pages.mail.service")}
+            lede={t("settings.pages.mail.serviceLede")}
+          >
+            <SwitchSetting drafts={drafts} setting="mail.enabled" />
+            <TextSetting drafts={drafts} setting="mail.host" width={240} mono />
+            <NumberSetting drafts={drafts} setting="mail.port" min={1} max={65_535} />
+            <TextSetting drafts={drafts} setting="mail.username" width={240} />
+            <SecretSetting drafts={drafts} setting="mail.password" isSet={view.has_password === true} />
+            <TextSetting drafts={drafts} setting="mail.from" width={280} />
+            <Origin view={view} />
+          </SettingsCard>
+        </SettingsLayout>
       </PageBody>
       {testing ? <MailTestDialog onClose={() => setTesting(false)} /> : null}
     </PageScope.Provider>

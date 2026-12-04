@@ -20,6 +20,7 @@ import pricing from "./pricing";
 import rateLimits from "./rate-limits";
 import redeem from "./redeem";
 import routingPresets from "./routing-presets";
+import settingPresets from "./setting-presets";
 import settingWords from "./setting-words";
 import settings from "./settings";
 import shell from "./shell";
@@ -191,7 +192,9 @@ export const initial = {
 };
 
 // The complete catalog is for types and tooling; the app imports only initial.
-export default /* @__PURE__ */ Object.assign({}, initial, settingWords, {
+const settingCatalog = /* @__PURE__ */ Object.assign({}, settingWords, settingPresets);
+
+export default /* @__PURE__ */ Object.assign({}, initial, settingCatalog, {
   operations,
   settings,
   subscriptions,

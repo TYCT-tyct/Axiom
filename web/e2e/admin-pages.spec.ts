@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { mockAdmin } from "./admin-api.ts";
 import { uuid } from "./admin-data.ts";
-import { close, dialog, done, open, send } from "./admin-page.ts";
+import { close, dialog, done, open, reviewButton, send, unfold } from "./admin-page.ts";
 import { acct } from "./admin-scenes.ts";
 import { apps } from "./apps.ts";
 import { knownPassword, mfaEmail, signedInAs } from "./mock-auth.ts";
@@ -178,7 +178,7 @@ test.describe("users and credit", () => {
 });
 
 test.describe("site settings", () => {
-  const review = (page: Page) => page.getByRole("button", { name: new RegExp(zhText("drafts.review")) });
+  const review = (page: Page) => reviewButton(page);
 
   test("a server of the release before has no key limits operation, and the settings still work", async ({ page }) => {
     const state = await mockAdmin(page);
@@ -195,11 +195,12 @@ test.describe("site settings", () => {
     page,
   }) => {
     const state = await open(page, "/settings/sessions");
+    await unfold(page);
     await expect(page.getByLabel(words("setting.session.consoleIdle"))).toHaveValue("7");
     await expect(page.getByLabel(words("setting.session.consoleMax"))).toHaveValue("30");
     // one minute is under the 300 seconds the contract allows an administrator's idle time
     await page.getByLabel(words("setting.session.adminIdle")).fill("1");
-    await expect(page.getByText(words("drafts.invalid_other"))).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: words("drafts.invalid_other") })).toBeVisible();
     await expect(review(page)).toBeDisabled();
     await page.getByLabel(words("setting.session.adminIdle")).fill("120");
     await page.getByLabel(words("setting.session.consoleIdle")).fill("");
@@ -230,6 +231,7 @@ test.describe("site settings", () => {
     page,
   }) => {
     const state = await open(page, "/settings/limits");
+    await unfold(page);
     await page.getByLabel(words("setting.limits.perHour")).fill("30");
     await review(page).click();
     await send(page);

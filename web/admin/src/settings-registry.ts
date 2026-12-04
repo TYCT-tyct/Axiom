@@ -323,21 +323,18 @@ export const settingsRegistry = {
     operation: "setSegmentSettings",
     plain: true,
     label: "setting.gateway.outputTokens",
-    detail: "setting.gateway.outputTokensDetail",
   },
   "gateway.overshoot": {
     page: "gateway",
     operation: "setSegmentSettings",
     plain: true,
     label: "setting.gateway.overshoot",
-    detail: "setting.gateway.overshootDetail",
   },
   "gateway.probeBudget": {
     page: "gateway",
     operation: "setQualityProbeSettings",
     plain: true,
     label: "setting.gateway.probeBudget",
-    detail: "setting.gateway.probeBudgetDetail",
   },
   "gateway.probeConcurrency": {
     page: "gateway",
@@ -356,7 +353,6 @@ export const settingsRegistry = {
     operation: "setQualityProbeSettings",
     plain: true,
     label: "setting.gateway.verifyMaxAge",
-    detail: "setting.gateway.verifyMaxAgeDetail",
   },
   "gateway.verifyRetry": {
     page: "gateway",

@@ -11,9 +11,12 @@ import {
   TextBox,
 } from "@axiom/ui";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode, useContext, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { DraftRow, type SettingDrafts } from "./settings-drafts";
+import { PresetRowsContext, sameValue } from "./setting-presets";
+import s from "./setting-presets.module.css";
+import { CardIdContext, useCardRegistration } from "./settings-cards";
+import { DraftRow, type SettingDrafts, type SettingValue } from "./settings-drafts";
 import type { SettingKey } from "./settings-registry";
 
 // The rows a settings page is made of, each one a registered setting's control in its DraftRow: the page says which
@@ -43,18 +46,25 @@ export function SettingsCard({
   title,
   lede,
   actions,
+  note,
   children,
 }: {
   scope: Scope;
   title: string;
   lede?: string;
   actions?: ReactNode;
+  // What the side column says of the card when nothing in it is changed: the level a preset stands at.
+  note?: string;
   children: ReactNode;
 }) {
+  const id = useId();
+  useCardRegistration({ id, title, note });
   return (
-    <Card layout="rows" title={title} lede={lede} actions={actions} scope={useCardScope(scope)}>
-      {children}
-    </Card>
+    <CardIdContext.Provider value={id}>
+      <Card id={id} layout="rows" title={title} lede={lede} actions={actions} scope={useCardScope(scope)}>
+        {children}
+      </Card>
+    </CardIdContext.Provider>
   );
 }
 
@@ -73,6 +83,27 @@ export function OptionalView<T>({
 
 type Props<K extends SettingKey> = { drafts: SettingDrafts<K>; setting: K; disabled?: boolean };
 
+// What a row of a preset group says under itself once the group stands at 自定义 and the row is not at the group's 推荐:
+// what that is, and a button that puts it in the row. Nothing, for a row that has no such line.
+function useRecommended<K extends SettingKey>(
+  drafts: SettingDrafts<K>,
+  setting: K,
+  show: (value: SettingValue) => string,
+) {
+  const { t } = useTranslation();
+  const rows = useContext(PresetRowsContext);
+  const recommended = rows?.recommended[setting];
+  if (!rows?.custom || recommended === undefined || sameValue(recommended, drafts.value(setting))) return undefined;
+  return (
+    <span className={s.recommended}>
+      {t("presets.recommended", { value: show(recommended) })}
+      <button type="button" onClick={() => drafts.set(setting, recommended)}>
+        {t("presets.useRecommended")}
+      </button>
+    </span>
+  );
+}
+
 export function NumberSetting<K extends SettingKey>({
   drafts,
   setting,
@@ -83,8 +114,10 @@ export function NumberSetting<K extends SettingKey>({
   max,
   disabled,
 }: Props<K> & { unit?: string; prefix?: string; decimals?: number; min?: number; max?: number }) {
+  const show = (value: SettingValue) => [prefix, value, unit].filter(Boolean).join(" ");
+  const note = useRecommended(drafts, setting, show);
   return (
-    <DraftRow drafts={drafts} setting={setting}>
+    <DraftRow drafts={drafts} setting={setting} note={note}>
       <NumberField
         label={drafts.label(setting)}
         value={drafts.value(setting) as string}
@@ -102,8 +135,11 @@ export function NumberSetting<K extends SettingKey>({
 }
 
 export function SwitchSetting<K extends SettingKey>({ drafts, setting, disabled }: Props<K>) {
+  const { t } = useTranslation();
+  const show = (value: SettingValue) => t(value === true ? "drafts.on" : "drafts.off");
+  const note = useRecommended(drafts, setting, show);
   return (
-    <DraftRow drafts={drafts} setting={setting}>
+    <DraftRow drafts={drafts} setting={setting} note={note}>
       <Switch
         label={drafts.label(setting)}
         checked={drafts.value(setting) === true}

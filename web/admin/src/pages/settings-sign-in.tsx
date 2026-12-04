@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { siteSignInQuery } from "../queries";
 import { SettingsCard, SwitchSetting, TextSetting } from "../setting-rows";
-import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { SettingsLayout } from "../settings-layout";
 import { Providers } from "../sign-in";
 import { SiteContentPage } from "../site-content-page";
 
@@ -55,14 +56,13 @@ function Rows({ siteId, view }: { siteId: SiteId; view: View }) {
     },
   });
   return (
-    <>
+    <SettingsLayout drafts={drafts} page="signin" siteId={siteId}>
       <SettingsCard scope="site" title={t("settings.pages.signIn.domain")}>
         <TextSetting drafts={drafts} setting="signin.domain" width={240} mono />
         <SwitchSetting drafts={drafts} setting="signin.passkeys" />
       </SettingsCard>
       <Providers siteId={siteId} providers={view.providers} />
-      <SettingsSubmit drafts={drafts} />
-    </>
+    </SettingsLayout>
   );
 }
 

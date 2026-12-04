@@ -4,8 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { siteKeyLimitsQuery, siteSettingsQuery, siteWorkspaceLimitQuery } from "../queries";
 import { type NumberSpec, numberOf, numberPatch, numberText, numberValid } from "../setting-fields";
+import { PresetCard } from "../setting-preset-card";
 import { NumberSetting, OptionalView, SettingsCard } from "../setting-rows";
-import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { SettingsLayout } from "../settings-layout";
 import { SiteContentPage } from "../site-content-page";
 import { writeSiteSettings } from "../site-settings-write";
 
@@ -84,12 +86,11 @@ function validDaily(text: string): boolean {
   return text.trim() === "" || (amount !== null && BigInt(amount) <= dailyMax);
 }
 
-function Rows(props: RowsProps) {
+function useLimitsDrafts(props: RowsProps, currency: string) {
   const { t } = useTranslation();
-  const { siteId, settings, keys, workspace } = props;
+  const { siteId, settings, keys } = props;
   const saved = savedOf(props);
-  const currency = settings.defaults.new_key_daily_limit?.currency ?? props.currency;
-  const drafts = useSettingDrafts<Key>({
+  return useSettingDrafts<Key>({
     scope: `settings:limits:${siteId}`,
     saved,
     check: (key, value) => {
@@ -124,8 +125,35 @@ function Rows(props: RowsProps) {
         ),
     },
   });
+}
+
+function Rows(props: RowsProps) {
+  const { t } = useTranslation();
+  const { siteId, settings, keys, workspace } = props;
+  const currency = settings.defaults.new_key_daily_limit?.currency ?? props.currency;
+  const drafts = useLimitsDrafts(props, currency);
+  const daily = <NumberSetting drafts={drafts} setting="limits.newKeyDaily" prefix={currency} />;
+  // The levels set the keys' and the workspaces' limits together, so they are offered where the node has both.
+  if (keys !== undefined && workspace !== undefined) {
+    return (
+      <SettingsLayout drafts={drafts} page="limits" siteId={siteId}>
+        <PresetCard
+          id="accountLimits"
+          drafts={drafts}
+          scope="site"
+          title={t("settings.pages.limits.account")}
+          defaults={{}}
+          top={daily}
+        >
+          <NumberSetting drafts={drafts} setting="limits.maxKeys" unit={t("unit.count")} />
+          <NumberSetting drafts={drafts} setting="limits.perHour" unit={t("unit.count")} />
+          <NumberSetting drafts={drafts} setting="limits.maxWorkspaces" unit={t("unit.count")} />
+        </PresetCard>
+      </SettingsLayout>
+    );
+  }
   return (
-    <>
+    <SettingsLayout drafts={drafts} page="limits" siteId={siteId}>
       <SettingsCard scope="site" title={t("settings.pages.limits.keys")}>
         {keys === undefined ? null : (
           <>
@@ -133,15 +161,14 @@ function Rows(props: RowsProps) {
             <NumberSetting drafts={drafts} setting="limits.perHour" unit={t("unit.count")} />
           </>
         )}
-        <NumberSetting drafts={drafts} setting="limits.newKeyDaily" prefix={currency} />
+        {daily}
       </SettingsCard>
       {workspace === undefined ? null : (
         <SettingsCard scope="site" title={t("settings.pages.limits.workspaces")}>
           <NumberSetting drafts={drafts} setting="limits.maxWorkspaces" unit={t("unit.count")} />
         </SettingsCard>
       )}
-      <SettingsSubmit drafts={drafts} />
-    </>
+    </SettingsLayout>
   );
 }
 
