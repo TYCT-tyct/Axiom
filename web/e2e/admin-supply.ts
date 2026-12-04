@@ -222,6 +222,20 @@ function selectGroup({ body, params, state }: Ctx<"/api/admin/v1/suppliers/{supp
   return ok(group);
 }
 
+// connectSupplierGroup: the group is taken in at once, and its key is to be made (202), as the server answers before
+// the sync has stored the key's text. A pasted key is not kept: the mock has no key text to check it against.
+function connectGroup({
+  params,
+  state,
+}: Ctx<"/api/admin/v1/suppliers/{supplier_id}/groups/{group_id}/connection", "post">) {
+  const group = find(state, params.supplier_id)?.groups.find((g) => g.id === params.group_id);
+  if (!group) {
+    return fail(404, "not_found");
+  }
+  Object.assign(group, { selected: true, codename: group.codename ?? `Code ${group.name}`, key_state: "pending" });
+  return { status: 202, json: group } as const;
+}
+
 function bindKey({ body, params, state }: Ctx<"/api/admin/v1/suppliers/{supplier_id}/credentials", "post">) {
   const detail = find(state, params.supplier_id);
   const key = detail?.unbound_keys.find((k) => k.ref === body.upstream_key_ref);
@@ -423,6 +437,12 @@ export const supplyHandlers: Handler<AdminState>[] = [
   route("put", `${base}/suppliers/{supplier_id}/login`, changes("suppliers.manage"), replaceLogin),
   route("put", `${base}/suppliers/{supplier_id}/unit-value`, changes("suppliers.manage"), setUnitValue),
   route("put", `${base}/suppliers/{supplier_id}/groups/{group_id}`, changes("suppliers.manage"), selectGroup),
+  route(
+    "post",
+    `${base}/suppliers/{supplier_id}/groups/{group_id}/connection`,
+    changes("suppliers.manage"),
+    connectGroup,
+  ),
   route("post", `${base}/suppliers/{supplier_id}/credentials`, changes("suppliers.manage"), bindKey),
   route(
     "put",

@@ -13,10 +13,19 @@ type Check = AdminSchemas["CredentialCheck"];
 
 // The keys box (adA_upkNew's keys): one key a line, counted as they are pasted, with the repeats it will skip. Each key
 // is a secret: the box is never filled back, and the browser does not keep or check it.
-export function KeysField({ error, after }: { error?: unknown; after?: (keys: string[]) => ReactNode }) {
+export function KeysField({
+  error,
+  after,
+  initial = "",
+}: {
+  error?: unknown;
+  after?: (keys: string[]) => ReactNode;
+  // What the box starts with: keys a pasted piece of connection info held.
+  initial?: string;
+}) {
   const { t } = useTranslation();
   const errors = useErrors();
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useState(initial);
   const { keys, duplicates } = pastedKeys(typed);
   const hint =
     keys.length === 0

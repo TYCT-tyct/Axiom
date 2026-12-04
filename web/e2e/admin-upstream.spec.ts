@@ -28,7 +28,10 @@ test.describe("suppliers", () => {
     }));
     await open(page, "/suppliers?tab=inbox", "usual", { suppliers });
     await press(page, "upstream.add").click();
-    // the search finds the one type by its kind, as the families in other types' lines also say OpenAI
+    // OpenAI is a cloud vendor; the search finds the one type by its kind, as other types' lines also say OpenAI
+    await dialog(page)
+      .getByRole("button", { name: new RegExp(`^${zhText("upstream.wizard.way.cloud.title")}`) })
+      .click();
     await dialog(page).getByLabel(words("upstream.types.search")).fill("openai");
     await dialog(page)
       .getByRole("button", { name: /OpenAI/ })
@@ -50,11 +53,13 @@ test.describe("suppliers", () => {
     expect(lines).toBeLessThanOrEqual(2);
   });
 
-  test("a supplier is connected in two steps and settles into the setup checklist", async ({ page }) => {
+  test("a relay is connected in three steps: the address, the login, then its groups once the site is read", async ({
+    page,
+  }) => {
     const state = await open(page, "/suppliers");
     await press(page, "upstream.add").click();
     await dialog(page)
-      .getByRole("button", { name: /New API/ })
+      .getByRole("button", { name: new RegExp(`^${zhText("upstream.wizard.way.relay.title")}`) })
       .click();
     await dialog(page).getByLabel(words("suppliers.connect.origin")).fill("https://shop.unknown.example");
     await dialog(page).locator("button[type=submit]").click();
@@ -69,19 +74,26 @@ test.describe("suppliers", () => {
     await dialog(page).getByLabel(words("suppliers.connect.currency")).fill("cny");
     await dialog(page).getByLabel(words("suppliers.login.access_token")).fill("pat-secret-value");
     await send(page, "second source");
-    await expect(done(page)).toBeVisible();
     // the login is sent once, as typed, and nothing of it comes back
     const created = state.suppliers[0]?.supplier;
-    expect(created).toMatchObject({ name: "Example CN 2", settlement_currency: "CNY", status: "connecting" });
+    await expect(dialog(page).getByText("第 4 / 4 步")).toBeVisible();
+    expect(created).toMatchObject({ name: "Example CN 2", settlement_currency: "CNY" });
     expect(JSON.stringify(created)).not.toContain("pat-secret-value");
+    await expect(page.getByText("pat-secret-value")).toHaveCount(0);
 
+    // the step asks again until the sync has read the site's groups, then takes in the ones ticked
+    await dialog(page).getByLabel("vip", { exact: true }).check({ timeout: 15_000 });
+    await expect(dialog(page).locator("button[type=submit]")).toHaveText(
+      zhText("upstream.wizard.groups.action").replace("{{count}}", "1"),
+    );
+    await send(page, "take the vip group");
+    await expect(dialog(page).getByText(zhText("upstream.wizard.groups.done").replace("{{count}}", "1"))).toBeVisible();
+    expect(state.suppliers[0]?.groups.map((group) => group.selected)).toEqual([false, true]);
     await dialog(page)
-      .getByRole("link", { name: zhText("suppliers.connect.view") })
+      .getByRole("link", { name: zhText("upstream.wizard.open") })
       .click();
     await expect(h1(page, "Example CN 2")).toBeVisible();
-    // the page asks again until the sync has settled it
-    await expect(page.getByText(zhText("upstream.steps.groups.title"))).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("switch", { name: words("upstream.groups.switchOn") })).toHaveCount(2);
+    await expect(page.getByRole("switch", { name: words("upstream.groups.switchOn") })).toHaveCount(1);
   });
 
   test("groups are chosen, a key is bound and the unit value confirmed", async ({ page }) => {

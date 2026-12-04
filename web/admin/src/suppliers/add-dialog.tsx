@@ -6,14 +6,15 @@ import {
   DataState,
   Dialog,
   Field,
+  RowList,
   SegmentedControl,
   Select,
   Stack,
   Text,
-  TextLink,
+  TextArea,
 } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,10 +24,12 @@ import { ConnectDialog } from "./connect";
 import { EgressSelect } from "./egress";
 import { Checks, LimitFields, readLimits } from "./key-fields";
 import { supplierTypesQuery } from "./queries";
+import { AccountLink } from "./relay-groups";
 import { choosableFamilies, formLabel, formOf, readFields, type SupplierType } from "./supplier-types";
 import { TypeFields } from "./type-fields";
 import { ChosenType, TypePicker } from "./type-picker";
 import { modeOf } from "./upstream";
+import { readConnection, type Way, wayOf, ways } from "./wizard-input";
 
 type Check = AdminSchemas["CredentialCheck"];
 type T = TFunction<"admin">;
@@ -36,28 +39,34 @@ const origin = /^https:\/\/[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?
 // What a way of adding ends in: what each key or region came to, and the supplier, when one was stored.
 type Added = { checks: Check[]; supplierId?: string };
 
-// 添加上游账号 (adA_upkNew): first the channel type, from the types the node's registry describes; then a relay is
-// connected by signing in to it (connect.tsx, unchanged), and a direct API or a cloud platform takes the fields its
-// descriptor asks for, as a new supplier or, for a direct API, as more keys of one connected already. Every key and
-// region is checked before it is kept, and what each came to is listed; closing the result opens the supplier made.
+// 添加上游账号 (adA_upkNew): a dialog of steps. First the way in, as three cards; then a relay is connected in three
+// steps (connect.tsx), and a custom API or a cloud account takes the fields its type's descriptor asks for, a cloud
+// account after its vendor is picked from the registry. Every key and region is checked before it is kept, and what each
+// came to is listed with the way to the new account. Each step after the first says where it is and has its way back.
 export default function AddUpstream({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const types = useQuery(supplierTypesQuery);
-  const [type, setType] = useState<SupplierType>();
+  const [way, setWay] = useState<Way>();
+  const [picked, setPicked] = useState<SupplierType>();
   const [made, setMade] = useState<string>();
   const close = () => {
     onClose();
     if (made) void navigate({ to: "/suppliers/$supplierId", params: { supplierId: made } });
   };
-  if (!type) {
+  const ofWay = (types.data?.data ?? []).filter((type) => way !== undefined && wayOf(type) === way);
+  // A custom API with one type to be has no type to pick.
+  const type = picked ?? (way === "custom" && ofWay.length === 1 ? ofWay[0] : undefined);
+  const total = way === "relay" ? 4 : way === "cloud" ? 3 : 2;
+  const line = (at: number, back: () => void) => <StepLine at={at} total={total} onBack={back} />;
+  if (!way) {
     return (
       <Dialog title={t("upstream.add")} onClose={onClose}>
         <Stack>
-          <Text tone="muted">{t("upstream.addDialog.lede")}</Text>
-          <DataState query={types} compact>
-            {(list) => <TypePicker types={list.data} onPick={setType} />}
-          </DataState>
+          <Text size="sm" tone="faint">
+            {t("upstream.wizard.first")}
+          </Text>
+          <WayCards onPick={setWay} />
           <Cluster justify="end">
             <ActionButton onClick={onClose}>{t("cancel", { ns: "common" })}</ActionButton>
           </Cluster>
@@ -65,9 +74,62 @@ export default function AddUpstream({ onClose }: { onClose: () => void }) {
       </Dialog>
     );
   }
-  const header = <ChosenType type={type} onChange={() => setType(undefined)} />;
-  if (type.mode === "relay") return <ConnectDialog header={header} onClose={onClose} />;
+  const toCards = () => {
+    setPicked(undefined);
+    setWay(undefined);
+  };
+  if (way === "relay") return <ConnectDialog step={(at) => line(at + 1, toCards)} onClose={onClose} />;
+  if (!type) {
+    return (
+      <Dialog title={t("upstream.add")} onClose={onClose}>
+        <Stack>
+          {line(2, toCards)}
+          <DataState query={types} compact>
+            {() => <TypePicker types={ofWay} onPick={setPicked} />}
+          </DataState>
+        </Stack>
+      </Dialog>
+    );
+  }
+  const back = way === "cloud" ? () => setPicked(undefined) : toCards;
+  const header = (
+    <>
+      {line(way === "cloud" ? 3 : 2, back)}
+      <ChosenType type={type} />
+    </>
+  );
   return <TypedDialog key={type.kind} type={type} header={header} onMade={setMade} onClose={close} />;
+}
+
+// The step a later step of the dialog is at, of how many, with 上一步.
+function StepLine({ at, total, onBack }: { at: number; total: number | string; onBack: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Cluster justify="between">
+      <Text size="sm" tone="faint">
+        {t("upstream.wizard.step", { at, total })}
+      </Text>
+      <ActionButton size="sm" variant="gho" onClick={onBack}>
+        {t("upstream.wizard.back")}
+      </ActionButton>
+    </Cluster>
+  );
+}
+
+// The first step's three cards: 中转站, 自定义接口, 云厂商, each with what it is for.
+function WayCards({ onPick }: { onPick: (way: Way) => void }) {
+  const { t } = useTranslation();
+  return (
+    <RowList
+      label={t("upstream.wizard.ways")}
+      items={ways.map((way) => ({
+        key: way,
+        title: t(`upstream.wizard.way.${way}.title`),
+        sub: t(`upstream.wizard.way.${way}.body`),
+        link: <button type="button" onClick={() => onPick(way)} />,
+      }))}
+    />
+  );
 }
 
 function Result({ added }: { added: Added }) {
@@ -77,13 +139,12 @@ function Result({ added }: { added: Added }) {
     <>
       <Text medium>{passed > 0 ? t("upstream.addDialog.added", { count: passed }) : t("upstream.addDialog.none")}</Text>
       <Checks checks={added.checks} />
-      <Text tone="muted">{passed > 0 ? t("upstream.addDialog.next") : t("upstream.addDialog.noneBody")}</Text>
+      <Text tone="muted">{passed > 0 ? t("upstream.wizard.checking") : t("upstream.addDialog.noneBody")}</Text>
       {added.supplierId && passed > 0 ? (
-        <TextLink>
-          <Link to="/suppliers/$supplierId" params={{ supplierId: added.supplierId }}>
-            {t("upstream.addDialog.open")}
-          </Link>
-        </TextLink>
+        <Cluster>
+          <AccountLink supplierId={added.supplierId} />
+          <AccountLink supplierId={added.supplierId} tab="models" />
+        </Cluster>
       ) : null}
     </>
   );
@@ -119,6 +180,9 @@ function TypedDialog({
     form: type.forms[0]?.name ?? "",
   });
   const choose = (next: Partial<Choice>) => setChoice((was) => ({ ...was, ...next }));
+  const custom = wayOf(type) === "custom";
+  // What a recognised paste filled in, and how many times: the fields are drawn again with it as their start.
+  const [filled, setFilled] = useState<Filled>({ keys: [], times: 0 });
   return (
     <ChangeDialog
       operation={`supplier-type:${type.kind}`}
@@ -148,8 +212,11 @@ function TypedDialog({
               <option value="">{t("upstream.addDialog.newApi")}</option>
             </Select>
           ) : null}
+          {custom && choice.to === "" ? (
+            <ConnectionPaste onRead={(read) => setFilled((was) => ({ ...read, times: was.times + 1 }))} />
+          ) : null}
           {choice.to === "" ? (
-            <NewFields type={type} choice={choice} onChoose={choose} error={error} />
+            <NewFields key={filled.times} type={type} choice={choice} onChoose={choose} error={error} filled={filled} />
           ) : (
             <>
               <TypeFields fields={keysAndSettings(type)} error={error} />
@@ -172,11 +239,14 @@ const keysAndSettings = (type: SupplierType) =>
 
 const askedOf = (type: SupplierType, form: string) => [...(formOf(type, form)?.fields ?? []), ...type.fields];
 
+type Filled = { origin?: string; keys: string[]; times: number };
+
 type ChoiceProps = {
   type: SupplierType;
   choice: Choice;
   onChoose: (next: Partial<Choice>) => void;
   error: unknown;
+  filled?: Filled;
 };
 
 // A new supplier's fields, in the descriptor's order: where it is connected, the credential's form and fields, the
@@ -196,7 +266,12 @@ function NewFields(props: ChoiceProps) {
           onChange={(form) => onChoose({ form })}
         />
       ) : null}
-      <TypeFields key={choice.form} fields={askedOf(type, choice.form)} error={error} />
+      <TypeFields
+        key={choice.form}
+        fields={askedOf(type, choice.form)}
+        error={error}
+        keys={props.filled?.keys.join("\n")}
+      />
       <LimitFields error={error} />
       <EgressSelect />
       <Field
@@ -223,7 +298,7 @@ function entryLabel(t: T, e: SupplierType["entries"][number]): string {
 
 // Where a new supplier is connected: a choice of price entry when the type has several, or, for a type without
 // entries, the address, the currency and (for a direct API) the family a person gives.
-function WhereFields({ type, choice, onChoose, error }: ChoiceProps) {
+function WhereFields({ type, choice, onChoose, error, filled }: ChoiceProps) {
   const { t } = useTranslation();
   const errors = useErrors();
   const entry = type.entries.find((e) => e.id === choice.entry);
@@ -249,6 +324,7 @@ function WhereFields({ type, choice, onChoose, error }: ChoiceProps) {
             type="url"
             inputMode="url"
             placeholder="https://api.example.com"
+            defaultValue={filled?.origin}
             autoComplete="off"
             spellCheck={false}
             maxLength={255}
@@ -330,4 +406,40 @@ async function sendTyped(type: SupplierType, input: Typed, reason: string, key: 
   );
   if (sent.data.supplier) onMade(sent.data.supplier.id);
   return { ...sent, data: { checks: sent.data.checks, supplierId: sent.data.supplier?.id } };
+}
+
+// 有现成的连接信息可以整段贴进来: an address, keys or a curl command, read on 识别 into the fields below (readConnection);
+// what it found is said, and what it did not is left for the person. The box itself is not sent: it has no name. A
+// relay reached with one token and no management login is added here, which its hint says.
+function ConnectionPaste({ onRead }: { onRead: (read: { origin?: string; keys: string[] }) => void }) {
+  const { t } = useTranslation();
+  const [typed, setTyped] = useState("");
+  const [said, setSaid] = useState<string>();
+  const recognise = () => {
+    const read = readConnection(typed);
+    setSaid(
+      read.origin || read.keys.length > 0
+        ? t("upstream.wizard.paste.found", { origin: read.origin ?? "—", count: read.keys.length })
+        : t("upstream.wizard.paste.nothing"),
+    );
+    onRead(read);
+  };
+  return (
+    <Stack gap={8}>
+      <TextArea
+        label={t("upstream.wizard.paste.label")}
+        hint={said ?? t("upstream.wizard.paste.hint")}
+        rows={3}
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+        autoComplete="off"
+        spellCheck={false}
+      />
+      <Cluster>
+        <ActionButton size="sm" onClick={recognise} disabled={typed.trim() === ""}>
+          {t("upstream.wizard.paste.read")}
+        </ActionButton>
+      </Cluster>
+    </Stack>
+  );
 }

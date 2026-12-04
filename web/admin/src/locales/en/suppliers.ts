@@ -51,6 +51,13 @@ export default {
     },
   },
   connect: {
+    unsupported:
+      "This system or release cannot be connected yet (One API, for one). With a token of it, add it as a custom API",
+    loginMode: "Sign in with",
+    modes: {
+      token: "An access token (recommended, used only to read the balance, groups and models)",
+      password: "The account's password (an account with two-step sign-in cannot)",
+    },
     open: "Connect supplier",
     title: "Connect a supplier",
     detectIntro:

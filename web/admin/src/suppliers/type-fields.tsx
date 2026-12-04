@@ -14,24 +14,37 @@ export function TypeFields({
   fields,
   error,
   regionsHint,
+  keys,
 }: {
   fields: readonly TypeField[];
   error: unknown;
   regionsHint?: string;
+  // The keys box's start, from a recognised paste.
+  keys?: string;
 }) {
   return fields.map((field) => (
-    <TypeFieldInput key={field.name} field={field} error={error} regionsHint={regionsHint} />
+    <TypeFieldInput key={field.name} field={field} error={error} regionsHint={regionsHint} keys={keys} />
   ));
 }
 
-function TypeFieldInput({ field, error, regionsHint }: { field: TypeField; error: unknown; regionsHint?: string }) {
+function TypeFieldInput({
+  field,
+  error,
+  regionsHint,
+  keys,
+}: {
+  field: TypeField;
+  error: unknown;
+  regionsHint?: string;
+  keys?: string;
+}) {
   const { t } = useTranslation();
   const errors = useErrors();
   const { label, hint } = fieldWords(t, field.name);
   const common = { name: field.name, label, maxLength: field.max_length, spellCheck: false, autoComplete: "off" };
   switch (field.kind) {
     case "keys":
-      return <KeysField error={error} />;
+      return <KeysField error={error} initial={keys} />;
     case "regions":
       return <TextArea {...common} hint={regionsHint ?? hint} rows={2} error={errors.field(error, field.name)} />;
     case "deployments":
