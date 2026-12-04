@@ -18,7 +18,7 @@ import {
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "../all-suppliers";
 import { type Line, useLines } from "../lines";
@@ -187,7 +187,6 @@ function ChannelTable({
   const counts = useLineCounts(rows);
   const types = useQuery(supplierTypesQuery);
   const typeName = (kind: string) => types.data?.data.find((type) => type.kind === kind)?.name ?? kind;
-  const of = (supplier: Supplier): Traffic | undefined => traffic?.ofSupplier(supplier.id);
   const sections = sectionsOf(rows, only)
     .filter((part) => !searching || part.rows.length > 0)
     .map((part) => ({
@@ -206,64 +205,76 @@ function ChannelTable({
       rowKey={(row) => row.id}
       select={manage ? { selection, label: (row) => row.name } : undefined}
       onOpen={(row) => void navigate({ to: "/suppliers/$supplierId", params: { supplierId: row.id } })}
-      columns={[
-        {
-          key: "name",
-          header: t("upstream.channels.col.name"),
-          cell: (row) => <ChannelName supplier={row} typeName={typeName(row.kind)} />,
-        },
-        {
-          key: "status",
-          header: t("upstream.channels.col.status"),
-          cell: (row) => <StatusDot tone={supplierTone[row.status]}>{t(`suppliers.state.${row.status}`)}</StatusDot>,
-        },
-        {
-          key: "lines",
-          header: t("upstream.channels.col.lines"),
-          align: "end",
-          from: "md",
-          cell: (row) => {
-            const lines = counts(row);
-            return lines ? `${lines.inUse} / ${lines.all}` : "—";
-          },
-        },
-        {
-          key: "balance",
-          header: t("upstream.channels.col.balance"),
-          align: "end",
-          cell: (row) => <NativeBalance supplier={row} />,
-        },
-        {
-          key: "days",
-          header: t("upstream.channels.col.days"),
-          from: "md",
-          sort: (row) => row.balance_days,
-          cell: (row) => <Days days={row.balance_days} />,
-        },
-        ...(traffic
-          ? [
-              {
-                key: "rate",
-                header: t("upstream.channels.col.rate"),
-                from: "lg" as const,
-                sort: (row: Supplier) => of(row)?.rate,
-                cell: (row: Supplier) => <Rate rate={of(row)?.rate} />,
-              },
-              {
-                key: "share",
-                header: t("upstream.channels.col.share"),
-                align: "end" as const,
-                from: "md" as const,
-                hint: t("upstream.channels.col.shareHint"),
-                sort: (row: Supplier) => of(row)?.share,
-                cell: (row: Supplier) =>
-                  row.status === "connecting" ? "—" : `${((of(row)?.share ?? 0) * 100).toFixed(0)}%`,
-              },
-            ]
-          : []),
-      ]}
+      columns={channelColumns(t, typeName, counts, traffic)}
     />
   );
+}
+
+// The list's columns (adSupSec): the name, the status, the lines, the balance and its days, and for a session that may
+// read the monitor, the last day's success and share of traffic.
+function channelColumns(
+  t: TFunction<"admin">,
+  typeName: (kind: string) => string,
+  counts: ReturnType<typeof useLineCounts>,
+  traffic: Traffics,
+): ComponentProps<typeof DataTable<Supplier>>["columns"] {
+  const of = (supplier: Supplier): Traffic | undefined => traffic?.ofSupplier(supplier.id);
+  return [
+    {
+      key: "name",
+      header: t("upstream.channels.col.name"),
+      cell: (row) => <ChannelName supplier={row} typeName={typeName(row.kind)} />,
+    },
+    {
+      key: "status",
+      header: t("upstream.channels.col.status"),
+      cell: (row) => <StatusDot tone={supplierTone[row.status]}>{t(`suppliers.state.${row.status}`)}</StatusDot>,
+    },
+    {
+      key: "lines",
+      header: t("upstream.channels.col.lines"),
+      align: "end",
+      from: "md",
+      cell: (row) => {
+        const lines = counts(row);
+        return lines ? `${lines.inUse} / ${lines.all}` : "—";
+      },
+    },
+    {
+      key: "balance",
+      header: t("upstream.channels.col.balance"),
+      align: "end",
+      cell: (row) => <NativeBalance supplier={row} />,
+    },
+    {
+      key: "days",
+      header: t("upstream.channels.col.days"),
+      from: "md",
+      sort: (row) => row.balance_days,
+      cell: (row) => <Days days={row.balance_days} />,
+    },
+    ...(traffic
+      ? [
+          {
+            key: "rate",
+            header: t("upstream.channels.col.rate"),
+            from: "lg" as const,
+            sort: (row: Supplier) => of(row)?.rate,
+            cell: (row: Supplier) => <Rate rate={of(row)?.rate} />,
+          },
+          {
+            key: "share",
+            header: t("upstream.channels.col.share"),
+            align: "end" as const,
+            from: "md" as const,
+            hint: t("upstream.channels.col.shareHint"),
+            sort: (row: Supplier) => of(row)?.share,
+            cell: (row: Supplier) =>
+              row.status === "connecting" ? "—" : `${((of(row)?.share ?? 0) * 100).toFixed(0)}%`,
+          },
+        ]
+      : []),
+  ];
 }
 
 // Each account's lines as the list counts them (lineCounts), from the details the lines were read from (the same

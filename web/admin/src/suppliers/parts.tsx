@@ -121,7 +121,8 @@ export function ModeFilter({
   search: string;
   values: ModeFilters;
   onChange: (values: ModeFilters) => void;
-  count: { shown: number; total: number };
+  // Absent while the list's total is not known.
+  count?: { shown: number; total: number };
 }) {
   const { t } = useTranslation();
   return (
@@ -143,7 +144,7 @@ export function ModeFilter({
       values={values}
       onChange={(key, value) => onChange({ ...values, [key]: value })}
       onClear={() => onChange({ q: "", mode: "all" })}
-      count={{ ...count, unit: t("upstream.rows") }}
+      count={count ? { ...count, unit: t("upstream.rows") } : undefined}
     />
   );
 }

@@ -40,27 +40,20 @@ export default function KeysTab({ credential }: { credential: string | undefined
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [filters, setFilters] = useState<ModeFilters>({ q: "", mode: "all" });
-  const list = useInfiniteQuery({
-    ...credentialsListQuery({ mode: filters.mode === "all" ? undefined : filters.mode }),
-    placeholderData: keepPreviousData,
-  });
-  const { hasNextPage, isFetchingNextPage, fetchNextPage, isError } = list;
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !isError) void fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
+  const { list, whole, reading } = useWholeList(filters.mode);
   const { suppliers, lineOf } = useSuppliers();
   const rows = list.data?.pages.flatMap((page) => page.data) ?? [];
   const shown = matching(rows, filters.q, suppliers, lineOf);
   const open = (id: string | undefined, replace = false) =>
     void navigate({ to: "/suppliers", search: { tab: "keys", credential: id }, replace });
-  const count = { shown: shown.length, total: rows.length };
+  const count = whole ? { shown: shown.length, total: rows.length } : undefined;
   const index = shown.findIndex((row) => row.id === credential);
   const opened = shown[index];
   return (
-    <Loading pending={list.isPending || (hasNextPage && !isError)}>
+    <Loading pending={reading}>
       {() => (
         <>
-          {rows.length > 0 ? <Strip rows={rows} suppliers={suppliers} /> : null}
+          {whole && rows.length > 0 ? <Strip rows={rows} suppliers={suppliers} /> : null}
           <Cluster justify="between">
             <ModeFilter search={t("upstream.keys.search")} values={filters} onChange={setFilters} count={count} />
             <TestAll />
@@ -100,6 +93,21 @@ export default function KeysTab({ credential }: { credential: string | undefined
       )}
     </Loading>
   );
+}
+
+// The credentials of the way in picked, every page of them. whole is that every page is read and none failed: only then
+// are the rows the list, and their count and the strip its figures; a page that failed shows the list's error, with its
+// retry. reading is the first load and the pages still to come.
+function useWholeList(mode: ModeFilters["mode"]) {
+  const list = useInfiniteQuery({
+    ...credentialsListQuery({ mode: mode === "all" ? undefined : mode }),
+    placeholderData: keepPreviousData,
+  });
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, isError } = list;
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage && !isError) void fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
+  return { list, whole: !hasNextPage && !isError, reading: list.isPending || (hasNextPage && !isError) };
 }
 
 // No credentials at all, or none the filters leave.
