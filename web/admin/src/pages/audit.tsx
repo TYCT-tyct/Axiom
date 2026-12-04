@@ -1,11 +1,12 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Id, Mono, Notice, PageHead, Text, TextLink, Tooltip, useFormat } from "@axiom/ui";
+import { Id, Mono, PageHead, Text, Tooltip, useFormat } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Link, useSearch } from "@tanstack/react-router";
+import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AuditDrawer } from "../audit-drawer";
 import { useEventLabel } from "../audit-events";
+import { AuditExactFilters } from "../audit-filters";
 import { type Actors, actors, auditMatches } from "../audit-search";
 import { type Columns, ListTable } from "../list-table";
 import en from "../locales/en/audit";
@@ -46,16 +47,7 @@ export default function Audit() {
     <>
       <PageBody>
         <PageHead title={t("shell.nav.audit")} />
-        {fromLink ? (
-          <Notice>
-            {t("audit.fromLink")}{" "}
-            <TextLink>
-              <Link to="/audit" search={{}}>
-                {t("audit.clear")}
-              </Link>
-            </TextLink>
-          </Notice>
-        ) : null}
+        <AuditExactFilters filters={filters} />
         <ListTable<Entry, Actors>
           label={t("shell.nav.audit")}
           unit={t("audit.unit")}
