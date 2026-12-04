@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { Card, Cluster, DataState, DataTable, EmptyState, LinkButton, Tag, Text, useFormat } from "@axiom/ui";
+import { Card, Cluster, DataState, DataTable, EmptyState, LinkButton, StatusDot, Text, useFormat } from "@axiom/ui";
 import { usePrefetchQuery, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Code, useShownAfter } from "../parts";
@@ -116,8 +116,6 @@ function Audience({ rule }: { rule: Rule }) {
 function RuleState({ rule }: { rule: Rule }) {
   const { t } = useTranslation();
   return (
-    <Tag tone={rule.enabled ? "ok" : "neutral"} dot>
-      {rule.enabled ? t("pricing.on") : t("pricing.off")}
-    </Tag>
+    <StatusDot tone={rule.enabled ? "ok" : "neutral"}>{rule.enabled ? t("pricing.on") : t("pricing.off")}</StatusDot>
   );
 }

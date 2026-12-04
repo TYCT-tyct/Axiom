@@ -24,6 +24,7 @@ import { SubLine } from "../parts";
 import { PlatformGrants } from "../platform-grants";
 import { accountQuery } from "../queries";
 import { RowDrawer } from "../row-drawer";
+import { BulkSignIn } from "./bulk-sign-in";
 import { accountColumn } from "./user-columns";
 import { signInOff, type User } from "./user-list";
 import { UserTable } from "./user-table";
@@ -96,12 +97,14 @@ export function userColumns(t: TFunction, format: Format): Columns<User> {
 export function UsersTab() {
   const { t } = useTranslation();
   const format = useFormat();
+  const manage = can(useSession(), "users.manage");
   return (
     <UserTable
       label={t("users.tabs.users")}
       unit={t("users.unit")}
       keyOf={(user) => user.id}
       columns={userColumns(t, format)}
+      bulk={manage ? (picked, selection) => <BulkSignIn picked={picked} selection={selection} /> : undefined}
     >
       {({ open, keys, select }) =>
         open ? (
@@ -201,15 +204,20 @@ function UserBody({ user }: { user: User }) {
 
 // What a person with users.manage does to the user (stop or allow their sign-in) and with credits.grant to the account
 // (give credit, which needs the account read: its balance and currency).
-function UserActions({ user }: { user: User }) {
+export function UserActions({ user }: { user: User }) {
   const { t } = useTranslation();
-  const manage = can(useSession(), "users.manage");
+  const session = useSession();
+  const manage = can(session, "users.manage");
   const [signIn, setSignIn] = useState(false);
   const account = useQuery(accountQuery(user.account_id));
   return (
     <>
       {manage && user.sign_in_disabled !== undefined && !user.deactivated_at ? (
-        <ActionButton variant="gho" onClick={() => setSignIn(true)}>
+        <ActionButton
+          variant="gho"
+          deniedReason={user.id === session.user.id ? t("users.drawer.selfSignIn") : undefined}
+          onClick={() => setSignIn(true)}
+        >
           {t(user.sign_in_disabled ? "users.account.enableSignIn" : "users.account.disableSignIn")}
         </ActionButton>
       ) : null}

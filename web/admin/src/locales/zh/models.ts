@@ -118,6 +118,7 @@ export default {
   },
   tier: { standard: "标准", flex: "弹性", priority: "优先", fast: "快速" },
   spec: {
+    separator: "、",
     title: "基线规格",
     edit: "修改规格",
     intro: "规格是厂商公布的基线事实。改动按你读到的版本提交，旧规格留在变更历史里。",
@@ -159,6 +160,9 @@ export default {
     },
   },
   ready: {
+    pass: "通过",
+    fail: "未通过",
+    line: "{{result}}：{{check}}",
     declares: "已声明上游可能上报的计费项和服务层级",
     public: "标准标识是一个公开名字",
     priced: "至少有一个参考价",

@@ -1,6 +1,6 @@
 import { can, readForm, useSession } from "@axiom/app";
 import { CodeBlock } from "@axiom/boards/ds";
-import { ActionButton, Card, Cluster, Grid, Mono, Select, Stack, Tag, Text, Th, useFormat } from "@axiom/ui";
+import { ActionButton, Card, Cluster, Grid, Mono, Select, Stack, StatusDot, Text, Th, useFormat } from "@axiom/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatJSON } from "./lossless";
@@ -42,21 +42,11 @@ export function Json({ value, label }: { value: unknown; label: string }) {
   return <CodeBlock label={label}>{formatJSON(value)}</CodeBlock>;
 }
 
-// A state in words with an icon: the tone says how much attention it needs, never alone.
-const tones = {
-  neutral: ["neutral", undefined],
-  good: ["ok", "check"],
-  warn: ["warn", "alert"],
-  bad: ["bad", "alert"],
-} as const;
+// A state in words behind its dot (the design's 状态和标签): the tone says how much attention it needs, never alone.
+const tones = { neutral: "neutral", good: "ok", warn: "warn", bad: "bad" } as const;
 
 export function State({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) {
-  const [tag, icon] = tones[tone];
-  return (
-    <Tag tone={tag} icon={icon}>
-      {children}
-    </Tag>
-  );
+  return <StatusDot tone={tones[tone]}>{children}</StatusDot>;
 }
 
 // FilterBar narrows a list by what is typed; the filters live in the address, so a reload, the back button and a link
