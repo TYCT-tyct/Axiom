@@ -1,6 +1,6 @@
 import { type AdminSchemas, adminApi, unwrapChange, unwrapEmptyChange } from "@axiom/api";
 import { can, useErrors, useSession } from "@axiom/app";
-import { ActionButton, Card, Cluster, DataState, DataTable, EmptyState, Field, Tag, Text } from "@axiom/ui";
+import { ActionButton, Card, Cluster, DataState, DataTable, EmptyState, Field, Reminder, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -96,12 +96,11 @@ function TierActions({ tier, markup, open }: { tier: Tier; markup: boolean; open
 }
 
 function TierName({ tier }: { tier: Tier }) {
-  const { t } = useTranslation();
   return (
     <Cluster gap={8}>
       <Text as="span">{tier.name}</Text>
-      {tier.default ? <Tag tone="ok">{t("users.tiers.default")}</Tag> : null}
-      {tier.disabled ? <Tag tone="neutral">{t("users.tiers.disabled")}</Tag> : null}
+      {tier.default ? <Reminder kind="default" /> : null}
+      {tier.disabled ? <Reminder kind="disabled" /> : null}
     </Cluster>
   );
 }

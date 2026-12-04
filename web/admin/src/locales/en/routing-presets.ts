@@ -2,7 +2,6 @@ export default {
   title: "Routing",
   tabs: { label: "Routing sections", presets: "Presets", defaults: "Defaults and limits", sources: "Source classes" },
   scope: { label: "Scope", all: "All", platform: "Platform", site: "This site" },
-  defaultTag: { platform: "Platform default", site: "Site default" },
   open: "Open {{name}}",
   version: "Version {{version}}",
   drawer: { previous: "Previous preset", next: "Next preset" },
@@ -47,7 +46,6 @@ export default {
     version: "Version",
   },
   system: "System",
-  disabled: "Disabled",
   keys: {
     system: "Every unbound key",
     unknown: "Not given by the node",

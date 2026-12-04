@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Cluster, Tag } from "@axiom/ui";
+import { Cluster, StatusDot } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { Code } from "../parts";
 import { belowFloor } from "./floor";
@@ -17,7 +17,7 @@ export function standingOf(publication: Publication): Standing {
   return belowFloor(publication) ? "floor" : "waiting";
 }
 
-const tones = { current: "neutral", waiting: "accent", floor: "bad", blocked: "bad", unpriced: "warn" } as const;
+const tones = { current: "ok", waiting: "warn", floor: "bad", blocked: "bad", unpriced: "warn" } as const;
 
 // Standings is the state of a row, and the reason the server gives when it has one: why a proposal cannot be made.
 export function Standings({ row }: { row: Publication }) {
@@ -25,9 +25,7 @@ export function Standings({ row }: { row: Publication }) {
   const standing = standingOf(row);
   return (
     <Cluster gap={8}>
-      <Tag tone={tones[standing]} dot>
-        {t(`pricing.sale.standing.${standing}`)}
-      </Tag>
+      <StatusDot tone={tones[standing]}>{t(`pricing.sale.standing.${standing}`)}</StatusDot>
       {row.problem ? <Code>{row.problem}</Code> : null}
     </Cluster>
   );

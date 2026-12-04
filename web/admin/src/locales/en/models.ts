@@ -120,6 +120,7 @@ export default {
   },
   tier: { standard: "Standard", flex: "Flex", priority: "Priority", fast: "Fast" },
   spec: {
+    separator: ", ",
     title: "Baseline spec",
     edit: "Edit spec",
     intro:

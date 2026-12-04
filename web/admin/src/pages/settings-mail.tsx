@@ -1,6 +1,6 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
-import { ActionButton, DataState, Field, PageHead, SettingRow, Tag } from "@axiom/ui";
+import { ActionButton, DataState, Field, PageHead, SettingRow, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -137,7 +137,7 @@ function Origin({ view }: { view: Settings }) {
   const { t } = useTranslation();
   return (
     <SettingRow title={t("settings.mail.source")} detail={t("settings.mail.sourceDetail")}>
-      <Tag>{t(`settings.mail.sources.${view.source ?? "environment"}`)}</Tag>
+      <Text as="span">{t(`settings.mail.sources.${view.source ?? "environment"}`)}</Text>
     </SettingRow>
   );
 }

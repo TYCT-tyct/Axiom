@@ -2,7 +2,6 @@ export default {
   title: "路由",
   tabs: { label: "路由的分页", presets: "预设", defaults: "默认与上限", sources: "来源类别" },
   scope: { label: "范围", all: "全部", platform: "平台", site: "当前站点" },
-  defaultTag: { platform: "平台默认", site: "本站默认" },
   open: "打开 {{name}}",
   version: "第 {{version}} 版",
   drawer: { previous: "上一个预设", next: "下一个预设" },
@@ -40,7 +39,6 @@ export default {
   empty: "这一层还没有预设。",
   col: { name: "预设", rules: "规则", scope: "范围", order: "线路顺序", keys: "在用的 key", version: "版本" },
   system: "系统",
-  disabled: "已停用",
   keys: {
     system: "未绑定的 key 都按它",
     unknown: "节点没有给出",
