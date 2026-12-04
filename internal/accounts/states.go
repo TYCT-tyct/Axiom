@@ -104,16 +104,16 @@ const platformAdmin = "admin"
 
 // keepAnAdmin refuses with ErrLastAdmin a change that takes user out of the platform's active administrators (an
 // unrevoked grant of the built-in admin role, and sign-in not disabled) when no other one is left. It first takes the
-// lock every such change queues on, so two administrators removing each other at once cannot both still see the other:
-// the second reads, in a statement after the lock, what the first committed.
+// lock every such change queues on, so two changes removing two administrators at once cannot both still see the
+// other: the second reads, in a statement after the lock, what the first committed. The caller has locked the user's
+// row already; every caller takes the two in that order. accounts.platform_admins answers in the platform scope and
+// in the user's own account's, where no other administrator is visible.
 func keepAnAdmin(ctx context.Context, tx pg.Tx, user uuid.UUID) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('accounts.platform_admins'))`); err != nil {
 		return fmt.Errorf("queue the administrators' change: %w", err)
 	}
 	var admin, others bool
-	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_or(u.id = $1), false), coalesce(bool_or(u.id <> $1), false)
-		FROM accounts.platform_grants g JOIN accounts.roles r ON r.id = g.role_id JOIN accounts.users u ON u.id = g.user_id
-		WHERE r.name = $2 AND r.builtin AND g.revoked_at IS NULL AND u.status = 'active'`, user, platformAdmin).Scan(&admin, &others); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT admin, others FROM accounts.platform_admins($1)`, user).Scan(&admin, &others); err != nil {
 		return fmt.Errorf("count the active administrators: %w", err)
 	}
 	if admin && !others {

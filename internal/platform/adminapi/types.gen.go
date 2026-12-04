@@ -7694,13 +7694,13 @@ type Session struct {
 	// Permissions The permission names the session holds on its own scope (the user's account on the console, the platform on the admin), for showing or hiding what the user cannot do. The server decides again on every request.
 	Permissions []string `json:"permissions"`
 
-	// PlatformRoles The names of the platform roles the user holds, for showing; the permissions decide what the session may do. Sent by the admin; absent on the console and on an older node.
+	// PlatformRoles The names of the platform roles the user holds, for showing; the permissions decide what the session may do. Sent by the admin to a session that passed two-step verification; absent before it, on the console and on an older node.
 	PlatformRoles *[]string `json:"platform_roles,omitempty"`
 
 	// ReasonRequired Whether the platform requires a reason on every admin operation (`getAdminActionSettings`), so a form can say "required" or "optional" before it is sent. Absent on an older node, which a page reads as optional; the server decides again on every request.
 	ReasonRequired *bool `json:"reason_required,omitempty"`
 
-	// RecoveryCodesLeft How many of the user's recovery codes still work; never the codes. Sent by the admin while the user has a TOTP factor; absent without one, on the console and on an older node.
+	// RecoveryCodesLeft How many of the user's recovery codes still work; never the codes. Sent by the admin to a session that passed two-step verification while the user has a TOTP factor; absent otherwise, on the console and on an older node.
 	RecoveryCodesLeft *int `json:"recovery_codes_left,omitempty"`
 
 	// SignedInAt When this session began: signing in, or the last change of the user's factors, which replaces the session. Sent by the admin; absent on the console and on an older node.

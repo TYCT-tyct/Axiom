@@ -4774,13 +4774,15 @@ components:
           minimum: 0
           maximum: 10
           description: >-
-            How many of the user's recovery codes still work; never the codes. Sent by the admin while the user has a
-            TOTP factor; absent without one, on the console and on an older node.
+            How many of the user's recovery codes still work; never the codes. Sent by the admin to a session that
+            passed two-step verification while the user has a TOTP factor; absent otherwise, on the console and on an
+            older node.
         platform_roles:
           type: array
           description: >-
             The names of the platform roles the user holds, for showing; the permissions decide what the session may
-            do. Sent by the admin; absent on the console and on an older node.
+            do. Sent by the admin to a session that passed two-step verification; absent before it, on the console and
+            on an older node.
           items: {type: string}
     SessionList:
       type: object

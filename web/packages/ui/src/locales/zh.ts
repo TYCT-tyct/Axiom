@@ -51,7 +51,7 @@ const codes = {
   email_unavailable: "本站没有配置邮件，这一步要发邮件到你的邮箱，暂时不能完成。请联系站点管理员。",
   account_deactivated: "这个账号已经注销，不能再登录，也不能恢复。",
   self_change: "不能停用自己，也不能改自己的角色，请另一位管理员来改。",
-  last_admin: "这是最后一位能登录的管理员，先给另一个人授予管理员再改。",
+  last_admin: "这是最后一位能登录的管理员，先让另一个人成为管理员。",
 } satisfies Record<ErrorCode, string>;
 
 // Messages the shared components show, in Chinese: the source every other language follows.

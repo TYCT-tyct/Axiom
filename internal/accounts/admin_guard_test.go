@@ -132,7 +132,7 @@ func TestTwoAdministratorsRemovingEachOther(t *testing.T) {
 	holding := make(chan error, 1)
 	go func() {
 		holding <- holder.Tx(t.Context(), pg.Scope{}, func(tx pg.Tx) error {
-			// The key the changes queue on (accounts.platformAdminsLock).
+			// The lock the changes queue on (keepAnAdmin).
 			if _, err := tx.Exec(t.Context(), `SELECT pg_advisory_xact_lock(hashtext('accounts.platform_admins'))`); err != nil {
 				return err
 			}
@@ -396,5 +396,91 @@ func TestSessionInfoOnTheAdmin(t *testing.T) {
 	created := texts(t, x.db, platform, "SELECT (extract(epoch FROM created_at) * 1e6)::bigint::text FROM accounts.sessions WHERE id = '"+uuidString(mfa.SessionID())+"'")[0]
 	if got := strconv.FormatInt(info.SignedInAt.UnixMicro(), 10); got != created {
 		t.Errorf("signed in at %s µs, the session was made at %s µs", got, created)
+	}
+}
+
+// deactivate is the registered user deactivating their own account from the console, with nothing to settle.
+func deactivate(ctx context.Context, x site, p accounts.Principal) error {
+	return x.s.Deactivate(ctx, p, accounts.Deactivation{Confirm: x.email, Password: password},
+		func(context.Context, pg.Tx, uuid.UUID, uuid.UUID) error { return nil })
+}
+
+// TestTheLastAdministratorCannotDeactivate: the last active administrator's own deactivation from the console is
+// refused before anything changes, although their account's scope sees no other administrator; once another one may
+// sign in, it goes through.
+func TestTheLastAdministratorCannotDeactivate(t *testing.T) {
+	t.Parallel()
+	x := newTestSite(t)
+	grantRole(t, x, uuid.UUID(x.user), "admin")
+	p := mustPrincipal(t, x, console, x.signIn(t, console))
+	if err := deactivate(t.Context(), x, p); !errors.Is(err, accounts.ErrLastAdmin) {
+		t.Fatalf("the last administrator deactivating: %v, want ErrLastAdmin", err)
+	}
+	if got := activeAdmins(t, x); got != "1" {
+		t.Errorf("%s active administrators after the refusal, want 1", got)
+	}
+	x.signIn(t, console) // still able to sign in
+	grantRole(t, x, u1, "admin")
+	if err := deactivate(t.Context(), x, p); err != nil {
+		t.Fatalf("deactivating with another administrator: %v", err)
+	}
+	if got := activeAdmins(t, x); got != "1" {
+		t.Errorf("%s active administrators after the deactivation, want 1", got)
+	}
+}
+
+// TestRevokeAndDeactivationRace: of the last two administrators, one deactivating from the console while another
+// operator revokes the other's admin role, held at the administrators' lock until both wait there: exactly one lands.
+func TestRevokeAndDeactivationRace(t *testing.T) {
+	t.Parallel()
+	x := newTestSite(t)
+	grantRole(t, x, uuid.UUID(x.user), "admin")
+	grantRole(t, x, u1, "admin")
+	p := mustPrincipal(t, x, console, x.signIn(t, console))
+	operator := accounts.PrincipalForTest(accounts.SiteID(s2), accounts.AccountID(a2), accounts.UserID(u2))
+	watcher, holder := x.admin(t), x.admin(t)
+	held, release := make(chan struct{}), make(chan struct{})
+	holding := make(chan error, 1)
+	go func() {
+		holding <- holder.Tx(t.Context(), pg.Scope{}, func(tx pg.Tx) error {
+			if _, err := tx.Exec(t.Context(), `SELECT pg_advisory_xact_lock(hashtext('accounts.platform_admins'))`); err != nil {
+				return err
+			}
+			close(held)
+			<-release
+			return nil
+		})
+	}()
+	<-held
+	ctx := context.WithoutCancel(t.Context())
+	results := make(chan error, 2)
+	go func() { results <- deactivate(ctx, x, p) }()
+	go func() {
+		results <- x.db.Tx(ctx, platform, func(tx pg.Tx) error {
+			return x.s.SetPlatformGrantRevoked(ctx, tx, operator, accounts.UserID(u1), "admin", true, "test")
+		})
+	}()
+	deadline := time.Now().Add(20 * time.Second)
+	for locksWaitedFor(t, watcher) < 2 {
+		if time.Now().After(deadline) {
+			close(release)
+			t.Fatal("the deactivation and the revoke never both waited for the administrators' lock")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	close(release)
+	if err := <-holding; err != nil {
+		t.Fatal(err)
+	}
+	landed := 0
+	for range 2 {
+		if err := <-results; err == nil {
+			landed++
+		} else if !errors.Is(err, accounts.ErrLastAdmin) {
+			t.Errorf("the refused change: %v", err)
+		}
+	}
+	if got := activeAdmins(t, x); landed != 1 || got != "1" {
+		t.Errorf("%d changes landed leaving %s active administrators, want one and one", landed, got)
 	}
 }

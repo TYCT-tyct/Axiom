@@ -2739,9 +2739,9 @@ export interface components {
             max_expires_at?: string;
             /** @description How long the session may go unused before it ends, as the site's session settings cut it now. Sent by the admin; absent on the console and on an older node. */
             idle_timeout_seconds?: number;
-            /** @description How many of the user's recovery codes still work; never the codes. Sent by the admin while the user has a TOTP factor; absent without one, on the console and on an older node. */
+            /** @description How many of the user's recovery codes still work; never the codes. Sent by the admin to a session that passed two-step verification while the user has a TOTP factor; absent otherwise, on the console and on an older node. */
             recovery_codes_left?: number;
-            /** @description The names of the platform roles the user holds, for showing; the permissions decide what the session may do. Sent by the admin; absent on the console and on an older node. */
+            /** @description The names of the platform roles the user holds, for showing; the permissions decide what the session may do. Sent by the admin to a session that passed two-step verification; absent before it, on the console and on an older node. */
             platform_roles?: string[];
         };
         SessionList: {

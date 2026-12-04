@@ -69,9 +69,13 @@ func (c adminAPI) GetSession(ctx context.Context, _ adminapi.GetSessionRequestOb
 	session.User.Id, session.User.Email, session.User.InviteCode = info.User.TypeID(), info.Email, info.InviteCode
 	idle := int(info.IdleTimeout / time.Second)
 	session.SignedInAt, session.MaxExpiresAt, session.IdleTimeoutSeconds = &info.SignedInAt, &info.MaxExpiresAt, &idle
-	session.PlatformRoles = &info.PlatformRoles
-	if info.TOTP { // without TOTP there are no recovery codes to count, which is not the same as none left
-		session.RecoveryCodesLeft = &info.RecoveryCodesLeft
+	// Whether someone is an administrator and how many codes they have left is for whoever passed the second factor,
+	// not for a password alone.
+	if info.Level == "mfa" {
+		session.PlatformRoles = &info.PlatformRoles
+		if info.TOTP { // without TOTP there are no recovery codes to count, which is not the same as none left
+			session.RecoveryCodesLeft = &info.RecoveryCodesLeft
+		}
 	}
 	return adminapi.GetSession200JSONResponse(session), nil
 }

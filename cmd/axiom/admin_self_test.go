@@ -76,6 +76,30 @@ func TestAdminReplaceTotp(t *testing.T) {
 	}
 }
 
+// TestAdminSessionHidesRolesBeforeTwoStep: a session that proved only the password, with or without a second factor
+// to pass, is not told the platform roles or the recovery codes left; one that passed it is.
+func TestAdminSessionHidesRolesBeforeTwoStep(t *testing.T) {
+	t.Parallel()
+	f := newAdminFixture(t)
+	password := f.readSession(f.signIn(ownerEmail)) // read now: turning on two-step verification ends it
+	verified := f.readSession(f.verified(ownerEmail))
+	pending := f.readSession(f.signIn(ownerEmail))
+	for _, c := range []struct {
+		what  string
+		got   adminapi.Session
+		level adminapi.SessionLevel
+		want  string
+	}{
+		{"a password session", password, "password", "lasts 12h0m0s, idles 1800, codes -, roles -"},
+		{"a pending session", pending, "pending_mfa", "lasts 5m0s, idles 300, codes -, roles -"},
+		{"a verified session", verified, "mfa", "lasts 12h0m0s, idles 1800, codes 10, roles [admin]"},
+	} {
+		if got := c.got; got.Level != c.level || limitsOf(got) != c.want {
+			t.Errorf("%s: level %s, %s; want %s, %s", c.what, got.Level, limitsOf(got), c.level, c.want)
+		}
+	}
+}
+
 // limitsOf spells what an admin session read tells of the session's limits, the recovery codes left and the roles; a
 // field left out is "-".
 func limitsOf(s adminapi.Session) string {
