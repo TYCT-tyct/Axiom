@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/netip"
+	"strconv"
 	"time"
 	"uuid"
 
@@ -18,7 +19,7 @@ const (
 	FeedbackData     = "data"
 )
 
-// feedbackPerHour is how many pieces of feedback one network may send a site in an hour: more than a person writes,
+// feedbackPerHour is how many pieces of feedback one network may send a site in a clock hour: more than a person writes,
 // few enough that a script cannot bury the real ones.
 const feedbackPerHour = 10
 
@@ -36,16 +37,11 @@ type Feedback struct {
 }
 
 // SendFeedback stores f for its site, refusing it with *TooManyAttempts when ip's network (clientip.Group) has spent
-// its feedbackPerHour. The limit is counted where the attempts before sign-in are, in the shared store under the
+// its feedbackPerHour in this clock hour (feedbackWait). The limit is counted where the attempts before sign-in are, in the shared store under the
 // network's keyed hash, so no address is kept with the feedback. The table refuses a kind, text, page or model the
 // contract would.
 func (s *Service) SendFeedback(ctx context.Context, f Feedback, ip netip.Addr) error {
-	network := clientip.Group(ip)
-	limit := loginLimit[siteIP]{
-		bucket: s.guards.feedback, key: siteIP{f.Site, network}, site: f.Site, kind: feedbackKind, value: network.String(),
-		size: feedbackPerHour, per: time.Hour / feedbackPerHour,
-	}
-	if _, wait := takeAttempt(s, ctx, limit); wait > 0 {
+	if wait := s.feedbackWait(ctx, f.Site, ip); wait > 0 {
 		return &TooManyAttempts{RetryAfter: wait}
 	}
 	return s.db.Tx(ctx, pg.SiteScope(uuid.UUID(f.Site)), func(tx pg.Tx) error {
@@ -62,6 +58,30 @@ func (s *Service) SendFeedback(ctx context.Context, f Feedback, ip netip.Addr) e
 		}
 		return nil
 	})
+}
+
+// feedbackWait spends one of ip's network's feedback on site in the current clock hour (UTC) and returns 0, or spends
+// none and returns how long until the next hour. Each hour is its own bucket of feedbackPerHour that refills only after
+// an hour, so no bucket gives one back before its hour is over: at most feedbackPerHour in any clock hour, however they
+// are spread over it.
+func (s *Service) feedbackWait(ctx context.Context, site SiteID, ip netip.Addr) time.Duration {
+	network := clientip.Group(ip)
+	now := s.attemptNow()
+	hour := now.Truncate(time.Hour)
+	limit := loginLimit[feedbackHour]{
+		bucket: s.guards.feedback, key: feedbackHour{siteIP{site, network}, hour.Unix()}, site: site, kind: feedbackKind,
+		value: network.String() + "@" + strconv.FormatInt(hour.Unix(), 10), size: feedbackPerHour, per: time.Hour,
+	}
+	if _, wait := takeAttempt(s, ctx, limit); wait > 0 {
+		return min(wait, hour.Add(time.Hour).Sub(now))
+	}
+	return 0
+}
+
+// feedbackHour is one network's feedback on a site in the clock hour starting at the Unix second hour.
+type feedbackHour struct {
+	siteIP
+	hour int64
 }
 
 // FeedbackQuery picks a page of feedback, newest first: of one site or all (Site zero), of one kind or all (Kind

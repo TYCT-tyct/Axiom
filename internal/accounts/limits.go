@@ -106,7 +106,7 @@ type guards struct {
 	// domains holds open registrations per email domain, shared by the nodes like the other buckets.
 	domains *buckets[siteEmail]
 	// feedback holds each network's feedback from the models pages.
-	feedback *buckets[siteIP]
+	feedback *buckets[feedbackHour]
 	// coarse bounds how many login keys one source makes in the shared store, at the site's own rate and per node, so
 	// that a flood cannot fill the store with them (internal/platform/kv/README.md「内存」).
 	coarse *buckets[siteIP]
@@ -139,7 +139,7 @@ func newGuards(concurrency int, wait time.Duration) guards {
 	}
 	return guards{
 		resets: newBuckets[siteEmail](), ips: newBuckets[siteIP](), emails: newBuckets[siteEmail](), users: newBuckets[siteUser](),
-		domains: newBuckets[siteEmail](), feedback: newBuckets[siteIP](),
+		domains: newBuckets[siteEmail](), feedback: newBuckets[feedbackHour](),
 		coarse:  newBuckets[siteIP](),
 		hashing: semaphore.NewWeighted(int64(concurrency)), hashWait: wait,
 	}
