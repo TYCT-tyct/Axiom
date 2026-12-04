@@ -9,7 +9,7 @@
 - `NewHandler(Deps)` → `Handler`（外面套 `httpserver.Public`）：入口、准入、模型列表、辅助接口。`NewExecutor(ExecDeps)` → `Executor.Run`（即 `Deps.Run`）：准入后把 `Call` 做到结算。依赖缺一个不启动，没有生产 stub，由 `cmd/axiom/callpath.go` 接线。
 - `New(Config)` → `Backpressure`（`InFlight`、`Funds`、`Pool`、`Queue`、`RateCounter`）：先 `Config.Validate`，一次报出全部问题；默认值只在 `DefaultConfig`。
 - `Call` 的所有权归 `Run`；`Call.Done` 归还名额和内存，可能晚于 `Run` 返回。`Outstanding` 是两者共用的排空计数。
-- `RouteDeps`（`Build`/`Publish`/`Rebuild`/`Run`）产出路由快照和模型列表；`ModelList.Public` 给价格页，`PublicAudience` 是它与网关匿名列表共用的受众和价格是否公开。`ResponseCache` 可为空；`StreamCacheSealed`/`OpenCachePayload` 供受控导出；`LedgerAmounts` 按账本补记录金额。
+- `RouteDeps`（`Build`/`Publish`/`Rebuild`/`Run`）产出路由快照和模型列表；`ModelList.Public` 给模型页，含 OpenRouter 列表放不下的只走直连格式的模型（嵌入、重排序），只列受众买得到的端点，`PublicAudience` 是它与网关匿名列表共用的受众和价格是否公开。`ResponseCache` 可为空；`StreamCacheSealed`/`OpenCachePayload` 供受控导出；`LedgerAmounts` 按账本补记录金额。
 
 ## 不变量
 
