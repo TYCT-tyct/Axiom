@@ -86,3 +86,20 @@ it("keeps a button the role may not press greyed, saying why, and its press does
   expect(host.querySelector('[role="tooltip"]')?.textContent).toBe("只读角色不能修改");
   done();
 });
+
+const go = "打开审批";
+
+it("keeps a link the role may not follow from being followed, by pointer or keyboard, and says why", () => {
+  const { host, done } = draw(
+    <ActionButton asChild deniedReason="只读角色不能修改">
+      <a href="/approvals">{go}</a>
+    </ActionButton>,
+  );
+  expect(host.querySelector("a")).toBeNull();
+  const button = host.querySelector("button");
+  expect(button?.textContent).toBe("打开审批");
+  expect(button?.disabled).toBe(true);
+  act(() => host.querySelector<HTMLElement>("[tabindex='0']")?.focus());
+  expect(host.querySelector('[role="tooltip"]')?.textContent).toBe("只读角色不能修改");
+  done();
+});

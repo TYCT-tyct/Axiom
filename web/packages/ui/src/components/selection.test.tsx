@@ -141,6 +141,10 @@ it("clears on the bar's 清除, on Escape and on a change of page, but not on Es
   render("inbox");
   expect(bar()).toBeNull();
   expect(state("全选")).toBe("false");
+  // Back on the first page, what was picked there before is gone, not restored.
+  render("all");
+  expect(bar()).toBeNull();
+  expect(state("全选")).toBe("false");
 });
 
 it("marks a picked row", () => {

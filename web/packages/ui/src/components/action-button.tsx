@@ -1,5 +1,5 @@
 import { Slot } from "radix-ui";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, isValidElement, type ReactNode } from "react";
 import { board } from "../board-classes";
 import { classes } from "../classes";
 import s from "./action-button.module.css";
@@ -13,13 +13,19 @@ import { Tooltip } from "./tooltip";
 // link that leads somewhere, as a button never does. pending refuses a second press while a request is out.
 // deniedReason is why the session's role may not do this (the design's 只读角色不能修改): the button keeps its place,
 // greyed and not pressable, and the reason shows in a tip from a hover or the keyboard, which reach the tip's holder
-// as a disabled button takes neither.
+// as a disabled button takes neither. A denied link is not lent the look but replaced by a disabled button with its
+// words, so it has no address to follow by a press, a key or a middle click.
 export function ActionButton({ deniedReason, ...props }: ActionButtonProps & { deniedReason?: string }) {
-  return deniedReason === undefined ? (
-    <Pressable {...props} />
-  ) : (
+  if (deniedReason === undefined) return <Pressable {...props} />;
+  const words =
+    props.asChild && isValidElement<{ children?: ReactNode }>(props.children)
+      ? props.children.props.children
+      : props.children;
+  return (
     <Tooltip text={deniedReason}>
-      <Pressable {...props} disabled />
+      <Pressable {...props} asChild={false} disabled>
+        {words}
+      </Pressable>
     </Tooltip>
   );
 }

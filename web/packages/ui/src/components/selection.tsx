@@ -18,8 +18,11 @@ const none: ReadonlySet<string> = new Set();
 
 export function useSelection(reset: unknown): Selection {
   const [state, setState] = useState({ reset, keys: none });
-  // What was picked on another page is not this page's: it reads as nothing, and the next change starts from there.
-  const keys = Object.is(state.reset, reset) ? state.keys : none;
+  // A change of page drops what was picked, in the render that sees it (React's state from props), so going back to
+  // a page finds nothing picked rather than what was picked there before; this render already reads nothing.
+  const moved = !Object.is(state.reset, reset);
+  if (moved) setState({ reset, keys: none });
+  const keys = moved ? none : state.keys;
   const update = (change: (keys: Set<string>) => void) =>
     setState((prev) => {
       const next = new Set(Object.is(prev.reset, reset) ? prev.keys : none);

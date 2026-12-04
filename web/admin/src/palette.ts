@@ -7,8 +7,8 @@ import i18next from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { groups, permissionsForPage, settingsGroups, settingsRoutes } from "./nav";
-import { foundFrom, foundTargets } from "./palette-found";
-import { accountQuery, paymentOrdersQuery, usersQuery } from "./queries";
+import { foundTargets, lookups } from "./palette-found";
+import { accountQuery, adminCallsQuery, paymentOrdersQuery, usersQuery } from "./queries";
 
 type Navigation = { main: ShellGroup[]; settings?: { entry: ShellEntry; groups: ShellGroup[] } };
 
@@ -96,26 +96,35 @@ function useResting(query: string) {
   return resting;
 }
 
-// The found section (palette-found.ts): the users the server finds by the start of their email, the site's newest
-// orders whose number holds the query, and a request ID. Nothing is read until a query is long enough.
+// The found section (palette-found.ts): the users the server finds by the start of their email, an order by its whole
+// number and a request by its whole ID; nothing is read until the query is one of them.
 function useFound(query: string): PaletteSection {
   const { t } = useTranslation();
   const session = useSession();
   const navigate = useNavigate();
-  const q = useResting(query.trim().toLowerCase());
   const allowed = {
     users: can(session, "users.view"),
     orders: can(session, "sites.manage"),
     calls: can(session, "calls.search"),
   };
-  const asked = q.length >= foundFrom;
-  const users = useInfiniteQuery({ ...usersQuery({ email_prefix: q }), enabled: asked && allowed.users });
-  const site = useQuery({ ...accountQuery(session.account), enabled: asked && allowed.orders }).data?.site_id;
-  // The orders tab's own first page (the same query), so an order found here is one the tab opens.
-  const orders = useInfiniteQuery({ ...paymentOrdersQuery(site ?? "", {}), enabled: asked && Boolean(site) });
+  const asked = lookups(useResting(query), allowed);
+  const users = useInfiniteQuery({ ...usersQuery({ email_prefix: asked.email }), enabled: Boolean(asked.email) });
+  const site = useQuery({ ...accountQuery(session.account), enabled: Boolean(asked.order) }).data?.site_id;
+  const orders = useInfiniteQuery({
+    ...paymentOrdersQuery(site ?? "", { since: asked.order?.since, until: asked.order?.until }),
+    enabled: Boolean(asked.order && site),
+  });
+  const calls = useInfiniteQuery({
+    ...adminCallsQuery({ request_id: asked.request, since: asked.since }),
+    enabled: Boolean(asked.request),
+  });
   const targets = foundTargets(
     query,
-    { users: users.data?.pages[0]?.data.slice(0, 5) ?? [], orders: orders.data?.pages[0]?.data ?? [] },
+    {
+      users: users.data?.pages[0]?.data.slice(0, 5) ?? [],
+      order: orders.data?.pages[0]?.data?.find((order) => order.id === asked.order?.id),
+      call: calls.data?.pages[0]?.data?.[0],
+    },
     allowed,
   );
   const meta = { user: t("shell.palette.user"), order: t("shell.palette.order"), request: t("shell.palette.request") };
