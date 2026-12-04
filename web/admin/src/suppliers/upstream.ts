@@ -31,7 +31,8 @@ export type BulkAction = keyof typeof bulkActions;
 
 // What the calls of the last day say of a supplier or a line (getOperationsMonitor's lines, by the last attempt): its
 // share of all the calls, and the share of its own that did not fail. Nothing is said of one that had no calls.
-export type Traffic = { calls: number; share: number; rate?: number; firstTokenMs?: number };
+// share is unknown (undefined) when the window had no calls at all: a share of nothing is not 0%.
+export type Traffic = { calls: number; share?: number; rate?: number; firstTokenMs?: number };
 
 type MonitorLine = AdminSchemas["MonitorLine"];
 
@@ -56,7 +57,7 @@ export function trafficOf(lines: readonly MonitorLine[], calls?: number) {
     const calls = counted?.calls ?? 0;
     return {
       calls,
-      share: total > 0 ? calls / total : 0,
+      share: total > 0 ? calls / total : undefined,
       rate: counted && calls > 0 ? (calls - counted.failures) / calls : undefined,
       firstTokenMs: counted?.ms,
     };
@@ -69,6 +70,9 @@ export function trafficOf(lines: readonly MonitorLine[], calls?: number) {
     ofGroup: (id: string) => traffic(groups.get(id)),
   };
 }
+
+// A share as a list writes it: a whole percent, or 「—」 when it is not known.
+export const percentOf = (share: number | undefined) => (share === undefined ? "—" : `${(share * 100).toFixed(0)}%`);
 
 // Whether calls is at least half of total, in whole calls, so that a sum of shares rounded in floating point cannot
 // fall just under the line (the design's 占到一半以上按危险操作处理).
@@ -146,18 +150,3 @@ export const keylessLine = ({
 
 // A credential that routing can pick now.
 export const usableCredential = (credential: Pick<Credential, "status">) => credential.status === "active";
-
-// Names grouped by their model's family, largest first; the models are each family's, once each.
-export function byFamily(rows: readonly AdminSchemas["SupplierModel"][], none: string) {
-  const families = new Map<string, { names: string[]; models: Set<string> }>();
-  for (const row of rows) {
-    const family = row.family ?? none;
-    const into = families.get(family) ?? { names: [], models: new Set<string>() };
-    into.names.push(row.upstream_name);
-    if (row.model_id) into.models.add(row.model_id);
-    families.set(family, into);
-  }
-  return [...families]
-    .map(([family, { names, models }]) => ({ family, names, models: [...models] }))
-    .sort((a, b) => b.names.length - a.names.length);
-}

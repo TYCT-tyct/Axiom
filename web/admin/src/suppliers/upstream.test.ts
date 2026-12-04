@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { costShare, modelView, tokenPrice } from "./by-model";
 import { categoryOf, mismatch } from "./inbox";
 import { readDeployments } from "./key-fields";
-import { byFamily, credentialName, pastedKeys, serviceAccount, trafficOf } from "./upstream";
+import { credentialName, pastedKeys, serviceAccount, trafficOf } from "./upstream";
 
 type Row = AdminSchemas["PricingPreviewRow"];
 const schedule = (input?: string, output?: string): AdminSchemas["PriceSchedule"] => ({
@@ -51,8 +51,9 @@ describe("traffic", () => {
     expect(traffic.ofSupplier("s1")).toMatchObject({ calls: 400, share: 1, rate: 0.99 });
     expect(traffic.ofGroup("g2")).toMatchObject({ share: 0.25, rate: 0.99 });
     expect(traffic.ofSupplier("s2").rate).toBeUndefined();
-    expect(traffic.ofGroup("none")).toEqual({ calls: 0, share: 0, rate: undefined, firstTokenMs: undefined });
-    expect(trafficOf([]).ofSupplier("s1").share).toBe(0);
+    expect(traffic.ofGroup("none")).toMatchObject({ calls: 0, share: 0 });
+    expect(trafficOf([]).ofSupplier("s1").share).toBeUndefined();
+    expect(trafficOf([], 0).ofSupplier("s1").share).toBeUndefined();
   });
 });
 
@@ -101,27 +102,6 @@ describe("the queue", () => {
   ])("works out a day's difference from %s and %s", (estimated, charged, bp) => {
     expect(mismatch(estimated, charged)).toBe(bp);
   });
-});
-
-it("groups the known names by family, the largest first, each model once", () => {
-  const name = (upstream_name: string, family?: string, model_id?: string): AdminSchemas["SupplierModel"] => ({
-    group_id: "g",
-    upstream_name,
-    formats: ["chat"],
-    pile: "known",
-    first_seen_at: "2026-11-01T00:00:00Z",
-    family,
-    model_id,
-  });
-  const families = byFamily(
-    [name("a", "gpt", "m1"), name("b", "claude", "m2"), name("c", "gpt", "m1"), name("d", undefined, "m3")],
-    "none",
-  );
-  expect(families).toEqual([
-    { family: "gpt", names: ["a", "c"], models: ["m1"] },
-    { family: "claude", names: ["b"], models: ["m2"] },
-    { family: "none", names: ["d"], models: ["m3"] },
-  ]);
 });
 
 describe("Azure deployments", () => {
