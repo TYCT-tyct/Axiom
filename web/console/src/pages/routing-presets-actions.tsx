@@ -1,6 +1,6 @@
 import { ApiError, consoleApi, type Schemas, unwrap } from "@axiom/api";
 import { can, RulesSummary, useErrors, useSession } from "@axiom/app";
-import { Button, Cluster, Dialog, FormError, IdText, LoadingState, Note, Stack } from "@axiom/ui";
+import { Button, Cluster, Dialog, FormError, IdText, Loading, Note, Stack } from "@axiom/ui";
 import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -93,31 +93,31 @@ export function Defaults({ preset }: { preset?: Preset }) {
       </Stack>
     );
   }
-  if (read === undefined) {
-    return (
-      <Stack gap={8}>
-        <p>{t("routingPresets.defaults.hint")}</p>
-        <LoadingState />
-      </Stack>
-    );
-  }
   return (
     <Stack gap={8}>
       <p>{t("routingPresets.defaults.hint")}</p>
-      <Inherited read={read} />
-      <NewKeysWarning />
-      {manage ? (
-        <DefaultWrite
-          busy={save.isPending}
-          hasDefault={read.preset_id !== undefined}
-          isAccountDefault={isAccountDefault}
-          preset={settable ? preset : undefined}
-          onWrite={write}
-        />
-      ) : null}
-      {save.isError ? <FormError>{errors.message(save.error)}</FormError> : null}
-      {reload.isError ? <FormError>{errors.message(reload.error)}</FormError> : null}
-      {note ? <p role="status">{t(NOTES[note])}</p> : null}
+      <Loading pending={read === undefined}>
+        {() =>
+          read && (
+            <>
+              <Inherited read={read} />
+              <NewKeysWarning />
+              {manage ? (
+                <DefaultWrite
+                  busy={save.isPending}
+                  hasDefault={read.preset_id !== undefined}
+                  isAccountDefault={isAccountDefault}
+                  preset={settable ? preset : undefined}
+                  onWrite={write}
+                />
+              ) : null}
+              {save.isError ? <FormError>{errors.message(save.error)}</FormError> : null}
+              {reload.isError ? <FormError>{errors.message(reload.error)}</FormError> : null}
+              {note ? <p role="status">{t(NOTES[note])}</p> : null}
+            </>
+          )
+        }
+      </Loading>
     </Stack>
   );
 }

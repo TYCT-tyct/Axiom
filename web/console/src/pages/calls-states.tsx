@@ -6,7 +6,7 @@ import LogsEmpty from "@axiom/boards/AxApp/regions/LogsEmpty";
 import emptyZh from "@axiom/boards/AxApp/regions/LogsEmpty.zh";
 import LogsFail from "@axiom/boards/AxApp/regions/LogsFail";
 import failZh from "@axiom/boards/AxApp/regions/LogsFail.zh";
-import { CopyButton, LoadingState } from "@axiom/ui";
+import { CopyButton, Loading } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode, useEffect, useState } from "react";
 import "../locales/lazy/calls";
@@ -92,25 +92,40 @@ export function CallsCardNotice({
   );
 }
 
+// CallsLoaded shows a logs view once its read has answered: the loading look while it is pending, across the switch to
+// the answer (Loading), and the read's failure in place of the view.
+export function CallsLoaded({
+  t,
+  query,
+  children,
+}: {
+  t: TFunction;
+  query: { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown };
+  children: () => ReactNode;
+}) {
+  return (
+    <Loading pending={query.isPending}>
+      {() =>
+        query.isError ? <CallsQueryState t={t} error={query.error} onRetry={() => void query.refetch()} /> : children()
+      }
+    </Loading>
+  );
+}
+
 export function CallsQueryState({
   t,
   error,
-  isPending,
   onRetry,
   deniedTitle,
   deniedBody,
 }: {
   t: TFunction;
   error: unknown;
-  isPending: boolean;
   onRetry: () => void;
   deniedTitle?: string;
   deniedBody?: string;
 }) {
   const errors = useErrors();
-  if (isPending) {
-    return <LoadingState />;
-  }
   if (error instanceof ApiError && error.status === 403) {
     return (
       <CallsAlertBanner

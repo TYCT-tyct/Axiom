@@ -39,3 +39,23 @@ it("draws its own cards while the preferences are read, then the same cards with
   await vi.waitFor(() => expect(container.querySelector("[data-loading]")).toBeNull());
   expect(cards(container)).toEqual(loading);
 });
+
+const switches = (root: ParentNode) => root.querySelectorAll(".qnt:not(.hd)").length;
+
+// A node that predates the newer switches answers with three; the next visit's loading look has those three rows, not
+// every switch a node can have, so nothing below them jumps when the answer comes.
+it("draws as many switches while it reads as the node answered last time", async () => {
+  localStorage.clear();
+  const first = await render(<Notifications />);
+  await act(async () => answerPreferences());
+  await vi.waitFor(() => {
+    expect(first.container.querySelector("[data-loading]")).toBeNull();
+    expect(switches(first.container)).toBeGreaterThan(0);
+  });
+  const loaded = switches(first.container);
+  expect(loaded).toBe(3);
+
+  const second = await render(<Notifications />);
+  await vi.waitFor(() => expect(second.container.querySelector("[data-loading]")).not.toBeNull());
+  expect(switches(second.container)).toBe(loaded);
+});

@@ -1,14 +1,18 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { motion } from "../motion";
 import s from "./skeleton.module.css";
-import { useLoadingTiming } from "./use-loading-timing";
+import { handOver, useLoadingTiming } from "./use-loading-timing";
 
 // Skeleton draws the view it is given in the loading look (POLISH.md 「加载」): the page's own components, rendered with
 // placeholder data, so the layout is the real one; skeleton.module.css turns every line of text into a pale bar as wide
 // as the text, charts, avatars and icons into pale blocks, and keeps the cards' frames and the tables' row lines. The
 // drawing is hidden from assistive technology and inert; a status says the view is loading, and a page's level-one
-// heading stands while it waits (docs/frontend.md「工程要求」).
-export function Skeleton({ children, page = false }: { children: ReactNode; page?: boolean }) {
+// heading stands while it waits (docs/frontend.md「工程要求」). since is when the look first showed in this wait, when it
+// began before this skeleton; leaving, the skeleton hands it over to whatever replaces it (useLoadingTiming).
+export function Skeleton({ children, page = false, since }: { children: ReactNode; page?: boolean; since?: number }) {
+  const [shown] = useState(() => since ?? Date.now());
+  useLayoutEffect(() => () => handOver(shown), [shown]);
   return (
     <>
       <LoadingLabel page={page} />
@@ -64,12 +68,16 @@ export function Loading({
   page?: boolean;
   children: () => ReactNode;
 }) {
-  const phase = useLoadingTiming(pending);
+  const { phase, since } = useLoadingTiming(pending);
   if (phase === "wait") {
     return page ? <LoadingLabel page /> : null;
   }
   if (phase === "skeleton") {
-    return <Skeleton page={page}>{skeleton ?? <SkeletonLines />}</Skeleton>;
+    return (
+      <Skeleton page={page} since={since}>
+        {skeleton ?? <SkeletonLines />}
+      </Skeleton>
+    );
   }
   return <FadeIn play={phase === "arrived"}>{children()}</FadeIn>;
 }
@@ -77,18 +85,14 @@ export function Loading({
 // FadeIn fades its children in once, as they mount, without a wrapper of its own: a wrapper would sit between the
 // view and its parent, and break the board's child and sibling selectors (.usb > .qcard, :first-child). Two empty
 // templates mark where the children start and end for one layout pass, the elements between them are animated with
-// the Web Animations API, and the marks go before the browser paints. The timing is the tokens' (入水, --d-base).
+// the Web Animations API, and the marks go before the browser paints. The timing is the motion scale's (入水, base).
 function FadeIn({ play, children }: { play: boolean; children: ReactNode }) {
   const [marked, setMarked] = useState(play);
   const from = useRef<HTMLTemplateElement>(null);
   const to = useRef<HTMLTemplateElement>(null);
   useLayoutEffect(() => {
     if (!marked) return;
-    const root = getComputedStyle(document.documentElement);
-    const timing = {
-      duration: Number.parseFloat(root.getPropertyValue("--d-base")),
-      easing: root.getPropertyValue("--ease-in-water").trim(),
-    };
+    const timing = { duration: motion.ms.base, easing: motion.ease.inWater };
     for (let at = from.current?.nextElementSibling; at && at !== to.current; at = at.nextElementSibling) {
       // jsdom, where the component tests run, has no Web Animations.
       at.animate?.([{ opacity: 0 }, { opacity: 1 }], timing);

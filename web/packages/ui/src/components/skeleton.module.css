@@ -89,7 +89,7 @@
 .skeleton
   :is([class~="qcard"], [class~="qkpi"], [class~="qlivec"], [class~="qwk"], [class~="qpre"], [class~="qdst"])
   > * {
-  animation: breathe 2.4s ease-in-out infinite !important;
+  animation: breathe 2.4s var(--ease-tide) infinite !important;
 }
 
 @keyframes breathe {

@@ -47,8 +47,7 @@ const toolbar = (search: (value: string) => void, value = "") =>
         ],
         onChange: () => {},
       }}
-      shown={3}
-      total={10}
+      count={{ shown: 3, total: 10 }}
       unit="rows"
     />,
   );

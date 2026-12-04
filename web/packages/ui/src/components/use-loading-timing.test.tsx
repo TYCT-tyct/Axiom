@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { routerDefaults } from "./app-shell";
+import { Loading } from "./skeleton";
+import { LoadingState } from "./states";
 import { type LoadingPhase, useLoadingTiming } from "./use-loading-timing";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -14,24 +17,27 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+// In steps, so React renders, and schedules the next timer, between them as it would in a browser.
+const wait = (ms: number) => {
+  for (let gone = 0; gone < ms; gone += 10) act(() => vi.advanceTimersByTime(Math.min(10, ms - gone)));
+};
+
+function mount(node: ReactNode) {
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  act(() => root.render(node));
+  return (next: ReactNode) => act(() => root.render(next));
+}
+
 // Every phase a view drew, in order, as its read goes pending and answers at the given moments.
 function timeline(start: boolean) {
   const drawn: LoadingPhase[] = [];
   function View({ pending }: { pending: boolean }) {
-    const phase = useLoadingTiming(pending);
+    const { phase } = useLoadingTiming(pending);
     if (drawn.at(-1) !== phase) drawn.push(phase);
     return null;
   }
-  const root = createRoot(document.body.appendChild(document.createElement("div")));
-  act(() => root.render(<View pending={start} />));
-  return {
-    drawn,
-    set: (pending: boolean) => act(() => root.render(<View pending={pending} />)),
-    // In steps, so React renders, and schedules the next timer, between them as it would in a browser.
-    wait: (ms: number) => {
-      for (let gone = 0; gone < ms; gone += 10) act(() => vi.advanceTimersByTime(Math.min(10, ms - gone)));
-    },
-  };
+  const set = mount(<View pending={start} />);
+  return { drawn, set: (pending: boolean) => set(<View pending={pending} />) };
 }
 
 it.each([
@@ -44,11 +50,11 @@ it.each([
   { answerAt: 1000, drawn: ["wait", "skeleton", "arrived"], skeletonFor: 700 },
 ])("answered at $answerAt ms: $drawn", ({ answerAt, drawn, skeletonFor }) => {
   const view = timeline(true);
-  view.wait(answerAt);
+  wait(answerAt);
   view.set(false);
   let shown = view.drawn.includes("skeleton") ? answerAt - 300 : 0;
   while (view.drawn.at(-1) === "skeleton") {
-    view.wait(10);
+    wait(10);
     shown += 10;
   }
   expect(view.drawn).toEqual(drawn);
@@ -58,8 +64,42 @@ it.each([
 it("draws an answer there from the start as it is, and waits again when the read goes pending again", () => {
   const view = timeline(false);
   view.set(true);
-  view.wait(300);
+  wait(300);
   view.set(false);
-  view.wait(400);
+  wait(400);
   expect(view.drawn).toEqual(["ready", "wait", "skeleton", "arrived"]);
+});
+
+const look = () => document.querySelector("[data-loading]") !== null;
+const answer = () => document.querySelector("#answer") !== null;
+const Answer = () => <p id="answer">{"answer"}</p>;
+
+// A part's fallback (a code-split part) stands in until the part is there; the part's own view, mounting as the fallback
+// leaves at 350ms, keeps the look on until 400ms after it first showed, then fades in: no 50ms flash.
+it("keeps a fallback's look its least time through the part that replaces it", () => {
+  const set = mount(<LoadingState />);
+  wait(350);
+  expect(look()).toBe(true);
+  set(<Loading pending={false}>{() => <Answer />}</Loading>);
+  expect(look()).toBe(true);
+  wait(340);
+  expect(look()).toBe(true);
+  wait(20);
+  expect(look()).toBe(false);
+  expect(answer()).toBe(true);
+});
+
+// One navigation is one wait: the router's pending page shows the look from 300ms; the page arriving with its data still
+// on the way goes on with that look, without a blank gap or a second quiet start, and its answer fades in as it lands.
+it("goes on with the route's look in the page that replaces it", () => {
+  const Pending = routerDefaults.defaultPendingComponent;
+  const set = mount(<Pending />);
+  wait(500);
+  set(<Loading pending>{() => <Answer />}</Loading>);
+  expect(look()).toBe(true);
+  wait(50);
+  expect(look()).toBe(true);
+  set(<Loading pending={false}>{() => <Answer />}</Loading>);
+  expect(look()).toBe(false);
+  expect(answer()).toBe(true);
 });

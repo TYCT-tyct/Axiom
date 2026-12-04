@@ -1,8 +1,8 @@
 import { type Key, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import s from "./data-table.module.css";
-import { placeholderText } from "./skeleton";
 import { pickedOf, SelectBox, type Selection } from "./selection";
+import { placeholderText } from "./skeleton";
 import { RowButton, SectionRow, type SortOrder, Table, Td, Th, TickCell, Tr } from "./table";
 
 type Column<Row> = {
@@ -177,10 +177,7 @@ export function DataTable<Row>({
           </tbody>
         ))
       ) : (
-        <tbody>
-          {loading ? <PlaceholderRows columns={columns} count={loading} /> : null}
-          {body(all)}
-        </tbody>
+        <tbody>{loading ? <PlaceholderRows columns={columns} count={loading} /> : body(all)}</tbody>
       )}
     </Table>
   );

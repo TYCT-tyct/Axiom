@@ -70,6 +70,8 @@ it("draws the list's own card and columns while its rows are read", async () => 
   expect(skeleton?.closest("section")?.className).toContain("qcard");
   expect(skeleton?.querySelectorAll("tbody tr")).toHaveLength(8);
   expect(container.querySelector('[role="status"]')?.textContent).not.toBe("");
+  // The count is not known yet, so it is neither shown nor announced, never as 0.
+  expect(container.querySelector("search")?.textContent).not.toMatch(/\d/);
   const loadingHeaders = headers(container);
   const loadingCards = container.querySelectorAll(".qcard").length;
   await unmount();
@@ -79,5 +81,6 @@ it("draws the list's own card and columns while its rows are read", async () => 
   expect(loaded.container.querySelectorAll(".qcard")).toHaveLength(loadingCards);
   expect(loaded.container.querySelectorAll("tbody tr")).toHaveLength(2);
   expect(loaded.container.querySelector("[data-loading]")).toBeNull();
+  expect(loaded.container.querySelector('search [role="status"]')?.textContent).toBe("2 orders");
   await loaded.unmount();
 });

@@ -5,7 +5,7 @@ import {
   DataState,
   DrawerFacts,
   Figure,
-  LoadingState,
+  Loading,
   MetricStrip,
   PageBody,
   PageHead,
@@ -125,46 +125,49 @@ function Current({ siteId, currency }: { siteId: AdminSchemas["SiteId"]; currenc
   const open = rows.find((code) => code.id === selected);
   // The strip is counted from the list, so the page waits for it whole: a strip arriving above the table would push
   // it down (docs/frontend.md「工程要求」).
-  if (query.isPending) return <LoadingState page />;
   return (
-    <>
-      <PageBody>
-        <PageHead
-          title={t("shell.nav.redeem")}
-          actions={
-            <NewButton permission="sites.manage" label={t("redeem.generate")}>
-              {(close) => <GenerateDialog siteId={siteId} currency={currency} onClose={close} />}
-            </NewButton>
-          }
-        />
-        <Strip rows={rows} more={Boolean(query.hasNextPage)} now={now} />
-        <ListTable<RedeemCode, Filter>
-          label={t("redeem.codes")}
-          unit={t("redeem.unit")}
-          search={{ label: t("redeem.search"), value: text, onChange: setText }}
-          filter={{
-            label: t("redeem.filters.state"),
-            value: state ?? "all",
-            options: [
-              { value: "all", label: t("redeem.filters.stateAny") },
-              ...redeemStates.map((value) => ({ value, label: t(`redeem.state.${value}`) })),
-            ],
-            onChange: (value) =>
-              void navigate({ to: "/redeem-codes", search: { state: redeemState(value), note }, replace: true }),
-          }}
-          query={query}
-          rows={rows}
-          loaded={rows.length}
-          rowKey={(code) => code.id}
-          selected={selected}
-          onOpen={(code) => select(code.id)}
-          narrowed={Boolean(state || note)}
-          empty={{ title: t("redeem.empty.title"), body: t("redeem.empty.body") }}
-          columns={codeColumns(t, format, now)}
-        />
-      </PageBody>
-      {open ? <CodeDrawer code={open} keys={rows.map((code) => code.id)} select={select} now={now} /> : null}
-    </>
+    <Loading pending={query.isPending} page>
+      {() => (
+        <>
+          <PageBody>
+            <PageHead
+              title={t("shell.nav.redeem")}
+              actions={
+                <NewButton permission="sites.manage" label={t("redeem.generate")}>
+                  {(close) => <GenerateDialog siteId={siteId} currency={currency} onClose={close} />}
+                </NewButton>
+              }
+            />
+            <Strip rows={rows} more={Boolean(query.hasNextPage)} now={now} />
+            <ListTable<RedeemCode, Filter>
+              label={t("redeem.codes")}
+              unit={t("redeem.unit")}
+              search={{ label: t("redeem.search"), value: text, onChange: setText }}
+              filter={{
+                label: t("redeem.filters.state"),
+                value: state ?? "all",
+                options: [
+                  { value: "all", label: t("redeem.filters.stateAny") },
+                  ...redeemStates.map((value) => ({ value, label: t(`redeem.state.${value}`) })),
+                ],
+                onChange: (value) =>
+                  void navigate({ to: "/redeem-codes", search: { state: redeemState(value), note }, replace: true }),
+              }}
+              query={query}
+              rows={rows}
+              loaded={rows.length}
+              rowKey={(code) => code.id}
+              selected={selected}
+              onOpen={(code) => select(code.id)}
+              narrowed={Boolean(state || note)}
+              empty={{ title: t("redeem.empty.title"), body: t("redeem.empty.body") }}
+              columns={codeColumns(t, format, now)}
+            />
+          </PageBody>
+          {open ? <CodeDrawer code={open} keys={rows.map((code) => code.id)} select={select} now={now} /> : null}
+        </>
+      )}
+    </Loading>
   );
 }
 
