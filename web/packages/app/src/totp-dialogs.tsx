@@ -130,6 +130,32 @@ export function useBeginTotp() {
   return useMutation({ mutationFn: api.beginTotpSetup });
 }
 
+// A new secret to add to an authenticator app: its QR code, and the key itself for typing in by hand, with a copy button
+// when copyLabel names one.
+function SecretToScan({
+  setup,
+  manual,
+  copyLabel,
+}: {
+  setup: Schemas["TotpSetup"];
+  manual: string;
+  copyLabel?: string;
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <Cluster gap={16}>
+      <QrCode value={setup.uri} label={t("security.setup.qr")} />
+      <Stack gap={8}>
+        <Text size="sm" tone="faint">
+          {manual}
+        </Text>
+        <CodeBlock>{setup.secret}</CodeBlock>
+        {copyLabel ? <CopyButton text={setup.secret} label={copyLabel} /> : null}
+      </Stack>
+    </Cluster>
+  );
+}
+
 // Enabling takes three steps in one dialog: scan the secret, prove it with the password and a code, keep the codes.
 export function TotpSetupDialog({ setup, onClose }: { setup: Schemas["TotpSetup"]; onClose: () => void }) {
   const { t } = useTranslation("common");
@@ -140,15 +166,7 @@ export function TotpSetupDialog({ setup, onClose }: { setup: Schemas["TotpSetup"
     <Dialog title={t("security.setup.title")} onClose={onClose} dismissible={!confirm.isPending}>
       <Stack>
         <Text tone="muted">{t("security.setup.scan")}</Text>
-        <Cluster gap={16}>
-          <QrCode value={setup.uri} label={t("security.setup.qr")} />
-          <Stack gap={8}>
-            <Text size="sm" tone="faint">
-              {t("security.setup.manual")}
-            </Text>
-            <CodeBlock>{setup.secret}</CodeBlock>
-          </Stack>
-        </Cluster>
+        <SecretToScan setup={setup} manual={t("security.setup.manual")} />
         <form
           noValidate
           onSubmit={(event) => {
@@ -201,16 +219,11 @@ export function ReplaceTotpDialog({ setup, onClose }: { setup: Schemas["TotpSetu
     <Dialog title={t("security.replace.title")} onClose={onClose} dismissible={!replace.isPending}>
       <Stack>
         <Text tone="muted">{t("security.replace.scan")}</Text>
-        <Cluster gap={16}>
-          <QrCode value={setup.uri} label={t("security.setup.qr")} />
-          <Stack gap={8}>
-            <Text size="sm" tone="faint">
-              {t("security.replace.manual")}
-            </Text>
-            <CodeBlock>{setup.secret}</CodeBlock>
-            <CopyButton text={setup.secret} label={t("security.replace.copySecret")} />
-          </Stack>
-        </Cluster>
+        <SecretToScan
+          setup={setup}
+          manual={t("security.replace.manual")}
+          copyLabel={t("security.replace.copySecret")}
+        />
         <form
           noValidate
           onSubmit={(event) => {
