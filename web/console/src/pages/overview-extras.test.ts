@@ -54,8 +54,14 @@ describe("the live bar", () => {
   });
 
   it("puts the middle label under midnight, or hides it when midnight is in the first half", () => {
-    expect(midStyle(13 / 24)).toBe("margin-left: 18%;");
+    expect(midStyle(13 / 24)).toBe("margin-left: min(18%, calc(100% - 14em));");
     expect(midStyle(0.2)).toBe("visibility: hidden;");
+  });
+
+  // Midnight in the last hours of the line would push the label past the line's end, where the flex row squeezes the
+  // labels to one character per line and the card grows by 66px on a phone (the vitals' CLS, at 00:00-04:00 local).
+  it("keeps the middle label's room before the end of the line", () => {
+    expect(midStyle(21 / 24)).toBe("margin-left: min(85%, calc(100% - 14em));");
   });
 });
 

@@ -109,6 +109,7 @@ const built: Record<string, string[]> = {
   "{`${kind}-refund": ["approve-refund", "reject-refund"],
   "{`${kind}-operations-approval": ["approve-operations-approval", "reject-operations-approval"],
   "{`suppliers-${action}": ["suppliers-sync", "suppliers-test", "suppliers-pause"],
+  "{`groups-${to}": ["groups-on", "groups-off"],
   "{`${operation}-test`}": ["file-parser-settings-test"],
   "{operation}": [],
   "{drafts.scope}": [],

@@ -122,10 +122,11 @@ const pricingPreview: Scene = {
 
 const supplier = (n: number, tab?: string) => `suppliers/${uuid(2, n)}${tab ? `?tab=${tab}` : ""}`;
 
-// A channel's endpoints are its pile of models on sale, folded on the models tab until opened.
-const openListed = (p: Page) => p.getByText(words("upstream.models.listed"), { exact: true }).click();
+// A channel's first endpoint, opened in its drawer from its row on the models tab (the row's own button, which is its
+// name).
+const openListed = (p: Page) => p.locator("tbody tr").first().getByRole("button").first().click();
 
-// A dialog opened from a channel's endpoints, after the pile that holds them is opened.
+// A dialog opened from a channel's first endpoint, in its drawer.
 const endpointDialog = (name: string, n: number, button: string) =>
   scene(
     name,
@@ -160,8 +161,8 @@ const testResult = scene(
   (p) => goto(p, supplier(1, "models")),
   async (p) => {
     await openListed(p);
-    await press(p, "suppliers.test.title");
-    const form = p.getByRole("dialog");
+    await press(p, "upstream.endpoint.test");
+    const form = p.getByRole("dialog").last();
     await form.getByLabel(words("change.reasonRequired")).fill("check the endpoint after the key rotation");
     await form.locator("button[type=submit]").click();
     await form.getByText(words("suppliers.test.total")).waitFor();
@@ -316,8 +317,8 @@ const scenes: Scene[] = [
   dialog("supplier-pause", supplier(2), "upstream.detail.pause"),
   dialog("supplier-bind", supplier(1, "keys"), "suppliers.bind.action"),
   dialog("supplier-test-all", supplier(1, "keys"), "upstream.keys.testAll"),
-  endpointDialog("supplier-endpoint-disable", 1, "suppliers.endpointEnabled.disable.title"),
-  endpointDialog("supplier-test", 1, "suppliers.test.title"),
+  endpointDialog("supplier-endpoint-disable", 1, "upstream.endpoint.disable"),
+  endpointDialog("supplier-test", 1, "upstream.endpoint.test"),
   testResult,
   dialog("mapping", "suppliers?tab=inbox", "upstream.inbox.item.unknown_model.act"),
   dialog("model-draft-new", "models", "models.draft.open"),

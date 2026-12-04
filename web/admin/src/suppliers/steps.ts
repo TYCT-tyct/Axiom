@@ -10,7 +10,6 @@ type StepKey =
   | "pasted"
   | "credential"
   | "regions"
-  | "line"
   | "models"
   | "cost";
 
@@ -50,14 +49,14 @@ function relayKeys({ groups, credentials }: StepInput): Step {
 }
 
 // The steps from a new supplier to one that takes traffic, in the words of the way it was connected (ADMIN_HOWTO,
-// 第六轮「上号方式」): a relay is connected, logged in, has its groups and their keys, and its unit valued; a direct API
-// and a cloud platform have their keys or credential checked, their one line, the models read and a cost to go by.
-// The board's last step, the quality check, has no answer in the admin API yet, so it is not listed.
+// 第六轮「上号方式」, and the final design's 接入检查): a relay is connected, logged in, has its groups and their keys,
+// and its unit valued; a custom API and a cloud platform have their keys or credential checked (and the cloud its
+// regions), the models read and a cost to go by. The design's last step, the quality check, has no answer in the admin
+// API yet, so it is not listed.
 export function steps(input: StepInput): Step[] {
-  const { status, groups, credentials, endpoints = [] } = input;
+  const { status, credentials, endpoints = [] } = input;
   const live = credentials.filter((credential) => credential.status === "active");
   const shared = [
-    { key: "line", done: groups.some((group) => group.selected) },
     { key: "models", done: endpoints.length > 0 },
     { key: "cost", done: endpoints.some((endpoint) => endpoint.cost_state === "known") },
   ] as const;
@@ -81,7 +80,7 @@ export function steps(input: StepInput): Step[] {
       return [
         { key: "connected", done: read(status) },
         { key: "login", done: read(status) && status !== "needs_attention" },
-        { key: "groups", done: groups.some((group) => group.present) },
+        { key: "groups", done: input.groups.some((group) => group.present) },
         relayKeys(input),
         { key: "unit", done: input.hasUnitValue },
       ];

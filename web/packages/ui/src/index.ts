@@ -35,6 +35,7 @@ export {
   type PaletteItem,
   type PaletteSection,
   paletteText,
+  usePaletteHotkey,
   useRecentPages,
 } from "./components/command-palette";
 export { CopyButton } from "./components/copy-button";
@@ -79,7 +80,6 @@ export {
   ModelCatalog,
   ModelFilterForm,
   type ModelFilters,
-  modelAbilities,
   type PublicModel,
 } from "./components/models";
 export { Mono } from "./components/mono";
@@ -139,6 +139,7 @@ export { moneyInput, parseMoney, setViewerTimeZone, useFormat } from "./format";
 export { type CommonMessages, chooseLanguage, type Language, languageNames, type Messages } from "./i18n";
 export { type GuideClient, type GuideProtocol, keyGuide } from "./key-guide";
 export { switchLanguage } from "./language";
+export { modelAbilities } from "./model-abilities";
 export { motion } from "./motion";
 export {
   chooseTheme,

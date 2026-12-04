@@ -2,6 +2,9 @@
   "name": "@axiom/login",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./messages": "./src/locales/index.ts",
