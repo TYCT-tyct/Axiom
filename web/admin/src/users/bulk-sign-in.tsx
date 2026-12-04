@@ -83,7 +83,6 @@ function BulkSignInDialog({
   onClose: (changed: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const errors = useErrors();
   const off = direction === "off";
   const changed = useRef(false);
   const state = (stopped: boolean) => t(stopped ? "users.account.signInDisabled" : "users.account.signInActive");
@@ -125,36 +124,44 @@ function BulkSignInDialog({
         changed.current = outcome.done.length > 0;
         return { data: outcome, replayed: false };
       }}
-      done={({ done, failed }) => (
-        <>
-          {done.length > 0 ? (
-            <>
-              <Text>{t(off ? "users.bulk.doneOff" : "users.bulk.doneOn", { count: done.length })}</Text>
-              <ul>
-                {done.map((user) => (
-                  <li key={user.id}>{who(user)}</li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-          {failed.length > 0 ? (
-            <>
-              <Text tone="muted">{t("users.bulk.failed")}</Text>
-              <ul>
-                {failed.map(({ user, error }) => (
-                  <li key={user.id}>
-                    {t("users.bulk.failedItem", {
-                      who: who(user),
-                      message: errors.message(error),
-                    })}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-        </>
-      )}
+      done={(outcome) => <BulkResult outcome={outcome} off={off} />}
       onClose={() => onClose(changed.current)}
     />
+  );
+}
+
+// What a bulk change did, user by user: those done, then those the server refused with its reason in plain words.
+function BulkResult({
+  outcome: { done, failed },
+  off,
+}: {
+  outcome: Awaited<ReturnType<typeof applyBulk>>;
+  off: boolean;
+}) {
+  const { t } = useTranslation();
+  const errors = useErrors();
+  return (
+    <>
+      {done.length > 0 ? (
+        <>
+          <Text>{t(off ? "users.bulk.doneOff" : "users.bulk.doneOn", { count: done.length })}</Text>
+          <ul>
+            {done.map((user) => (
+              <li key={user.id}>{who(user)}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {failed.length > 0 ? (
+        <>
+          <Text tone="muted">{t("users.bulk.failed")}</Text>
+          <ul>
+            {failed.map(({ user, error }) => (
+              <li key={user.id}>{t("users.bulk.failedItem", { who: who(user), message: errors.message(error) })}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </>
   );
 }
