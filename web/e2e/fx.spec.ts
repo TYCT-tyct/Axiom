@@ -106,7 +106,9 @@ test("a sea that fails to load leaves the page working, with no unhandled error"
   await page.getByRole("banner").getByRole("button", { name: "简体中文" }).click();
   await page.getByRole("option", { name: /English/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("One key for every model");
-  expect(errors.filter((error) => !error.includes("404"))).toEqual([]);
+  // the page now differs from the browser's Chinese, so the browser's language bubble reads the session, which
+  // answers a guest 401; the browser reports that response itself
+  expect(errors.filter((error) => !error.includes("404") && !error.includes("401"))).toEqual([]);
 });
 
 test("the language decodes in and the theme dives, each kept on reload, with no policy violation", async ({ page }) => {

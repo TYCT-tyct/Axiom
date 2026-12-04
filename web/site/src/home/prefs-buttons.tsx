@@ -16,7 +16,7 @@ import { LanguageBubble } from "./language-bubble";
 import s from "./prefs-buttons.module.css";
 
 // The language before signing in: the globe and the language's name, opening the language panel under it. bubble is
-// whether the browser's language may be offered under it (a guest).
+// whether the browser's language may be offered under it: a confirmed guest, on a bar wide enough to show the button.
 export function LanguageButton({ ask, bubble }: { ask?: Ask; bubble: boolean }) {
   const { t, i18n } = useTranslation("common");
   const own = useTranslation().t("language");
@@ -40,7 +40,7 @@ export function LanguageButton({ ask, bubble }: { ask?: Ask; bubble: boolean }) 
       >
         {(close) => <LanguagePanel ask={ask} language={language} close={close} />}
       </Popover>
-      <LanguageBubble show={bubble} />
+      {bubble ? <LanguageBubble show /> : null}
     </span>
   );
 }

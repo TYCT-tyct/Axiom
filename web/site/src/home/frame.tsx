@@ -11,8 +11,9 @@ import { BrandPlaces } from "./brand";
 import { FloorContext, useClawd } from "./clawd";
 import { Eggs } from "./eggs";
 import { useHomeNav } from "./home-nav";
-import { HomeLanguageBubble } from "./language-bubble";
+import { HomeLanguageBubble, offerable } from "./language-bubble";
 import { links } from "./links";
+import { useConfirmedGuest } from "./public-session";
 import { useScheme } from "./scheme";
 import { WhaleContext } from "./screens";
 import { useSignIn } from "./sign-in";
@@ -181,6 +182,8 @@ export function SiteFrame({
   );
   useWholeWithSea(seaUp, returning);
   const chooseLanguage = useSwitches(root, sea);
+  // the session is read only when the browser's language bubble has something to offer
+  const guest = useConfirmedGuest(offerable(i18n.language === "en" ? "en" : "zh"));
   const signIn = useSignIn(root, sea, seaUp !== null, onSigning);
   useDeparture(root, sea, signIn.enter);
   const whale = useWhale(root, sea, met, { narrow: !wide, dark: scheme === "dark" });
@@ -213,7 +216,7 @@ export function SiteFrame({
       </WhaleContext>
       {nav.element}
       {/* measured again with each layout, whose bar is another */}
-      <HomeLanguageBubble key={String(wide)} root={root} onSwitch={chooseLanguage} />
+      <HomeLanguageBubble key={String(wide)} root={root} guest={guest} onSwitch={chooseLanguage} />
       <BrandPlaces root={root} logoUrl={brand?.logo_url} name={name} />
       <Eggs root={root} sea={seaUp} whale={whale.call} />
       {signIn.element}

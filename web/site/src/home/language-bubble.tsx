@@ -18,10 +18,18 @@ export const bubbleDelay = 900;
 // Set once the bubble has been dismissed or used: it is offered once per browser.
 const seenKey = "axiom.languageBubble";
 
+// offerable is whether the bubble has anything to offer on a page in this language: the browser's first language the
+// page offers is another, and the bubble has not been dismissed in this browser. A page asks before it reads anything
+// for the bubble alone (the home page's session).
+export function offerable(page: Language): boolean {
+  const browser = browserLanguage();
+  return browser !== undefined && browser !== page && readStored(seenKey) === null;
+}
+
 // LanguageBubble offers a guest the browser's first language the page offers when the page is in another (topbar
 // design 「没登录时的语言和深浅」): under the language button, in the browser's language, with a way to switch. A press
-// elsewhere or Escape dismisses it; either way it is not offered again in this browser. show is false for a member or a
-// visitor not yet known. onSwitch is how the page changes its language; by default the bars' rewrite (switchLanguage).
+// elsewhere or Escape dismisses it; either way it is not offered again in this browser, and nothing is kept before it has
+// been offered. show is true only for a guest the server confirmed, where the bubble is drawn. onSwitch is how the page changes its language; by default the bars' rewrite (switchLanguage).
 export function LanguageBubble({
   show,
   onSwitch = (to, from) => switchLanguage(to, from),
@@ -39,7 +47,7 @@ export function LanguageBubble({
   useEffect(() => {
     setOffer(undefined);
     const browser = browserLanguage();
-    if (!show || !browser || browser === page || readStored(seenKey) !== null) return;
+    if (!show || !browser || !offerable(page)) return;
     const timer = window.setTimeout(() => {
       setOffer(browser);
       setSaid(browser);
@@ -61,41 +69,46 @@ export function LanguageBubble({
       document.removeEventListener("keydown", dismiss);
     };
   }, [offer]);
-  if (!presence.mounted || !said) return null;
+  const shown = presence.mounted && said !== undefined;
+  // The live region is there, empty, from the start, so a screen reader hears the offer when it is written into it; the
+  // bubble around it is drawn only while the offer is made.
   return (
     <div
       ref={ref}
-      className={s.bubble}
-      role="status"
-      lang={locales[said]}
+      className={shown ? s.bubble : s.idle}
+      lang={said ? locales[said] : undefined}
       data-leaving={presence.leaving || undefined}
       inert={presence.leaving || undefined}
     >
-      <p>{t("bubble.text", { lng: said })}</p>
-      <button
-        type="button"
-        className={s.go}
-        onClick={() => {
-          writeStored(seenKey, "1");
-          setOffer(undefined);
-          onSwitch(said, page);
-        }}
-      >
-        {t("bubble.go", { lng: said })}
-      </button>
+      <p role="status">{shown ? t("bubble.text", { lng: said }) : ""}</p>
+      {shown ? (
+        <button
+          type="button"
+          className={s.go}
+          onClick={() => {
+            writeStored(seenKey, "1");
+            setOffer(undefined);
+            onSwitch(said, page);
+          }}
+        >
+          {t("bubble.go", { lng: said })}
+        </button>
+      ) : null}
     </div>
   );
 }
 
 // HomeLanguageBubble is the same bubble on the home page, whose bar is the board's: it is placed in the bar over the
-// board's language button (.bar .lang), and switches through the page's own engine (switches.ts). The home page's bar is
-// a guest's whoever looks, as it shows the ways in to everyone; a narrow layout keeps its language in the menu, so there
-// is no button to stand under and no bubble.
+// board's language button (.bar .lang), and switches through the page's own engine (switches.ts). guest is whether the
+// server has said the visitor has no session. A layout that keeps its language in the menu has no button to stand
+// under, and mounts no bubble.
 export function HomeLanguageBubble({
   root,
+  guest,
   onSwitch,
 }: {
   root: RefObject<HTMLElement | null>;
+  guest: boolean;
   onSwitch: (to: Language) => void;
 }) {
   const [place, setPlace] = useState<{ bar: HTMLElement; box: DOMRect }>();
@@ -134,7 +147,7 @@ export function HomeLanguageBubble({
         } as CSSProperties
       }
     >
-      <LanguageBubble show onSwitch={onSwitch} />
+      <LanguageBubble show={guest} onSwitch={onSwitch} />
     </span>,
     place.bar,
   );

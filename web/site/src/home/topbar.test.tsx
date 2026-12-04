@@ -33,7 +33,7 @@ const week = {
 const answer = (stats: () => Promise<unknown>) => (path: string) =>
   path.endsWith("/models/stats") ? stats() : Promise.resolve(ok({ data: catalogue }));
 
-const guest: Visitor = { status: "guest" };
+const guest: Visitor = { status: "guest", confirmed: true };
 const member: Visitor = {
   status: "member",
   session: { user: { email: "lin@example.com" } } as Extract<Visitor, { status: "member" }>["session"],
@@ -290,6 +290,45 @@ describe("the search", () => {
       body: { kind: "model", text: "kimi k3", page: window.location.pathname, model_id: undefined },
     });
     expect(form?.textContent).toContain("Got it, thank you.");
+  });
+});
+
+// The browser reads Chinese on a page kept in English: the bubble offers Chinese under the language button, only to a
+// guest the server confirmed and only where the bar shows the button; nothing is kept for a bubble never shown.
+describe("the browser's language bubble", () => {
+  const wideBar = (wide: boolean) =>
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: wide && query.includes("640px"),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+
+  it.each([
+    { name: "a confirmed guest on a wide bar is offered it", visitor: guest, wide: true, offered: true },
+    { name: "a phone's bar, which keeps the language in its menu", visitor: guest, wide: false, offered: false },
+    {
+      name: "a guest the server did not confirm (a timeout, a 500)",
+      visitor: { status: "guest", confirmed: false } as Visitor,
+      wide: true,
+      offered: false,
+    },
+    { name: "a member", visitor: member, wide: true, offered: false },
+  ])("$name", async ({ visitor, wide, offered }) => {
+    vi.useFakeTimers();
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["zh-CN"]);
+    wideBar(wide);
+    await mount(visitor);
+    await act(async () => vi.advanceTimersByTime(900));
+    const offer = [...bar().querySelectorAll("button")].find((b) => b.textContent === "切换到简体中文");
+    expect(offer !== undefined).toBe(offered);
+    await act(async () => document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
+    expect(localStorage.getItem("axiom.languageBubble") !== null).toBe(offered);
+    localStorage.removeItem("axiom.languageBubble");
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 });
 
