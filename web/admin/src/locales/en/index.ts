@@ -114,8 +114,10 @@ export const initial = {
       public: "Every user will see this. Say why.",
       approve: "Approving carries it out at once. Say what you checked.",
       reject: "This goes back to whoever proposed it. Say why you are not approving.",
-      refundApprove:
-        "Approving only records you as an approver: above the site limit a second person must approve before it is sent, and an offline refund still needs manual handling. Say what you checked.",
+      refundApprove: "Approving refunds through the payment channel at once. Say what you checked.",
+      refundFirst: "Your approval is recorded; a second person must still approve. Say what you checked.",
+      refundSecond: "Approving refunds at once. Say what you checked.",
+      refundOffline: "After approving, the refund needs handling offline. Say what you checked.",
       refundReject:
         "Rejecting returns the frozen credits to the account and sends no refund. Say why you are not approving.",
     },

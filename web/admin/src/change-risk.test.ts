@@ -93,24 +93,51 @@ it("classes the settings the design says touch money, access or what everyone se
   });
 });
 
-// Every change dialog names the kind of change it makes (its operation's head), and this table says what each risks:
-// one that is not here, or a key no dialog uses any more, fails, so a renamed or new dialog is never left unclassified.
+// Every change dialog names the kind of change it makes (the head of its operation), and kinds says what each risks. The
+// heads are read from the `operation=` of the dialogs in the sources (not from change-risk.ts, so a key whose last
+// dialog is gone is stale), and the table must hold exactly those: a new or renamed dialog fails until someone has said
+// what it risks. An operation built from a variable cannot be read, so each of those is listed here with the heads it
+// makes; one that is not listed fails.
 const files = import.meta.glob<string>("./**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
 const code = Object.entries(files)
-  .filter(([name]) => !/\.test\.|\.gen\./.test(name))
+  .filter(([name]) => !/\.test\.|\.gen\.|\/change-risk\.ts$/.test(name))
   .map(([, text]) => text)
   .join("\n");
 
+// By the start of the expression after `operation=`. A pass-through names none: its heads are its callers' own.
+const built: Record<string, string[]> = {
+  "{`${kind}-refund": ["approve-refund", "reject-refund"],
+  "{`${kind}-operations-approval": ["approve-operations-approval", "reject-operations-approval"],
+  "{`suppliers-${action}": ["suppliers-sync", "suppliers-test", "suppliers-pause"],
+  "{`${operation}-test`}": ["file-parser-settings-test"],
+  "{operation}": [],
+  "{drafts.scope}": [],
+};
+
+function heads() {
+  const found = new Set<string>();
+  const unlisted: string[] = [];
+  for (const [, expression] of code.matchAll(/\boperation=(.*)/g)) {
+    const text = expression as string;
+    const clean = text.replace(/\$\{[^}]*\}/g, "[var]");
+    const listed = Object.keys(built).find((start) => text.startsWith(start));
+    if (listed) {
+      for (const head of built[listed] as string[]) found.add(head);
+      continue;
+    }
+    // A name cut off at a variable ("suppliers-${action}") or a variable of its own is built, and must be listed.
+    if (/[`"][a-z][a-z0-9-]*-\$\{|^\{`\$\{|^\{[\w.]+\}/.test(text)) unlisted.push(text);
+    for (const [, head] of clean.matchAll(/[`"]([a-z][a-z0-9-]*)(?=[:`"])/g)) found.add(head as string);
+  }
+  return { found, unlisted };
+}
+
 it("lists every operation head some dialog uses, and nothing else", () => {
-  const used = new Set([...code.matchAll(/operation=\{?\s*[`"]([a-z][a-z0-9-]*)/g)].map((found) => found[1] as string));
-  const missing = [...used].filter((head) => !head.endsWith("-") && !kindNames.includes(head));
-  expect(missing).toEqual([]);
-  // A head cut at a variable ("suppliers-${action}") is no kind. The kinds built from one ("${kind}-refund:") are found by their tail.
-  const stale = kindNames.filter((name) => {
-    const tail = name.replace(/^(approve|reject)-/, "");
-    return !new RegExp(`[\`"](\\$\\{\\w+\\}-)?(${name}|${tail})[:\`"]`).test(code);
-  });
-  expect(stale).toEqual([]);
+  const { found, unlisted } = heads();
+  expect(unlisted).toEqual([]);
+  expect(found.size).toBeGreaterThan(50);
+  expect([...found].filter((head) => !kindNames.includes(head))).toEqual([]);
+  expect(kindNames.filter((name) => !found.has(name))).toEqual([]);
 });
 
 // A write-only secret's old value is not known, so the registry says so and its change gets no undo.

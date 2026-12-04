@@ -4,8 +4,21 @@
 // it again and a new page that makes a change of a known kind gets it right. A page may still pass its own risk.
 
 // The classes of adRiskT, in the order adRiskOf tries them: a change that is several things is the first of these.
-// A payment refund has two of its own: its copy says what approvePaymentRefund and rejectPaymentRefund really do.
-const risks = ["approve", "refundApprove", "money", "gone", "access", "public", "reject", "refundReject"] as const;
+// A payment refund has its own (orders/refund-approval.ts picks the approval's): their copy says what
+// approvePaymentRefund and rejectPaymentRefund really do in that case.
+const risks = [
+  "approve",
+  "refundApprove",
+  "refundFirst",
+  "refundSecond",
+  "refundOffline",
+  "money",
+  "gone",
+  "access",
+  "public",
+  "reject",
+  "refundReject",
+] as const;
 export type Risk = (typeof risks)[number];
 
 type Kind = { risk?: Risk; undo?: false };
@@ -123,6 +136,13 @@ const kinds: Record<string, Kind> = {
   "group-connect": {},
   "group-pause": {},
   "supplier-sync": {},
+  "suppliers-sync": {},
+  "model-author": {},
+  "source-class": {},
+  "routing-preset": {},
+  "suppliers-test": {},
+  "suppliers-pause": {},
+  "file-parser-settings-test": {},
 };
 
 export const kindNames = Object.keys(kinds);
