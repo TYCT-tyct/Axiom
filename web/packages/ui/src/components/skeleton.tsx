@@ -81,10 +81,18 @@ export function Loading({
           {skeleton ?? <SkeletonLines />}
         </Skeleton>
       ) : (
-        <FadeIn play={phase === "arrived"}>{children()}</FadeIn>
+        <FadeIn play={phase === "arrived"}>
+          <Settled>{children}</Settled>
+        </FadeIn>
       )}
     </OutOfSlot>
   );
+}
+
+// Settled calls the view's render function in a component of its own, so the hooks that function calls (a page's facts
+// reading the format) are counted apart from Loading's, which renders without it while the view waits.
+function Settled({ children }: { children: () => ReactNode }) {
+  return children();
 }
 
 // FadeIn fades its children in once, as they mount, without a wrapper of its own: a wrapper would sit between the

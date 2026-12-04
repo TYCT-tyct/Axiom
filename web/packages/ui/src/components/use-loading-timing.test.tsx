@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, type ReactNode } from "react";
+import { act, type ReactNode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { routerDefaults } from "./app-shell";
@@ -145,4 +145,14 @@ it("hands a leaving look to its own place's view only", () => {
   expect(looks("b")).toBe(false);
   wait(200);
   expect(looks("b")).toBe(false);
+});
+
+// A view's render function may call hooks (a settings page's facts read the format): they are not Loading's, so the
+// answer arriving after the wait draws the view rather than failing on hooks Loading's first renders did not have.
+it("draws an answer whose render function calls hooks", () => {
+  const view = (pending: boolean) => <Loading pending={pending}>{() => <p id="answer">{useState("a")[0]}</p>}</Loading>;
+  const set = mount(view(true));
+  wait(100);
+  set(view(false));
+  expect(answer()).toBe(true);
 });
