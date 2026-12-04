@@ -318,6 +318,7 @@ export default {
       requests: "Requests",
       input: "Input",
       cacheRead: "Cache read",
+      cacheWrite: "Cache write",
       output: "Output",
       noLine: "No line reached",
       empty: "No requests in the last 30 days yet.",

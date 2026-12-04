@@ -8,12 +8,15 @@ import { changeText, useModelFormat } from "./format";
 import type { DetailData } from "./model-detail";
 import { Box, Controls, Fine, Lede, Stats } from "./parts";
 
-// 用量: the week's figures and the last 30 days stacked, by line or by kind of token (input, cache read, output), in
+// 用量: the week's figures and the last 30 days stacked, by line or by kind of token (input, cache read, cache write,
+// output), in
 // tokens or requests. A request has no kind, so requests are always split by line.
 
 type By = "line" | "kind";
 type Measure = "tokens" | "requests";
-const kinds = ["input", "cache_read", "output"] as const;
+const kinds = ["input", "cache_read", "cache_write", "output"] as const;
+
+const kindLabel = { input: "input", cache_read: "cacheRead", cache_write: "cacheWrite", output: "output" } as const;
 
 type Row = Schemas["DailyUsage"];
 
@@ -21,10 +24,10 @@ type Row = Schemas["DailyUsage"];
 function split(row: Row, byKind: boolean, measure: Measure): [string, number][] {
   if (measure === "requests") return [[row.line ?? "", row.requests]];
   if (byKind) return kinds.map((kind) => [kind, row[kind] ?? 0]);
-  return [[row.line ?? "", (row.input ?? 0) + (row.cache_read ?? 0) + (row.output ?? 0)]];
+  return [[row.line ?? "", kinds.reduce((sum, kind) => sum + (row[kind] ?? 0), 0)]];
 }
 
-function usageSeries(rows: readonly Row[], days: readonly string[], by: By, measure: Measure) {
+export function usageSeries(rows: readonly Row[], days: readonly string[], by: By, measure: Measure) {
   const at = new Map(days.map((day, index) => [day, index]));
   const series = new Map<string, number[]>();
   const byKind = by === "kind" && measure === "tokens";
@@ -52,13 +55,13 @@ export function UsageSection({ data }: { data: DetailData }) {
   const total = parts.reduce((sum, one) => sum + one.values.reduce((a, b) => a + b, 0), 0);
   const label = (key: string) =>
     measure === "tokens" && by === "kind"
-      ? t(`modelList.detail.usage.${key === "cache_read" ? "cacheRead" : key}` as "modelList.detail.usage.input")
+      ? t(`modelList.detail.usage.${kindLabel[key as (typeof kinds)[number]]}` as const)
       : key || t("modelList.detail.usage.noLine");
   const series: Series[] = parts.map((one, at) => ({
     key: one.key,
     label: label(one.key),
     colour:
-      by === "line" || measure === "requests" ? Math.max(0, data.entry.lines.indexOf(one.key)) : ([0, 4, 1][at] ?? at),
+      by === "line" || measure === "requests" ? Math.max(0, data.entry.lines.indexOf(one.key)) : ([0, 4, 3, 1][at] ?? at),
     values: one.values,
   }));
   const write = (v: number) => (measure === "tokens" ? format.tokens(v) : format.number(v));

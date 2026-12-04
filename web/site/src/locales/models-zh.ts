@@ -309,6 +309,7 @@ export default {
       requests: "请求数",
       input: "输入",
       cacheRead: "缓存读取",
+      cacheWrite: "缓存写入",
       output: "输出",
       noLine: "没走到线路",
       empty: "最近 30 天还没有请求。",
