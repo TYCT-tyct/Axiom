@@ -18,12 +18,12 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { explainStopped, type Plan, planOf, runPlan } from "../bulk-run";
 import { ChangeDialog } from "../change";
 import { useEveryPage } from "../every-page";
 import { Code } from "../parts";
 import type { SupplierView } from "../queries";
 import { say } from "../toasts";
-import { type Plan, planOf, runPlan } from "./bulk";
 import { EndpointEnabledDialog } from "./dialogs";
 import { FamilyDialog } from "./intake-dialogs";
 import { MapDialog, type Unmatched } from "./map-dialog";
@@ -370,6 +370,8 @@ function RouteDialog({
   const { t } = useTranslation();
   const errors = useErrors();
   const [endpoints] = useState(given);
+  // The plan is made once, so a send again after a refusal that stopped it keeps its keys and does only the rest.
+  const [plan] = useState(() => planOf<Endpoint>(endpoints));
   const relay = modeOf(detail.supplier) === "relay";
   const groupName = (id: string) => groupLabel(detail.groups, id);
   const nameOf = (one: Endpoint) => labelOf(one, relay, groupName);
@@ -388,10 +390,11 @@ function RouteDialog({
       title={t("upstream.names.bulk.routeTitle", { count: endpoints.length })}
       intro={<p>{endpoints.map(nameOf).join("、")}</p>}
       action={t("upstream.names.bulk.route")}
-      read={() => planOf<Endpoint>(endpoints)}
-      send={(plan, { reason }) =>
+      read={() => plan}
+      explain={(error) => explainStopped<Endpoint>(t, error, nameOf, errors.message)}
+      send={(sent, { reason }) =>
         runPlan(
-          plan,
+          sent,
           (one) => one.id,
           (one, key) =>
             unwrapChange(

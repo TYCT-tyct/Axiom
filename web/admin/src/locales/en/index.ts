@@ -107,6 +107,16 @@ export const initial = {
     autoSet: "{{label}} set to {{after}}",
     autoMore: ", {{count}} in all",
     autoJoin: "; ",
+    bulkStopped: {
+      join: ", ",
+      sep: ". ",
+      done: "Done: {{names}}",
+      refused: "Refused: {{items}}",
+      refusedItem: "{{name}} ({{why}})",
+      auth: "{{name}} was refused: the session ended, or there is no permission",
+      unknown: "{{name}} got no answer, so it is not known whether it was done",
+      unsent: "Not sent: {{names}}. Sending again does only the rest",
+    },
     risk: {
       money: "This touches money. Write a line that will make sense when the books are reconciled later.",
       access: "This changes who can sign in or make calls. Say why.",

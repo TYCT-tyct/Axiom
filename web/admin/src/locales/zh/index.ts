@@ -100,6 +100,16 @@ export const initial = {
     autoSet: "{{label}} 改成 {{after}}",
     autoMore: "，共 {{count}} 项",
     autoJoin: "；",
+    bulkStopped: {
+      join: "、",
+      sep: "。",
+      done: "已完成：{{names}}",
+      refused: "被拒绝：{{items}}",
+      refusedItem: "{{name}}（{{why}}）",
+      auth: "{{name}} 被拒绝了：会话已失效，或没有权限",
+      unknown: "{{name}} 没有得到回答，不知道有没有做成",
+      unsent: "没有发送：{{names}}。再点一次只发送剩下的",
+    },
     risk: {
       money: "会动到钱，写一句以后对账能看明白的话",
       access: "会改变谁能登录或调用，写清楚为什么",

@@ -1,33 +1,17 @@
-import type { ApiError } from "@axiom/api";
-import { refused } from "@axiom/app";
+import { outcomeOf, type Plan, runPlan } from "../bulk-run";
 import type { User } from "./user-list";
 
 export type Direction = "off" | "on";
 
-// The key of the write for the user at an index: the dialog's key with its last twelve digits made the index, so one
-// dialog's keys differ from each other and are the same each time the same bulk change is sent again.
-const itemKey = (key: string, index: number) => `${key.slice(0, 24)}${index.toString(16).padStart(12, "0")}`;
+const idOf = (user: User) => user.id;
 
-// applyBulk makes the change user by user, one at a time, so the server's refusal of one (the last administrator) leaves
-// the others done and is kept with its user. An answer that is not a refusal leaves it unknown whether that write was
-// made, so it stops there and the whole is sent again with the same keys: the writes made are replayed, not repeated.
-export async function applyBulk(
-  targets: readonly User[],
-  key: string,
-  write: (user: User, key: string) => Promise<unknown>,
-) {
-  const done: User[] = [];
-  const failed: { user: User; error: ApiError }[] = [];
-  for (const [index, user] of targets.entries()) {
-    try {
-      await write(user, itemKey(key, index));
-      done.push(user);
-    } catch (error) {
-      if (!refused(error)) throw error;
-      failed.push({ user, error: error as ApiError });
-    }
-  }
-  return { done, failed };
+// applyBulk makes the change user by user from a plan made once for its dialog (bulk-run.ts): the server's refusal of one
+// (the last administrator) leaves the others done and is kept with its user; a stop is thrown with the progress, for the
+// whole to be sent again under the same keys.
+export async function applyBulk(plan: Plan<User, unknown>, write: (user: User, key: string) => Promise<unknown>) {
+  await runPlan(plan, idOf, (user, key) => write(user, key).then(() => ({ data: undefined, replayed: false })));
+  const { done, failed } = outcomeOf(plan, idOf);
+  return { done: done.map(({ item }) => item), failed: failed.map(({ item, error }) => ({ user: item, error })) };
 }
 
 // What a bulk stop (off) or restore (on) of sign-in does to the users picked: those it reaches, and a count of those it

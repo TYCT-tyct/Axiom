@@ -235,3 +235,58 @@ export function priceRows<I extends string>(summary: unknown, items: readonly I[
 export function minutesLeft(approval: Approval, now: number) {
   return Math.max(0, Math.floor((Date.parse(approval.expires_at) - now) / 60_000));
 }
+
+export type Level = "low" | "medium" | "high";
+
+// How risky an approval is, from the two things the server gives: its class and why it waited. A class that moves money
+// out or takes something away is high; a sale price is medium; a grant or a day-to-day change is low only when the one
+// thing it waited for is that its class always waits. Any other reason (a limit it went over, one a later server added),
+// none given (an older node), or a class this page does not know is not low: what is not known to be small is not
+// treated as small.
+const highClasses: ReadonlySet<string> = new Set(["delisting", "top_up", "refund"]);
+const lowClasses: ReadonlySet<string> = new Set(["gift", "routine"]);
+
+export function levelOf(approval: Approval): Level {
+  if (highClasses.has(approval.risk)) return "high";
+  if (!lowClasses.has(approval.risk)) return "medium";
+  const reasons = approval.reasons ?? [];
+  return reasons.length > 0 && reasons.every(({ code }) => code === "always") ? "low" : "medium";
+}
+
+// Two approvals are of one kind when the same tool asks for the same class of operation.
+export const kindOf = (approval: Approval) => `${approval.risk}:${approval.tool}`;
+
+// planBatch is what approving the picked ones together does: only those that are in the list as it stands, pending, still
+// decidable and low risk, and of the kind of the first of them in the list's order. mixed says some picked one was left
+// out for being of another kind, so the page can refuse rather than approve a part of what was asked.
+export function planBatch(rows: readonly Approval[], picked: ReadonlySet<string>) {
+  const chosen = rows.filter(
+    (one) => picked.has(one.id) && one.state === "pending" && decidable(one) && levelOf(one) === "low",
+  );
+  const first = chosen[0];
+  const targets = first ? chosen.filter((one) => kindOf(one) === kindOf(first)) : [];
+  return { targets, mixed: targets.length !== chosen.length };
+}
+
+// waitingFigure is how many of the approvals read still wait for a decision, and whether that is a floor because more
+// pages exist; nothing before any page was read, so a count is never made of what is still loading.
+export function waitingFigure(rows: readonly Approval[] | undefined, more: boolean) {
+  return rows && { count: rows.filter(decidable).length, atLeast: more };
+}
+
+type Credential = AdminSchemas["OperationsCredential"];
+
+// agentStatus is what the credentials say of the operations agent: it can act while one is neither revoked nor expired,
+// and its last request is the latest any of them was used. With more credentials than were read, neither is known.
+export function agentStatus(credentials: readonly Credential[] | undefined, more: boolean, now: number) {
+  if (!credentials || more) return { kind: "unknown" } as const;
+  if (!credentials.some((one) => !one.revoked_at && Date.parse(one.expires_at) > now)) {
+    return { kind: "none" } as const;
+  }
+  const used = credentials.flatMap((one) => (one.last_used_at ? [one.last_used_at] : []));
+  const last = used.reduce<string | undefined>(
+    (a, b) => (a === undefined || Date.parse(b) > Date.parse(a) ? b : a),
+    undefined,
+  );
+  return { kind: "active", last } as const;
+}

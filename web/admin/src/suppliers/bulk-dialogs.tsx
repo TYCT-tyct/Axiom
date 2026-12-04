@@ -3,8 +3,8 @@ import { useErrors } from "@axiom/app";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { explainStopped, type Plan, planOf, runPlan } from "../bulk-run";
 import { ChangeDialog } from "../change";
-import { type Plan, planOf, runPlan } from "./bulk";
 import type { useTrafficRead } from "./parts";
 import { type BulkAction, bulkActions, halfOrMore, tallyChecks } from "./upstream";
 
@@ -68,6 +68,8 @@ export function BulkDialog({ action, picked, all = false, linesOf, traffic, onDo
     const to = targetsOf(action, picked);
     return { targets: to, left: picked.filter((supplier) => !to.includes(supplier)) };
   });
+  // The plan is made once, so a send again after a refusal that stopped it keeps its keys and does only the rest.
+  const [plan] = useState(() => planOf<Supplier>(targets));
   const names = (of: readonly Supplier[]) => of.map((supplier) => supplier.name).join("、");
   const count = targets.length;
   const pause = action === "pause" ? pauseOf(t, targets, linesOf, traffic) : undefined;
@@ -109,8 +111,9 @@ export function BulkDialog({ action, picked, all = false, linesOf, traffic, onDo
       warn={pause?.warn}
       action={t(`upstream.bulk.${action}.action`)}
       danger={pause?.risky}
-      read={() => planOf<Supplier>(targets)}
-      send={(plan, { reason }) => runPlan(plan, idOf, (supplier, key) => sends[action](supplier, reason, key))}
+      read={() => plan}
+      send={(sent, { reason }) => runPlan(sent, idOf, (supplier, key) => sends[action](supplier, reason, key))}
+      explain={(error) => explainStopped<Supplier>(t, error, (supplier) => supplier.name, errors.message)}
       done={() => null}
       toast={said}
       undo={action === "pause" ? resume : undefined}

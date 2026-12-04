@@ -3,10 +3,10 @@ import { useErrors } from "@axiom/app";
 import { ActionButton, SelectionBar, type useSelection } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { explainStopped, type Plan, planOf, runPlan } from "../bulk-run";
 import { ChangeDialog } from "../change";
 import type { SupplierView } from "../queries";
 import { say } from "../toasts";
-import { type Plan, planOf, runPlan } from "./bulk";
 import { groupMove } from "./supplier-account";
 
 type Group = AdminSchemas["SupplierGroup"];
@@ -102,6 +102,8 @@ function GroupsDialog({
   const errors = useErrors();
   // The groups as they were when the dialog opened: a refresh underneath does not change what the person confirms.
   const [steps] = useState(given);
+  // The plan is made once, so a send again after a refusal that stopped it keeps its keys and does only the rest.
+  const [plan] = useState(() => planOf<Step>(steps));
   const names = steps.map((step) => step.group.name).join("、");
   const said = (plan: Plan<Step, unknown>) => {
     onDone([...plan.refused.keys()]);
@@ -121,14 +123,15 @@ function GroupsDialog({
       intro={<p>{t("upstream.groupsBulk.intro", { name: detail.supplier.name, names })}</p>}
       warn={to === "off" ? t("upstream.stopGroup.warn") : undefined}
       action={t(`upstream.groupsBulk.${to}.action`)}
-      read={() => planOf<Step>(steps)}
-      send={(plan, { reason }) =>
+      read={() => plan}
+      send={(sent, { reason }) =>
         runPlan(
-          plan,
+          sent,
           (step) => step.group.id,
           (step, key) => send(detail.supplier.id, step, reason, key),
         )
       }
+      explain={(error) => explainStopped<Step>(t, error, (step) => step.group.name, errors.message)}
       done={() => null}
       toast={said}
       onClose={onClose}

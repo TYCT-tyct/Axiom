@@ -4,6 +4,7 @@ import { ActionButton, type Selection, SelectionBar, Text } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { explainStopped, planOf } from "../bulk-run";
 import { ChangeDialog } from "../change";
 import { say } from "../toasts";
 import { applyBulk, type Direction, planBulk } from "./bulk-plan";
@@ -85,6 +86,9 @@ function BulkSignInDialog({
   const { t } = useTranslation();
   const off = direction === "off";
   const changed = useRef(false);
+  const errors = useErrors();
+  // The plan is made once, so a send again after a refusal that stopped it keeps its keys and does only the rest.
+  const [plan] = useState(() => planOf<User>(targets));
   const state = (stopped: boolean) => t(stopped ? "users.account.signInDisabled" : "users.account.signInActive");
   const names = targets.slice(0, shown).map(who);
   const more = targets.length - names.length;
@@ -112,8 +116,9 @@ function BulkSignInDialog({
       diff={[{ label: t("users.account.signIn"), before: state(!off), after: state(off) }]}
       verdict
       read={() => ({ disabled: off })}
-      send={async (body, { reason, key }) => {
-        const outcome = await applyBulk(targets, key, (user, itemKey) =>
+      explain={(error) => explainStopped<User>(t, error, who, errors.message)}
+      send={async (body, { reason }) => {
+        const outcome = await applyBulk(plan, (user, itemKey) =>
           unwrapEmptyChange(
             adminApi.PUT("/api/admin/v1/users/{user_id}/sign-in", {
               params: { path: { user_id: user.id }, header: { "Idempotency-Key": itemKey } },

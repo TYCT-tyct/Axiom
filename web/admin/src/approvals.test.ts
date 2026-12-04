@@ -1,17 +1,21 @@
 import type { AdminSchemas } from "@axiom/api";
 import { describe, expect, it } from "vitest";
 import {
+  agentStatus,
   approvalState,
   capOf,
   capOver,
   decidable,
   envelopeOf,
   envelopeOver,
+  levelOf,
   minutesLeft,
   outcomeOf,
+  planBatch,
   priceRows,
   reasonsOf,
   targetName,
+  waitingFigure,
 } from "./approvals";
 
 type Approval = AdminSchemas["OperationsApproval"];
@@ -212,4 +216,120 @@ it("counts whole minutes left, never below none", () => {
   const a = approval({});
   expect(minutesLeft(a, Date.parse("2026-11-06T08:02:30Z"))).toBe(27);
   expect(minutesLeft(a, Date.parse("2026-11-06T08:31:00Z"))).toBe(0);
+});
+
+describe("how risky an approval is", () => {
+  type Code = AdminSchemas["OperationsApprovalReason"]["code"];
+  const asked = (risk: Approval["risk"], ...codes: string[]) =>
+    approval({ risk, reasons: codes.map((code) => ({ code: code as Code })) });
+
+  it.each([
+    // A class that moves money out or takes something away is never low, whatever the server says it waited for.
+    [asked("refund", "always"), "high"],
+    [asked("top_up", "always"), "high"],
+    [asked("delisting", "always"), "high"],
+    [asked("price", "always"), "medium"],
+    // A grant or a day-to-day change is low only when the one thing it waited for is that its class always waits.
+    [asked("gift", "always"), "low"],
+    [asked("routine", "always"), "low"],
+    // A class a later server added is never low, though the one thing it waited for is "always".
+    [asked("new_class" as Approval["risk"], "always"), "medium"],
+    [asked("gift", "always", "cap_single"), "medium"],
+    [asked("gift", "cap_daily"), "medium"],
+    [asked("gift", "later_code"), "medium"],
+    // The server did not say why (an older node, or no reasons at all): unknown is not low.
+    [approval({ risk: "gift" }), "medium"],
+    [asked("gift"), "medium"],
+  ])("reads %# as %s", (one, level) => {
+    expect(levelOf(one)).toBe(level);
+  });
+});
+
+describe("approving several at once", () => {
+  const low = (id: string, over: Partial<Approval> = {}) =>
+    approval({ id, reasons: [{ code: "always" }], decidable: true, ...over });
+  const rows = [
+    low("a"),
+    low("b"),
+    low("c", { tool: "other_tool" }),
+    low("d", { risk: "routine" }),
+    low("e", { decidable: false }),
+    low("f", { reasons: [{ code: "cap_single" }] }),
+    low("g", { risk: "refund" }),
+    low("h", { state: "approved" }),
+  ];
+  const ids = (picked: string[]) => planBatch(rows, new Set(picked)).targets.map((one) => one.id);
+
+  it("takes the pending, low-risk, decidable ones picked, in the order listed", () => {
+    expect(ids(["b", "a"])).toEqual(["a", "b"]);
+  });
+
+  it.each([
+    ["not decidable any more", "e"],
+    ["medium risk", "f"],
+    ["high risk", "g"],
+    ["already decided", "h"],
+    ["not in the list", "zz"],
+  ])("leaves out one that is %s", (_, id) => {
+    expect(ids(["a", id])).toEqual(["a"]);
+  });
+
+  it("does not mix kinds: it says so, and approves none of the other kind", () => {
+    const plan = planBatch(rows, new Set(["a", "c", "d"]));
+    expect(plan.targets.map((one) => one.id)).toEqual(["a"]);
+    expect(plan.mixed).toBe(true);
+    expect(planBatch(rows, new Set(["a", "b"])).mixed).toBe(false);
+  });
+});
+
+describe("the count of what waits", () => {
+  const waiting = [approval({ id: "a" }), approval({ id: "b", decidable: false }), approval({ id: "c" })];
+
+  it.each([
+    ["still loading or failed with nothing read", undefined, false, undefined],
+    ["every page read", waiting, false, { count: 2, atLeast: false }],
+    ["more pages to read", waiting, true, { count: 2, atLeast: true }],
+    ["read and none waiting", [], false, { count: 0, atLeast: false }],
+  ])("is %s", (_, rows, more, want) => {
+    expect(waitingFigure(rows, more)).toEqual(want);
+  });
+});
+
+describe("the operations agent's state", () => {
+  const now = Date.parse("2026-12-04T10:00:00Z");
+  const credential = (over: Partial<AdminSchemas["OperationsCredential"]>): AdminSchemas["OperationsCredential"] => ({
+    id: "c",
+    name: "n",
+    permissions: [],
+    platform: true,
+    proposer_vendors: [],
+    created_at: "2026-11-01T00:00:00Z",
+    expires_at: "2027-01-01T00:00:00Z",
+    token_last4: "abcd",
+    ...over,
+  });
+
+  it.each([
+    ["nothing read", undefined, false, { kind: "unknown" }],
+    ["more credentials than were read", [credential({})], true, { kind: "unknown" }],
+    ["no credential", [], false, { kind: "none" }],
+    [
+      "only revoked and expired ones",
+      [credential({ revoked_at: "2026-11-02T00:00:00Z" }), credential({ expires_at: "2026-12-01T00:00:00Z" })],
+      false,
+      { kind: "none" },
+    ],
+    ["an active one never used", [credential({})], false, { kind: "active" }],
+    [
+      "the latest request of any credential",
+      [
+        credential({ last_used_at: "2026-12-04T09:30:00Z" }),
+        credential({ last_used_at: "2026-12-04T09:58:00Z", revoked_at: "2026-12-04T09:59:00Z" }),
+      ],
+      false,
+      { kind: "active", last: "2026-12-04T09:58:00Z" },
+    ],
+  ])("is %s", (_, list, more, want) => {
+    expect(agentStatus(list, more, now)).toEqual(want);
+  });
 });

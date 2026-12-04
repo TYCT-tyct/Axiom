@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { BarRows } from "./bar-rows";
 import { MetricStrip } from "./metric-strip";
-import { ProposalCard } from "./proposal-card";
 import { RingChart } from "./ring-chart";
 import { RowList } from "./row-list";
 import { StatusDot } from "./status-dot";
@@ -23,7 +22,7 @@ afterEach(() => document.body.replaceChildren());
 
 // Words a test sets in JSX, which the lint keeps to names; a link is given empty and takes its content from the row.
 const blank = null;
-const words = { why: "why", approve: "Approve", aside: "Where points went", dot: "98.2%" };
+const words = { aside: "Where points went", dot: "98.2%" };
 
 it("lists rows, makes a row with a link a link with its arrow, and folds a long list under a button", () => {
   const more = vi.fn();
@@ -86,30 +85,6 @@ it("wraps a strip's cells into rows of the asked number, each with its trend", (
   expect(host.querySelectorAll("section > div")).toHaveLength(8);
   expect(host.querySelectorAll("[data-trend]")).toHaveLength(8);
   expect(host.querySelector("section")?.className).toMatch(/c4/);
-});
-
-it("folds a decided card away and takes it out of the tab order", () => {
-  render(
-    <ProposalCard
-      kind="Gift"
-      title="Northwind"
-      why={<p>{words.why}</p>}
-      actions={<button type="button">{words.approve}</button>}
-    />,
-  );
-  const fold = host.firstElementChild as HTMLElement;
-  expect(fold.hasAttribute("inert")).toBe(false);
-  expect(host.querySelector("section")?.getAttribute("aria-labelledby")).toBeTruthy();
-  render(
-    <ProposalCard
-      kind="Gift"
-      title="Northwind"
-      why={<p>{words.why}</p>}
-      actions={<button type="button">{words.approve}</button>}
-      leaving
-    />,
-  );
-  expect((host.firstElementChild as HTMLElement).hasAttribute("inert")).toBe(true);
 });
 
 it("draws a ring beside words of its own in place of the list of parts", () => {
