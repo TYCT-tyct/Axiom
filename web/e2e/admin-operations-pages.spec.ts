@@ -88,9 +88,11 @@ test.describe("the dashboard", () => {
     await open(page, "");
     const lines = card(page, "ops:lines.title");
     // A line is its upstream account's name with the group under it.
-    await expect(lines.getByText("Supplier 1", { exact: true }).first()).toBeVisible();
-    await expect(lines.getByText("vip-2", { exact: true })).toBeVisible();
-    await expect(lines.getByText("Example US", { exact: true }).first()).toBeVisible();
+    // A group that is not taken in any more is named supplier/group in one line.
+    await expect(lines.getByRole("cell", { name: "Supplier 1 default" })).toBeVisible();
+    await expect(lines.getByRole("cell", { name: "Supplier 1/vip-2" })).toBeVisible();
+    await expect(lines.getByRole("cell", { name: "Example US default" })).toBeVisible();
+    await expect(lines.getByText(zhText("ops:lines.others_other").replace("{{count}}", "3"))).toBeVisible();
     await expect(lines.getByText("95.0%")).toBeVisible();
     const balances = card(page, "ops:balances.title");
     await expect(balances.getByText(zhText("ops:balances.enough_other").replace("{{count}}", "21"))).toBeVisible();
