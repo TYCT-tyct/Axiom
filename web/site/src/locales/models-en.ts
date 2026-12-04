@@ -146,6 +146,7 @@ export default {
     fact: {
       input: "Input",
       output: "Output",
+      search: "Search",
       cacheRead: "Cache read",
       context: "Context",
       maxOutput: "Max output",

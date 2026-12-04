@@ -135,6 +135,7 @@ export default {
     fact: {
       input: "输入",
       output: "输出",
+      search: "搜索",
       cacheRead: "缓存读取",
       context: "上下文",
       maxOutput: "最长输出",

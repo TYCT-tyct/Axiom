@@ -44,7 +44,7 @@ it("leaves a gap while the price is withdrawn", () => {
     { at: "2026-11-03T00:00:00Z", pricing: pricing("3", "12", "0.3") },
   ];
   const days = daysBack("2026-11-03", 3);
-  expect(priceTrend(changes, [], "input", days).list).toEqual([2, undefined, 3]);
+  expect(priceTrend(changes, "input", days).list).toEqual([2, undefined, 3]);
 });
 
 it.each([

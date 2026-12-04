@@ -42,6 +42,7 @@ export type Entry = {
   output?: Price;
   cacheRead?: Price;
   cacheWrite?: Price;
+  search?: Price;
   free: boolean;
   lines: string[];
   stats?: Stats;
@@ -70,7 +71,7 @@ function priceOf(rates: readonly Rate[], items: readonly Schemas["ModelItem"][])
 }
 
 // The items each column of a price reads, first one priced wins: a speech model is priced by the second it hears, an
-// image model by the picture it makes.
+// image model by the picture it makes. A rerank model is priced only by the search it runs.
 function pricesOf(pricing: Schemas["ModelPricing"] | undefined) {
   const rates = pricing?.currency === "USD" ? pricing.rates : [];
   return {
@@ -78,6 +79,7 @@ function pricesOf(pricing: Schemas["ModelPricing"] | undefined) {
     output: priceOf(rates, ["output", "image_out_piece", "audio_out_second"]),
     cacheRead: priceOf(rates, ["cache_read"]),
     cacheWrite: priceOf(rates, ["cache_write"]),
+    search: priceOf(rates, ["web_search"]),
   };
 }
 

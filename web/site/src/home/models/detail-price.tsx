@@ -51,6 +51,7 @@ function usePriceRows(entry: Entry) {
         });
   if (entry.input) rows.push([t("modelList.detail.fact.input"), usdText(entry.input), unit(entry.input)]);
   if (entry.output) rows.push([t("modelList.detail.fact.output"), usdText(entry.output), unit(entry.output)]);
+  if (entry.search) rows.push([t("modelList.detail.fact.search"), usdText(entry.search), unit(entry.search)]);
   return rows;
 }
 

@@ -52,7 +52,7 @@ function usePriceAnswer(entry: Entry) {
   const { t } = useTranslation();
   const format = useModelFormat();
   if (entry.free) return t("modelList.detail.faq.priceFree");
-  if (!entry.input && !entry.output) return t("modelList.detail.faq.priceNone");
+  if (!entry.input && !entry.output && !entry.search) return t("modelList.detail.faq.priceNone");
   const same = t(/[A-Za-z]/.test(entry.maker) ? "modelList.detail.price.same" : "modelList.detail.price.sameZh", {
     maker: entry.maker,
   });
@@ -61,7 +61,9 @@ function usePriceAnswer(entry: Entry) {
     const prices = { input: usdText(entry.input), output: usdText(entry.output), cache: usdText(entry.cacheRead) };
     return `${t(key, prices)}${same}`;
   }
-  const price = [entry.input, entry.output].flatMap((one) => (one ? [format.price(one)] : [])).join(" / ");
+  const price = [entry.input, entry.output, entry.search]
+    .flatMap((one) => (one ? [format.price(one)] : []))
+    .join(" / ");
   return `${t("modelList.detail.faq.priceOther", { price })}${same}`;
 }
 
