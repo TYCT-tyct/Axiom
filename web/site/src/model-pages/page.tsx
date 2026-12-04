@@ -82,7 +82,7 @@ export function BoardFrame<T>({
   const { t } = useTranslation();
   useEffect(() => arrivedWhole(), []);
   return (
-    <SiteShell page="models">
+    <SiteShell>
       <ModelsBoard
         title={title}
         lede={lede}
