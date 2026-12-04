@@ -25,6 +25,10 @@
   transition: box-shadow var(--dur) var(--ease);
 }
 
+.search:hover {
+  --icon-hover: 1;
+}
+
 .search svg {
   flex: none;
   width: 16px;

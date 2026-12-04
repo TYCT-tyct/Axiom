@@ -2,6 +2,7 @@ import { type KeyboardEvent, useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { type Language, languageNames } from "../i18n";
 import { browserLanguage, languageChoices, recentLanguages } from "../language";
+import { Glyph } from "./glyph";
 import { Icon } from "./icon";
 import s from "./language-list.module.css";
 
@@ -42,7 +43,7 @@ export function LanguageList({ query, at, onQuery, onMove, onPick, onEscape, ask
   return (
     <>
       <label className={s.search}>
-        <Icon name="search" />
+        <Glyph name="search" />
         <input
           ref={input}
           type="text"

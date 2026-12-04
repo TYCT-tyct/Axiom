@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { board } from "../board-classes";
 import { classes } from "../classes";
-import { Icon } from "./icon";
+import { Glyph } from "./glyph";
 import { ListCount } from "./list-count";
 import { SegmentedControl } from "./segmented-control";
 import s from "./table-toolbar.module.css";
@@ -55,7 +55,7 @@ export function TableToolbar<V extends string>({
   return (
     <search aria-label={label} className={s.root}>
       <label className={s.search}>
-        <Icon name="search" />
+        <Glyph name="search" />
         <input
           ref={input}
           type="search"
