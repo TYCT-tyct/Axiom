@@ -101,7 +101,7 @@ function Outcome({ answer }: { answer: Approval }) {
   );
 }
 
-function outcomeText(t: TFunction, answer: Approval): string {
+export function outcomeText(t: TFunction, answer: Approval): string {
   switch (outcomeOf(answer)) {
     case "done":
       return t(`approvals.done.${answer.risk}`);
