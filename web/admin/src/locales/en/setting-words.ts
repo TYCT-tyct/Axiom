@@ -77,11 +77,13 @@ export default {
       fromDetail: "The name and address recipients see",
     },
     gateway: {
-      outputTokens: "Reserve when no output limit is given",
-      outputTokensDetail: "Credit is frozen by this number when a request starts and settled by real use when it ends",
-      overshoot: "After the output passes the reserve, let it run for up to",
+      // billing/quote.go: Segments.Allowance (overshoot x the fastest output speed, in tokens); gateway/meter.go: attempt.extend (the next segment is reserved as output is used; the request goes on once it is)
+      outputTokens: "Reserve per segment when no output limit is given",
+      outputTokensDetail:
+        "A request is reserved in segments: each freezes this many tokens of credit, the next is asked for when one is used up, and real use is settled when it ends",
+      overshoot: "Margin added to each segment, in seconds of output",
       overshootDetail:
-        "It is cut off at the time; what was already output is billed as usual. Not shorter than the node’s top-up wait.",
+        "Counted in tokens at the model’s fastest output speed and added to each segment’s reservation; once the next segment is reserved the request goes on. Not shorter than the node’s top-up wait.",
       probeBudget: "Checks per hour at most",
       probeBudgetDetail: "A check really calls the upstream, which costs money",
       probeConcurrency: "Checks running at once",

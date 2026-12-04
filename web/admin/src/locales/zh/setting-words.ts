@@ -72,10 +72,12 @@ export default {
       fromDetail: "收件人看到的名字和地址",
     },
     gateway: {
-      outputTokens: "没有指定输出上限时，预留多少",
-      outputTokensDetail: "请求开始时先按这个数冻结额度，结束后按实际用量结算",
-      overshoot: "输出超过预留后，最多再放行",
-      overshootDetail: "到时间后切断，已经输出的部分照常计费。不得短于节点的追加等待。",
+      // billing/quote.go: Segments.Allowance (overshoot x the fastest output speed, in tokens); gateway/meter.go: attempt.extend (the next segment is reserved as output is used; the request goes on once it is)
+      outputTokens: "没有指定输出上限时，每段预留多少",
+      outputTokensDetail: "请求按段预留：每段先按这个数冻结额度，用完一段再追加下一段，结束后按实际用量结算",
+      overshoot: "每段另加多少秒的输出余量",
+      overshootDetail:
+        "按该模型最快的输出速度折算成 token，加在每段的预留上；追加下一段成功，请求就继续。不得短于节点的追加等待。",
       probeBudget: "每小时最多检测",
       probeBudgetDetail: "检测会真的调用上游，产生成本",
       probeConcurrency: "同时进行的检测",
