@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { mockAdmin } from "./admin-api.ts";
 import { uuid } from "./admin-data.ts";
-import { close, dialog, done, open, send } from "./admin-page.ts";
+import { close, dialog, done, open, reviewButton, send, unfold } from "./admin-page.ts";
 import { acct } from "./admin-scenes.ts";
 import { siteExtrasOf } from "./admin-site-api.ts";
 import { apps } from "./apps.ts";
@@ -24,21 +24,21 @@ test.describe("site brand, workspace and login limits", () => {
 
     // Text that is no colour is marked and cannot be submitted.
     await color.fill("not-a-color");
-    await expect(page.getByText(words("drafts.invalid_other"))).toBeVisible();
-    await expect(page.getByRole("button", { name: new RegExp(zhText("drafts.review")) })).toBeDisabled();
+    await expect(page.getByRole("status").filter({ hasText: words("drafts.invalid_other") })).toBeVisible();
+    await expect(reviewButton(page)).toBeDisabled();
 
     // Extreme yellow triggers automatic contrast correction while keeping live WCAG contrast ratios visible.
     await color.fill("#FFFF00");
     await expect(page.getByText(/文字对比度 \d+\.\d+:1/)).toHaveCount(2);
     await expect(page.getByText(zhText("settings.brand.adjusted"))).toBeVisible();
-    await page.getByRole("button", { name: new RegExp(zhText("drafts.review")) }).click();
+    await reviewButton(page).click();
     await expect(dialog(page).locator("ins")).toHaveText("#FFFF00");
     await send(page);
     await expect(page.getByText(words("drafts.submitted_other"))).toBeVisible();
     expect(siteExtrasOf(state).brand).toEqual({ brand_color: "#ffff00" });
 
     await color.fill("");
-    await page.getByRole("button", { name: new RegExp(zhText("drafts.review")) }).click();
+    await reviewButton(page).click();
     await send(page, "return to default palette");
     await expect(page.getByText(words("drafts.submitted_other"))).toBeVisible();
     expect(siteExtrasOf(state).brand).toEqual({});
@@ -46,11 +46,12 @@ test.describe("site brand, workspace and login limits", () => {
 
   test("site workspace limit and login limits validate bounds and save with a reason", async ({ page }) => {
     const state = await open(page, "/settings/limits");
-    const review = page.getByRole("button", { name: new RegExp(zhText("drafts.review")) });
+    const review = reviewButton(page);
+    await unfold(page);
 
     const workspaces = page.getByLabel(words("setting.limits.maxWorkspaces"));
     await workspaces.fill("2000");
-    await expect(page.getByText(words("drafts.invalid_other"))).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: words("drafts.invalid_other") })).toBeVisible();
     await expect(review).toBeDisabled();
     await workspaces.fill("80");
     await review.click();
@@ -59,9 +60,10 @@ test.describe("site brand, workspace and login limits", () => {
     expect(siteExtrasOf(state).workspaceLimit).toEqual({ max_workspaces: 80, effective: 80 });
 
     await page.goto("/settings/sessions");
+    await unfold(page);
     const challenge = page.getByLabel(words("setting.session.challenge"));
     await challenge.fill("200");
-    await expect(page.getByText(words("drafts.invalid_other"))).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: words("drafts.invalid_other") })).toBeVisible();
     await challenge.fill("8");
     await page.getByLabel(words("setting.session.ipBurst")).fill("");
     await review.click();
@@ -87,6 +89,7 @@ test.describe("site brand, workspace and login limits", () => {
     await expect(page.getByLabel(words("setting.limits.maxKeys"))).toBeVisible();
     await expect(page.getByLabel(words("setting.limits.maxWorkspaces"))).toHaveCount(0);
     await page.goto("/settings/sessions");
+    await unfold(page);
     await expect(page.getByLabel(words("setting.session.consoleIdle"))).toBeVisible();
     await expect(page.getByLabel(words("setting.session.ipBurst"))).toHaveCount(0);
   });

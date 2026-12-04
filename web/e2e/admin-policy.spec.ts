@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { uuid } from "./admin-data.ts";
-import { close, dialog, done, open, send } from "./admin-page.ts";
+import { close, dialog, done, open, reviewButton, send, unfold } from "./admin-page.ts";
 import { acct } from "./admin-scenes.ts";
 import { apps } from "./apps.ts";
 import { freeze } from "./design/stage.ts";
@@ -42,8 +42,9 @@ test("alert settings replace the rules, test a channel, and rotate a write-only 
   await close(page);
 
   // The spend floor is an int64 that a float would round: it goes back as the digits that were typed.
+  await unfold(page);
   await page.getByLabel(words("setting.alerts.spendMin")).fill("9007199.254740993");
-  await page.getByRole("button", { name: new RegExp(zhText("drafts.review")) }).click();
+  await reviewButton(page).click();
   const write = page.waitForRequest(
     (request) => request.method() === "PUT" && request.url().endsWith("/alerts/configuration"),
   );
@@ -135,7 +136,7 @@ test("the legal page reads history and publishes a version in the chosen languag
 test("retention preserves zero and rate limits distinguish zero from inheritance", async ({ page }) => {
   const state = await open(page, "/settings/gateway");
   await page.getByLabel(words("setting.gateway.hotDays")).fill("0");
-  await page.getByRole("button", { name: new RegExp(zhText("drafts.review")) }).click();
+  await reviewButton(page).click();
   await send(page, "keep all hot partitions");
   await expect(page.getByText(words("drafts.submitted_other"))).toBeVisible();
   await expect(page.getByLabel(words("setting.gateway.hotDays"))).toHaveValue("0");

@@ -1,6 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { mockAdmin } from "./admin-api.ts";
 import { uuid } from "./admin-data.ts";
+import { unfold } from "./admin-page.ts";
 import { adminUrl } from "./apps.ts";
 import type { MockData } from "./mock.ts";
 import { signedInAs } from "./mock-auth.ts";
@@ -27,6 +28,17 @@ const view = (name: string, path: string, signedIn = true): Scene => ({
   name,
   signedIn,
   open: (p) => goto(p, path),
+});
+
+// A settings page with its groups' rows unfolded, as the rows are what the worst case and the width checks are for. A page
+// that has no group to unfold (an empty or failed one) is shown as it is.
+const unfolded = (name: string, path: string): Scene => ({
+  name,
+  signedIn: true,
+  open: async (p) => {
+    await goto(p, path);
+    await unfold(p, 3000).catch(() => undefined);
+  },
 });
 
 // A screen whose dialog opens after buttons are pressed on the page.
@@ -254,15 +266,15 @@ const scenes: Scene[] = [
   dialog("subscription-plan-edit", "subscriptions/plans", "subscriptions.editNamed"),
   view("settings", "settings/site"),
   view("settings-sign-in", "settings/sign-in"),
-  view("settings-registration", "settings/registration"),
-  view("settings-sessions", "settings/sessions"),
-  view("settings-limits", "settings/limits"),
+  unfolded("settings-registration", "settings/registration"),
+  unfolded("settings-sessions", "settings/sessions"),
+  unfolded("settings-limits", "settings/limits"),
   view("settings-payments", "settings/payments"),
   view("settings-mail", "settings/mail"),
-  view("settings-gateway", "settings/gateway"),
+  unfolded("settings-gateway", "settings/gateway"),
   view("monitor", "monitor"),
   view("alert-events", "alert-events"),
-  view("alert-configuration", "alert-configuration"),
+  unfolded("alert-configuration", "alert-configuration"),
   view("announcements", "announcements"),
   view("legal-documents", "legal-documents"),
   rateLimit,
@@ -286,7 +298,7 @@ const scenes: Scene[] = [
   view("approval-price", `approvals/${uuid(17, 3)}`),
   dialog("approval-approve", `approvals/${uuid(17, 1)}`, "approvals.approve"),
   dialog("approval-reject", `approvals/${uuid(17, 1)}`, "approvals.reject"),
-  view("settings-agent", "settings/agent"),
+  unfolded("settings-agent", "settings/agent"),
   dialog("operations-credential-new", "settings/agent", "operations.credentials.new"),
   dialog("operations-credential-rotate", "settings/agent", "operations.credentials.rotateNamed"),
   dialog("operations-credential-revoke", "settings/agent", "operations.credentials.revokeNamed"),

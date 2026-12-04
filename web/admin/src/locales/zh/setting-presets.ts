@@ -63,6 +63,28 @@ export default {
     failed: "最近的修改没有读到：{{message}}",
     forbidden: "你没有查看操作日志的权限",
     unknownEvent: "其他修改",
+    // The actions the settings pages write, by the audit log's own name (kept whole as the key, as in audit-events.ts).
+    // The audit log's full list is the audit page's; these few are here so a settings page does not load all of it.
+    events: {
+      "site_system.update": "修改站点信息",
+      "site_brand.update": "修改站点品牌",
+      "site_settings.update": "修改站点设置",
+      "admin_settings.update": "修改后台操作设置",
+      "site_sign_in.update": "修改登录方式",
+      "site_registration.update": "修改注册设置",
+      "site_login_limits.update": "修改登录保护",
+      "site_key_limits.update": "修改站点的 Key 上限",
+      "site_workspace_limit.update": "修改站点的工作区上限",
+      "payment_settings.update": "修改充值设置",
+      "billing.top_up_buffer.update": "修改充值缓冲",
+      "smtp_config.update": "修改邮件设置",
+      "segment_settings.update": "修改分段设置",
+      "probe_settings.update": "修改质量检测设置",
+      "retention.update": "修改记录保留天数",
+      "alert_configuration.update": "修改告警规则",
+      "agent_limits.set": "设置运营 agent 的上限",
+      "price_envelope.set": "设置价格包络",
+    },
     actor: { user: "人", operations_agent: "运营 agent", system: "系统任务", management_key: "管理密钥" },
   },
 };

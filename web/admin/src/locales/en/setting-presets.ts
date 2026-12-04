@@ -63,6 +63,28 @@ export default {
     failed: "The recent changes could not be read: {{message}}",
     forbidden: "You may not read the audit log",
     unknownEvent: "Another change",
+    // The actions the settings pages write, by the audit log's own name (kept whole as the key, as in audit-events.ts).
+    // The audit log's full list is the audit page's; these few are here so a settings page does not load all of it.
+    events: {
+      "site_system.update": "Changed the site's details",
+      "site_brand.update": "Changed the site's brand",
+      "site_settings.update": "Changed the site's settings",
+      "admin_settings.update": "Changed the admin action settings",
+      "site_sign_in.update": "Changed the sign-in methods",
+      "site_registration.update": "Changed the registration settings",
+      "site_login_limits.update": "Changed the login protection",
+      "site_key_limits.update": "Changed the site's key limits",
+      "site_workspace_limit.update": "Changed the site's workspace limit",
+      "payment_settings.update": "Changed the top-up settings",
+      "billing.top_up_buffer.update": "Changed the top-up buffer",
+      "smtp_config.update": "Changed the mail settings",
+      "segment_settings.update": "Changed the segment settings",
+      "probe_settings.update": "Changed the quality check settings",
+      "retention.update": "Changed how long records are kept",
+      "alert_configuration.update": "Changed the alert rules",
+      "agent_limits.set": "Set the operations agent's limits",
+      "price_envelope.set": "Set a price envelope",
+    },
     actor: {
       user: "A person",
       operations_agent: "Operations agent",

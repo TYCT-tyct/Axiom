@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { mockAdmin } from "./admin-api.ts";
 import { opsControlOf } from "./admin-ops-control-api.ts";
-import { dialog, send } from "./admin-page.ts";
+import { dialog, reviewButton, send, unfold } from "./admin-page.ts";
 import { adminUrl } from "./apps.ts";
 import { signedInAs } from "./mock-auth.ts";
 import { words, zhText } from "./words.ts";
@@ -129,10 +129,11 @@ test.describe("operations limits and emergency stop", () => {
     await expect(page.getByText(/单笔 US\$75\.00/)).toBeVisible();
 
     // Edit the execution limits and the price envelope in their rows: one submit sends both, each by its operation.
+    await unfold(page);
     await page.getByLabel(words("setting.agent.requests")).fill("240");
     await page.getByLabel(words("setting.agent.alertsHour")).fill("25");
     await page.getByLabel(words("setting.agent.margin")).fill("18.5");
-    await page.getByRole("button", { name: new RegExp(zhText("drafts.review")) }).click();
+    await reviewButton(page).click();
     await expect(dialog(page).getByText(zhText("setting.agent.margin"))).toBeVisible();
     await send(page, "tighten rate ceiling and raise floor margin");
     await expect(page.getByText(words("drafts.submitted_other"))).toBeVisible();

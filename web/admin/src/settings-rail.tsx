@@ -173,7 +173,7 @@ function RecentBody({ recent }: { recent: Recent }) {
   const { t } = useTranslation();
   const errors = useErrors();
   const format = useFormat();
-  const words = t("auditEvents", { returnObjects: true }) as Record<string, string>;
+  const words = t("rail.events", { returnObjects: true }) as Record<string, string>;
   if (recent.error !== undefined) {
     if (recent.error instanceof ApiError && recent.error.status === 403) {
       return <p className={s.none}>{t("rail.forbidden")}</p>;
