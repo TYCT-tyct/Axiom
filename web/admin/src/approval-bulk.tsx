@@ -3,11 +3,11 @@ import { useErrors } from "@axiom/app";
 import { ActionButton, DiffRows, type Selection, SelectionBar, Stack, Text, useFormat } from "@axiom/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { approveEach } from "./approval-batch";
 import { outcomeText } from "./approval-decision";
 import { proposalTitle } from "./approval-detail";
 import { diffOf } from "./approval-diff";
 import { planBatch } from "./approvals";
+import { runKeyed } from "./bulk-run";
 import { ChangeDialog } from "./change";
 
 type Approval = AdminSchemas["OperationsApproval"];
@@ -82,13 +82,17 @@ function BulkDialog({ targets, onClose }: { targets: Approval[]; onClose: (chang
       verdict
       read={() => ({})}
       send={async (_, { reason, key }) => {
-        const outcome = await approveEach(targets, key, (approval, itemKey) =>
-          unwrapChange(
-            adminApi.POST("/api/admin/v1/operations/approvals/{approval_id}/approve", {
-              params: { path: { approval_id: approval.id }, header: { "Idempotency-Key": itemKey } },
-              body: { reason },
-            }),
-          ).then((sent) => sent.data),
+        const outcome = await runKeyed(
+          targets,
+          key,
+          (approval) => approval.id,
+          (approval, itemKey) =>
+            unwrapChange(
+              adminApi.POST("/api/admin/v1/operations/approvals/{approval_id}/approve", {
+                params: { path: { approval_id: approval.id }, header: { "Idempotency-Key": itemKey } },
+                body: { reason },
+              }),
+            ).then((sent) => sent.data),
         );
         changed.current = outcome.done.length > 0;
         return { data: outcome, replayed: false };
@@ -101,7 +105,11 @@ function BulkDialog({ targets, onClose }: { targets: Approval[]; onClose: (chang
 
 // What the batch did, proposal by proposal: those approved with what became of each (an approval can be recorded while
 // its operation does not run), then those the server refused with its reason in plain words.
-function BulkResult({ outcome: { done, failed } }: { outcome: Awaited<ReturnType<typeof approveEach>> }) {
+function BulkResult({
+  outcome: { done, failed },
+}: {
+  outcome: Awaited<ReturnType<typeof runKeyed<Approval, Approval>>>;
+}) {
   const { t } = useTranslation();
   const format = useFormat();
   const errors = useErrors();
@@ -111,7 +119,7 @@ function BulkResult({ outcome: { done, failed } }: { outcome: Awaited<ReturnType
         <>
           <Text>{t("approvals.board.bulk.done", { count: done.length })}</Text>
           <ul>
-            {done.map((one) => (
+            {done.map(({ answer: one }) => (
               <li key={one.id}>
                 {t("approvals.board.bulk.doneItem", {
                   name: proposalTitle(t, format, one),
@@ -126,7 +134,7 @@ function BulkResult({ outcome: { done, failed } }: { outcome: Awaited<ReturnType
         <>
           <Text tone="muted">{t("approvals.board.bulk.failed")}</Text>
           <ul>
-            {failed.map(({ approval, error }) => (
+            {failed.map(({ item: approval, error }) => (
               <li key={approval.id}>
                 {t("approvals.board.bulk.failedItem", {
                   name: proposalTitle(t, format, approval),

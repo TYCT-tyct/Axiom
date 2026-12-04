@@ -18,55 +18,24 @@ type Mode = AdminSchemas["SupplierMode"];
 const refusal = (status: number) =>
   new ApiError(status, null, { body: { error: { code: status === 409 ? "conflict" : "forbidden", message: "no" } } });
 
-describe("a change to several accounts", () => {
-  it.each([
-    { case: "every one done", answers: ["ok", "ok", "ok"], done: ["a", "b", "c"], refused: [] },
-    { case: "one moved under the page", answers: ["ok", 409, "ok"], done: ["a", "c"], refused: ["b"] },
-    { case: "one removed, one over the test limit", answers: [404, 429, "ok"], done: ["c"], refused: ["a", "b"] },
-  ])("goes on past an account's own refusal: $case", async ({ answers, done, refused }) => {
-    const plan = planOf(["a", "b", "c"]);
-    const out = await runPlan(
-      plan,
-      (id) => id,
-      async (id) => {
-        const answer = answers[["a", "b", "c"].indexOf(id)];
-        if (typeof answer === "number") throw refusal(answer);
-        return { data: id, replayed: false };
-      },
-    );
-    expect([...out.data.answers.keys()]).toEqual(done);
-    expect([...out.data.refused.keys()]).toEqual(refused);
-  });
-
-  it.each([
-    ["a lost session", refusal(401)],
-    ["a missing permission", refusal(403)],
-    ["no answer", new ApiError(0, null)],
-  ])("stops at %s, and sent again sends only the rest under the same keys", async (_, error) => {
-    const plan = planOf(["a", "b"]);
-    const sent: string[] = [];
-    let fail = true;
-    const send = async (id: string, key: string) => {
-      sent.push(`${id}:${key}`);
-      if (id === "b" && fail) throw error;
-      return { data: id, replayed: false };
-    };
-    await expect(runPlan(plan, (id) => id, send)).rejects.toBe(error);
-    expect([...plan.answers.keys()]).toEqual(["a"]);
-    fail = false;
-    await runPlan(plan, (id) => id, send);
-    const [a, b] = plan.steps;
-    expect(sent).toEqual([`a:${a?.key}`, `b:${b?.key}`, `b:${b?.key}`]);
-    expect(new Set(plan.steps.map((step) => step.key)).size).toBe(2);
-  });
-
-  it("is a replay only when every request done was one", async () => {
-    const replays = [true, false];
-    const out = await runPlan(planOf([0, 1]), String, async (n) => ({ data: n, replayed: replays[n] ?? false }));
-    expect(out.replayed).toBe(false);
-    const all = await runPlan(planOf([0]), String, async () => ({ data: 0, replayed: true }));
-    expect(all.replayed).toBe(true);
-  });
+// What a plan of upstream accounts keeps of the shared run (../bulk-run.ts): its keys are made with the plan, and a plan
+// sent again sends only the accounts not yet answered, under the same keys.
+it("sends a plan again with the keys it was made with, and only the accounts not answered", async () => {
+  const plan = planOf(["a", "b"]);
+  const sent: string[] = [];
+  let fail = true;
+  const send = async (id: string, key: string) => {
+    sent.push(`${id}:${key}`);
+    if (id === "b" && fail) throw refusal(403);
+    return { data: id, replayed: false };
+  };
+  await expect(runPlan(plan, (id) => id, send)).rejects.toMatchObject({ status: 403 });
+  expect([...plan.answers.keys()]).toEqual(["a"]);
+  fail = false;
+  await runPlan(plan, (id) => id, send);
+  const [a, b] = plan.steps;
+  expect(sent).toEqual([`a:${a?.key}`, `b:${b?.key}`, `b:${b?.key}`]);
+  expect(new Set(plan.steps.map((step) => step.key)).size).toBe(2);
 });
 
 describe("what each action can be done to", () => {
