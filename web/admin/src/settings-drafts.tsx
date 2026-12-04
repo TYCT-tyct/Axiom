@@ -9,6 +9,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Context, type Problem } from "./change";
 import { strongest } from "./change-risk";
+import { useRowRegistration } from "./settings-cards";
 import {
   type OperationOf,
   type SettingEntry,
@@ -158,6 +159,8 @@ async function undoPlan<K extends SettingKey>(
   }
 }
 
+const errorOf = (outcome: Outcome | undefined) => (outcome?.ok === false ? outcome.error : undefined);
+
 export function useSettingDrafts<K extends SettingKey>(options: Options<K>) {
   const { saved, check } = options;
   const { t, i18n } = useTranslation();
@@ -201,10 +204,9 @@ export function useSettingDrafts<K extends SettingKey>(options: Options<K>) {
     dirty,
     revert: (key: K) => drafts.set(key, saved[key]),
     invalid: (key: K) => dirty(key) && check !== undefined && !check(key, value(key)),
-    failure: (key: K) => {
-      const outcome = outcomes[operationOf(key)];
-      return outcome?.ok === false && dirty(key) ? outcome.error : undefined;
-    },
+    // Whether a row would take this value, which a preset asks before it fills the row with one.
+    accepts: (key: K, next: SettingValue) => check === undefined || check(key, next),
+    failure: (key: K) => (dirty(key) ? errorOf(outcomes[operationOf(key)]) : undefined),
     flash: (key: K) => flash === key,
     discard: drafts.discard,
     // Drafts of the operation a stale revision refused are given up for what is current (the dialog's reload).
@@ -272,10 +274,21 @@ function shown<K extends SettingKey>({ show }: Options<K>, plain: Plain, key: K,
 }
 
 // SettingsSubmit is a settings page's bar and what it opens: the dialog that submits every draft, and the question
-// asked before the page is left with drafts. ⌘S opens the dialog as the bar's button does.
-export function SettingsSubmit<K extends SettingKey>({ drafts }: { drafts: SettingDrafts<K> }) {
+// asked before the page is left with drafts. ⌘S opens the dialog as the bar's button does. A page that opens the dialog
+// from elsewhere too (the side column's 查看并提交) holds `open` itself.
+export function SettingsSubmit<K extends SettingKey>({
+  drafts,
+  open: held,
+  onOpenChange,
+}: {
+  drafts: SettingDrafts<K>;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = held ?? own;
+  const setOpen = onOpenChange ?? setOwn;
   const count = drafts.changed.length;
   const wrong = drafts.changed.filter(drafts.invalid).length;
   return (
@@ -399,21 +412,33 @@ function LeaveGuard({ dirty }: { dirty: boolean }) {
 export function DraftRow<K extends SettingKey>({
   drafts,
   setting,
+  note,
   children,
 }: {
   drafts: SettingDrafts<K>;
   setting: K;
+  // A line under the row's words, such as the preset's 推荐 for it.
+  note?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const errors = useErrors();
   const { detail } = settingsRegistry[setting] as SettingEntry;
+  useRowRegistration(setting);
   const error = drafts.failure(setting);
   const name = drafts.label(setting);
+  const words = error === undefined ? detail && t(detail) : <Text tone="bad">{errors.message(error)}</Text>;
   return (
     <SettingRow
       title={name}
-      detail={error === undefined ? detail && t(detail) : <Text tone="bad">{errors.message(error)}</Text>}
+      detail={
+        words || note ? (
+          <>
+            {words}
+            {note}
+          </>
+        ) : undefined
+      }
       dirty={drafts.dirty(setting)}
       reset={{
         label: t("drafts.revert"),

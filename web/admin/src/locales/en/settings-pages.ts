@@ -22,6 +22,7 @@ export default {
   },
   registration: {
     entry: "Sign-up",
+    bot: "Preventing bulk sign-up",
     domains: "Email domains",
     domainsLede: "Limit bulk sign-ups from one domain, or allow only the emails of given domains",
     codes: "Registration codes",
@@ -33,6 +34,7 @@ export default {
     attemptsLede: "Too many attempts from one source are refused for a while",
   },
   limits: {
+    account: "Default limits of an account",
     keys: "Keys",
     workspaces: "Workspaces",
   },

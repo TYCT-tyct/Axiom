@@ -5,8 +5,10 @@ import { useTranslation } from "react-i18next";
 import { Facts } from "./parts";
 import { RegistrationCodes } from "./registration-codes";
 import { siteRegistrationQuery } from "./registration-queries";
+import { PresetCard } from "./setting-preset-card";
 import { ChipSetting, ChoiceSetting, NumberSetting, SettingsCard, SwitchSetting } from "./setting-rows";
-import { type SettingDrafts, SettingsSubmit, type SettingValue, useSettingDrafts } from "./settings-drafts";
+import { type SettingDrafts, type SettingValue, useSettingDrafts } from "./settings-drafts";
+import { SettingsLayout } from "./settings-layout";
 
 type Policy = AdminSchemas["RegistrationPolicy"];
 type View = AdminSchemas["RegistrationPolicyView"];
@@ -65,6 +67,16 @@ function savedOf({ policy }: View): Record<Key, SettingValue> {
   };
 }
 
+// What the API says applies where the site sets nothing: the levels' 推荐.
+function defaultsOf({ defaults }: View): Partial<Record<Key, SettingValue>> {
+  return {
+    "registration.humanCheck": defaults.human_check,
+    "registration.bits": String(defaults.human_check_bits),
+    "registration.burst": String(defaults.domain_burst),
+    "registration.perHour": String(defaults.domain_per_hour),
+  };
+}
+
 const isNumberKey = (key: Key): key is NumberKey => key in bounds;
 
 // A number is a whole number in its bounds, typed as digits only.
@@ -86,9 +98,9 @@ function policyOf(values: Record<Key, SettingValue>): Policy {
     domain_deny: [...(values["registration.deny"] as readonly string[])],
   };
 }
-function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; view: View }) {
+function useRegistrationDrafts(siteId: AdminSchemas["SiteId"], view: View) {
   const { t } = useTranslation();
-  const drafts = useSettingDrafts<Key>({
+  return useSettingDrafts<Key>({
     scope: `settings:registration:${siteId}`,
     saved: savedOf(view),
     check: validRegistrationValue,
@@ -107,8 +119,13 @@ function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; vi
         ),
     },
   });
+}
+
+function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; view: View }) {
+  const { t } = useTranslation();
+  const drafts = useRegistrationDrafts(siteId, view);
   return (
-    <>
+    <SettingsLayout drafts={drafts} page="registration" siteId={siteId}>
       <SettingsCard scope="site" title={t("settings.pages.registration.entry")}>
         <ChoiceSetting
           drafts={drafts}
@@ -122,16 +139,24 @@ function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; vi
           // off, and back on in the same draft.
           disabled={view.mail_configured !== true && view.policy.email_verification !== true}
         />
+      </SettingsCard>
+      <PresetCard
+        id="registrationBot"
+        drafts={drafts}
+        scope="site"
+        title={t("settings.pages.registration.bot")}
+        defaults={defaultsOf(view)}
+      >
         <SwitchSetting drafts={drafts} setting="registration.humanCheck" />
         <RegistrationNumber drafts={drafts} setting="registration.bits" unit={t("unit.bits")} />
-      </SettingsCard>
+        <RegistrationNumber drafts={drafts} setting="registration.burst" unit={t("unit.count")} />
+        <RegistrationNumber drafts={drafts} setting="registration.perHour" unit={t("unit.count")} />
+      </PresetCard>
       <SettingsCard
         scope="site"
         title={t("settings.pages.registration.domains")}
         lede={t("settings.pages.registration.domainsLede")}
       >
-        <RegistrationNumber drafts={drafts} setting="registration.burst" unit={t("unit.count")} />
-        <RegistrationNumber drafts={drafts} setting="registration.perHour" unit={t("unit.count")} />
         <ChipSetting
           drafts={drafts}
           setting="registration.allow"
@@ -144,8 +169,7 @@ function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; vi
         />
       </SettingsCard>
       <RegistrationCodes siteId={siteId} />
-      <SettingsSubmit drafts={drafts} />
-    </>
+    </SettingsLayout>
   );
 }
 

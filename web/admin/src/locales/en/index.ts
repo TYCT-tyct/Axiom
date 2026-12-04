@@ -22,6 +22,7 @@ import pricing from "./pricing";
 import rateLimits from "./rate-limits";
 import redeem from "./redeem";
 import routingPresets from "./routing-presets";
+import settingPresets from "./setting-presets";
 import settingWords from "./setting-words";
 import settings from "./settings";
 import shell from "./shell";
@@ -194,6 +195,8 @@ export const initial = {
     | "setting"
     | "scope"
     | "unit"
+    | "presets"
+    | "rail"
     | "settings"
     | "subscriptions"
     | "suppliers"
@@ -222,30 +225,35 @@ export const initial = {
 >;
 
 // The complete catalog is for types and tooling; the app imports only initial.
-export default /* @__PURE__ */ Object.assign({}, initial, settingWords, {
-  operations,
-  settings,
-  subscriptions,
-  suppliers,
-  upstream: /* @__PURE__ */ Object.assign({}, upstream, channel, basePrice),
-  sourceClasses,
-  routingPresets,
-  discrepancies,
-  exchangeRates,
-  platformGrants,
-  pricePolicy,
-  alertConfig,
-  alertEvents,
-  announcements,
-  legalDocs,
-  rateLimits,
-  egress,
-  plugins,
-  me,
-  auditEvents,
-  calls,
-  audit,
-  users,
-  orders,
-  redeem,
-}) satisfies Messages<typeof zh>;
+export default /* @__PURE__ */ Object.assign(
+  {},
+  initial,
+  { ...settingWords, ...settingPresets },
+  {
+    operations,
+    settings,
+    subscriptions,
+    suppliers,
+    upstream: /* @__PURE__ */ Object.assign({}, upstream, channel, basePrice),
+    sourceClasses,
+    routingPresets,
+    discrepancies,
+    exchangeRates,
+    platformGrants,
+    pricePolicy,
+    alertConfig,
+    alertEvents,
+    announcements,
+    legalDocs,
+    rateLimits,
+    egress,
+    plugins,
+    me,
+    auditEvents,
+    calls,
+    audit,
+    users,
+    orders,
+    redeem,
+  },
+) satisfies Messages<typeof zh>;

@@ -20,6 +20,7 @@ export default {
   },
   registration: {
     entry: "注册入口",
+    bot: "防止批量注册",
     domains: "邮箱域名",
     domainsLede: "限制同一个域名的批量注册，或只允许指定域名的邮箱",
     codes: "注册码",
@@ -31,6 +32,7 @@ export default {
     attemptsLede: "同一个来源尝试太多次就暂时拒绝",
   },
   limits: {
+    account: "每个账户的默认上限",
     keys: "Key",
     workspaces: "工作区",
   },
