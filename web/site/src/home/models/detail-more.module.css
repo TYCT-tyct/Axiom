@@ -1,0 +1,174 @@
+/* 版本, 常见问题, 同类模型 (models_page.css .mdtable.t5 .mdfaq .mdqa .mdq .mda .mdsims .mdsim). */
+.id {
+  min-width: 0;
+  font-family: var(--family-mono);
+  color: var(--t1);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.id:hover {
+  text-decoration: underline;
+}
+
+.faq {
+  margin-top: 16px;
+  border-radius: var(--r12);
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--cardBg);
+}
+
+.item + .item {
+  box-shadow: inset 0 var(--bw) 0 var(--line);
+}
+
+.question {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px 0 20px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  color: var(--t1);
+  cursor: pointer;
+}
+
+.question:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: var(--r12);
+}
+
+.question svg {
+  flex: none;
+  color: var(--t2);
+  transition: transform 250ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.open .question svg {
+  transform: rotate(90deg);
+}
+
+.answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 250ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.answer p {
+  overflow: hidden;
+  margin: 0;
+  padding: 0 20px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  color: var(--t2);
+  text-wrap: pretty;
+}
+
+.open .answer {
+  grid-template-rows: 1fr;
+}
+
+.open .answer p {
+  padding-bottom: 16px;
+}
+
+.similar {
+  padding-top: 40px;
+}
+
+.similar h2 {
+  margin: 0;
+  font-size: var(--fs16);
+  line-height: var(--lh16);
+  font-weight: 500;
+  color: var(--t1);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--r12);
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--cardBg);
+  transition: box-shadow 200ms ease-out;
+}
+
+.card:hover {
+  box-shadow: inset 0 0 0 var(--bw) var(--line3);
+}
+
+.card > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.link {
+  font-weight: 500;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  color: var(--t1);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r12);
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.card code,
+.card span {
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+
+.card code {
+  font-family: var(--family-mono);
+}
+
+@media (width < 1100px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width < 640px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .question {
+    min-height: 56px;
+  }
+}

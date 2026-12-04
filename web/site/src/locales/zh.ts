@@ -2,6 +2,7 @@ import first from "@axiom/boards/Site/regions/FirstScreen.zh";
 import headline from "@axiom/boards/Site/regions/Headline.zh";
 import wide from "@axiom/boards/Site/regions/Shell.zh";
 import narrow from "@axiom/boards/SitePhone/regions/Shell.zh";
+import modelList from "./models-zh";
 
 // The website's messages in Chinese, the source every other language follows.
 export default {
@@ -209,4 +210,5 @@ export default {
     privacy: { title: "隐私政策", body: "本站还没有发布隐私政策，发布后会放在这里。" },
   },
   footer: "© Axiom · 本站中文使用了 MiSans 字体",
+  modelList,
 };

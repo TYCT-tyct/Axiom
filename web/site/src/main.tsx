@@ -10,7 +10,7 @@ import zh from "./locales/zh";
 crossDocuments();
 prepareArrival();
 const page = window.location.pathname.replace(/\/+$/, "").split("/").pop();
-if (page === "models") {
+if (/^\/models(\/|$)/.test(window.location.pathname)) {
   void import("./models").then(({ Models }) => startApp("site", { zh, en }, <Models />));
 } else if (page === "docs" || page === "terms" || page === "privacy") {
   void import("./home/reserved").then(({ Reserved }) => startApp("site", { zh, en }, <Reserved kind={page} />));

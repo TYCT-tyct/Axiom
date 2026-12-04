@@ -4,6 +4,7 @@
 export { type MenuState, menuStep } from "./account-menu-state";
 export { boardMedia, pressBoardButton, useBoardMedia } from "./board-interaction";
 export { brandPreview, useBrandStyle } from "./brand";
+export { classes } from "./classes";
 export { AccountMenu } from "./components/account-menu";
 export { ActionButton, Button, SubmitButton } from "./components/action-button";
 export {

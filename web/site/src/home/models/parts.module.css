@@ -1,0 +1,194 @@
+/* The models pages' shared pieces (models_page.css .mdmk, .mdbg, .mdp, .mdfn, .mdcard, .mdtable, .mdstat). */
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r8);
+  background: var(--cardBg);
+  box-shadow: inset 0 0 0 var(--bw) var(--line3);
+  font-size: var(--fs14);
+  line-height: 1;
+  font-weight: 500;
+  color: var(--t1);
+}
+
+.sm {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r6);
+  font-size: var(--fs12);
+}
+
+.lg {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r12);
+  font-size: var(--fs24);
+}
+
+.badge {
+  flex: none;
+  padding: 0 6px;
+  border-radius: var(--r4);
+  background: var(--hover);
+  font-style: normal;
+  font-weight: 400;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t1);
+  white-space: nowrap;
+}
+
+.lede {
+  max-width: 720px;
+  margin: 6px 0 16px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  color: var(--t2);
+  text-wrap: pretty;
+}
+
+.fine {
+  margin: 10px 0 0;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+  text-wrap: pretty;
+}
+
+.sub {
+  margin: 24px 0 8px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  font-weight: 500;
+  color: var(--t1);
+}
+
+.box {
+  padding: 20px;
+  border-radius: var(--r12);
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--cardBg);
+}
+
+.tight {
+  padding: 16px;
+}
+
+.table {
+  display: block;
+  width: 100%;
+  border-collapse: collapse;
+  border-radius: var(--r12);
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--cardBg);
+  overflow: hidden;
+}
+
+.table thead,
+.table tbody {
+  display: block;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: center;
+  column-gap: 16px;
+  min-height: 56px;
+  padding: 0 20px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  color: var(--t1);
+}
+
+.table tbody .row {
+  box-shadow: inset 0 var(--bw) 0 var(--line);
+}
+
+.head {
+  min-height: 40px;
+  font-size: var(--fs12);
+  color: var(--t2);
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  font-weight: 400;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.right {
+  justify-content: flex-end;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0 0 20px;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column;
+}
+
+.stats dt {
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+}
+
+.stats dd {
+  margin: 0;
+  font-size: var(--fs16);
+  line-height: var(--lh16);
+  font-weight: 500;
+  color: var(--t1);
+  font-variant-numeric: tabular-nums;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+
+.pending {
+  padding: 0 6px;
+  border-radius: var(--r4);
+  background: var(--accentWash);
+  font-style: normal;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--accentT);
+  white-space: nowrap;
+}
+
+@media (width < 640px) {
+  .row {
+    column-gap: 12px;
+    padding: 0 16px;
+  }
+
+  .box {
+    padding: 16px;
+  }
+
+  .stats {
+    gap: 12px 28px;
+  }
+}

@@ -3,6 +3,7 @@ import headline from "@axiom/boards/Site/regions/Headline.en";
 import wide from "@axiom/boards/Site/regions/Shell.en";
 import narrow from "@axiom/boards/SitePhone/regions/Shell.en";
 import type { Messages } from "@axiom/ui";
+import modelList from "./models-en";
 import type zh from "./zh";
 
 export default {
@@ -191,4 +192,5 @@ export default {
     },
   },
   footer: "© Axiom · Chinese text uses the MiSans font",
+  modelList,
 } satisfies Messages<typeof zh>;

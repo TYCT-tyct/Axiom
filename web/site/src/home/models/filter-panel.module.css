@@ -1,0 +1,394 @@
+/* The filter column (models_page.css .mdck .mdrd .mdsw .mdmore, models_page3.css .mdfg2 .mdsl). */
+.panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.group + .group {
+  box-shadow: inset 0 var(--bw) 0 var(--line);
+}
+
+.head {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: var(--r8);
+  font-size: var(--fs14);
+  font-weight: 500;
+  color: var(--t1);
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.head:hover {
+  background: var(--hover);
+}
+
+.head span {
+  flex: 1;
+}
+
+.head em {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--t1);
+  color: var(--page);
+  font-style: normal;
+  font-size: var(--fs12);
+  font-weight: 400;
+}
+
+.head svg {
+  color: var(--t2);
+  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.open .head svg {
+  transform: rotate(180deg);
+}
+
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.open .fold {
+  grid-template-rows: 1fr;
+}
+
+.body {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.open .body {
+  padding-bottom: 12px;
+  opacity: 1;
+  transition: opacity 200ms ease-out 60ms;
+}
+
+.check,
+.mine {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: var(--r8);
+  font-size: var(--fs14);
+  color: var(--t1);
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.check:hover,
+.mine:hover {
+  background: var(--hover);
+}
+
+.check span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.check em {
+  font-style: normal;
+  font-size: var(--fs12);
+  color: var(--t2);
+  font-variant-numeric: tabular-nums;
+}
+
+.check.zero {
+  color: var(--t2);
+}
+
+.box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: var(--r4);
+  box-shadow: inset 0 0 0 1px var(--ctl-line);
+  background: var(--cardBg);
+  transition: background-color 150ms ease-out;
+}
+
+.check .box svg {
+  width: 12px;
+  height: 12px;
+  color: var(--page);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 150ms ease-out,
+    transform 200ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.check.on .box {
+  background: var(--t1);
+  box-shadow: none;
+}
+
+.check.on .box svg {
+  opacity: 1;
+  transform: none;
+}
+
+.more {
+  all: unset;
+  position: relative;
+  display: block;
+  margin: 2px 0 0;
+  padding: 6px 8px;
+  border-radius: var(--r8);
+  font-size: var(--fs12);
+  color: var(--t2);
+  cursor: pointer;
+}
+
+.more:hover {
+  color: var(--t1);
+}
+
+.mine {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 36px;
+  margin: 0 0 12px;
+}
+
+.mine i {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--line3);
+  transition: background-color 200ms ease-out;
+}
+
+.mine i::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cardBg);
+  transition: transform 200ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+
+.mine.on i {
+  background: var(--t1);
+}
+
+.mine.on i::after {
+  transform: translateX(14px);
+}
+
+.check:has(.input:focus-visible),
+.mine:focus-visible,
+.more:focus-visible,
+.head:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* the native box carries the state for the keyboard and a screen reader; the drawn one shows it */
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+/* the stepped slider: the filled part of the track is what passes */
+.slider {
+  padding: 4px 8px 0;
+}
+
+.track {
+  position: relative;
+  height: 28px;
+}
+
+.rail,
+.fill {
+  position: absolute;
+  top: 12px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.rail {
+  left: 8px;
+  right: 8px;
+  background: var(--line);
+}
+
+.fill {
+  background: var(--t1);
+  transition:
+    left 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    right 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.atLeast .fill {
+  left: calc(8px + (100% - 16px) * var(--p));
+  right: 8px;
+}
+
+.atMost .fill {
+  left: 8px;
+  right: calc(8px + (100% - 16px) * (1 - var(--p)));
+}
+
+.track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.track input::-webkit-slider-runnable-track {
+  height: 28px;
+  background: transparent;
+}
+
+.track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 6px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid var(--t1);
+  background: var(--cardBg);
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.track input:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.track input::-moz-range-track {
+  height: 28px;
+  background: transparent;
+}
+
+.track input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid var(--t1);
+  background: var(--cardBg);
+}
+
+.track input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r8);
+}
+
+.stops {
+  position: relative;
+  height: 18px;
+  margin: 0 8px;
+}
+
+.stops span {
+  position: absolute;
+  top: 0;
+  left: calc(var(--at) * 100%);
+  transform: translateX(calc(var(--at) * -100%));
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+  white-space: nowrap;
+  transition: color 150ms ease-out;
+}
+
+.stops span.on {
+  color: var(--t1);
+}
+
+.value {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 0;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+}
+
+.value span {
+  color: var(--t1);
+}
+
+.value em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+/* full-size touch areas on a phone */
+@media (width < 640px) {
+  .head {
+    height: 48px;
+  }
+
+  .check,
+  .mine {
+    min-height: 44px;
+  }
+
+  .more {
+    padding: 12px 8px;
+  }
+
+  .track {
+    height: 44px;
+  }
+
+  .rail,
+  .fill {
+    top: 20px;
+  }
+
+  .track input::-webkit-slider-runnable-track {
+    height: 44px;
+  }
+
+  .track input::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+    margin-top: 11px;
+  }
+}

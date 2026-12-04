@@ -1,0 +1,101 @@
+/* 性能 (models_page3.css .mdpfg .mdpfc .mdpfh .mdpfv .mdpfn). */
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs14);
+  color: var(--t2);
+}
+
+.note {
+  margin: -8px 0 12px;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+  text-wrap: pretty;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cards.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.head b {
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  font-weight: 500;
+  color: var(--t1);
+}
+
+.head em {
+  font-style: normal;
+  font-size: var(--fs12);
+  color: var(--t2);
+  white-space: nowrap;
+}
+
+.best {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 10px;
+  height: 32px;
+  margin: 4px 0 14px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.best b {
+  font-size: var(--fs24);
+  line-height: var(--lh24);
+  font-weight: 500;
+  color: var(--t1);
+  font-variant-numeric: tabular-nums;
+}
+
+.best small {
+  font-size: var(--fs12);
+  font-weight: 400;
+  color: var(--t2);
+}
+
+.best span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs12);
+  color: var(--t2);
+}
+
+.best i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--sc);
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  height: 132px;
+  margin: 0;
+  font-size: var(--fs14);
+  color: var(--t2);
+}
+
+@media (width < 1100px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
