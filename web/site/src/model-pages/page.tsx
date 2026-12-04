@@ -58,7 +58,8 @@ export type From = "lines" | "discover" | "compare" | "rank" | "speed" | "evals"
 // A model's page, told which page the visitor came from so its back link returns there.
 export const modelHref = (id: string, from: From) => `/models/${id}?from=${from}`;
 
-// BoardFrame is a models page in the website's frame: its title and lede, its content in the four states, and the
+// BoardFrame is a models page in the website's frame: its title and lede, its content in the four states (a skeleton
+// while loading), and the
 // feedback line at its end, which opens the site's feedback form (the form sends the page's path with it).
 export function BoardFrame<T>({
   title,
@@ -67,6 +68,7 @@ export function BoardFrame<T>({
   side,
   nearSide,
   query,
+  skeleton,
   children,
 }: {
   title: string;
@@ -75,6 +77,8 @@ export function BoardFrame<T>({
   side?: ReactNode;
   nearSide?: ReactNode;
   query: Query<T>;
+  // the page's body drawn with the shape of an answer, for while the answer is on its way
+  skeleton: ReactNode;
   children: (data: T) => ReactNode;
 }) {
   const { t } = useTranslation();
@@ -95,7 +99,9 @@ export function BoardFrame<T>({
           </BoardFoot>
         }
       >
-        <DataState query={query}>{children}</DataState>
+        <DataState query={query} skeleton={skeleton}>
+          {children}
+        </DataState>
       </ModelsBoard>
       <FeedbackForm ask={ask} onClose={() => setAsk(null)} />
     </SiteShell>

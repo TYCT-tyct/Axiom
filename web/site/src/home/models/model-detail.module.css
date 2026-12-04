@@ -363,3 +363,16 @@
     padding-top: 32px;
   }
 }
+
+/* A section's body in the skeleton: a few lines of text, drawn as bars. */
+.loadingBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+}
+
+.loadingBody p {
+  margin: 0;
+}

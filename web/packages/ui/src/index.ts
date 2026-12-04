@@ -130,7 +130,7 @@ export { SecretField } from "./components/secret-field";
 export { SegmentedControl } from "./components/segmented-control";
 export { SelectBox } from "./components/select-box";
 export { type Selection, SelectionBar, useSelection } from "./components/selection";
-export { watchSelection } from "./components/selection-block";
+export { useSelectionBlock, watchSelection } from "./components/selection-block";
 export { SettingRow } from "./components/setting-row";
 export { shared } from "./components/shared";
 export { Loading, placeholderText } from "./components/skeleton";
@@ -176,6 +176,7 @@ export {
   systemScheme,
   toggledTheme,
 } from "./preferences";
+export { usePresence } from "./presence";
 export { type NavCounts, type NavPlace, navGroups, navPath, navPlace } from "./site-nav";
 export { startApp } from "./start";
 export { readStored, writeStored } from "./storage";

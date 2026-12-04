@@ -1,4 +1,4 @@
-/* The compare bar at the foot of the list (models_page2.css .mdtray): it slides up 300ms when the first model is picked. */
+/* The compare bar at the foot of the list (models_page2.css .mdtray): it rises 200ms (入水) when the first model is picked and fades off 120ms (出水) when the last goes. */
 .bar {
   position: fixed;
   left: 50%;
@@ -15,11 +15,22 @@
   color: var(--t1);
   box-shadow: var(--shPop);
   transform: translateX(-50%);
-  animation: rise var(--d-slow) var(--ease-in-water) both;
+  animation: rise var(--d-base) var(--ease-in-water) both;
 }
 
 @keyframes rise {
   from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+}
+
+.leaving {
+  animation: leave var(--d-hover) var(--ease-out-water) both;
+}
+
+@keyframes leave {
+  to {
     opacity: 0;
     transform: translate(-50%, 16px);
   }
@@ -99,6 +110,10 @@
     animation-name: risePhone;
   }
 
+  .leaving {
+    animation-name: leavePhone;
+  }
+
   .clear {
     height: 44px;
     line-height: 44px;
@@ -107,6 +122,13 @@
 
 @keyframes risePhone {
   from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes leavePhone {
+  to {
     opacity: 0;
     transform: translateY(16px);
   }

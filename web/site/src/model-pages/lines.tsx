@@ -5,12 +5,14 @@ import {
   Button,
   FilterCheck,
   FilterGroup,
+  Loading,
   MarkedName,
   TextBox,
   Uptime,
 } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { loadingLines } from "../home/models/loading";
 import { filterLines, type Line, type LineFilter, lineCounts, noLineFilter } from "./data";
 import { BoardFrame, loadLines, useBoardFormat, useLoad } from "./page";
 
@@ -25,7 +27,15 @@ export function Lines() {
   const [filter, setFilter] = useState<LineFilter>(noLineFilter);
   const all = query.data ?? [];
   const shown = filterLines(all, filter);
-  const filters = <LineFilters lines={all} filter={filter} onChange={setFilter} />;
+  // the counts of the filters are the lines', so until they are read the filters are drawn as a skeleton, not as zeros
+  const filters = (
+    <Loading
+      pending={query.status === "pending"}
+      skeleton={<LineFilters lines={loadingLines} filter={noLineFilter} onChange={() => {}} />}
+    >
+      {() => <LineFilters lines={all} filter={filter} onChange={setFilter} />}
+    </Loading>
+  );
   return (
     <BoardFrame
       title={t("modelPages.line.title")}
@@ -42,6 +52,12 @@ export function Lines() {
       side={filters}
       nearSide={filters}
       query={query}
+      skeleton={
+        <>
+          <BoardNote>{t("modelPages.line.note")}</BoardNote>
+          <LineTable lines={loadingLines} />
+        </>
+      }
     >
       {() => (
         <>

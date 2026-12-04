@@ -36,9 +36,14 @@ import {
 import { useFlip } from "./flip";
 import { useLayout } from "./layout";
 import { FilterChips, TypeTabs } from "./list-bar";
+import { loadingCatalog } from "./loading";
 import { ModelCard } from "./model-card";
 import s from "./model-list.module.css";
 import { ModelTable } from "./model-table";
+
+const defaults = parseFilters(filterDefaults);
+const noop = () => {};
+const nonePicked: readonly string[] = [];
 
 // 全部模型: the filter column, the title with its count and the search, the type tabs, the view and the sort, the chosen
 // conditions, the note, the models as cards or a table, and the compare bar. Everything the visitor chose is in the
@@ -58,7 +63,11 @@ export function ModelList() {
           <p className={s.empty}>{t("modelList.list.unavailable")}</p>
         </Shell>
       ) : (
-        <DataState query={query}>
+        <DataState
+          query={query}
+          page
+          skeleton={<Loaded catalog={loadingCatalog} filters={defaults} onChange={noop} loading />}
+        >
           {(data) => (
             <Loaded catalog={data.catalog} filters={filters} onChange={onChange} member={visitor.status === "member"} />
           )}
@@ -109,9 +118,17 @@ function Search({ value, onChange }: { value: string; onChange: (q: string) => v
   );
 }
 
-type LoadedProps = { catalog: Catalog; filters: Filters; onChange: (f: Filters) => void; member: boolean };
+// The page drawn, or, with `loading`, drawn as the skeleton of the page with the shape of an answer: nobody has picked
+// any of those models, and nobody can reach it.
+type LoadedProps = {
+  catalog: Catalog;
+  filters: Filters;
+  onChange: (f: Filters) => void;
+  member?: boolean;
+  loading?: boolean;
+};
 
-function Loaded({ catalog, filters, onChange, member }: LoadedProps) {
+function Loaded({ catalog, filters, onChange, member = false, loading = false }: LoadedProps) {
   const { t } = useTranslation();
   const layout = useLayout();
   const [sheet, setSheet] = useState(false);
@@ -149,7 +166,15 @@ function Loaded({ catalog, filters, onChange, member }: LoadedProps) {
         />
         <FilterChips filters={filters} onChange={onChange} entries={entries} />
         <p className={s.note}>{t("modelList.list.note")}</p>
-        <Results catalog={catalog} shown={shown} filters={filters} onChange={onChange} member={member} view={view} />
+        <Results
+          catalog={catalog}
+          shown={shown}
+          filters={filters}
+          onChange={onChange}
+          member={member}
+          view={view}
+          loading={loading}
+        />
       </section>
       {sheet ? (
         <SidePanel
@@ -258,6 +283,7 @@ function Results({
   onChange,
   member,
   view,
+  loading,
 }: {
   catalog: Catalog;
   shown: readonly Entry[];
@@ -265,10 +291,12 @@ function Results({
   onChange: (f: Filters) => void;
   member: boolean;
   view: View;
+  loading: boolean;
 }) {
   const { t } = useTranslation();
   const layout = useLayout();
-  const picked = useCompare();
+  const stored = useCompare();
+  const picked = loading ? nonePicked : stored;
   const [toast, setToast] = useState<string | null>(null);
   const [now] = useState(() => new Date());
   const list = useRef<HTMLDivElement>(null);
@@ -291,7 +319,7 @@ function Results({
   const tick = layout === "desk";
   return (
     <>
-      <div ref={list}>
+      <div ref={list} className={s.results}>
         {view === "table" ? (
           <ModelTable entries={shown} now={now} member={member} tick={tick} picked={picked} onPick={pick} />
         ) : (
