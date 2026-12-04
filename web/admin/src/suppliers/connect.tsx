@@ -1,25 +1,38 @@
 import { type AdminSchemas, adminApi, unwrap, unwrapChange } from "@axiom/api";
 import { readForm, useErrors } from "@axiom/app";
-import { ActionButton, Cluster, Dialog, Field, FormError, Stack, Text, TextLink } from "@axiom/ui";
+import { ActionButton, Cluster, Dialog, Field, FormError, SegmentedControl, Stack, Text } from "@axiom/ui";
 import { useMutation } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, isProblem, type Problem } from "../change";
 import { Code } from "../parts";
 import { LoginFields, readLogin } from "./login-fields";
+import { RelayGroups } from "./relay-groups";
 
 type Detection = AdminSchemas["Detection"];
+type LoginPart = AdminSchemas["LoginField"];
 
-// Connecting a supplier takes two steps. First the address: the server probes it, which stores nothing, and says what
-// system it runs and what login that kind needs. Then the account and the login, which is the change that connects.
-// As the relay way of 添加上游账号, the cards that choose the way sit over the first step (header).
-export function ConnectDialog({ header, onClose }: { header?: ReactNode; onClose: () => void }) {
+// The relay way of 添加上游账号, in three steps after the cards: the address, which the server probes and stores
+// nothing of, saying what system it runs and what login that kind needs; the account and the login, which is the change
+// that connects; and, once the sync has read the site, its groups to take in (relay-groups.tsx). step(n) is the
+// wizard's line for the nth of them, with its way back.
+export function ConnectDialog({ step, onClose }: { step: (at: number) => ReactNode; onClose: () => void }) {
   const [detection, setDetection] = useState<Detection | null>(null);
+  // The account the second step made: set by its request, read when its dialog closes, so a ref and not state.
+  const made = useRef<string | undefined>(undefined);
+  const [created, setCreated] = useState<string>();
+  if (created) return <RelayGroups supplierId={created} step={step(3)} onClose={onClose} />;
   return detection?.kind ? (
-    <CreateDialog detection={detection} onClose={onClose} />
+    <CreateDialog
+      detection={detection}
+      step={step(2)}
+      onMade={(id) => {
+        made.current = id;
+      }}
+      onClose={() => (made.current ? setCreated(made.current) : onClose())}
+    />
   ) : (
-    <DetectDialog header={header} detection={detection} onDetected={setDetection} onClose={onClose} />
+    <DetectDialog header={step(1)} detection={detection} onDetected={setDetection} onClose={onClose} />
   );
 }
 
@@ -38,7 +51,13 @@ function DetectDialog({
   const errors = useErrors();
   const [missing, setMissing] = useState(false);
   const detect = useMutation({
-    mutationFn: (origin: string) => unwrap(adminApi.POST("/api/admin/v1/suppliers/detections", { body: { origin } })),
+    mutationFn: async (origin: string) => {
+      const sent = await adminApi.POST("/api/admin/v1/suppliers/detections", { body: { origin } });
+      // Every 422 of a probe (not answered, address refused, a release that cannot be connected) is said the same way,
+      // with the server's own words: the API gives no reason to tell them apart by.
+      if (sent.response.status === 422) throw new DetectRefusal(sent.error?.error?.message ?? "");
+      return unwrap(Promise.resolve(sent));
+    },
     onSuccess: onDetected,
   });
   return (
@@ -58,7 +77,13 @@ function DetectDialog({
           {header}
           <Text tone="muted">{t("suppliers.connect.detectIntro")}</Text>
           {detect.isError || missing ? (
-            <FormError>{missing ? t("suppliers.connect.originInvalid") : errors.message(detect.error)}</FormError>
+            <FormError>
+              {missing
+                ? t("suppliers.connect.originInvalid")
+                : detect.error instanceof DetectRefusal
+                  ? t("suppliers.connect.refused", { message: detect.error.said })
+                  : errors.message(detect.error)}
+            </FormError>
           ) : null}
           {detection && !detection.kind ? <FormError>{t("suppliers.connect.unrecognised")}</FormError> : null}
           <Field
@@ -86,14 +111,27 @@ function DetectDialog({
 
 type Create = Omit<AdminSchemas["SupplierCreate"], "reason">;
 
-function CreateDialog({ detection, onClose }: { detection: Detection; onClose: () => void }) {
+function CreateDialog({
+  detection,
+  step,
+  onMade,
+  onClose,
+}: {
+  detection: Detection;
+  step: ReactNode;
+  onMade: (id: string) => void;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const kind = detection.kind ?? "";
+  const modes = loginModes(detection.login_fields);
+  const [mode, setMode] = useState(modes[0]);
+  const fields = mode?.fields ?? detection.login_fields;
   const read = (values: Record<string, string>): Create | Problem => {
     const name = (values.name ?? "").trim();
     const account = (values.upstream_account ?? "").trim();
     const currency = (values.settlement_currency ?? "").trim().toUpperCase();
-    const login = readLogin(values, detection.login_fields, t("suppliers.connect.loginMissing"));
+    const login = readLogin(values, fields, t("suppliers.connect.loginMissing"));
     if (!name || !account || !/^[A-Z]{3}$/.test(currency)) {
       return { problem: t("suppliers.connect.detailsInvalid") };
     }
@@ -106,31 +144,39 @@ function CreateDialog({ detection, onClose }: { detection: Detection; onClose: (
     <ChangeDialog
       operation={"supplier-connect"}
       title={t("upstream.add")}
-      intro={<DetectedIntro detection={detection} />}
+      intro={
+        <>
+          {step}
+          <DetectedIntro detection={detection} />
+        </>
+      }
       action={t("suppliers.connect.submit")}
       fields={(error) => (
-        <CreateFields error={error} fields={detection.login_fields} name={new URL(detection.origin).hostname} />
+        <>
+          {modes.length > 1 && mode ? (
+            <SegmentedControl
+              label={t("suppliers.connect.loginMode")}
+              value={mode.key}
+              options={modes.map((one) => ({ value: one.key, label: t(`suppliers.connect.modes.${one.key}`) }))}
+              onChange={(key) => setMode(modes.find((one) => one.key === key))}
+            />
+          ) : null}
+          <CreateFields error={error} fields={fields} name={new URL(detection.origin).hostname} />
+        </>
       )}
       read={read}
-      send={(input, { reason, key }) =>
-        unwrapChange(
+      send={async (input, { reason, key }) => {
+        const sent = await unwrapChange(
           adminApi.POST("/api/admin/v1/suppliers", {
             params: { header: { "Idempotency-Key": key } },
             body: { ...input, reason },
           }),
-        )
-      }
-      done={(supplier) => (
-        <>
-          <Text>{t("suppliers.connect.connecting", { name: supplier.name })}</Text>
-          <Text tone="muted">{t("suppliers.connect.next")}</Text>
-          <TextLink>
-            <Link to="/suppliers/$supplierId" params={{ supplierId: supplier.id }}>
-              {t("suppliers.connect.view")}
-            </Link>
-          </TextLink>
-        </>
-      )}
+        );
+        onMade(sent.data.id);
+        return sent;
+      }}
+      done={() => null}
+      toast={(supplier) => t("suppliers.connect.connecting", { name: supplier.name })}
       onClose={onClose}
     />
   );
@@ -195,4 +241,23 @@ function CreateFields({ error, fields, name }: { error: unknown; fields: Detecti
       <LoginFields fields={fields} />
     </>
   );
+}
+
+// The ways a kind can be signed in to, from the parts it takes (Detection.login_fields): with tokens (a personal access
+// token, or one that renews), or with the account's password. Only the parts of the way chosen are asked for.
+const tokenParts: readonly LoginPart[] = ["access_token", "refresh_token", "access_token_expires_at"];
+function loginModes(parts: readonly LoginPart[]) {
+  const tokens = parts.filter((part) => tokenParts.includes(part));
+  const password = parts.filter((part) => !tokenParts.includes(part));
+  return [
+    ...(tokens.length > 0 ? [{ key: "token" as const, fields: tokens }] : []),
+    ...(password.length > 0 ? [{ key: "password" as const, fields: password }] : []),
+  ];
+}
+
+// A probe the server refused (422), with its own words.
+class DetectRefusal extends Error {
+  constructor(readonly said: string) {
+    super(said);
+  }
 }
