@@ -1,13 +1,26 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { useErrors } from "@axiom/app";
-import { ActionButton, InlineError, Loading, placeholderText, useFormat } from "@axiom/ui";
+import {
+  ActionButton,
+  InlineError,
+  Loading,
+  lightCard,
+  placeholderText,
+  RailActions,
+  RailChange,
+  RailEntry,
+  RailLink,
+  RailNote,
+  RailSection,
+  RailTocItem,
+  useFormat,
+} from "@axiom/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { eventLabel } from "./audit-events";
 import { type Recent, recentDays, useRecentChanges } from "./setting-recent";
 import type { CardInfo } from "./settings-cards";
 import type { SettingDrafts } from "./settings-drafts";
-import s from "./settings-layout.module.css";
 import type { SettingKey, SettingsPage } from "./settings-registry";
 import { say } from "./toasts";
 
@@ -31,23 +44,13 @@ export function SettingsRail<K extends SettingKey>({
   rows: Rows;
   review: () => void;
 }) {
-  const { t } = useTranslation();
   return (
-    <aside className={s.rail} aria-label={t("rail.label")}>
+    <>
       {cards.length > 1 ? <PageCards drafts={drafts} cards={cards} rows={rows} /> : null}
       <Pending drafts={drafts} review={review} />
       <RecentChanges page={page} siteId={siteId} />
-    </aside>
+    </>
   );
-}
-
-// Scrolling to a card and lighting it for a moment.
-function reveal(id: string) {
-  const card = document.getElementById(id);
-  if (!card) return;
-  card.scrollIntoView({ block: "start", behavior: "smooth" });
-  card.classList.add(s.flash as string);
-  setTimeout(() => card.classList.remove(s.flash as string), 1600);
 }
 
 function PageCards<K extends SettingKey>({
@@ -61,8 +64,7 @@ function PageCards<K extends SettingKey>({
 }) {
   const { t } = useTranslation();
   return (
-    <section>
-      <h3>{t("rail.page")}</h3>
+    <RailSection title={t("rail.page")}>
       <nav>
         {cards.map((card) => {
           const own = [...rows].filter(([, id]) => id === card.id).map(([key]) => key as K);
@@ -71,19 +73,17 @@ function PageCards<K extends SettingKey>({
             ? t("rail.changedCount", { count: changed })
             : (card.note ?? (own.length ? t("rail.items", { count: own.length }) : ""));
           return (
-            <button
+            <RailTocItem
               key={card.id}
-              type="button"
-              className={`${s.toc} ${changed ? s.changed : ""}`}
-              onClick={() => reveal(card.id)}
-            >
-              <span className={s.name}>{card.title}</span>
-              <em className={s.note}>{note}</em>
-            </button>
+              title={card.title}
+              note={note}
+              changed={changed > 0}
+              onClick={() => lightCard(card.id)}
+            />
           );
         })}
       </nav>
-    </section>
+    </RailSection>
   );
 }
 
@@ -92,25 +92,14 @@ function Pending<K extends SettingKey>({ drafts, review }: { drafts: SettingDraf
   const changes = drafts.diff();
   const wrong = drafts.changed.filter(drafts.invalid).length;
   return (
-    <section>
-      <h3>
-        {t("rail.pending")}
-        {changes.length ? <em>{changes.length}</em> : null}
-      </h3>
+    <RailSection title={t("rail.pending")} count={changes.length}>
       {changes.length ? (
         <>
           {changes.map((change) => (
-            <div key={change.label} className={s.change}>
-              <b>{change.label}</b>
-              <span>
-                {change.before === "" ? null : <s>{change.before}</s>}
-                {change.before === "" ? null : " → "}
-                {change.after}
-              </span>
-            </div>
+            <RailChange key={change.label} label={change.label} before={change.before} after={change.after} />
           ))}
-          {wrong ? <p className={s.none}>{t("drafts.invalid", { count: wrong })}</p> : null}
-          <div className={s.actions}>
+          {wrong ? <RailNote>{t("drafts.invalid", { count: wrong })}</RailNote> : null}
+          <RailActions>
             <ActionButton
               variant="gho"
               size="sm"
@@ -124,12 +113,12 @@ function Pending<K extends SettingKey>({ drafts, review }: { drafts: SettingDraf
             <ActionButton variant="pri" size="sm" disabled={wrong > 0} onClick={review}>
               {t("drafts.review")}
             </ActionButton>
-          </div>
+          </RailActions>
         </>
       ) : (
-        <p className={s.none}>{t("rail.none")}</p>
+        <RailNote>{t("rail.none")}</RailNote>
       )}
-    </section>
+    </RailSection>
   );
 }
 
@@ -137,25 +126,19 @@ function RecentChanges({ page, siteId }: { page: SettingsPage; siteId: AdminSche
   const { t } = useTranslation();
   const recent = useRecentChanges(page, siteId);
   return (
-    <section>
-      <h3>{t("rail.recent")}</h3>
+    <RailSection title={t("rail.recent")}>
       <Loading pending={recent.pending} skeleton={<RecentSkeleton />}>
         {() => <RecentBody recent={recent} />}
       </Loading>
-      <Link to="/audit" className={s.link}>
-        {t("rail.allChanges")}
-      </Link>
-    </section>
+      <RailLink>
+        <Link to="/audit">{t("rail.allChanges")}</Link>
+      </RailLink>
+    </RailSection>
   );
 }
 
 function RecentSkeleton() {
-  return (
-    <div className={s.entry}>
-      <b>{placeholderText(10)}</b>
-      <span>{placeholderText(12)}</span>
-    </div>
-  );
+  return <RailEntry title={placeholderText(10)} detail={placeholderText(12)} />;
 }
 
 const actors = ["user", "operations_agent", "system", "management_key"] as const;
@@ -176,21 +159,24 @@ function RecentBody({ recent }: { recent: Recent }) {
   const words = t("rail.events", { returnObjects: true }) as Record<string, string>;
   if (recent.error !== undefined) {
     if (recent.error instanceof ApiError && recent.error.status === 403) {
-      return <p className={s.none}>{t("rail.forbidden")}</p>;
+      return <RailNote>{t("rail.forbidden")}</RailNote>;
     }
     return <InlineError>{t("rail.failed", { message: errors.message(recent.error) })}</InlineError>;
   }
-  if (!recent.entries.length) return <p className={s.none}>{t("rail.noRecent", { days: recentDays })}</p>;
+  if (!recent.entries.length) return <RailNote>{t("rail.noRecent", { days: recentDays })}</RailNote>;
   return (
     <>
       {recent.entries.map((entry) => (
-        <div key={entry.id} className={s.entry}>
-          <b>{eventLabel(words, t("rail.unknownEvent"), entry.action).text}</b>
-          <span>
-            <Actor kind={entry.actor_kind} />
-            {entry.at ? `, ${format.dateTime(new Date(entry.at))}` : ""}
-          </span>
-        </div>
+        <RailEntry
+          key={entry.id}
+          title={eventLabel(words, t("rail.unknownEvent"), entry.action).text}
+          detail={
+            <>
+              <Actor kind={entry.actor_kind} />
+              {entry.at ? `, ${format.dateTime(new Date(entry.at))}` : ""}
+            </>
+          }
+        />
       ))}
     </>
   );

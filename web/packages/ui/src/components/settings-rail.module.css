@@ -1,5 +1,5 @@
-/* The body of a settings page: a column of cards and, on a computer, the side column (.adsl, .adslm, .adrail and what is in
-   it in admin_style2.css and AxAdmin.dc.html). */
+/* The body of a settings page and the column beside it (.adsl, .adslm, .adrail and what is in it in admin_style2.css and
+   AxAdmin.dc.html). */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -35,13 +35,13 @@
   }
 }
 
-.rail section {
+.section {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.rail h3 {
+.heading {
   margin: 0 0 2px;
   font-size: var(--fs12);
   line-height: 18px;
@@ -49,7 +49,7 @@
   color: var(--t2);
 }
 
-.rail h3 em {
+.count {
   margin-left: 6px;
   font-style: normal;
   color: var(--accentT);
@@ -167,7 +167,7 @@
   inset: 0 -12px;
   border-radius: 8px;
   background: var(--accentWash);
-  animation: flash 1600ms ease-out both;
+  animation: flash 1600ms var(--ease-in-water) both;
   pointer-events: none;
 }
 
