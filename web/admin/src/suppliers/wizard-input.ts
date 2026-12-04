@@ -13,40 +13,57 @@ export const wayOf = (type: Pick<SupplierType, "mode" | "entries">): Way =>
 
 // What a pasted piece of connection info says (the design's 「有现成的连接信息可以整段贴进来」), or why it cannot be
 // read. The keys go to the address the person confirms, so the address must be the one the keys were for:
-// - a curl command is read as a command: its target is its one URL argument (positional, or --url), never an address
-//   inside a header or a body; its keys are the Authorization: Bearer and x-api-key headers' values. A text with more
-//   than one curl, or a curl with no single https target, is refused;
+// - a curl command is read against a whitelist (readCurl), and anything outside it refuses the whole paste: an option
+//   can send the request elsewhere (--proxy, --connect-to, --resolve, -K), so a command whose target is in any doubt
+//   fills nothing;
 // - anything else is an address and keys: at most one https address, and keys as the words that look like keys.
 // The origin is the address's scheme and host (the address box takes no path).
-export type Connection = { origin?: string; keys: string[] } | { problem: "ambiguous" | "nothing" };
+export type Connection = { origin?: string; keys: string[] } | { problem: "curl" | "ambiguous" | "nothing" };
 
-// Options of curl that take a value: their value is not the target.
-const valued = new Set([
+// The curl options a pasted request may hold, by whether they take a value. Only a header's value is read (for a key);
+// the others are taken as harmless and skipped. A value-less short option may be grouped (-sSL).
+const withValue = new Set([
   "-H",
   "--header",
+  "-X",
+  "--request",
   "-d",
   "--data",
   "--data-raw",
   "--data-binary",
-  "-X",
-  "--request",
-  "-u",
-  "--user",
-  "-o",
-  "--output",
-  "-A",
-  "--user-agent",
-  "-e",
-  "--referer",
-  "-b",
-  "--cookie",
+  "--json",
+  "--url",
 ]);
+const valueLess = new Set(["--compressed"]);
+const shortFlags = /^-[sSL]+$/;
 
-// The words of a command line, quotes taken as the shell takes them and a line ending in a backslash joined.
-function words(line: string) {
-  return [...line.replace(/\\\r?\n/g, " ").matchAll(/'([^']*)'|"((?:\\.|[^"\\])*)"|(\S+)/g)].map(
-    (match) => match[1] ?? (match[2] !== undefined ? match[2].replace(/\\(.)/g, "$1") : (match[3] ?? "")),
-  );
+// The words of a command line as a shell splits them: single quotes literal, double quotes with backslash escapes, a
+// backslash outside quotes escaping the next character (a line ending in one is joined). An unclosed quote is no
+// command (undefined).
+// One piece of a word: a single-quoted run, a double-quoted run (its backslashes escaping), an escaped character, or
+// plain characters.
+const piece = /'([^']*)'|"((?:\\.|[^"\\])*)"|\\([\s\S])|([^\s'"\\]+)/y;
+
+function words(line: string): string[] | undefined {
+  const text = line.replace(/\\\r?\n/g, " ");
+  const out: string[] = [];
+  let at = 0;
+  while (at < text.length) {
+    if (/\s/.test(text[at] ?? "")) {
+      at += 1;
+      continue;
+    }
+    let word = "";
+    while (at < text.length && !/\s/.test(text[at] ?? "")) {
+      piece.lastIndex = at;
+      const match = piece.exec(text);
+      if (!match) return undefined;
+      word += match[1] ?? match[2]?.replace(/\\(.)/g, "$1") ?? match[3] ?? match[4] ?? "";
+      at = piece.lastIndex;
+    }
+    out.push(word);
+  }
+  return out;
 }
 
 const httpsOrigin = (url: string) => {
@@ -58,43 +75,48 @@ const httpsOrigin = (url: string) => {
   }
 };
 
-// A curl command's targets (its positional arguments and --url's value) and the keys its headers carry; the value of an
-// option that takes one is never a target.
-function curlArgs(parts: readonly string[]) {
-  const targets: string[] = [];
-  const keys: string[] = [];
-  for (let at = 1; at < parts.length; at += 1) {
-    const part = parts[at] ?? "";
-    const value = parts[at + 1] ?? "";
-    if (part === "--url" || valued.has(part)) {
-      if (part === "--url") targets.push(value);
-      if (part === "-H" || part === "--header") keys.push(...authOf(value));
-      at += 1;
-    } else if (!part.startsWith("-")) {
-      targets.push(part);
-    }
-  }
-  return { targets, keys };
-}
-
 // The key a header carries: an Authorization: Bearer or an x-api-key header's value.
 const authOf = (header: string) => {
   const key = /^(?:authorization:\s*bearer|x-api-key:)\s*(\S+)$/i.exec(header)?.[1];
   return key ? [key] : [];
 };
 
+// A curl command read against the whitelist: the curl word, exactly one target (a positional http(s) URL, or --url's
+// value), the options of withValue with their values, and the value-less ones. Anything else, or a target that is not
+// https, refuses it.
 function readCurl(text: string): Connection {
-  const { targets, keys } = curlArgs(words(text));
-  const origins = [...new Set(targets.map(httpsOrigin))];
-  const origin = origins[0];
-  if (origins.length !== 1 || !origin) return { problem: "ambiguous" };
-  return { origin, keys: [...new Set(keys)] };
+  const parts = words(text);
+  if (!parts || parts[0] !== "curl") return { problem: "curl" };
+  const read = { targets: [] as string[], keys: [] as string[] };
+  for (let at = 1; at < parts.length; at += 1) {
+    const next = takeArg(parts, at, read);
+    if (next === undefined) return { problem: "curl" };
+    at = next;
+  }
+  const origin = read.targets.length === 1 ? httpsOrigin(read.targets[0] ?? "") : undefined;
+  return origin ? { origin, keys: [...new Set(read.keys)] } : { problem: "curl" };
+}
+
+// One argument of a curl command (at), into what the command says: a whitelisted option and its value, a target, or a
+// value-less flag. Answers where the argument ends, or nothing for one outside the whitelist.
+function takeArg(parts: readonly string[], at: number, into: { targets: string[]; keys: string[] }) {
+  const part = parts[at] ?? "";
+  if (withValue.has(part)) {
+    const value = parts[at + 1];
+    if (value === undefined) return undefined;
+    if (part === "--url") into.targets.push(value);
+    if (part === "-H" || part === "--header") into.keys.push(...authOf(value));
+    return at + 1;
+  }
+  if (/^https?:\/\//i.test(part)) into.targets.push(part);
+  else if (!valueLess.has(part) && !shortFlags.test(part)) return undefined;
+  return at;
 }
 
 export function readConnection(text: string): Connection {
   const commands = text.match(/(^|\s)curl\s/g)?.length ?? 0;
-  if (commands > 1) return { problem: "ambiguous" };
-  if (commands === 1) return readCurl(text.slice(text.search(/(^|\s)curl\s/)).trim());
+  if (commands > 1) return { problem: "curl" };
+  if (commands === 1) return readCurl(text.trim());
   const origins = [...new Set((text.match(/https:\/\/[^\s'"]+/gi) ?? []).map(httpsOrigin))];
   if (origins.length > 1) return { problem: "ambiguous" };
   const keys = [...new Set(text.split(/\s+/).filter((word) => /^(sk|ak|key)-[A-Za-z0-9_\-.]{8,}$/.test(word)))];
@@ -131,14 +153,4 @@ export function pastedTokens(text: string, names: readonly string[]) {
     else tokens.set(name, parts.at(-1) ?? "");
   }
   return { tokens, missing: wanted.filter((name) => !tokens.has(name)), problems };
-}
-
-// What a refused probe says (detectSupplier's 422, cmd/axiom/admin_errors_suppliers.go): the site did not answer, the
-// outbound client refuses the address, or the system was recognised in a release that cannot be connected (whose
-// message names it). Only that last is the unsupported answer; anything else is the server's own words.
-export function detectRefusalOf(message: string | undefined) {
-  if (message === "the site did not answer") return "unreachable" as const;
-  if (message === "the outbound client refuses that address") return "refused" as const;
-  if (message && / is not supported yet: Axiom connects /.test(message)) return "unsupported" as const;
-  return undefined;
 }

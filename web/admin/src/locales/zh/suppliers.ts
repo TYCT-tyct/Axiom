@@ -50,11 +50,7 @@ export default {
     unit: { title: "确认单位价值", todo: "告诉 Axiom 供应商余额的 1 个单位值多少钱；确认之前它的端点不会进入路由。" },
   },
   connect: {
-    refusals: {
-      unsupported: "这个系统或版本还不能接入（例如 One API）。如果有它的令牌，可以用「自定义接口」接进来",
-      unreachable: "站点没有回应：确认地址对、站点在运行，过一会儿再试",
-      refused: "这个地址不能访问：内网和保留地址不会被连接，请换成站点的公网地址",
-    },
+    refused: "没能识别这个站点：{{message}}。如果只有它的一个令牌，可以用「自定义接口」接进来",
     loginMode: "登录方式",
     modes: {
       token:

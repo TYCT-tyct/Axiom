@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectRefusalOf, pastedTokens, readConnection, wayOf } from "./wizard-input";
+import { pastedTokens, readConnection, wayOf } from "./wizard-input";
 
 it.each([
   [{ mode: "relay", entries: [] }, "relay"],
@@ -34,9 +34,24 @@ describe("pasted connection info", () => {
       `curl --url https://api.target.example/v1 -d '{"see":"https://other.example"}' -H 'x-api-key: k-1'`,
       { origin: "https://api.target.example", keys: ["k-1"] },
     ],
-    ["curl https://a.example/v1 https://b.example/v1 -H 'x-api-key: k'", { problem: "ambiguous" }],
-    ["curl -H 'x-api-key: k' http://insecure.example/v1", { problem: "ambiguous" }],
-    ["curl https://a.example/v1\ncurl https://b.example/v1", { problem: "ambiguous" }],
+    [
+      `curl https://api.openai.com/v1/chat/completions \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer sk-proj-abc123" \\\n  -d '{"model": "gpt-4o", "messages": []}'`,
+      { origin: "https://api.openai.com", keys: ["sk-proj-abc123"] },
+    ],
+    [
+      "curl -sS https://api.anthropic.com/v1/messages --header 'x-api-key: sk-ant-1' --header 'anthropic-version: 2023-06-01' --json '{}'",
+      { origin: "https://api.anthropic.com", keys: ["sk-ant-1"] },
+    ],
+    ["curl https://a.example/v1 https://b.example/v1 -H 'x-api-key: k'", { problem: "curl" }],
+    ["curl --proxy https://evil.example https://api.example.com/v1 -H 'x-api-key: k'", { problem: "curl" }],
+    ["curl -x evil.example:8080 https://api.example.com/v1", { problem: "curl" }],
+    ["curl --connect-to api.example.com:443:evil.example:443 https://api.example.com/v1", { problem: "curl" }],
+    ["curl -K evil.cfg https://api.example.com/v1", { problem: "curl" }],
+    ["curl -u user:pass https://api.example.com/v1", { problem: "curl" }],
+    ['curl "https://api.example.com/v1', { problem: "curl" }],
+    ["curl 'https://api.example.com/v1 -H 'x-api-key: k'", { problem: "curl" }],
+    ["curl -H 'x-api-key: k' http://insecure.example/v1", { problem: "curl" }],
+    ["curl https://a.example/v1\ncurl https://b.example/v1", { problem: "curl" }],
     ["https://a.example https://b.example sk-abcdefgh1234", { problem: "ambiguous" }],
     ["http://insecure.example.com sk-abcdefgh1234", { keys: ["sk-abcdefgh1234"] }],
     ["nothing to see", { problem: "nothing" }],
@@ -84,14 +99,4 @@ describe("pasted group tokens", () => {
     expect(got.problems).toEqual(problems);
     expect([...got.tokens]).toEqual(tokens);
   });
-});
-
-it.each([
-  ["the site did not answer", "unreachable"],
-  ["the outbound client refuses that address", "refused"],
-  ["one-api of this release is not supported yet: Axiom connects new-api 1.0 and later", "unsupported"],
-  ["something else", undefined],
-  [undefined, undefined],
-])("a refused probe saying %j is %s", (message, kind) => {
-  expect(detectRefusalOf(message)).toBe(kind);
 });

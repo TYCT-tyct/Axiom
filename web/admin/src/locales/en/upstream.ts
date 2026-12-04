@@ -339,6 +339,7 @@ export default {
       read: "Recognise",
       found: "Found the address {{origin}} and {{count}} keys, filled in below",
       nothing: "Found no address or key: fill in the fields below",
+      curl: "This curl holds an option or address that cannot be read, so nothing was filled in: fill in the fields below",
       ambiguous:
         "Cannot tell which address to connect (more than one address, or more than one curl): nothing was filled in, so fill in the fields below",
     },

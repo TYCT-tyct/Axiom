@@ -331,6 +331,7 @@ export default {
       read: "识别",
       found: "认出了地址 {{origin}} 和 {{count}} 把 Key，已经填进下面",
       nothing: "没有认出地址或 Key，请在下面逐项填",
+      curl: "这段 curl 里有不认的选项或不止一个地址，什么都没填，请在下面逐项填",
       ambiguous: "认不准要连哪个地址（不止一个地址，或者不止一条 curl），什么都没填，请在下面逐项填",
     },
     groups: {

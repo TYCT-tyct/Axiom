@@ -51,13 +51,7 @@ export default {
     },
   },
   connect: {
-    refusals: {
-      unsupported:
-        "This system or release cannot be connected yet (One API, for one). With a token of it, add it as a custom API",
-      unreachable: "The site did not answer: check the address and that the site is up, then try again later",
-      refused:
-        "That address cannot be reached: private and reserved addresses are not connected, so give the site's public address",
-    },
+    refused: "The site could not be recognised: {{message}}. With only a token of it, add it as a custom API",
     loginMode: "Sign in with",
     modes: {
       token:

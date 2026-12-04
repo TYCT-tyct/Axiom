@@ -8,7 +8,6 @@ import { ChangeDialog, isProblem, type Problem } from "../change";
 import { Code } from "../parts";
 import { LoginFields, readLogin } from "./login-fields";
 import { RelayGroups } from "./relay-groups";
-import { detectRefusalOf } from "./wizard-input";
 
 type Detection = AdminSchemas["Detection"];
 type LoginPart = AdminSchemas["LoginField"];
@@ -54,9 +53,9 @@ function DetectDialog({
   const detect = useMutation({
     mutationFn: async (origin: string) => {
       const sent = await adminApi.POST("/api/admin/v1/suppliers/detections", { body: { origin } });
-      // A refused probe is told apart by the server's words, which are all its 422s carry (detectRefusalOf).
-      const refusal = sent.response.status === 422 ? detectRefusalOf(sent.error?.error?.message) : undefined;
-      if (refusal) throw new DetectRefusal(refusal);
+      // Every 422 of a probe (not answered, address refused, a release that cannot be connected) is said the same way,
+      // with the server's own words: the API gives no reason to tell them apart by.
+      if (sent.response.status === 422) throw new DetectRefusal(sent.error?.error?.message ?? "");
       return unwrap(Promise.resolve(sent));
     },
     onSuccess: onDetected,
@@ -82,7 +81,7 @@ function DetectDialog({
               {missing
                 ? t("suppliers.connect.originInvalid")
                 : detect.error instanceof DetectRefusal
-                  ? t(`suppliers.connect.refusals.${detect.error.kind}`)
+                  ? t("suppliers.connect.refused", { message: detect.error.said })
                   : errors.message(detect.error)}
             </FormError>
           ) : null}
@@ -256,10 +255,9 @@ function loginModes(parts: readonly LoginPart[]) {
   ];
 }
 
-// A probe the server refused for a reason the page words itself: the site did not answer, its address is refused, or
-// its system's release cannot be connected.
+// A probe the server refused (422), with its own words.
 class DetectRefusal extends Error {
-  constructor(readonly kind: NonNullable<ReturnType<typeof detectRefusalOf>>) {
-    super(kind);
+  constructor(readonly said: string) {
+    super(said);
   }
 }
