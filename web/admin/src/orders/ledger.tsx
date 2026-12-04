@@ -1,8 +1,9 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Text, useFormat } from "@axiom/ui";
+import { Text, TextLink, useFormat } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { type ComponentProps, type Key, useState } from "react";
+import { type ComponentProps, type Key, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Columns, type Format, ListTable } from "../list-table";
 import { ShortId } from "../parts";
@@ -68,6 +69,17 @@ function LedgerTable<T, V extends string>({
   );
 }
 
+// An order's number as the link that opens it on the orders tab, as a refund's drawer does.
+export function OrderLink({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <TextLink>
+      <Link to="/orders" search={{ selected: id }}>
+        {children}
+      </Link>
+    </TextLink>
+  );
+}
+
 type Movement = AdminSchemas["CashMovement"];
 type Kind = "all" | "money-in" | "money-out";
 
@@ -79,7 +91,7 @@ const kinds: Record<Kind, (movement: Movement) => boolean> = {
   "money-out": (movement) => movement.kind !== undefined && movement.kind !== "credit",
 };
 
-function cashColumns(t: TFunction, format: Format): Columns<Movement> {
+export function cashColumns(t: TFunction, format: Format): Columns<Movement> {
   return [
     { key: "id", header: t("orders.cash.col.id"), cell: (movement) => <ShortId id={movement.id} /> },
     {
@@ -102,11 +114,13 @@ function cashColumns(t: TFunction, format: Format): Columns<Movement> {
       key: "source",
       header: t("orders.cash.col.source"),
       cell: (movement) =>
-        movement.offline_channel
-          ? t("orders.cash.offline", { channel: movement.offline_channel })
-          : movement.order_id
-            ? t("orders.cash.online", { order: shortId(movement.order_id) })
-            : "—",
+        movement.offline_channel ? (
+          t("orders.cash.offline", { channel: movement.offline_channel })
+        ) : movement.order_id ? (
+          <OrderLink id={movement.order_id}>{t("orders.cash.online", { order: shortId(movement.order_id) })}</OrderLink>
+        ) : (
+          "—"
+        ),
     },
     {
       key: "at",
@@ -160,12 +174,20 @@ const ways: Record<Way, (batch: Batch) => boolean> = {
   offline: (batch) => !batch.online,
 };
 
-function batchColumns(t: TFunction, format: Format): Columns<Batch> {
+export function batchColumns(t: TFunction, format: Format): Columns<Batch> {
   return [
     {
       key: "id",
       header: t("orders.paidBatches.col.id"),
-      cell: (batch) => <ShortId id={batch.id} />,
+      // An online batch has its order's ID, so its number opens the order.
+      cell: (batch) =>
+        batch.online ? (
+          <OrderLink id={batch.id}>
+            <ShortId id={batch.id} />
+          </OrderLink>
+        ) : (
+          <ShortId id={batch.id} />
+        ),
     },
     {
       key: "account",
