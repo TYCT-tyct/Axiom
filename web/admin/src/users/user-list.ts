@@ -12,13 +12,13 @@ export const userFilters = ["all", "active", "disabled", "deactivated"] as const
 // which case the user is taken as allowed to.
 export const signInOff = (user: User) => user.sign_in_disabled === true;
 
-// The users of the site that a search by the start of the email finds, which the users, accounts and roles tabs all list:
+// The users of the site that a search by the start of the email or the name finds, which the users, accounts and roles tabs all list:
 // there is no operation that lists accounts or roles, so a person is found first and the account and the roles are
 // reached from them. The search is the address's (q); the state filter is the server's, so a page holds only its users.
 export function useUserList() {
   const { address: q, text, setText } = useAddressParam("q");
   const [filter, setFilter] = useState<UserFilter>("all");
-  const query = useInfiniteQuery(usersQuery({ email_prefix: q, status: filter === "all" ? undefined : filter }));
+  const query = useInfiniteQuery(usersQuery({ search: q, status: filter === "all" ? undefined : filter }));
   const rows = query.data?.pages.flatMap((page) => page.data) ?? [];
   return { q, text, setText, filter, setFilter, query, rows };
 }

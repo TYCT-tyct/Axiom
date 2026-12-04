@@ -28,7 +28,12 @@ const signedIn = { level: "signed_in" } as const;
 
 function listUsers({ query, state }: Ctx<"/api/admin/v1/users", "get">) {
   const prefix = (query.get("email_prefix") ?? "").toLowerCase();
-  const users = state.users.filter((user) => user.email.toLowerCase().startsWith(prefix));
+  const search = (query.get("search") ?? "").toLowerCase();
+  const users = state.users.filter(
+    (user) =>
+      user.email.toLowerCase().startsWith(prefix) &&
+      [user.email, user.display_name ?? ""].some((text) => text.toLowerCase().startsWith(search)),
+  );
   const page = paged(users, query);
   return page ? ({ status: 200, json: page } as const) : fail(400, "invalid_request");
 }

@@ -51,18 +51,3 @@ export const standingColumn = (t: TFunction): Column => ({
     return <State tone={good ? "good" : "warn"}>{t(good ? "users.active" : "users.signInOff")}</State>;
   },
 });
-
-// Where the user stands, for the users list: active, disabled by an administrator, or deactivated by the user, with when.
-export const userStatusColumn = (t: TFunction, format: Format): Column => ({
-  key: "state",
-  header: t("users.col.status"),
-  from: "sm",
-  cell: (user) =>
-    user.deactivated_at ? (
-      <State tone="warn">{t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}</State>
-    ) : (
-      <State tone={user.status === "active" ? "good" : "warn"}>
-        {t(user.status === "active" ? "users.active" : "users.disabled")}
-      </State>
-    ),
-});
