@@ -49,7 +49,9 @@ test("the website reaches models and prices on a phone", async ({ page }) => {
   await page.goto(apps[0].url);
   // a phone's header has no room for the pages: they are in the menu sheet
   await page.getByRole("banner").getByRole("link", { name: "菜单" }).click();
-  await page.locator(".sheet").getByRole("link", { name: "模型", exact: true }).click();
+  // 模型 folds its pages open in place
+  await page.locator(".sheet").getByRole("button", { name: "模型", exact: true }).click();
+  await page.locator(".sheet").getByRole("link", { name: "全部模型" }).click();
   await expect(page).toHaveURL(/\/models$/);
   await expect(page.getByRole("heading", { level: 1, name: "模型与价格" })).toBeVisible();
 });

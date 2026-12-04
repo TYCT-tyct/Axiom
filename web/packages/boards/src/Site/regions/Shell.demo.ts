@@ -2,20 +2,17 @@
 /* jscpd:ignore-start */
 import type { Props } from "./Shell.tsx";
 import type en from "./Shell.en.ts";
-export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {}, text: {models: t("mc98e118e0a"),
-pricing: t("m0f4371a7a9"),
+export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {}, text: {search: t("m44ce7ae909"),
+models: t("mc98e118e0a"),
+rank: t("m1ee95aa947"),
 language: t("m9937e365aa"),
 signIn: t("m1e2df9c307"),
 signUp: t("mc4fb62202b"),
 home: "#",
 islandLabel: "Axiom",
-modelsHref: "#",
-pricingHref: "#",
 docsHref: "#",
 signInHref: "#",
 signUpHref: "#",
-menuModelsHref: "#",
-menuPricingHref: "#",
 menuDocsHref: "#",
 menuSignInHref: "#",
 menuSignUpHref: "#"},  });
