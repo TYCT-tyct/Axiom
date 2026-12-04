@@ -166,6 +166,8 @@
   --d-slow: 320ms;
   --d-release: 450ms;
   --d-collapse: 160ms;
+  --tx-colour: background-color var(--d-hover) var(--ease-in-water), color var(--d-hover) var(--ease-in-water);
+  --tx-appear: opacity var(--d-base) var(--ease-in-water), transform var(--d-base) var(--ease-in-water);
 }
 
 :root[data-neutral="slate"] {

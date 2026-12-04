@@ -4,6 +4,7 @@
 // Generated board stylesheets are read too, as they are what the pages load.
 
 import ts from "typescript";
+import { splitTop } from "./css-text.ts";
 
 type Found = { path: string; line: number; message: string };
 
@@ -26,23 +27,9 @@ const isAllowed = (path: string) =>
 const lineOf = (text: string, pos: number) => text.slice(0, pos).split("\n").length;
 const blank = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
 
-function splitTop(text: string, separator: RegExp) {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i] ?? "";
-    depth += c === "(" ? 1 : c === ")" ? -1 : 0;
-    if (depth === 0 && separator.test(c)) {
-      parts.push(text.slice(start, i));
-      start = i + 1;
-    }
-  }
-  return [...parts, text.slice(start)].map((part) => part.trim()).filter(Boolean);
-}
-
 const timeToken = /^-?(?:\d*\.)?\d+m?s$/;
-const motionVar = /^var\(--(?:d|ease)-[a-z-]+\)$/;
+// --tx-* are whole transitions the tokens file composes of the others (--tx-colour: a hover's colour change, --tx-appear: opacity and transform arriving).
+const motionVar = /^var\(--(?:d|ease|tx)-[a-z-]+\)$/;
 // --life is a countdown's own length (a toast's bar runs as long as the toast stays), set from script.
 const durationVar = /^var\(--(?:d-[a-z]+|life)\)$/;
 const curveWords = /^(?:ease|ease-in|ease-out|ease-in-out)$/;
@@ -100,10 +87,24 @@ function declarationProblems(property: string, value: string): string[] {
   return [...new Set(problems)];
 }
 
-function cssFindings(path: string, raw: string): Found[] {
+const tokensCss = "packages/ui/src/css/tokens.css";
+const tokenUse = /var\(--((?:d|ease|tx)-[a-z-]+)\)/g;
+
+// The motion tokens a stylesheet reads that the tokens file does not define: a var() to nothing makes its whole
+// declaration invalid, so the motion silently stops.
+function undefinedTokens(path: string, text: string, defined: ReadonlySet<string>): Found[] {
+  return [...text.matchAll(tokenUse)]
+    .filter((m) => !defined.has(m[1] ?? ""))
+    .map((m) => ({ path, line: lineOf(text, m.index ?? 0), message: `${m[0]} is not defined in tokens.css` }));
+}
+
+// Every page entry that can show a board's stylesheet loads the tokens, or the board's var(--ease-*) reads nothing.
+const entries = /^(?:(?:site|console|admin)\/src\/main\.css|packages\/boards\/demo\/main\.tsx)$/;
+
+function cssFindings(path: string, raw: string, defined?: ReadonlySet<string>): Found[] {
   if (tokenFiles.has(path)) return [];
   const text = blank(raw);
-  const found: Found[] = [];
+  const found: Found[] = defined ? undefinedTokens(path, text, defined) : [];
   for (const m of text.matchAll(props)) {
     const [, property = "", value = ""] = m;
     const at = lineOf(text, (m.index ?? 0) + m[0].indexOf(property));
@@ -180,10 +181,15 @@ const isProductScript = (path: string) =>
 
 // motionFindings reads every stylesheet and script under the apps and packages, as "path:line: message".
 export function motionFindings(files: Record<string, string>): string[] {
+  const css = files[tokensCss];
+  const defined = css ? new Set([...css.matchAll(/(?<=^|[;{\s])--([\w-]+)\s*:/g)].map((m) => m[1] ?? "")) : undefined;
   return Object.entries(files)
     .filter(([path]) => !isTest(path))
-    .flatMap(([path, text]) => {
-      if (path.endsWith(".css")) return cssFindings(path, text);
+    .flatMap(([path, text]): Found[] => {
+      if (css && entries.test(path) && !text.includes("tokens.css")) {
+        return [{ path, line: 1, message: "an entry that can show board CSS must load tokens.css" }];
+      }
+      if (path.endsWith(".css")) return cssFindings(path, text, defined);
       return isProductScript(path) && !tokenFiles.has(path) && !isAllowed(path) ? scriptFindings(path, text) : [];
     })
     .map(({ path, line, message }) => `${path}:${line}: motion: ${message}`);

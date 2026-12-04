@@ -219,7 +219,7 @@ WCAG 2.2 的非文字组件对比至少 3:1，文字至少 4.5:1；`tokens.test.
 
 离开比出现快。唯一的回弹是按钮松手：按下 60ms 缩到 0.975，松手 450ms 回到原位并略过冲，由 `ActionButton` 的样式给出，别处不得用 `--ease-spring`、`--d-release`。600ms 以上只给海和讲故事的动画；循环动画（呼吸、加载）和高亮可以更长，状态点的呼吸固定 3 秒。画板转成样式时（`pnpm boards`，`scripts/boards/motion.ts`）按声明的作用把设计稿的 250ms ease-out 映射到这些令牌，所以重新导入画板不需要改设计稿。
 
-`scripts/motion-check.ts`（`styles.ts` 的一部分）拒绝样式和脚本里的字面时长与曲线（含生成的画板样式），没有基线、不能豁免；只有登记了理由的手写编排脚本例外（`allowed`）。弹出层的离开靠 `usePresence`：关闭后保留到离开动画结束。
+`--tx-colour`、`--tx-appear` 是令牌组成的整条过渡（悬停变色、透明度加位移出现）。`scripts/motion-check.ts`（`styles.ts` 的一部分）拒绝样式和脚本里的字面时长与曲线（含生成的画板样式）、指向 `tokens.css` 没定义的动效令牌的 `var()`，并要求每个能显示画板样式的入口（三个应用的 `main.css` 和画板预览的 `main.tsx`）加载 `tokens.css`，没有基线、不能豁免；只有登记了理由的手写编排脚本例外（`allowed`）。弹出层的离开靠 `usePresence`：关闭后保留到离开动画结束。
 
 ### 动画
 

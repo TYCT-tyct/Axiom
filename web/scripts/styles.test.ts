@@ -68,7 +68,7 @@ describe("a component's module", () => {
   it("checks the demo host module without allowing other demo CSS", () => {
     const host = {
       "packages/boards/demo/main.tsx":
-        'import styles from "./main.module.css"; document.body.classList.add(styles.root);',
+        'import "@axiom/ui/tokens.css"; import styles from "./main.module.css"; document.body.classList.add(styles.root);',
       "packages/boards/demo/main.module.css": ".root { margin: 0; }",
     };
     expect(run(host)).toEqual([]);

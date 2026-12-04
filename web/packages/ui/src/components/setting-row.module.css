@@ -30,9 +30,7 @@
   background: var(--accentSolid);
   opacity: 0;
   transform: scale(0.4);
-  transition:
-    opacity var(--d-base) var(--ease-in-water),
-    transform var(--d-base) var(--ease-in-water);
+  transition: var(--tx-appear);
 }
 
 .dirty .mark {

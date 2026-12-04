@@ -44,7 +44,7 @@
   animation: in var(--d-base) var(--ease-in-water) both;
 }
 
-/* The way out is shorter than the way in (120ms against 200ms) and takes the leaving curve. */
+/* Leaving, the tip only fades, in 120ms on the leaving curve. */
 .leaving {
   animation: out var(--d-hover) var(--ease-out-water) both;
 }
@@ -52,7 +52,6 @@
 @keyframes out {
   to {
     opacity: 0;
-    transform: translateY(2px);
   }
 }
 

@@ -62,9 +62,7 @@
   color: var(--t2);
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color var(--d-hover) var(--ease-in-water),
-    color var(--d-hover) var(--ease-in-water);
+  transition: var(--tx-colour);
 }
 
 .page:hover,

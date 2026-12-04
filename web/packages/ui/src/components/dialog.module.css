@@ -166,9 +166,7 @@
   border-radius: var(--r8);
   color: var(--t2);
   cursor: pointer;
-  transition:
-    background-color var(--d-hover) var(--ease-in-water),
-    color var(--d-hover) var(--ease-in-water);
+  transition: var(--tx-colour);
 }
 
 .iconButton:hover {

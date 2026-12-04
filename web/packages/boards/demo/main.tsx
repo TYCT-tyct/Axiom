@@ -1,5 +1,6 @@
 import { type ComponentType, createElement } from "react";
 import { createRoot } from "react-dom/client";
+import "@axiom/ui/tokens.css";
 import { boards } from "../src/demo.ts";
 import "../src/demo-fonts.css";
 import styles from "./main.module.css";

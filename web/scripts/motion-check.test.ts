@@ -34,8 +34,37 @@ describe("the motion check", () => {
     "transition: opacity var(--d-hover) var(--ease-in-water) 90ms;",
     "animation-duration: var(--life);",
     "transition-duration: 1ms !important;",
+    "transition: var(--tx-colour);",
   ])("passes %s", (body) => {
     expect(motionFindings(sheet(body))).toEqual([]);
+  });
+
+  // The tokens file as the pages have it: the check reads what it defines.
+  const tokens = {
+    "packages/ui/src/css/tokens.css": ":root {\n  --ease-tide: x;\n  --d-base: 1ms;\n  --tx-colour: y;\n}\n",
+  };
+
+  it("fails on a var() to a motion token nothing defines, wherever it is, so the motion cannot silently stop", () => {
+    const board = (body: string) => ({ ...tokens, "packages/boards/src/AxApp/board.css": `.a{${body}}` });
+    expect(motionFindings(board("animation:x var(--d-base) var(--ease-tide)"))).toEqual([]);
+    expect(motionFindings(board("animation:x var(--d-base) var(--ease-tidal)")).join("\n")).toContain(
+      "var(--ease-tidal) is not defined in tokens.css",
+    );
+    expect(motionFindings(board("transition:var(--tx-missing)")).join("\n")).toContain("not defined");
+  });
+
+  it("fails on an entry that does not load the tokens", () => {
+    const entries = [
+      "packages/boards/demo/main.tsx",
+      "site/src/main.css",
+      "console/src/main.css",
+      "admin/src/main.css",
+    ];
+    const message = "motion: an entry that can show board CSS must load tokens.css";
+    for (const entry of entries) {
+      expect(motionFindings({ ...tokens, [entry]: "import './other.css';" })).toEqual([`${entry}:1: ${message}`]);
+      expect(motionFindings({ ...tokens, [entry]: '@import "@axiom/ui/tokens.css";' })).toEqual([]);
+    }
   });
 
   it("reads generated stylesheets too, and is part of the style check with no baseline", () => {

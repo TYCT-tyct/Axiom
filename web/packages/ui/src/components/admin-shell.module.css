@@ -118,9 +118,7 @@
   background: none;
   color: var(--t2);
   cursor: pointer;
-  transition:
-    background-color var(--d-hover) var(--ease-in-water),
-    color var(--d-hover) var(--ease-in-water);
+  transition: var(--tx-colour);
 }
 
 .avatar {
@@ -159,9 +157,7 @@
   background: var(--bad);
   opacity: 0;
   transform: scale(0.4);
-  transition:
-    opacity var(--d-base) var(--ease-in-water),
-    transform var(--d-base) var(--ease-in-water);
+  transition: var(--tx-appear);
 }
 
 .ping[data-on] {
@@ -357,9 +353,7 @@
   font: inherit;
   font-size: var(--fs14);
   cursor: pointer;
-  transition:
-    background-color var(--d-hover) var(--ease-in-water),
-    color var(--d-hover) var(--ease-in-water);
+  transition: var(--tx-colour);
 }
 
 .entry:hover {
@@ -494,9 +488,7 @@
   pointer-events: none;
   opacity: 0;
   transform: translate(-4px, -50%);
-  transition:
-    opacity var(--d-base) var(--ease-in-water),
-    transform var(--d-base) var(--ease-in-water);
+  transition: var(--tx-appear);
 }
 
 .root[data-rail] .entry:hover .label,

@@ -5,6 +5,8 @@
 // `visibility` leaves (120), a size or place that changes is a tide (200). Values the design chose on purpose, a loop
 // or an animation of 600ms or more (a highlight, the sea, the story), keep their length and only take a curve.
 
+import { mapBlocks, splitTop } from "../css-text.ts";
+
 const arrive = "var(--ease-in-water)";
 const leave = "var(--ease-out-water)";
 const tide = "var(--ease-tide)";
@@ -53,21 +55,6 @@ const fills = new Set([
 ]);
 
 const ms = (token: string) => (token.endsWith("ms") ? Number.parseFloat(token) : Number.parseFloat(token) * 1000);
-
-function splitTop(text: string, separator: RegExp) {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i] ?? "";
-    depth += c === "(" ? 1 : c === ")" ? -1 : 0;
-    if (depth === 0 && separator.test(c)) {
-      parts.push(text.slice(start, i));
-      start = i + 1;
-    }
-  }
-  return [...parts, text.slice(start)].map((part) => part.trim()).filter(Boolean);
-}
 
 // A transition's duration written as a time or one of the old scale's variables: `var(--dur)` is the 250ms.
 const duration = (token: string): number | undefined =>
@@ -194,8 +181,6 @@ function declarations(body: string, selector: string): string {
   );
 }
 
-const tokens = /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[{}]/g;
-
 const inside = (name: string, body: string): string =>
   nesting.test(name) ? normalizeMotion(body) : verbatim.test(name) ? body : declarations(body, name);
 const nesting = /^@(media|supports|container|layer|scope)\b/;
@@ -203,22 +188,10 @@ const verbatim = /^@(keyframes|font-face)/;
 
 // normalizeMotion rewrites every transition and animation of a stylesheet onto the scale.
 export function normalizeMotion(css: string): string {
-  let out = "";
-  let start = 0;
-  let open = -1;
-  let depth = 0;
-  for (const token of css.matchAll(tokens)) {
-    if (token[0] === "{") {
-      if (depth++ === 0) open = token.index;
-    } else if (token[0] === "}" && --depth === 0) {
-      const prelude = css.slice(start, open);
-      const body = css.slice(open + 1, token.index);
-      const name = prelude.replace(/\/\*[\s\S]*?\*\//g, "").trim();
-      out += `${prelude}{${inside(name, body)}}`;
-      start = token.index + 1;
-    }
-  }
-  return out + css.slice(start);
+  return mapBlocks(css, (prelude, body) => {
+    const name = prelude.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+    return `${prelude}{${inside(name, body)}}`;
+  });
 }
 
 // The same for the engines' Web Animations: a control that fades in or out on 250ms ease-out (the sea floor link).

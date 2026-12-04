@@ -24,9 +24,7 @@
   line-height: 24px;
   color: var(--t2);
   cursor: pointer;
-  transition:
-    background-color var(--d-hover) var(--ease-in-water),
-    color var(--d-hover) var(--ease-in-water);
+  transition: var(--tx-colour);
 }
 
 .pick:hover {

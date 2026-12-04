@@ -11,9 +11,7 @@
   pointer-events: none;
   opacity: 0;
   transform: translateY(12px);
-  transition:
-    opacity var(--d-base) var(--ease-in-water),
-    transform var(--d-base) var(--ease-in-water);
+  transition: var(--tx-appear);
 }
 
 .open {
