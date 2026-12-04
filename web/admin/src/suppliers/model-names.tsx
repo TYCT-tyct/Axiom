@@ -230,7 +230,7 @@ type Context = {
   rights: NameRights;
   show: (row: Row) => void;
 };
-type Move = { label: "listedOff" | "withdrawn" | "unlisted" | "unmatched" | "cost"; then: Open | "show" };
+type Move = { label: "listedOff" | "withdrawn" | "unlisted" | "unmatched" | "cost"; next: Open | "show" };
 
 // What a name's button does, when the session may do it: 加进路由 (its endpoint switched on), 停用 a withdrawn one,
 // 上架, 对应到模型, or for one switched on whose cost is not known, 看成本 in its drawer. In routing and old versions
@@ -238,7 +238,7 @@ type Move = { label: "listedOff" | "withdrawn" | "unlisted" | "unmatched" | "cos
 function moveOf(row: Row, context: Context): Move | undefined {
   if (row.state === "listedOff" || row.state === "withdrawn") return endpointMove(row, context);
   if (row.state === "unlisted") {
-    return row.model_id && context.rights.catalog ? { label: "unlisted", then: { kind: "list", row } } : undefined;
+    return row.model_id && context.rights.catalog ? { label: "unlisted", next: { kind: "list", row } } : undefined;
   }
   return row.state === "unmatched" && context.rights.suppliers ? mapMove(row, context) : undefined;
 }
@@ -247,18 +247,18 @@ function moveOf(row: Row, context: Context): Move | undefined {
 // drawer; a withdrawn one switched on can be switched off.
 function endpointMove(row: Row, { endpoints, rights }: Context): Move | undefined {
   const endpoint = row.endpoint_id ? endpoints.get(row.endpoint_id) : undefined;
-  if (row.state === "listedOff" && endpoint?.enabled) return { label: "cost", then: "show" };
+  if (row.state === "listedOff" && endpoint?.enabled) return { label: "cost", next: "show" };
   if (!endpoint || !rights.suppliers) return undefined;
   if (row.state === "withdrawn")
-    return endpoint.enabled ? { label: "withdrawn", then: { kind: "route", endpoint } } : undefined;
-  return { label: "listedOff", then: { kind: "route", endpoint } };
+    return endpoint.enabled ? { label: "withdrawn", next: { kind: "route", endpoint } } : undefined;
+  return { label: "listedOff", next: { kind: "route", endpoint } };
 }
 
 // A name no model matches, mapped to one (mapSupplierModel).
 function mapMove(row: Row, { supplierId, groupName }: Context): Move {
   return {
     label: "unmatched",
-    then: {
+    next: {
       kind: "map",
       unmatched: {
         supplierId,
@@ -282,9 +282,9 @@ function actionOf(t: T, row: Row, context: Context, open: (open: Open) => void) 
   }
   const move = moveOf(row, context);
   if (!move) return null;
-  const { then } = move;
+  const { next } = move;
   return (
-    <ActionButton size="sm" onClick={() => (then === "show" ? context.show(row) : open(then))}>
+    <ActionButton size="sm" onClick={() => (next === "show" ? context.show(row) : open(next))}>
       {t(`upstream.names.act.${move.label}`)}
     </ActionButton>
   );
