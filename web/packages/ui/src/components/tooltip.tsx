@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { classes } from "../classes";
+import { motion } from "../motion";
+import { usePresence } from "../presence";
 import s from "./tooltip.module.css";
 
 // How long a pointer rests on the trigger before the tip shows (the admin board's fxInit), so passing over a column
@@ -7,6 +9,16 @@ import s from "./tooltip.module.css";
 const restMs = 400;
 // The gap between the tip and its trigger, and the least room it keeps from the window's edges.
 const gap = 6;
+
+// Over the trigger, or under it where the window has no room, centred and kept clear of the window's edges.
+function place(box: HTMLElement, at: DOMRect) {
+  const w = box.offsetWidth;
+  const h = box.offsetHeight;
+  const x = Math.max(gap, Math.min(window.innerWidth - w - gap, at.left + at.width / 2 - w / 2));
+  const y = at.top - h - gap < gap ? at.bottom + gap : at.top - h - gap;
+  box.style.setProperty("--x", `${Math.round(x)}px`);
+  box.style.setProperty("--y", `${Math.round(y)}px`);
+}
 
 // Tooltip shows a short text over what it describes (the admin's data-tip): after a pointer rests on it, or at once
 // when it takes focus, so a keyboard reaches every tip. Esc, leaving, a press or a scroll hides it. Without children it
@@ -29,6 +41,7 @@ export function Tooltip({
   const trigger = useRef<HTMLSpanElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
+  const tipState = usePresence(open, motion.ms.hover);
   const timer = useRef(0);
   const hide = () => {
     window.clearTimeout(timer.current);
@@ -44,13 +57,8 @@ export function Tooltip({
     const box = tip.current;
     const at = trigger.current?.getBoundingClientRect();
     if (!open || !box || !at) return;
-    box.showPopover?.();
-    const w = box.offsetWidth;
-    const h = box.offsetHeight;
-    const x = Math.max(gap, Math.min(window.innerWidth - w - gap, at.left + at.width / 2 - w / 2));
-    const y = at.top - h - gap < gap ? at.bottom + gap : at.top - h - gap;
-    box.style.setProperty("--x", `${Math.round(x)}px`);
-    box.style.setProperty("--y", `${Math.round(y)}px`);
+    box.togglePopover?.(true);
+    place(box, at);
   }, [open]);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the handlers only show and hide the tip; the trigger does nothing.
@@ -77,8 +85,15 @@ export function Tooltip({
       }}
     >
       {children ?? text}
-      {open ? (
-        <span ref={tip} id={id} role="tooltip" aria-hidden="true" popover="manual" className={s.tip}>
+      {tipState.mounted ? (
+        <span
+          ref={tip}
+          id={id}
+          role="tooltip"
+          aria-hidden="true"
+          popover="manual"
+          className={classes(s.tip, tipState.leaving && s.leaving)}
+        >
           {text}
         </span>
       ) : null}

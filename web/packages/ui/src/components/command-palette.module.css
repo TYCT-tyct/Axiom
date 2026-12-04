@@ -33,7 +33,7 @@
 
 .root::backdrop {
   background: var(--scrim);
-  animation: fade 250ms ease-out;
+  animation: fade var(--d-base) var(--ease-in-water);
 }
 
 @keyframes fade {
@@ -52,7 +52,7 @@
   border-radius: var(--r16);
   background: var(--pop);
   box-shadow: var(--shPop);
-  animation: rise 250ms ease-out;
+  animation: rise var(--d-base) var(--ease-in-water);
 }
 
 @keyframes rise {
@@ -156,7 +156,7 @@
 .enter {
   margin-left: 12px;
   opacity: 0;
-  transition: opacity 250ms ease-out;
+  transition: opacity var(--d-base) var(--ease-in-water);
 }
 
 .name + .enter {

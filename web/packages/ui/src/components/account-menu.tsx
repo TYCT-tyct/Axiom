@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { type MenuEvent, type MenuState, menuStep } from "../account-menu-state";
 import { type Language, languageNames } from "../i18n";
 import { switchLanguage } from "../language";
+import { motion } from "../motion";
 import { currentTheme, subscribeTheme, switchTheme, type Theme, themes } from "../preferences";
 import s from "./account-menu.module.css";
 import { Glyph, type GlyphName } from "./glyph";
@@ -207,7 +208,7 @@ function LookSwitch() {
         { left: `${to.left > from.left ? from.left + 4 : a}px`, width: `${b - a - 4}px`, offset: 0.45 },
         { left: `${to.left}px`, width: `${to.width}px` },
       ],
-      { duration: 380, easing: "cubic-bezier(0.34, 1.2, 0.64, 1)" },
+      { duration: motion.ms.base, easing: motion.ease.tide },
     );
   }, [theme]);
   return (

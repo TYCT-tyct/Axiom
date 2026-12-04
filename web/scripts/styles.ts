@@ -16,6 +16,8 @@ import { join } from "node:path";
 import ts from "typescript";
 import { contrast } from "../packages/ui/src/brand.ts";
 import { generatedBoard } from "./boards.ts";
+import { splitTop } from "./css-text.ts";
+import { motionFindings } from "./motion-check.ts";
 
 type Rule =
   | "class-name"
@@ -219,22 +221,6 @@ function styleRules(text: string, offset = 0, keyframes = false): Block[] {
     }
     return keyframes && block.prelude.startsWith("@keyframes") ? blocks(block.body, block.open) : [];
   });
-}
-
-// Splits at the separators outside parentheses and brackets: commas of a selector list, or of shadow layers.
-function splitTop(text: string, separator: RegExp) {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i] ?? "";
-    depth += "([".includes(c) ? 1 : ")]".includes(c) ? -1 : 0;
-    if (depth === 0 && separator.test(c)) {
-      parts.push(text.slice(start, i));
-      start = i + 1;
-    }
-  }
-  return [...parts, text.slice(start)].map((part) => part.trim()).filter(Boolean);
 }
 
 const globalContext = /^:global\(((?::root|\[data-(?:theme|neutral)(?:="[\w-]+")?\])+)\)\s*/;
@@ -556,7 +542,8 @@ export function check(files: Record<string, string>, baseline: Baseline): string
     Object.fromEntries(Object.entries(files).filter(([path, text]) => !generatedBoard(path, text))),
   );
   const now = counts(found);
-  const failures: string[] = [];
+  // The motion scale has no baseline and reads the generated boards too: they are what the pages load.
+  const failures: string[] = motionFindings(files);
   const rules = new Set([...Object.keys(now), ...Object.keys(baseline.counts)] as Rule[]);
   for (const rule of rules) {
     const was = baseline.counts[rule] ?? {};

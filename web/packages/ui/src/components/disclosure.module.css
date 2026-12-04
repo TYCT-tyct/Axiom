@@ -28,7 +28,7 @@
 }
 
 .chevron {
-  transition: transform var(--dur) var(--ease);
+  transition: transform var(--d-base) var(--ease-tide);
 }
 
 .body {
@@ -51,7 +51,7 @@
   padding: 0 12px;
   border-radius: var(--r8);
   color: var(--t1);
-  transition: background-color var(--dur) var(--ease);
+  transition: background-color var(--d-hover) var(--ease-in-water);
 }
 
 .pile > .summary:hover {

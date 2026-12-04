@@ -477,8 +477,13 @@ it("shows a truncated cell's full text when it takes focus, and hides it on Esc"
   expect(tip()).toBeNull();
   act(() => cell?.focus());
   expect(tip()?.textContent).toBe(full);
+  vi.useFakeTimers();
   press(cell, "Escape");
+  // it leaves over 120ms, still there until then
+  expect(tip()).not.toBeNull();
+  act(() => vi.advanceTimersByTime(120));
   expect(tip()).toBeNull();
+  vi.useRealTimers();
 });
 
 it("describes what it wraps, after a pointer rests on it", () => {
@@ -494,6 +499,7 @@ it("describes what it wraps, after a pointer rests on it", () => {
   act(() => vi.advanceTimersByTime(400));
   expect(trigger?.getAttribute("aria-describedby")).toBe(tip()?.id);
   point(trigger, "pointerout");
+  act(() => vi.advanceTimersByTime(120));
   expect(tip()).toBeNull();
   vi.useRealTimers();
 });

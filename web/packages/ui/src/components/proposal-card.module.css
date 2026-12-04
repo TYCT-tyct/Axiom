@@ -4,10 +4,10 @@
   display: grid;
   grid-template-rows: 1fr;
   transition:
-    grid-template-rows 250ms var(--ease),
-    opacity 200ms var(--ease),
-    margin 250ms var(--ease),
-    transform 250ms var(--ease);
+    grid-template-rows var(--d-collapse) var(--ease-tide),
+    opacity var(--d-collapse) var(--ease-out-water),
+    margin var(--d-collapse) var(--ease-tide),
+    transform var(--d-collapse) var(--ease-out-water);
 }
 
 .leaving {
@@ -22,7 +22,7 @@
   margin: 0;
   padding: 20px 24px 16px;
   overflow: hidden;
-  transition: padding 250ms var(--ease);
+  transition: padding var(--d-collapse) var(--ease-tide);
 }
 
 .leaving .card {

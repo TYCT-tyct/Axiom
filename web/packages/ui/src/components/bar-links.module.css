@@ -14,9 +14,7 @@
   font-size: var(--fs14);
   color: var(--t2);
   white-space: nowrap;
-  transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
+  transition: var(--tx-colour);
 }
 
 .link:hover {

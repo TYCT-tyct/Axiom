@@ -269,15 +269,15 @@
 
 /* The website's bar and the console's change in place (the topbar board): the mark and the avatar stay where they are,
    the rest of the page cross-fades, and only the console's sidebar moves, in from the left as the console opens and
-   out to it as the console is left. About 300 ms. */
+   out to it as the console is left. 320 ms in, 200 ms out. */
 ::view-transition-group(root) {
-  animation-duration: 300ms;
+  animation-duration: var(--d-slow);
 }
 ::view-transition-new(ax-side):only-child {
-  animation: ax-side-in 300ms cubic-bezier(0.23, 1, 0.32, 1);
+  animation: ax-side-in var(--d-slow) var(--ease-in-water);
 }
 ::view-transition-old(ax-side):only-child {
-  animation: ax-side-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: ax-side-out var(--d-base) var(--ease-out-water) forwards;
 }
 @keyframes ax-side-in {
   from {

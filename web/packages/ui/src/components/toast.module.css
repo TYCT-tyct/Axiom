@@ -8,7 +8,7 @@
 }
 
 .bar {
-  animation-duration: var(--ms);
+  animation-duration: var(--life);
 }
 
 .root:focus-within .bar {

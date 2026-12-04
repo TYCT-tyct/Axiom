@@ -136,6 +136,7 @@ export { moneyInput, parseMoney, setViewerTimeZone, useFormat } from "./format";
 export { type CommonMessages, chooseLanguage, type Language, languageNames, type Messages } from "./i18n";
 export { type GuideClient, type GuideProtocol, keyGuide } from "./key-guide";
 export { switchLanguage } from "./language";
+export { motion } from "./motion";
 export {
   chooseTheme,
   currentTheme,

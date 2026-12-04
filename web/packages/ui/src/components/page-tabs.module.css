@@ -23,9 +23,7 @@
   color: var(--t2);
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color 250ms ease-out,
-    color 250ms ease-out;
+  transition: var(--tx-colour);
 }
 
 .tab:hover {

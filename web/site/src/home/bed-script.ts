@@ -1,4 +1,5 @@
 import { own, timeline } from "@axiom/fx";
+import { motion } from "@axiom/ui";
 import type { Script } from "./script";
 
 // The sea bed's script (Site.dc.html M6): a dune of glyphs with the wordmark half buried in it, stirred by the pointer,
@@ -474,7 +475,7 @@ class BedRun implements Script<object> {
   private place(p: number, animate: boolean) {
     const reel = this.stage.querySelector<HTMLElement>(".reel");
     if (!reel) return;
-    reel.style.transition = animate ? "transform 250ms ease-out" : "none";
+    reel.style.transition = animate ? `transform ${motion.ms.base}ms ${motion.ease.tide}` : "none";
     reel.style.transform = `translateY(${-p * 26}px)`;
     for (const [j, child] of [...reel.children].entries()) child.classList.toggle("on", j === p + 1);
   }
