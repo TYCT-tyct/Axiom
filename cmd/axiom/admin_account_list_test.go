@@ -144,8 +144,12 @@ func TestListMoneyStaysInItsSite(t *testing.T) {
 			t.Errorf("%s spent %s this month, want %s", key, spent[key], amount)
 		}
 	}
-	if balance["bob@example.com"] != "0" || balance["Zed"] != "0" {
-		t.Errorf("bob's balance, whose row is another site's: %s and %s, want 0", balance["bob@example.com"], balance["Zed"])
+	rec = f.do(http.MethodGet, "/accounts/"+f.accountOf("bob@example.com"), "", as(s))
+	expectAdmin(t, "getAccount bob", rec, http.StatusOK, "")
+	decode(t, rec, &detail)
+	if balance["bob@example.com"] != "0" || balance["Zed"] != "0" || detail.Balance.Balance.Amount != "0" {
+		t.Errorf("bob's balance, whose row is another site's: %s, %s and %s in the detail, want 0",
+			balance["bob@example.com"], balance["Zed"], detail.Balance.Balance.Amount)
 	}
 }
 

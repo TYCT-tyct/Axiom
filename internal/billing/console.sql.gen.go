@@ -83,10 +83,11 @@ func (q *Queries) AccountsMoney(ctx context.Context, db DBTX, arg AccountsMoneyP
 
 const readBalance = `-- name: ReadBalance :many
 
-SELECT balance, floor, reserved, frozen FROM billing.balances WHERE account_id = $1
+SELECT site_id, balance, floor, reserved, frozen FROM billing.balances WHERE account_id = $1
 `
 
 type ReadBalanceRow struct {
+	SiteID   uuid.UUID
 	Balance  int64
 	Floor    int64
 	Reserved int64
@@ -105,6 +106,7 @@ func (q *Queries) ReadBalance(ctx context.Context, db DBTX, accountID uuid.UUID)
 	for rows.Next() {
 		var i ReadBalanceRow
 		if err := rows.Scan(
+			&i.SiteID,
 			&i.Balance,
 			&i.Floor,
 			&i.Reserved,

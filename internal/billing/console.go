@@ -36,14 +36,14 @@ type WorkspaceAt struct {
 
 // ReadBalance is account's money, read in tx, which must hold the account's scope. workspaces are the account's
 // workspaces, whose counters the month's spending is summed from, since the first instant of now's UTC month. An
-// account with no balance row has nothing.
+// account with no balance row in its own site has nothing.
 func ReadBalance(ctx context.Context, tx pg.Tx, account AccountAt, workspaces []uuid.UUID, now time.Time) (BalanceView, error) {
 	rows, err := queries.ReadBalance(ctx, tx, account.Account)
 	if err != nil {
 		return BalanceView{}, fmt.Errorf("billing: read the balance: %w", err)
 	}
 	var view BalanceView
-	if len(rows) > 0 {
+	if len(rows) > 0 && rows[0].SiteID == account.Site { // a row of another site is not this account's, as AccountsMoney joins
 		view = BalanceView{Balance: rows[0].Balance, Reserved: rows[0].Reserved, Floor: rows[0].Floor, Frozen: rows[0].Frozen}
 	}
 	view.SpentThisMonth, err = queries.SpentThisMonth(ctx, tx, SpentThisMonthParams{
