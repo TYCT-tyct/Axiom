@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { foundTargets, idTime, lookups, pagedOrder } from "./palette-found";
+import { fetchesMore, foundTargets, idTime, lookups, pagedOrder } from "./palette-found";
 
 const user = { id: "user_01jabcdefghjkmnpqrstvwxyz0", email: "lin@example.com" };
 // The TypeID specification's example: 01h455vb4pex5vsknk084sn02q is the UUIDv7 01890a5d-ac96-774b-bcce-b302099a8057,
@@ -126,3 +126,15 @@ it.each([
   const sought = pagedOrder(pages, orderId, next);
   expect({ found: sought.order?.id === orderId, more: sought.more }).toEqual(want);
 });
+
+it.each([
+  [true, false, false, true],
+  [true, true, false, false],
+  [true, false, true, false],
+  [false, false, false, false],
+])(
+  "asks for the next page only while it may hold the order and the last did not fail (%s, %s, %s)",
+  (more, fetching, failed, want) => {
+    expect(fetchesMore(more, fetching, failed)).toBe(want);
+  },
+);

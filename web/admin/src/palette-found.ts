@@ -136,3 +136,9 @@ export function foundTargets(
       : [];
   return [...users, ...recent, ...orders, ...requests];
 }
+
+// fetchesMore says whether the order search asks for the minute's next page: only while one may still hold the order,
+// none is already on its way, and the last one did not fail (a failed page is not asked for again in a loop).
+export function fetchesMore(more: boolean, fetching: boolean, failed: boolean): boolean {
+  return more && !fetching && !failed;
+}

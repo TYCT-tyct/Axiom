@@ -7,7 +7,7 @@ import i18next from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { groups, permissionsForPage, settingsGroups, settingsRoutes } from "./nav";
-import { foundTargets, lookups, pagedOrder } from "./palette-found";
+import { fetchesMore, foundTargets, lookups, pagedOrder } from "./palette-found";
 import { accountQuery, adminCallsQuery, paymentOrdersQuery, usersQuery } from "./queries";
 
 type Navigation = { main: ShellGroup[]; settings?: { entry: ShellEntry; groups: ShellGroup[] } };
@@ -117,10 +117,11 @@ function useFound(query: string): PaletteSection {
     enabled: Boolean(asked.order && site),
   });
   const sought = pagedOrder(minute.data?.pages ?? [], asked.order?.id ?? "", minute.hasNextPage);
-  const { fetchNextPage, isFetchingNextPage } = minute;
+  const { fetchNextPage, isFetchingNextPage, isFetchNextPageError } = minute;
+  // A page that failed is not asked for again: the search stops there instead of retrying in a loop.
   useEffect(() => {
-    if (sought.more && !isFetchingNextPage) void fetchNextPage();
-  }, [sought.more, isFetchingNextPage, fetchNextPage]);
+    if (fetchesMore(sought.more, isFetchingNextPage, isFetchNextPageError)) void fetchNextPage();
+  }, [sought.more, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
   const calls = useInfiniteQuery({
     ...adminCallsQuery({ request_id: asked.request, since: asked.since }),
     enabled: Boolean(asked.request),
