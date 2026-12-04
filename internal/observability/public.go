@@ -186,11 +186,12 @@ type ModelSpend struct {
 }
 
 // ReadAccountSpend reads the account's spend since since, by model name and currency, from the hourly usage rollup, in
-// tx, which must hold the account's scope: every name it called successfully, a free one at zero. A pending call is not
-// in the rollup (README.md「写入」).
+// tx, which must hold the account's scope: every name it called successfully, a free one at zero, and every name it was
+// charged for, a failed call that delivered content among them (docs/domains/billing.md). A pending call is not in the
+// rollup (README.md「写入」).
 func ReadAccountSpend(ctx context.Context, tx pg.Tx, account uuid.UUID, since time.Time) ([]ModelSpend, error) {
 	rows, err := tx.Query(ctx, `SELECT model, currency, sum(spend)::text FROM observability.usage_hourly
- WHERE account_id = $1 AND hour >= $2 GROUP BY 1, 2 HAVING sum(successes) > 0`, account, since)
+ WHERE account_id = $1 AND hour >= $2 GROUP BY 1, 2 HAVING sum(successes) > 0 OR sum(spend) > 0`, account, since)
 	if err != nil {
 		return nil, fmt.Errorf("observability: read the account's spend: %w", err)
 	}

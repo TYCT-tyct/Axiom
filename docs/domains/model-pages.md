@@ -21,7 +21,7 @@
 | `getModelSpeed` | 一个模型 24 小时、7 天或 30 天里每个整点的首字、速度、500 token 回复和生成时间的 P50/P75/P90/P99，每条线路一组，另有不分线路的一组 | `public_speed_hourly` |
 | `listModelPriceChanges` | 近 366 天发布和撤下的美元参考价及窗口开始时生效的那一版，按时间先后；撤下的一项不带价格，到下一版之前是空档 | `catalog.reference_price` |
 | `listLines` | 站点公开模型用到的每条线路：名字、地区、数据政策、服务的模型，昨天为止 7 天的每日可用率、首字与速度中位数、token，整条线路一份、每个模型各一份 | 两张汇总表、线路资料 |
-| `listModelSpend` | 登录账户本 UTC 月成功调用过的每个模型和花费，免费模型花费为 0（要 `calls.view`） | `usage_hourly` |
+| `listModelSpend` | 登录账户本 UTC 月成功调用过或被收过费的每个模型和花费，免费模型花费为 0，收费的失败调用计入花费（要 `calls.view`） | `usage_hourly` |
 | `listDocEntries` | 搜索的四个文档条目，中英标题和一句说明 | 代码里的固定列表 |
 | `sendFeedback`、`listFeedback`（后台） | 三种反馈（缺模型、缺语言、页面有误）；后台按站点和种类倒序翻页 | `accounts.feedback` |
 | `listLineProfiles`、`setLineProfile`（后台） | 线路的名字、地区和数据政策 | `suppliers.supplier_groups` |

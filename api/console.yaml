@@ -3413,8 +3413,9 @@ paths:
       description: >-
         The account's spend in its own currency on each public model since the start of the current UTC month, from
         the hourly usage rollup (the source of `getUsageStatistics`): what the models pages show as「你这个月」and
-        what「只看我用过的」filters by. A model the account called successfully this month is listed, a free one at zero
-        spend; one it did not is absent. Calls under an alias
+        what「只看我用过的」filters by. A model the account called successfully or was charged for this month is
+        listed, a free one at zero spend, a charged failed call counted in its spend; one it did not is absent. Calls
+        under an alias
         or a dated name count for the model the name resolves to now; a name that resolves to nothing is left out.
         Pending calls are not counted, as in `listCalls`.
       security:

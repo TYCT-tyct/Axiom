@@ -284,17 +284,18 @@ func leftCalls(site, a, b uuid.UUID, at time.Time) []CallRecord {
 	return calls
 }
 
-// TestAccountSpendListsFreeModels: a model the account called successfully this month is listed even at no spend; one it
-// only failed on is not.
+// TestAccountSpendListsFreeModels: a model the account called successfully this month is listed even at no spend, and
+// one it was charged for only on failed calls is listed at that spend; one it only failed on free of charge is not.
 func TestAccountSpendListsFreeModels(t *testing.T) {
 	t.Parallel()
 	db := openDB(t)
 	account := uuid.NewV7()
 	at := time.Now().Add(-10 * time.Minute).UTC()
-	free, failed := record(account, at), record(account, at)
+	free, failed, charged := record(account, at), record(account, at), record(account, at)
 	free.Model, free.ErrorKind, free.PriceNano, free.Free = "acme/free", "", 0, true
-	failed.Model, failed.PriceNano, failed.Free = "acme/failed", 0, true
-	keep(t, db, free, failed)
+	failed.Model, failed.ErrorKind, failed.PriceNano, failed.Free = "acme/failed", "timeout", 0, true
+	charged.Model, charged.ErrorKind, charged.PriceNano, charged.Free = "acme/charged", "timeout", 700, false
+	keep(t, db, free, failed, charged)
 	for usageBatch(t, db, 10) {
 	}
 	var got []ModelSpend
@@ -304,7 +305,8 @@ func TestAccountSpendListsFreeModels(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff([]ModelSpend{{Model: "acme/free", Currency: "USD", Nano: "0"}}, got); diff != "" {
+	want := []ModelSpend{{Model: "acme/charged", Currency: "USD", Nano: "700"}, {Model: "acme/free", Currency: "USD", Nano: "0"}}
+	if diff := cmp.Diff(want, got, cmpopts.SortSlices(func(a, b ModelSpend) bool { return a.Model < b.Model })); diff != "" {
 		t.Errorf("(-want +got):\n%s", diff)
 	}
 }
