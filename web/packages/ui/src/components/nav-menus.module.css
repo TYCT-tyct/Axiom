@@ -8,7 +8,19 @@
   gap: 2px;
 }
 
+/* A button of the bar's menus: no border, the page's text, a rounded wash on hover. */
+.bare16 {
+  border: 0;
+  border-radius: var(--r8);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs16);
+  line-height: var(--lh16);
+  cursor: pointer;
+}
+
 .trigger {
+  composes: bare16;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -16,15 +28,8 @@
   gap: 4px;
   height: 36px;
   padding: 0 12px;
-  border: 0;
-  border-radius: var(--r8);
-  background: transparent;
-  font: inherit;
-  font-size: var(--fs16);
-  line-height: var(--lh16);
   color: var(--t2);
   white-space: nowrap;
-  cursor: pointer;
   transition:
     background-color 250ms ease-out,
     color 250ms ease-out;
@@ -190,22 +195,16 @@
 }
 
 .foldHead {
+  composes: bare16;
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
   min-height: 44px;
   padding: 0 10px;
-  border: 0;
-  border-radius: var(--r8);
-  background: transparent;
-  font: inherit;
-  font-size: var(--fs16);
-  line-height: var(--lh16);
   color: var(--t1);
   text-align: left;
   text-decoration: none;
-  cursor: pointer;
 }
 
 .foldHead:hover {

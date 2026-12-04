@@ -8,6 +8,7 @@ import {
   navPlace,
   Popover,
   searchKeys,
+  shared,
   usePreferences,
 } from "@axiom/ui";
 import { type MouseEvent, useState } from "react";
@@ -59,7 +60,7 @@ export function Topbar({
         <button type="button" className={s.search} aria-haspopup="dialog" onClick={search.toggle}>
           <SearchIcon />
           <span className={s.searchText}>{t("search.label")}</span>
-          <kbd>{searchKeys()}</kbd>
+          <kbd className={shared.kbd}>{searchKeys()}</kbd>
         </button>
         <button
           type="button"

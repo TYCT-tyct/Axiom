@@ -121,28 +121,13 @@
 }
 
 .link {
+  composes: cover from "@axiom/ui/shared.module.css";
   font-weight: 500;
   font-size: var(--fs14);
   line-height: var(--lh14);
   color: var(--t1);
   text-decoration: none;
   overflow-wrap: anywhere;
-}
-
-.link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r12);
-}
-
-.link:focus-visible {
-  outline: none;
-}
-
-.link:focus-visible::after {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
 }
 
 .card code,

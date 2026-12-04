@@ -1,4 +1,4 @@
-import { SegmentedControl } from "@axiom/ui";
+import { SegmentedControl, shared } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Entry } from "./catalog";
@@ -98,6 +98,7 @@ function Calculator({ entry }: { entry: Entry }) {
     <label key={key} className={s.field}>
       <span>{label}</span>
       <input
+        className={s.entry}
         type="text"
         inputMode="decimal"
         value={values[key]}
@@ -118,7 +119,9 @@ function Calculator({ entry }: { entry: Entry }) {
         : null}
       <div className={s.result}>
         <span>{t("modelList.detail.price.monthly")}</span>
-        <b aria-live="polite">{monthText(month)}</b>
+        <b className={shared.bigNumber} aria-live="polite">
+          {monthText(month)}
+        </b>
       </div>
       <p>{t("modelList.detail.price.calcNote")}</p>
     </div>

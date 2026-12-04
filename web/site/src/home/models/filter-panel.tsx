@@ -1,4 +1,4 @@
-import { classes, Glyph, Icon } from "@axiom/ui";
+import { classes, Glyph, Icon, shared } from "@axiom/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Entry, features, inputKinds, outputKinds } from "./catalog";
@@ -116,7 +116,7 @@ function Group({
     <div className={classes(s.group, open && s.open)}>
       <button type="button" className={s.head} aria-expanded={open} onClick={onToggle}>
         <span>{title}</span>
-        {chosen ? <em>{chosen}</em> : null}
+        {chosen ? <em className={shared.count}>{chosen}</em> : null}
         <Icon name="down" width="16" height="16" />
       </button>
       <div className={s.fold}>

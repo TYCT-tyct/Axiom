@@ -138,10 +138,6 @@
 
 .params code {
   padding: 2px 8px;
-  border-radius: var(--r6);
-  background: var(--hover);
-  font-family: var(--family-mono);
-  font-size: var(--fs12);
   line-height: var(--lh12);
   color: var(--t1);
 }

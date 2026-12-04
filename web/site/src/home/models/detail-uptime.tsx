@@ -1,4 +1,4 @@
-import { classes } from "@axiom/ui";
+import { classes, shared } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { Legend, ModelChart } from "./chart";
 import { availabilityFloor } from "./chart-scale";
@@ -29,12 +29,12 @@ function Strip({
   return (
     <div className={classes(s.row, main && s.main)}>
       <div className={s.name}>
-        <b>{name}</b>
-        <span>{sub}</span>
+        <b className={shared.strong14}>{name}</b>
+        <span className={shared.sub}>{sub}</span>
       </div>
       <div className={s.figure}>
         <b>{format.pct(ratio, 2)}</b>
-        <span>{t("modelList.detail.uptime.days")}</span>
+        <span className={shared.sub}>{t("modelList.detail.uptime.days")}</span>
       </div>
       <div className={s.cells}>
         {cells.map((cell, at) => {

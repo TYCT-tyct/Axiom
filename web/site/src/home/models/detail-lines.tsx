@@ -1,5 +1,5 @@
 import type { Schemas } from "@axiom/api";
-import { classes } from "@axiom/ui";
+import { classes, shared } from "@axiom/ui";
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { type Cell, daysBack, strip, stripRatio } from "./days";
@@ -95,8 +95,8 @@ function Name({ row }: { row: LineRow }) {
     <div className={s.name}>
       <Mark name={row.name} size="sm" />
       <div>
-        <b>{row.name}</b>
-        <span>{row.where}</span>
+        <b className={shared.strong14}>{row.name}</b>
+        <span className={shared.sub}>{row.where}</span>
       </div>
     </div>
   );

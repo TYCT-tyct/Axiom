@@ -1,5 +1,5 @@
 import type { Schemas } from "@axiom/api";
-import { classes, SegmentedControl } from "@axiom/ui";
+import { classes, SegmentedControl, shared } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Entry } from "./catalog";
@@ -165,7 +165,7 @@ function PerfCard({
         <em>{t(`modelList.detail.perf.${hint}` as "modelList.detail.perf.firstHint")}</em>
       </div>
       <div className={s.best}>
-        <b>
+        <b className={shared.bigNumber}>
           {best ? write(best.value) : "—"}
           {best && fast ? <small> {t("modelList.detail.perf.perSecond")}</small> : null}
         </b>

@@ -56,14 +56,6 @@
   overflow: hidden;
 }
 
-.best b {
-  font-size: var(--fs24);
-  line-height: var(--lh24);
-  font-weight: 500;
-  color: var(--t1);
-  font-variant-numeric: tabular-nums;
-}
-
 .best small {
   font-size: var(--fs12);
   font-weight: 400;

@@ -71,13 +71,7 @@
 }
 
 .columnLink {
-  min-width: 0;
-  font-weight: 500;
-  font-size: var(--fs16);
-  line-height: var(--lh16);
-  color: var(--t1);
-  text-decoration: none;
-  overflow-wrap: anywhere;
+  composes: heading16 from "./shared.module.css";
 }
 
 .columnLink:hover {

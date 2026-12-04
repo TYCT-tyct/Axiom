@@ -5,7 +5,7 @@ import { type Entry, firstOf } from "./catalog";
 import { useModelFormat } from "./format";
 import { CompareTick, descriptionOf, weeksOf } from "./model-card";
 import s from "./model-table.module.css";
-import { Badges, Mark } from "./parts";
+import { Badges, IdCopy, Mark } from "./parts";
 import { modelPath } from "./paths";
 
 // The list as a table: one aligned row per model, its older versions folded under it. The name is the row's link and
@@ -89,10 +89,7 @@ function Row({
             ) : null}
           </div>
           <div className={s.line2}>
-            <code>{entry.id}</code>
-            <span className={s.copy}>
-              <CopyButton text={entry.id} label={t("modelList.copyId")} compact />
-            </span>
+            <IdCopy id={entry.id} className={s.copy} />
             <span className={s.description}>{descriptionOf(entry, format.lang)}</span>
           </div>
         </div>

@@ -69,21 +69,15 @@
   color: var(--t2);
 }
 
-.field input {
-  all: unset;
-  box-sizing: border-box;
-  height: 36px;
+.entry {
+  composes: control36 from "@axiom/ui/shared.module.css";
   padding: 0 10px;
-  border-radius: var(--r8);
-  box-shadow: inset 0 0 0 1px var(--ctl-line);
-  font-size: var(--fs14);
-  color: var(--t1);
   text-align: right;
   font-variant-numeric: tabular-nums;
   transition: box-shadow 250ms ease-out;
 }
 
-.field input:focus {
+.entry:focus {
   box-shadow: inset 0 0 0 2px var(--focus);
 }
 
@@ -104,14 +98,6 @@
 .result span {
   font-size: var(--fs14);
   color: var(--t2);
-}
-
-.result b {
-  font-size: var(--fs24);
-  line-height: var(--lh24);
-  font-weight: 500;
-  color: var(--t1);
-  font-variant-numeric: tabular-nums;
 }
 
 .calc p {
@@ -170,7 +156,7 @@
     grid-template-columns: 72px minmax(0, 1fr) auto;
   }
 
-  .field input {
+  .entry {
     height: 44px;
   }
 

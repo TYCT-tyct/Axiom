@@ -27,7 +27,7 @@ export { BoardTable } from "./components/board-table";
 export { BrandSwatch } from "./components/brand-swatch";
 export { ButtonRow } from "./components/button-row";
 export { Card } from "./components/card";
-export { BarChart, LineChart } from "./components/chart";
+export { BarChart, LineChart, SeriesHeads } from "./components/chart";
 export { ChipField } from "./components/chip-field";
 export { CodeBlock } from "./components/code-block";
 export {
@@ -131,6 +131,7 @@ export { SecretField } from "./components/secret-field";
 export { SegmentedControl } from "./components/segmented-control";
 export { SelectBox } from "./components/select-box";
 export { SettingRow } from "./components/setting-row";
+export { shared } from "./components/shared";
 export { Sparkline } from "./components/sparkline";
 export {
   DataState,

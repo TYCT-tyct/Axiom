@@ -12,23 +12,13 @@
   min-width: 0;
 }
 
-.name b {
-  font-weight: 500;
-  font-size: var(--fs14);
-  line-height: var(--lh14);
-  color: var(--t1);
+/* the board's .mdlnm span rule reaches the mark as well: muted, on the 12px line */
+.name > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.name span {
-  font-size: var(--fs12);
   line-height: var(--lh12);
   color: var(--t2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .availability {

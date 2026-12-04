@@ -1,4 +1,4 @@
-import { Glyph } from "@axiom/ui";
+import { Glyph, shared } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { type Entry, features, inputKinds, outputKinds } from "./catalog";
 import s from "./detail-abilities.module.css";
@@ -96,7 +96,9 @@ export function AbilitiesSection({ entry }: { entry: Entry }) {
         {entry.params.length ? (
           <div>
             {entry.params.map((param) => (
-              <code key={param}>{param}</code>
+              <code key={param} className={shared.code}>
+                {param}
+              </code>
             ))}
           </div>
         ) : (

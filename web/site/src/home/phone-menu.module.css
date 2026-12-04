@@ -4,17 +4,7 @@
 }
 
 .button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r8);
-  background: transparent;
-  color: var(--t2);
-  cursor: pointer;
+  composes: iconButton44 from "@axiom/ui/shared.module.css";
 }
 
 .button:hover {

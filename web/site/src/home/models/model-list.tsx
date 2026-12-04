@@ -1,5 +1,15 @@
 import { ApiError } from "@axiom/api";
-import { ActionButton, classes, DataState, Glyph, SegmentedControl, SidePanel, Toast, useUrlParams } from "@axiom/ui";
+import {
+  ActionButton,
+  classes,
+  DataState,
+  Glyph,
+  SegmentedControl,
+  SidePanel,
+  shared,
+  Toast,
+  useUrlParams,
+} from "@axiom/ui";
 import { type ReactNode, useContext, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShellContext } from "../models-frame";
@@ -86,6 +96,7 @@ function Search({ value, onChange }: { value: string; onChange: (q: string) => v
     <label className={s.search}>
       <Glyph name="search" />
       <input
+        className={shared.bareInput}
         type="search"
         value={value}
         placeholder={t("modelList.list.search")}
@@ -195,7 +206,7 @@ function Controls({
   const button = (
     <button type="button" className={s.filterButton} aria-haspopup="dialog" onClick={onSheet}>
       {t("modelList.filter.button")}
-      {active ? <em>{active}</em> : null}
+      {active ? <em className={shared.count}>{active}</em> : null}
     </button>
   );
   const viewSeg = (

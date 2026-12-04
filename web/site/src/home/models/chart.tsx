@@ -1,4 +1,4 @@
-import { classes } from "@axiom/ui";
+import { classes, SeriesHeads } from "@axiom/ui";
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import s from "./chart.module.css";
 import { areaPath, linePath, plotHeight, plotWidth, type Scale, scaleOf, slotAt, stack, xAt, yAt } from "./chart-scale";
@@ -279,11 +279,7 @@ function ChartTable({
       <thead>
         <tr>
           <td />
-          {series.map((one) => (
-            <th key={one.key} scope="col">
-              {one.label}
-            </th>
-          ))}
+          <SeriesHeads series={series} />
         </tr>
       </thead>
       <tbody>
@@ -317,7 +313,7 @@ export function Legend({
             key={item.key}
             type="button"
             aria-pressed={!item.off}
-            className={classes(item.off && s.off)}
+            className={classes(s.legendButton, item.off && s.off)}
             onClick={() => onToggle(item.key)}
           >
             <i className={colourClass(item.colour)} />

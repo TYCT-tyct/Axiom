@@ -34,22 +34,6 @@
   flex: 1;
 }
 
-.head em {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  box-sizing: border-box;
-  border-radius: 9px;
-  background: var(--t1);
-  color: var(--page);
-  font-style: normal;
-  font-size: var(--fs12);
-  font-weight: 400;
-}
-
 .head svg {
   color: var(--t2);
   transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -82,23 +66,19 @@
   transition: opacity 200ms ease-out 60ms;
 }
 
-.check,
-.mine {
-  all: unset;
-  box-sizing: border-box;
-  position: relative;
+.row {
+  composes: rowButton from "@axiom/ui/shared.module.css";
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 10px;
   width: 100%;
-  min-height: 32px;
   padding: 0 8px;
-  border-radius: var(--r8);
-  font-size: var(--fs14);
-  color: var(--t1);
-  cursor: pointer;
-  transition: background-color 150ms ease-out;
+}
+
+.check,
+.mine {
+  composes: row;
 }
 
 .check:hover,
@@ -218,11 +198,7 @@
 
 /* the native box carries the state for the keyboard and a screen reader; the drawn one shows it */
 .input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
+  composes: nativeBox from "@axiom/ui/shared.module.css";
 }
 
 /* the stepped slider: the filled part of the track is what passes */

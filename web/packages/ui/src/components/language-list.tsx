@@ -4,6 +4,7 @@ import { type Language, languageNames } from "../i18n";
 import { browserLanguage, languageChoices, recentLanguages } from "../language";
 import { Icon } from "./icon";
 import s from "./language-list.module.css";
+import { shared } from "./shared";
 
 // Where a missing language is asked for: an address the site gives, or what the site does itself (opens its form).
 export type Ask = string | (() => void);
@@ -47,6 +48,7 @@ export function LanguageList({ query, at, onQuery, onMove, onPick, onEscape, ask
       <label className={s.search}>
         <Icon name="search" />
         <input
+          className={shared.bareInput}
           ref={input}
           type="text"
           role="combobox"

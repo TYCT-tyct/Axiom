@@ -1,9 +1,9 @@
-import { CopyButton, classes, Glyph, Sparkline, useFormat } from "@axiom/ui";
+import { classes, Glyph, Sparkline, useFormat } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { type Entry, firstOf } from "./catalog";
 import { type ModelFormat, useModelFormat } from "./format";
 import s from "./model-card.module.css";
-import { Badges, Mark } from "./parts";
+import { Badges, IdCopy, Mark } from "./parts";
 import { modelPath } from "./paths";
 
 // One model as a card (the list's default view): the model's name is the link and covers the card, so the whole card
@@ -82,7 +82,6 @@ export function ModelCard({
   picked: boolean;
   onPick: () => void;
 }) {
-  const { t } = useTranslation();
   const format = useModelFormat();
   const meta = useMetaLine(entry, member);
   const description = descriptionOf(entry, format.lang);
@@ -98,10 +97,7 @@ export function ModelCard({
             <Badges entry={entry} now={now} />
           </div>
           <div className={s.id}>
-            <code>{entry.id}</code>
-            <span className={s.copy}>
-              <CopyButton text={entry.id} label={t("modelList.copyId")} compact />
-            </span>
+            <IdCopy id={entry.id} className={s.copy} />
           </div>
         </div>
         <Week entry={entry} format={format} compact={phone} />

@@ -35,31 +35,9 @@
   min-width: 0;
 }
 
-.link {
-  min-width: 0;
-  font-weight: 500;
-  font-size: var(--fs16);
-  line-height: var(--lh16);
-  color: var(--t1);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
 /* the name's link covers the whole card */
-.link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r12);
-}
-
-.link:focus-visible {
-  outline: none;
-}
-
-.link:focus-visible::after {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+.link {
+  composes: heading16 cover from "@axiom/ui/shared.module.css";
 }
 
 .id {
@@ -249,9 +227,5 @@
 
 /* the native box carries the state; the drawn one shows it */
 .input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
+  composes: nativeBox from "@axiom/ui/shared.module.css";
 }

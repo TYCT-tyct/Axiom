@@ -1,5 +1,5 @@
 import type { Schemas } from "@axiom/api";
-import { NavIcon, navGroups, navPath, parseMoney, useFormat } from "@axiom/ui";
+import { classes, NavIcon, navGroups, navPath, parseMoney, shared, useFormat } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { type KeyboardEvent, useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -223,7 +223,7 @@ function CloseKeys({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   return (
     <>
-      <kbd className={s.wide}>{keys.esc}</kbd>
+      <kbd className={classes(shared.kbd, s.wide)}>{keys.esc}</kbd>
       <button type="button" className={s.close} aria-label={t("search.close")} onClick={onClose}>
         <CloseIcon />
       </button>
@@ -250,16 +250,16 @@ function KeyHints() {
   return (
     <div className={s.keys}>
       <span>
-        <kbd>{keys.up}</kbd>
-        <kbd>{keys.down}</kbd>
+        <kbd className={shared.kbd}>{keys.up}</kbd>
+        <kbd className={shared.kbd}>{keys.down}</kbd>
         {t("search.move")}
       </span>
       <span>
-        <kbd>{keys.enter}</kbd>
+        <kbd className={shared.kbd}>{keys.enter}</kbd>
         {t("search.open")}
       </span>
       <span>
-        <kbd>{keys.esc}</kbd>
+        <kbd className={shared.kbd}>{keys.esc}</kbd>
         {t("search.close")}
       </span>
     </div>

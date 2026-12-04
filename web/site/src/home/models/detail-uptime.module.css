@@ -28,24 +28,6 @@
   min-width: 0;
 }
 
-.name b {
-  font-weight: 500;
-  font-size: var(--fs14);
-  line-height: var(--lh14);
-  color: var(--t1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.name span,
-.figure span {
-  font-size: var(--fs12);
-  line-height: var(--lh12);
-  color: var(--t2);
-  white-space: nowrap;
-}
-
 .figure {
   align-items: flex-end;
 }

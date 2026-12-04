@@ -287,15 +287,7 @@
 }
 
 .foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 24px;
-  margin-top: 72px;
-  font-size: var(--fs12);
-  line-height: var(--lh12);
-  color: var(--t2);
+  composes: pageFoot from "./shared.module.css";
 }
 
 .footText {

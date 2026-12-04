@@ -1,4 +1,4 @@
-import { classes } from "@axiom/ui";
+import { CopyButton, classes } from "@axiom/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { type Entry, isNew } from "./catalog";
@@ -93,4 +93,17 @@ export const Controls = ({ children }: { children: ReactNode }) => <div classNam
 export function Pending() {
   const { t } = useTranslation();
   return <em className={s.pending}>{t("modelList.pending")}</em>;
+}
+
+// A model's ID with the button that copies it.
+export function IdCopy({ id, className }: { id: string; className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <code>{id}</code>
+      <span className={className}>
+        <CopyButton text={id} label={t("modelList.copyId")} compact />
+      </span>
+    </>
+  );
 }

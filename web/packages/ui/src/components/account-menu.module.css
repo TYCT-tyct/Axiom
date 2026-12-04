@@ -45,15 +45,6 @@
   white-space: nowrap;
 }
 
-.whoText span {
-  font-size: var(--fs12);
-  line-height: var(--lh12);
-  color: var(--t2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .rule {
   display: block;
   height: var(--bw);

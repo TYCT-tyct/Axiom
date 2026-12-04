@@ -13,16 +13,20 @@
   height: var(--h);
 }
 
-.yAxis span {
+.yAxis span,
+.xAxis span {
   position: absolute;
-  right: 10px;
-  top: var(--at);
-  transform: translateY(-50%);
   font-size: var(--fs12);
   line-height: var(--lh12);
   color: var(--t2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.yAxis span {
+  right: 10px;
+  top: var(--at);
+  transform: translateY(-50%);
 }
 
 .plot {
@@ -122,18 +126,22 @@
   --sc: var(--t2);
 }
 
-.markDot {
+.markDot,
+.dot {
   position: absolute;
   left: var(--x);
   top: var(--y);
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--t1);
   /* a halo of the card around the dot, decoration and not an edge: four hairlines wide */
   box-shadow: 0 0 0 calc(var(--bw) * 4) var(--cardBg);
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+.markDot {
+  background: var(--t1);
   opacity: 0;
 }
 
@@ -171,17 +179,7 @@
 }
 
 .dot {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
   background: var(--sc);
-  /* a halo of the card around the dot, decoration and not an edge: four hairlines wide */
-  box-shadow: 0 0 0 calc(var(--bw) * 4) var(--cardBg);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
 }
 
 .tip {
@@ -253,15 +251,9 @@
 }
 
 .xAxis span {
-  position: absolute;
   top: 0;
   left: var(--at);
   transform: translateX(-50%);
-  font-size: var(--fs12);
-  line-height: var(--lh12);
-  color: var(--t2);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .legend {
@@ -276,20 +268,13 @@
   margin-left: 0;
 }
 
-.legend button {
-  all: unset;
-  box-sizing: border-box;
-  position: relative;
+.legendButton {
+  composes: rowButton from "@axiom/ui/shared.module.css";
   display: inline-flex;
   align-items: center;
   gap: 8px;
   height: 32px;
   padding: 0 10px 0 8px;
-  border-radius: var(--r8);
-  font-size: var(--fs14);
-  color: var(--t1);
-  cursor: pointer;
-  transition: background-color 150ms ease-out;
 }
 
 .legend button:hover {

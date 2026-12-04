@@ -8,22 +8,10 @@
 }
 
 .tab {
-  all: unset;
-  box-sizing: border-box;
+  composes: tab14 reach from "@axiom/ui/shared.module.css";
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
   padding: 0 12px;
-  border-radius: var(--r8);
-  font-size: var(--fs14);
   color: var(--t2);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 250ms ease-out,
-    color 250ms ease-out;
 }
 
 .tab em {
@@ -51,20 +39,8 @@
 }
 
 .chip {
-  all: unset;
-  box-sizing: border-box;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 6px 0 10px;
-  border-radius: var(--r8);
-  box-shadow: inset 0 0 0 var(--bw) var(--line3);
-  font-size: var(--fs12);
+  composes: chip12 reach from "@axiom/ui/shared.module.css";
   color: var(--t1);
-  cursor: pointer;
-  transition: background-color 150ms ease-out;
 }
 
 .chip:hover {
@@ -78,6 +54,7 @@
 }
 
 .clear {
+  composes: reach from "@axiom/ui/shared.module.css";
   all: unset;
   position: relative;
   height: 28px;
@@ -118,17 +95,5 @@
   .chip,
   .clear {
     height: 32px;
-  }
-
-  .tab::before,
-  .chip::before,
-  .clear::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: max(100%, 44px);
-    height: 44px;
-    transform: translate(-50%, -50%);
   }
 }
