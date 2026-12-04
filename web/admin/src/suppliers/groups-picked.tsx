@@ -131,7 +131,7 @@ function GroupsDialog({
           (step, key) => send(detail.supplier.id, step, reason, key),
         )
       }
-      explain={(error) => explainStopped<Step>(t, error, (step) => step.group.name)}
+      explain={(error) => explainStopped<Step>(t, error, (step) => step.group.name, errors.message)}
       done={() => null}
       toast={said}
       onClose={onClose}

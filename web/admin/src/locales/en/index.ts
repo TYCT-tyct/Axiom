@@ -111,6 +111,8 @@ export const initial = {
       join: ", ",
       sep: ". ",
       done: "Done: {{names}}",
+      refused: "Refused: {{items}}",
+      refusedItem: "{{name}} ({{why}})",
       auth: "{{name}} was refused: the session ended, or there is no permission",
       unknown: "{{name}} got no answer, so it is not known whether it was done",
       unsent: "Not sent: {{names}}. Sending again does only the rest",

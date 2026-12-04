@@ -32,6 +32,7 @@ export class StoppedRun<T> extends ApiError {
     readonly done: T[],
     readonly stoppedAt: T,
     readonly unsent: T[],
+    readonly refused: { item: T; error: ApiError }[],
   ) {
     super(cause.status, cause.requestId, {
       cause,
@@ -53,11 +54,11 @@ export async function runPlan<T, A>(
   let replayed = true;
   for (const [at, { item, key }] of plan.steps.entries()) {
     const id = idOf(item);
-    if (plan.answers.has(id)) continue;
+    // An item answered, or refused by the server, is final for this plan: a person reopens the dialog to try it again.
+    if (plan.answers.has(id) || plan.refused.has(id)) continue;
     try {
       const sent = await send(item, key);
       replayed &&= sent.replayed;
-      plan.refused.delete(id);
       plan.answers.set(id, sent.data);
     } catch (error) {
       if (ownRefusal(error)) {
@@ -69,6 +70,7 @@ export async function runPlan<T, A>(
           plan.steps.map((step) => step.item).filter((one) => plan.answers.has(idOf(one))),
           item,
           rest.filter((one) => !plan.answers.has(idOf(one)) && !plan.refused.has(idOf(one))),
+          outcomeOf(plan, idOf).failed,
         );
       } else {
         throw error;
@@ -92,15 +94,28 @@ export function outcomeOf<T, A>(plan: Plan<T, A>, idOf: (item: T) => string) {
   };
 }
 
-// explainStopped is what a dialog says of a run that stopped: what was done, where it stopped and why, what was not sent,
-// and that sending again does only the rest. Nothing for an error that is not a stop, which keeps the dialog's own words.
-export function explainStopped<T>(t: TFunction, error: unknown, nameOf: (item: T) => string) {
+// explainStopped is what a dialog says of a run that stopped: what was done, what the server refused (reasonOf words each
+// refusal as the dialog's result lines do), where it stopped and why, what was not sent, and that sending again does only
+// the rest. Nothing for an error that is not a stop, which keeps the dialog's own words.
+export function explainStopped<T>(
+  t: TFunction,
+  error: unknown,
+  nameOf: (item: T) => string,
+  reasonOf: (error: ApiError) => string,
+) {
   if (!(error instanceof StoppedRun)) return undefined;
   const stopped = error as StoppedRun<T>;
   const names = (items: T[]) => items.map(nameOf).join(t("change.bulkStopped.join"));
   const auth = error.status === 401 || error.status === 403;
   return [
     stopped.done.length > 0 ? t("change.bulkStopped.done", { names: names(stopped.done) }) : undefined,
+    stopped.refused.length > 0
+      ? t("change.bulkStopped.refused", {
+          items: stopped.refused
+            .map((one) => t("change.bulkStopped.refusedItem", { name: nameOf(one.item), why: reasonOf(one.error) }))
+            .join(t("change.bulkStopped.join")),
+        })
+      : undefined,
     t(auth ? "change.bulkStopped.auth" : "change.bulkStopped.unknown", { name: nameOf(stopped.stoppedAt) }),
     stopped.unsent.length > 0 ? t("change.bulkStopped.unsent", { names: names(stopped.unsent) }) : undefined,
   ]

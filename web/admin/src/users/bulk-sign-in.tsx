@@ -86,6 +86,7 @@ function BulkSignInDialog({
   const { t } = useTranslation();
   const off = direction === "off";
   const changed = useRef(false);
+  const errors = useErrors();
   // The plan is made once, so a send again after a refusal that stopped it keeps its keys and does only the rest.
   const [plan] = useState(() => planOf<User>(targets));
   const state = (stopped: boolean) => t(stopped ? "users.account.signInDisabled" : "users.account.signInActive");
@@ -115,7 +116,7 @@ function BulkSignInDialog({
       diff={[{ label: t("users.account.signIn"), before: state(!off), after: state(off) }]}
       verdict
       read={() => ({ disabled: off })}
-      explain={(error) => explainStopped<User>(t, error, who)}
+      explain={(error) => explainStopped<User>(t, error, who, errors.message)}
       send={async (body, { reason }) => {
         const outcome = await applyBulk(plan, (user, itemKey) =>
           unwrapEmptyChange(

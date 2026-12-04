@@ -1,4 +1,4 @@
-import { type AdminSchemas, ApiError, adminApi, unwrapChange } from "@axiom/api";
+import { type AdminSchemas, type ApiError, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
 import { ActionButton, DiffRows, type Selection, SelectionBar, Stack, Text, useFormat } from "@axiom/ui";
 import { useEffect, useRef, useState } from "react";
@@ -63,11 +63,19 @@ function useNamed() {
     t("approvals.board.bulk.named", { name: proposalTitle(t, format, approval), id: approval.id.slice(-8) });
 }
 
+// The words for a proposal the server refused: its own for an approval decided or lapsed meanwhile, else the server's.
+function useRefusal() {
+  const { t } = useTranslation();
+  const errors = useErrors();
+  return (error: ApiError) => (error.code === "conflict" ? t("approvals.conflict") : errors.message(error));
+}
+
 function BulkDialog({ targets, onClose }: { targets: Approval[]; onClose: (changed: boolean) => void }) {
   const { t } = useTranslation();
   const format = useFormat();
   const changed = useRef(false);
   const named = useNamed();
+  const why = useRefusal();
   // The plan is made once, so a send again after a refusal that stopped it keeps its keys and does only the rest.
   const [plan] = useState(() => planOf<Approval, Approval>(targets));
   const kind = t(`approvals.risk.${(targets[0] as Approval).risk}`);
@@ -93,7 +101,7 @@ function BulkDialog({ targets, onClose }: { targets: Approval[]; onClose: (chang
       action={t("approvals.approveAction")}
       verdict
       read={() => ({})}
-      explain={(error) => explainStopped<Approval>(t, error, named)}
+      explain={(error) => explainStopped<Approval>(t, error, named, why)}
       send={async (_, { reason }) => {
         await runPlan(
           plan,
@@ -121,7 +129,7 @@ function BulkDialog({ targets, onClose }: { targets: Approval[]; onClose: (chang
 function BulkResult({ outcome: { done, failed } }: { outcome: ReturnType<typeof outcomeOf<Approval, Approval>> }) {
   const { t } = useTranslation();
   const named = useNamed();
-  const errors = useErrors();
+  const why = useRefusal();
   // What was approved is counted from what the server answered: a proposal can come back canceled (the credential that
   // asked is gone) or approved but not run, and is told on its own line, not counted as approved.
   const approved = done.filter(({ answer }) => answer.state === "approved").length;
@@ -150,10 +158,7 @@ function BulkResult({ outcome: { done, failed } }: { outcome: ReturnType<typeof 
               <li key={approval.id}>
                 {t("approvals.board.bulk.failedItem", {
                   name: named(approval),
-                  message:
-                    error instanceof ApiError && error.code === "conflict"
-                      ? t("approvals.conflict")
-                      : errors.message(error),
+                  message: why(error),
                 })}
               </li>
             ))}

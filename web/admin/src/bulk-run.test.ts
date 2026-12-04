@@ -85,6 +85,31 @@ describe("a run that stops", () => {
     },
   );
 
+  // A is refused by the server, B by the session, C is never sent: the stop says all three, and a send again leaves A alone.
+  it("keeps an item's own refusal through a stop, says it, and does not send it again", async () => {
+    const plan = planOf<string, string>(["a", "b", "c"]);
+    const sent: string[] = [];
+    let denied = true;
+    const send = async (item: string, key: string) => {
+      sent.push(`${item}:${key}`);
+      if (item === "a") throw refusal(409);
+      if (item === "b" && denied) throw refusal(403);
+      return { data: item, replayed: false };
+    };
+    const stopped = (await runPlan(plan, id, send).catch((caught: unknown) => caught)) as StoppedRun<string>;
+    expect(stopped.refused.map(({ item, error }) => [item, error.code])).toEqual([["a", "conflict"]]);
+    expect(stopped).toMatchObject({ done: [], stoppedAt: "b", unsent: ["c"] });
+    const t = ((key: string, values?: Record<string, string>) =>
+      `${key}${values ? JSON.stringify(values) : ""}`) as unknown as Parameters<typeof explainStopped>[0];
+    const said = explainStopped<string>(t, stopped, id, () => "why");
+    expect(said).toContain(JSON.stringify('change.bulkStopped.refusedItem{"name":"a","why":"why"}').slice(1, -1));
+    denied = false;
+    const keys = plan.steps.map((step) => step.key);
+    await runPlan(plan, id, send);
+    expect(sent).toEqual([`a:${keys[0]}`, `b:${keys[1]}`, `b:${keys[1]}`, `c:${keys[2]}`]);
+    expect([...plan.refused.keys()]).toEqual(["a"]);
+  });
+
   it("does not wrap an error that is not an answer of the server", async () => {
     const lost = new TypeError("network");
     await expect(
@@ -101,11 +126,18 @@ describe("a run that stops", () => {
       runPlan(planOf(["a", "b", "c"]), id, (item) => (item === "b" ? Promise.reject(error) : ok(item))).catch(
         (caught: unknown) => caught,
       );
-    const auth = explainStopped<string>(t, await stop(refusal(403)), (item) => item.toUpperCase());
+    const auth = explainStopped<string>(
+      t,
+      await stop(refusal(403)),
+      (item) => item.toUpperCase(),
+      () => "why",
+    );
     expect(auth).toContain('change.bulkStopped.done{"names":"A"}');
     expect(auth).toContain('change.bulkStopped.auth{"name":"B"}');
     expect(auth).toContain('change.bulkStopped.unsent{"names":"C"}');
-    expect(explainStopped<string>(t, await stop(new ApiError(0, null)), id)).toContain("change.bulkStopped.unknown");
-    expect(explainStopped(t, new Error("x"), id)).toBeUndefined();
+    expect(explainStopped<string>(t, await stop(new ApiError(0, null)), id, () => "why")).toContain(
+      "change.bulkStopped.unknown",
+    );
+    expect(explainStopped(t, new Error("x"), id, () => "why")).toBeUndefined();
   });
 });

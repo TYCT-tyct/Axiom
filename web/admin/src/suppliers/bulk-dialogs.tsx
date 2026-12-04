@@ -113,7 +113,7 @@ export function BulkDialog({ action, picked, all = false, linesOf, traffic, onDo
       danger={pause?.risky}
       read={() => plan}
       send={(sent, { reason }) => runPlan(sent, idOf, (supplier, key) => sends[action](supplier, reason, key))}
-      explain={(error) => explainStopped<Supplier>(t, error, (supplier) => supplier.name)}
+      explain={(error) => explainStopped<Supplier>(t, error, (supplier) => supplier.name, errors.message)}
       done={() => null}
       toast={said}
       undo={action === "pause" ? resume : undefined}

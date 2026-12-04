@@ -391,7 +391,7 @@ function RouteDialog({
       intro={<p>{endpoints.map(nameOf).join("、")}</p>}
       action={t("upstream.names.bulk.route")}
       read={() => plan}
-      explain={(error) => explainStopped<Endpoint>(t, error, nameOf)}
+      explain={(error) => explainStopped<Endpoint>(t, error, nameOf, errors.message)}
       send={(sent, { reason }) =>
         runPlan(
           sent,
