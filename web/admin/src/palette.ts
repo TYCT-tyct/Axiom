@@ -1,6 +1,6 @@
 import { can, useSession } from "@axiom/app";
 import type { PaletteItem, PaletteSection, ShellEntry, ShellGroup } from "@axiom/ui";
-import { appearanceActions, usePreferences, useRecentPages } from "@axiom/ui";
+import { appearanceActions, usePreferences } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import i18next from "i18next";
@@ -159,6 +159,7 @@ export function usePaletteSections(
   signOut: () => void,
   open: boolean,
   query: string,
+  recent: readonly string[],
 ): PaletteSection[] {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -178,7 +179,6 @@ export function usePaletteSections(
   const pages = nav.main.flatMap((group) => group.entries);
   const settings = nav.settings?.groups.flatMap((group) => group.entries) ?? [];
   const all = [...pages, ...settings];
-  const recent = useRecentPages(all.find((entry) => entry.current)?.href);
   const tabPages = useTabPages(all);
   const actions = useActions(signOut);
   const settingRows = useSettingItems(open);

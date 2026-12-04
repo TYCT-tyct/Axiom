@@ -2,6 +2,7 @@ import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { classes } from "../classes";
 import { useFormat } from "../format";
+import { modelAbilities } from "../model-abilities";
 import { Button } from "./action-button";
 import { SelectField, TextField } from "./form";
 import { Icon } from "./icon";
@@ -69,18 +70,6 @@ function Price({ model, item }: { model: PublicModel; item: "input" | "output" }
 // which always sent the model's price.
 const hasPrice = (model: PublicModel) =>
   model.pricing !== undefined || (model.endpoints ?? []).some((endpoint) => endpoint.pricing !== undefined);
-
-export const modelAbilities = [
-  "tools",
-  "images",
-  "documents",
-  "reasoning",
-  "prompt_cache",
-  "structured_output",
-  "web_search",
-  "code_execution",
-  "file_search",
-] as const;
 
 type ModelAbility = (typeof modelAbilities)[number];
 export type ModelFilters = { q?: string; author?: string; ability?: ModelAbility };

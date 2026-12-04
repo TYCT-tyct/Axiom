@@ -127,8 +127,9 @@ export function useRecentPages(current: string | undefined) {
 const caps = { up: "↑", down: "↓", enter: "↵", esc: "esc" };
 
 // useHotkey opens and closes the palette with ⌘K or Ctrl K from anywhere on the page.
-function useHotkey(open: boolean, onOpenChange: (open: boolean) => void) {
+export function usePaletteHotkey(open: boolean, onOpenChange: (open: boolean) => void, enabled = true) {
   useEffect(() => {
+    if (!enabled) return;
     const press = (event: globalThis.KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey)
         return;
@@ -137,7 +138,7 @@ function useHotkey(open: boolean, onOpenChange: (open: boolean) => void) {
     };
     window.addEventListener("keydown", press);
     return () => window.removeEventListener("keydown", press);
-  }, [open, onOpenChange]);
+  }, [open, onOpenChange, enabled]);
 }
 
 // CommandPalette is the board's ⌘K search (adPal* in admin_core.js) as a native modal dialog: focus stays in the
@@ -150,14 +151,17 @@ export function CommandPalette({
   sections,
   text,
   onQuery,
+  hotkey = true,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   sections: readonly PaletteSection[];
   text: CommandPaletteText;
   onQuery?: (query: string) => void;
+  // false when the page owns the shortcut, as the admin does so that it works before the palette is loaded
+  hotkey?: boolean;
 }) {
-  useHotkey(open, onOpenChange);
+  usePaletteHotkey(open, onOpenChange, hotkey);
   return open ? (
     <Palette
       sections={sections}
