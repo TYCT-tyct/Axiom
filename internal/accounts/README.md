@@ -122,7 +122,7 @@
 
 ## 管理接口
 
-管理处理器在 `cmd/axiom`，函数收调用方平台范围的事务，在目标行锁内读前值、写、同事务记审计，写后由组装层 `Refresh`：`SiteSettings`、`SiteLoginLimits`、`ReadSystemSettings`、`ReadSiteBrand`、`SiteKeyLimits`、`AccountKeyLimits`、`SiteWorkspaceLimit`、`AccountWorkspaceLimit`、`RateLimit`、`LegalDocumentHistory`（每页最多 200）、`CurrentSiteLogo`（各有对应的 `Set…`/`Publish…`），`SetAccountSuspended`、`SetUserSignInDisabled`、`SetAccountTier`、`UserPlatformGrants`、`SetPlatformGrantRevoked`，以及只读的 `Site`、`MainSite`、`Tiers`、`Users`（新的在前，键集分页，邮箱前缀按字面、不分大小写）、`Account`、`SiteLogoByHash`、`ReadNewUsers`。越界是 `*SettingError`（带接口字段名），目标不存在是 `ErrNotFound`。`ParseLogo` 是 logo 唯一的解析入口。管理面会话的权限取自未撤销的平台授予。
+管理处理器在 `cmd/axiom`，函数收调用方平台范围的事务，在目标行锁内读前值、写、同事务记审计，写后由组装层 `Refresh`：`SiteSettings`、`SiteLoginLimits`、`ReadSystemSettings`、`ReadSiteBrand`、`SiteKeyLimits`、`AccountKeyLimits`、`SiteWorkspaceLimit`、`AccountWorkspaceLimit`、`RateLimit`、`LegalDocumentHistory`（每页最多 200）、`CurrentSiteLogo`（各有对应的 `Set…`/`Publish…`），`SetAccountSuspended`、`SetUserSignInDisabled`、`SetAccountTier`、`UserPlatformGrants`、`SetPlatformGrantRevoked`，以及只读的 `Site`、`MainSite`、`Tiers`、`Users`（新的在前，键集分页）、`Account`、`SiteLogoByHash`、`ReadNewUsers`。越界是 `*SettingError`（带接口字段名），目标不存在是 `ErrNotFound`。`ParseLogo` 是 logo 唯一的解析入口。
 
 内置角色（迁移写入，以后加权限也只用迁移改）：
 
@@ -148,7 +148,7 @@
 - 同意：`CurrentLegalDocuments`、`PendingLegalDocuments`、`AcceptLegalDocuments`、`PublishLegalDocument`。
 - key 与工作区：`CreateKey`、`GetKey`、`ListKeys`、`UpdateKey`、`SetKeyExpiry`、`SetKeyRate`、`DeleteKey`、`GetKeyInfo`、`ReadKeyMetadata`、`PresetKeys`、`AccountWorkspaces`、`Workspace`、`ListWorkspaces`、`GetWorkspace`、`CreateWorkspace`、`UpdateWorkspace`、`SetWorkspaceBudget`、`WithKeyManager`。
 - 账户：`Authorize`、`AccountTier`、`BillingPreference`、`UpdateBillingPreference`、`Invitations`。
-- 站内反馈：`SendFeedback`（同一网络每小时 10 条，超出回 `*TooManyAttempts`）、`ListFeedback`（平台范围）；存哪些字段见[模型页的「反馈」](../../docs/domains/model-pages.md)。
+- 站内反馈：`SendFeedback`、`ListFeedback`，见[模型页](../../docs/domains/model-pages.md)。
 - 提醒：`RecordSpendAnomalyNotices`、`RecordSitePaymentNotice`、`RecordBalanceNotices`、`MaintainUserNotices`、`DispatchUserNotices`；信箱：`Inbox*`、`Mark*Read`
 - 错误：`ErrUnknownKey`（401）、`ErrAccountSuspended`（403）、`ErrForbidden`、`ErrNotFound`、`ErrConsentRequired`（403 `consent_required`）、`ErrBadEmail`、`ErrInvalidInvite`、`Err…EmailCode…`（422）、`ErrEmailTaken`（409）、`ErrAccountNotLinked`、`ErrPasskeyFailed`、`ErrMFAExhausted`、`ErrTOTPOn`、`ErrTOTPOff`、`*TooManyKeys`（`ErrTooManyKeys`，409 或带 `RetryAfter` 的 429）、`*TooManyAttempts`（`ErrTooManyAttempts`，429）、`ErrBusy`（503）、`ErrUnknownHost`、`ErrStale`（503）、`*SettingError`。
 - 审计动作：`api_key.*`、`workspace.*`、`user.password_set`、`user.totp_enable`、`user.totp_replace`、`user.recovery_codes_regenerate`、`user.passkey_*`、`user.identity_*`、`user.email_changed`、`user.name_changed`、`user.billing_preference`、`session.revoke`、`session.revoke_others`、`account.status_change`、`account.tier_change`、`site_*.update`、`site_legal_document.publish`、`registration_code.*`、`operations_credential.revoke`、`operations_agent.stop`、`security.*`。
