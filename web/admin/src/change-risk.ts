@@ -127,6 +127,7 @@ const kinds: Record<string, Kind> = {
   "supplier-unit": {},
   "supplier-bind": {},
   "supplier-endpoint-enabled": {},
+  "endpoints-on": {},
   "supplier-credential-egress": {},
   "endpoint-test": {},
   "inbox-ignore": {},
