@@ -38,15 +38,13 @@ test.describe("suppliers", () => {
     ).toHaveCount(1);
   });
 
-  test("the longest status reason the contract allows takes two lines in the list and is whole on the title", async ({
-    page,
-  }) => {
-    await open(page, "/suppliers", "worst");
-    const reason = page.locator("p[title]").filter({ hasText: "The supplier rejected the login." }).first();
-    await expect(reason).toBeVisible();
-    const title = (await reason.getAttribute("title")) ?? "";
-    expect(title).toHaveLength(200);
-    const lines = await reason.evaluate(
+  // The list's status is a dot (its reason is on the supplier's page); the longest address is what a row may wrap.
+  test("the longest address takes two lines in the list and is whole on the title", async ({ page }) => {
+    const state = await open(page, "/suppliers", "worst");
+    const host = page.locator("p[title]").filter({ hasText: "a-very-long-host-" }).first();
+    await expect(host).toBeVisible();
+    expect(await host.getAttribute("title")).toBe(state.suppliers[0]?.supplier.origin);
+    const lines = await host.evaluate(
       (p) => p.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(p).lineHeight),
     );
     expect(lines).toBeLessThanOrEqual(2);
@@ -161,10 +159,12 @@ test.describe("suppliers", () => {
     state.permissions = ["suppliers.view"];
     signedInAs(state, "mfa");
     await page.goto("/suppliers");
-    await expect(page.getByRole("row")).toHaveCount(6);
+    // the header, a title row for each of the three sections, and the five accounts
+    await expect(page.getByRole("row")).toHaveCount(9);
     await expect(press(page, "upstream.add")).toHaveCount(0);
     await page.getByRole("searchbox", { name: zhText("upstream.channels.search") }).fill("paused");
-    await expect(page.getByRole("row")).toHaveCount(2);
+    // a search shows only the sections it found accounts in
+    await expect(page.getByRole("row")).toHaveCount(3);
     await page.getByRole("button", { name: /Paused Site/ }).click();
     await expect(h1(page, "Paused Site")).toBeVisible();
     await expect(page.getByRole("switch").first()).toBeDisabled();

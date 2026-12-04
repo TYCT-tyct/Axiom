@@ -263,7 +263,8 @@ test("a spec saved by another operator meanwhile is not overwritten: the save is
   // form keeps what was typed, and the change is still made against the revision it was filled from.
   await page.clock.fastForward(60_000);
   await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
-  await expect(page.locator("dl").getByText(zhText("models.tier.flex"), { exact: true })).toBeVisible();
+  const tiers = ["standard", "flex"].map((name) => zhText(`models.tier.${name}`)).join(zhText("models.spec.separator"));
+  await expect(page.locator("dl").getByText(tiers, { exact: true })).toBeVisible();
   await send(page, "the vendor added priority");
   await expect(alert(page)).toHaveText(zhText("change.stale"));
   await expect(submit(page)).toHaveCount(0);
