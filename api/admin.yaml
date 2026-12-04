@@ -7724,6 +7724,96 @@ paths:
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
         default: {$ref: "#/components/responses/Failure"}
+  /api/admin/v1/feedback:
+    get:
+      operationId: listFeedback
+      tags: [Users]
+      summary: Feedback visitors sent from the models pages
+      description: >-
+        What `sendFeedback` stored, newest first, of one site or all, optionally of one kind: a missing model, a
+        missing language, or a page that is wrong or unclear. The account is present when the sender was signed in.
+      security:
+        - session: []
+      x-axiom-level: mfa
+      x-axiom-permission: users.view
+      parameters:
+        - {name: site_id, in: query, required: false, schema: {$ref: "#/components/schemas/SiteId"}}
+        - {name: kind, in: query, required: false, schema: {$ref: "#/components/schemas/FeedbackKind"}}
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of feedback.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/FeedbackList"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/admin/v1/lines:
+    get:
+      operationId: listLineProfiles
+      tags: [Suppliers]
+      summary: The public profile of every line
+      description: >-
+        Every selected supplier group of the platform and of the sites (never an account's own provider key), by its
+        codename, with what the public lines page shows of it: the name and region the operators gave it and the data
+        policy its terms state. A group nobody recorded anything for shows its codename and `unknown`.
+      security:
+        - session: []
+      x-axiom-level: mfa
+      x-axiom-permission: suppliers.view
+      responses:
+        "200":
+          description: The lines.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/LineProfileList"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/admin/v1/lines/{codename}:
+    put:
+      operationId: setLineProfile
+      tags: [Suppliers]
+      summary: Set what the public pages say of a line
+      description: >-
+        Replaces the line's public name, region and data policy. The name is ours, never the supplier's or its
+        upstream's: it is what visitors see in place of the codename. `trains_on_requests` and `retention_days` are
+        filled from the supplier's terms; `unknown` and an absent `retention_days` are what the page shows when the
+        terms say nothing. The change shows on the public pages within a minute and is audited. A codename no
+        selectable group has is a 404.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: mfa
+      x-axiom-permission: suppliers.manage
+      parameters:
+        - name: codename
+          in: path
+          required: true
+          schema: {type: string, pattern: '^g[a-z0-9]{8}$'}
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LineProfileRequest"}
+      responses:
+        "200":
+          description: The line as changed.
+          headers:
+            Idempotency-Replayed: {$ref: "#/components/headers/IdempotencyReplayed"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/LineProfile"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        default: {$ref: "#/components/responses/Failure"}
 components:
   securitySchemes:
     session:
@@ -13461,3 +13551,62 @@ components:
           type: array
           items: {$ref: "#/components/schemas/AdminAnnouncement"}
         next_cursor: {type: string, nullable: true, description: "Null on the last page."}
+    FeedbackKind:
+      type: string
+      enum: [model, language, data]
+      x-enum-varnames: [FeedbackModel, FeedbackLanguage, FeedbackData]
+    FeedbackList:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: {$ref: "#/components/schemas/Feedback"}
+        next_cursor: {type: string}
+    Feedback:
+      type: object
+      additionalProperties: false
+      required: [id, at, site_id, kind, text]
+      properties:
+        id: {$ref: "#/components/schemas/Uuid"}
+        at: {type: string, format: date-time}
+        site_id: {$ref: "#/components/schemas/SiteId"}
+        account_id: {$ref: "#/components/schemas/AccountId"}
+        kind: {$ref: "#/components/schemas/FeedbackKind"}
+        text: {type: string}
+        page: {type: string}
+        model_id: {type: string}
+    LineTraining:
+      type: string
+      enum: [yes, no, unknown]
+      x-enum-varnames: [LineTrainsYes, LineTrainsNo, LineTrainsUnknown]
+      description: Whether the line's terms let it train on requests; `unknown` until an operator records them.
+    LineProfileList:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: {$ref: "#/components/schemas/LineProfile"}
+    LineProfile:
+      type: object
+      additionalProperties: false
+      required: [codename, trains_on_requests]
+      properties:
+        codename: {type: string}
+        name: {type: string, description: The public name; absent while the line is shown by its codename.}
+        region: {type: string}
+        trains_on_requests: {$ref: "#/components/schemas/LineTraining"}
+        retention_days: {type: integer, minimum: 0, maximum: 3650}
+    LineProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [trains_on_requests]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 60, description: Absent to show the codename.}
+        region: {type: string, minLength: 1, maxLength: 60, description: Absent when not recorded.}
+        trains_on_requests: {$ref: "#/components/schemas/LineTraining"}
+        retention_days: {type: integer, minimum: 0, maximum: 3650, description: "Absent when the terms do not say; 0 is not kept."}
+        reason: {$ref: "#/components/schemas/Reason"}
