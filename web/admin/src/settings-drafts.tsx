@@ -7,6 +7,7 @@ import { useBlocker, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Context, type Problem } from "./change";
+import { strongest } from "./change-risk";
 import {
   type OperationOf,
   type SettingEntry,
@@ -221,6 +222,8 @@ export function useSettingDrafts<K extends SettingKey>(options: Options<K>) {
     run: (submit: Plan<K>, { reason }: Context) => runPlan(submit, reason, told),
     undo: (done: Plan<K>, context: Context) => undoPlan(done, context, live.current),
     warning: () => options.warn?.(now(), changed),
+    // What the drafts as they stand risk: the strongest of their settings'.
+    risk: () => strongest(changed.map((key) => (settingsRegistry[key] as SettingEntry).risk)),
     scope: options.scope,
   };
 }
@@ -274,8 +277,9 @@ export function SettingsSubmit<K extends SettingKey>({ drafts }: { drafts: Setti
 
 function SubmitDialog<K extends SettingKey>({ drafts, onClose }: { drafts: SettingDrafts<K>; onClose: () => void }) {
   const { t } = useTranslation();
-  // The count the dialog was opened with: rows clear as their operations go through.
+  // The count and the risk the dialog was opened with: rows clear as their operations go through.
   const [count] = useState(drafts.changed.length);
+  const [risk] = useState(() => drafts.risk());
   return (
     <ChangeDialog
       operation={drafts.scope}
@@ -283,6 +287,7 @@ function SubmitDialog<K extends SettingKey>({ drafts, onClose }: { drafts: Setti
       intro={<p>{t("drafts.intro")}</p>}
       diff={drafts.diff()}
       warn={drafts.warning()}
+      risk={risk}
       action={t("drafts.action")}
       fields={() => <Outcomes drafts={drafts} />}
       read={drafts.plan}

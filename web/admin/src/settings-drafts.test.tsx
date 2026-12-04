@@ -17,7 +17,7 @@ import { renderInDom, typeInto } from "./test-dom";
 // Two operations: the first saves a.one and a.two, the second b.one.
 vi.mock("./settings-registry", () => {
   const settingsRegistry = {
-    "a.one": { page: "site", operation: "updateSiteSettings", label: "test.a1" },
+    "a.one": { page: "site", operation: "updateSiteSettings", risk: "money", label: "test.a1" },
     "a.two": { page: "site", operation: "updateSiteSettings", label: "test.a2" },
     "b.one": { page: "site", operation: "updateSiteRegistration", label: "test.b1" },
   };
@@ -109,6 +109,16 @@ it("sends each operation in turn under its own key, clears the one that went and
   await submit();
   await vi.waitFor(() => expect(writes.updateSiteRegistration).toHaveBeenCalledTimes(2));
   expect(writes.updateSiteSettings).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  { name: "a setting that touches money", edited: { "a.one": "1", "b.one": "2" } as Values, risk: true },
+  { name: "settings of no risk", edited: { "b.one": "2" } as Values, risk: false },
+])("the review of $name says its risk is $risk, from the strongest of the drafts", async ({ edited, risk }) => {
+  await open();
+  await edit(edited);
+  await act(async () => button("Review and submit")?.click());
+  expect(dialogText().includes("This touches money.")).toBe(risk);
 });
 
 it("sends a lost operation again with its key and does not send again the one already done", async () => {

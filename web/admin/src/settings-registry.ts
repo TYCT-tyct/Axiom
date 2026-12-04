@@ -1,5 +1,6 @@
 import type { AdminOperation } from "@axiom/api";
 import type { ParseKeys, TFunction } from "i18next";
+import type { Risk } from "./change-risk";
 
 // The settings pages of the admin (adSetDef in admin_core.js), by the name a registry entry and the palette use for
 // them; which route each one is, is nav.ts's.
@@ -21,6 +22,9 @@ export type SettingEntry = {
   page: SettingsPage;
   // The admin API operation whose write saves this setting; the settings of one page that share it go out together.
   operation: AdminOperation;
+  // What a change to it risks, for the submit dialog's line (adKRisk in admin_set2.js): money, who can get in, what
+  // everyone sees. Absent for a setting that is none of those.
+  risk?: Risk;
   label: Words;
   detail?: Words;
 };
@@ -47,12 +51,14 @@ export const settingsRegistry = {
   "site.pricesPublic": {
     page: "site",
     operation: "updateSiteSettings",
+    risk: "public",
     label: "setting.site.pricesPublic",
     detail: "setting.site.pricesPublicDetail",
   },
   "site.billing": {
     page: "site",
     operation: "updateSiteSettings",
+    risk: "money",
     label: "setting.site.billing",
     detail: "setting.site.billingDetail",
   },
@@ -83,18 +89,21 @@ export const settingsRegistry = {
   "signin.domain": {
     page: "signin",
     operation: "updateSiteSignIn",
+    risk: "access",
     label: "setting.signin.domain",
     detail: "setting.signin.domainDetail",
   },
   "signin.passkeys": {
     page: "signin",
     operation: "updateSiteSignIn",
+    risk: "access",
     label: "setting.signin.passkeys",
     detail: "setting.signin.passkeysDetail",
   },
   "registration.mode": {
     page: "registration",
     operation: "updateSiteRegistration",
+    risk: "access",
     label: "setting.registration.mode",
     detail: "setting.registration.modeDetail",
   },
@@ -131,12 +140,14 @@ export const settingsRegistry = {
   "registration.allow": {
     page: "registration",
     operation: "updateSiteRegistration",
+    risk: "access",
     label: "setting.registration.allow",
     detail: "setting.registration.allowDetail",
   },
   "registration.deny": {
     page: "registration",
     operation: "updateSiteRegistration",
+    risk: "access",
     label: "setting.registration.deny",
     detail: "setting.registration.denyDetail",
   },
@@ -212,24 +223,28 @@ export const settingsRegistry = {
   "payments.open": {
     page: "payments",
     operation: "setPaymentSettings",
+    risk: "money",
     label: "setting.payments.open",
     detail: "setting.payments.openDetail",
   },
   "payments.min": {
     page: "payments",
     operation: "setPaymentSettings",
+    risk: "money",
     label: "setting.payments.min",
     detail: "setting.payments.amountDetail",
   },
   "payments.max": {
     page: "payments",
     operation: "setPaymentSettings",
+    risk: "money",
     label: "setting.payments.max",
     detail: "setting.payments.amountDetail",
   },
   "payments.buffer": {
     page: "payments",
     operation: "setPaymentSettings",
+    risk: "money",
     label: "setting.payments.buffer",
     detail: "setting.payments.bufferDetail",
   },
@@ -258,6 +273,7 @@ export const settingsRegistry = {
   "mail.password": {
     page: "mail",
     operation: "setMailSettings",
+    risk: "access",
     label: "setting.mail.password",
     detail: "setting.mail.passwordDetail",
   },
@@ -368,12 +384,14 @@ export const settingsRegistry = {
   "agent.moneyMinute": {
     page: "agent",
     operation: "setOperationsAgentLimits",
+    risk: "money",
     label: "setting.agent.moneyMinute",
     detail: "setting.agent.moneyMinuteDetail",
   },
   "agent.moneyHour": {
     page: "agent",
     operation: "setOperationsAgentLimits",
+    risk: "money",
     label: "setting.agent.moneyHour",
   },
   "agent.alertsHour": {
@@ -384,21 +402,25 @@ export const settingsRegistry = {
   "agent.margin": {
     page: "agent",
     operation: "setOperationsPriceEnvelope",
+    risk: "money",
     label: "setting.agent.margin",
   },
   "agent.dailyChange": {
     page: "agent",
     operation: "setOperationsPriceEnvelope",
+    risk: "money",
     label: "setting.agent.dailyChange",
   },
   "agent.dailyChanges": {
     page: "agent",
     operation: "setOperationsPriceEnvelope",
+    risk: "money",
     label: "setting.agent.dailyChanges",
   },
   "agent.dailyModels": {
     page: "agent",
     operation: "setOperationsPriceEnvelope",
+    risk: "money",
     label: "setting.agent.dailyModels",
   },
 } as const satisfies Record<string, SettingEntry>;
