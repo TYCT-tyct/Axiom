@@ -9,18 +9,19 @@ import { refused } from "@axiom/app";
 //   many tests) is counted as not done and the rest go on, as one account moving under the page must not stop the
 //   others; a refusal of the session (401, 403) or an answer that is not a refusal stops the plan, which ChangeDialog
 //   then settles as it does any change.
-export type Plan<T, A> = { steps: { item: T; key: string }[]; answers: Map<string, A>; refused: Set<string> };
+export type Plan<T, A> = { steps: { item: T; key: string }[]; answers: Map<string, A>; refused: Map<string, unknown> };
 
 export const planOf = <T, A = unknown>(items: readonly T[]): Plan<T, A> => ({
   steps: items.map((item) => ({ item, key: crypto.randomUUID() })),
   answers: new Map(),
-  refused: new Set(),
+  refused: new Map(),
 });
 
 const ownRefusal = (error: unknown) =>
   refused(error) && error instanceof ApiError && error.status !== 401 && error.status !== 403;
 
-// runPlan sends the steps not yet answered, one after another, and keeps each answer by the item's ID.
+// runPlan sends the steps not yet answered, one after another, and keeps each answer, and each refusal with its error,
+// by the item's ID.
 export async function runPlan<T, A>(
   plan: Plan<T, A>,
   idOf: (item: T) => string,
@@ -37,7 +38,7 @@ export async function runPlan<T, A>(
       plan.answers.set(id, sent.data);
     } catch (error) {
       if (!ownRefusal(error)) throw error;
-      plan.refused.add(id);
+      plan.refused.set(id, error);
     }
   }
   return { data: plan, replayed: replayed && plan.answers.size > 0 };

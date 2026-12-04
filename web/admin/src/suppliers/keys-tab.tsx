@@ -3,7 +3,7 @@ import { can, LoadMore, useSession } from "@axiom/app";
 import { ActionButton, Card, Cluster, EmptyState, Loading, MetricStrip, Text } from "@axiom/ui";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLines } from "../lines";
 import { PurgeDialog, TestAllDialog } from "./credential-dialogs";
@@ -33,8 +33,9 @@ function matching(
 
 // 全部 Key (adPg_upkeys): every credential of every supplier, found by name, channel or line and narrowed to a way in,
 // with how full each is now. 全部检测 checks them all; the ones the supplier refused can be erased together. The tab
-// waits for its first load whole, as the strip drawn from the list would otherwise push the filter and the table down
-// (docs/frontend.md「工程要求」); a narrowed list keeps the rows it had until the new ones arrive.
+// reads every page before it shows: the list has no total, so the figures drawn from it are the count only once it is
+// all in, and a strip arriving later would push the filter and the table down (docs/frontend.md「工程要求」). A
+// narrowed list keeps the rows it had until the new ones arrive.
 export default function KeysTab({ credential }: { credential: string | undefined }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -43,6 +44,10 @@ export default function KeysTab({ credential }: { credential: string | undefined
     ...credentialsListQuery({ mode: filters.mode === "all" ? undefined : filters.mode }),
     placeholderData: keepPreviousData,
   });
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, isError } = list;
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage && !isError) void fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
   const { suppliers, lineOf } = useSuppliers();
   const rows = list.data?.pages.flatMap((page) => page.data) ?? [];
   const shown = matching(rows, filters.q, suppliers, lineOf);
@@ -52,7 +57,7 @@ export default function KeysTab({ credential }: { credential: string | undefined
   const index = shown.findIndex((row) => row.id === credential);
   const opened = shown[index];
   return (
-    <Loading pending={list.isPending}>
+    <Loading pending={list.isPending || (hasNextPage && !isError)}>
       {() => (
         <>
           {rows.length > 0 ? <Strip rows={rows} suppliers={suppliers} /> : null}

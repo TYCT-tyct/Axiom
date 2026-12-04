@@ -21,6 +21,7 @@ export default {
     todo: "To do",
     todoNote: "Prices, models, keys and balances",
     todoNone: "Nothing to do",
+    todoFailed: "The to-do list could not be read",
     balanceLow: "{{name}} has {{days}} days of balance left",
     unit: { count: "", todo: "" },
     col: {
@@ -29,7 +30,7 @@ export default {
       lines: "Lines",
       rate: "Success, last 24 hours",
       share: "Traffic",
-      shareHint: "Of the last 24 hours' requests, the share whose last attempt went to this account",
+      shareHint: "Of all the last 24 hours' requests, the share whose last attempt went to this account",
       balance: "Balance",
       days: "Days left",
     },
@@ -45,7 +46,9 @@ export default {
   bulk: {
     unit: "upstream accounts",
     syncAll: "Sync all",
-    refused: "{{words}}. {{count}} more were not done: their status just changed, or it cannot be done right now",
+    refused: "Not done, still picked: {{names}}",
+    why: "{{name}} ({{why}})",
+    sep: { part: ", ", sentence: ". ", account: "; " },
     sync: {
       button: "Sync",
       title: "Sync {{count}} upstream accounts",
@@ -62,7 +65,12 @@ export default {
       action: "Start testing",
       left: "{{names}} were removed and are not tested",
       none: "Every account picked was removed",
-      done: "{{passed}} keys work, {{failed}} were refused, {{other}} gave no result",
+      account: "{{name}}: {{result}}",
+      passed: "{{count}} keys work",
+      quota: "{{count}} keys are out of quota",
+      failed: "{{count}} keys were refused",
+      other: "{{count}} keys gave no result",
+      noKeys: "no keys to test",
     },
     pause: {
       button: "Pause traffic",

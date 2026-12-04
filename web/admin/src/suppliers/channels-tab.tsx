@@ -17,17 +17,18 @@ import {
 } from "@axiom/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "../all-suppliers";
 import { type Line, useLines } from "../lines";
-import { inboxSummaryQuery, overviewQuery, type SupplierView, supplierQuery } from "../queries";
+import { inboxSummaryQuery, overviewQuery, supplierQuery } from "../queries";
 import { targetMonth } from "../targets";
 import { say } from "../toasts";
 import { BulkDialog, targetsOf } from "./bulk-dialogs";
 import { ModeFilter, type ModeFilters, NativeBalance, Rate, supplierTone, useTrafficRead } from "./parts";
 import { supplierTypesQuery } from "./queries";
-import { type BulkAction, hostOf, type Mode, modeOf, sectionsOf, type Traffic } from "./upstream";
+import { type BulkAction, hostOf, lineCounts, type Mode, modeOf, sectionsOf, type Traffic } from "./upstream";
 
 type Supplier = AdminSchemas["Supplier"];
 type Traffics = ReturnType<typeof useTrafficRead>["traffic"];
@@ -78,14 +79,13 @@ export default function ChannelsTab() {
                   rows={shown}
                   only={filters.mode}
                   searching={filters.q.trim() !== ""}
-                  lines={lines.all}
                   traffic={traffic}
                   selection={selection}
                 />
               )}
             </DataState>
           </Card>
-          <Picked rows={rows} selection={selection} lines={lines.all} traffic={traffic} />
+          <Picked rows={shown} selection={selection} traffic={traffic} />
         </>
       )}
     </Loading>
@@ -116,9 +116,7 @@ function Strip({ suppliers, traffic }: { suppliers: Supplier[]; traffic: Traffic
   const month = useQuery({ ...overviewQuery(since, anchor.toISOString()), enabled: reports });
   const inbox = useQuery(inboxSummaryQuery);
   const by = (mode: Mode) => suppliers.filter((supplier) => modeOf(supplier) === mode).length;
-  const calls = traffic ? suppliers.map((supplier) => traffic.ofSupplier(supplier.id)) : [];
-  const all = calls.reduce((sum, one) => sum + one.calls, 0);
-  const rate = all > 0 ? calls.reduce((sum, one) => sum + (one.rate ?? 0) * one.calls, 0) / all : undefined;
+  const rate = traffic?.overall.rate;
   const low = suppliers
     .filter((supplier) => supplier.balance_days !== undefined && supplier.balance_days < shortDays)
     .sort((a, b) => (a.balance_days ?? 0) - (b.balance_days ?? 0))[0];
@@ -156,10 +154,8 @@ function Strip({ suppliers, traffic }: { suppliers: Supplier[]; traffic: Traffic
         <Text as="span" tone="warn">
           {t("upstream.channels.balanceLow", { name: low.name, days: low.balance_days })}
         </Text>
-      ) : todo ? (
-        t("upstream.channels.todoNote")
       ) : (
-        t("upstream.channels.todoNone")
+        todoNote(t, inbox.isError, todo)
       ),
       link: <Link to="/suppliers" search={{ tab: "inbox" }} />,
     },
@@ -176,30 +172,22 @@ function ChannelTable({
   rows,
   only,
   searching,
-  lines,
   traffic,
   selection,
 }: {
   rows: Supplier[];
   only: ModeFilters["mode"];
   searching: boolean;
-  lines: Line[];
   traffic: Traffics;
   selection: ReturnType<typeof useSelection>;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const manage = can(useSession(), "suppliers.manage");
-  const groups = useGroupCounts(rows);
+  const counts = useLineCounts(rows);
   const types = useQuery(supplierTypesQuery);
   const typeName = (kind: string) => types.data?.data.find((type) => type.kind === kind)?.name ?? kind;
   const of = (supplier: Supplier): Traffic | undefined => traffic?.ofSupplier(supplier.id);
-  const inUse = (supplier: Supplier) => lines.filter((l) => l.supplier.id === supplier.id && l.usable).length;
-  // A relay's lines are its groups (the ones it lists); a direct API's and a cloud account's are the lines taken in.
-  const lineCount = (supplier: Supplier) =>
-    modeOf(supplier) === "relay"
-      ? (groups.get(supplier.id) ?? 0)
-      : lines.filter((l) => l.supplier.id === supplier.id).length;
   const sections = sectionsOf(rows, only)
     .filter((part) => !searching || part.rows.length > 0)
     .map((part) => ({
@@ -234,7 +222,10 @@ function ChannelTable({
           header: t("upstream.channels.col.lines"),
           align: "end",
           from: "md",
-          cell: (row) => `${inUse(row)} / ${lineCount(row)}`,
+          cell: (row) => {
+            const lines = counts(row);
+            return lines ? `${lines.inUse} / ${lines.all}` : "—";
+          },
         },
         {
           key: "balance",
@@ -275,17 +266,21 @@ function ChannelTable({
   );
 }
 
-// How many groups each relay lists, from the details the lines were read from (the same queries, already in hand).
-function useGroupCounts(rows: readonly Supplier[]) {
-  const details = useQueries({
-    queries: rows
-      .filter((supplier) => modeOf(supplier) === "relay")
-      .map((supplier) => ({
-        ...supplierQuery(supplier.id),
-        select: (detail: SupplierView) => [supplier.id, detail.groups.filter((group) => group.present).length] as const,
-      })),
-  });
-  return new Map(details.flatMap((detail) => (detail.data ? [detail.data] : [])));
+// Each account's lines as the list counts them (lineCounts), from the details the lines were read from (the same
+// queries, already in hand); unknown while an account's detail is read or when it could not be.
+function useLineCounts(rows: readonly Supplier[]) {
+  const details = useQueries({ queries: rows.map((supplier) => supplierQuery(supplier.id)) });
+  const byId = new Map(
+    details.flatMap((detail) => (detail.data ? [[detail.data.supplier.id, detail.data] as const] : [])),
+  );
+  return (supplier: Supplier) => lineCounts(byId.get(supplier.id));
+}
+
+// The line under 要处理 when no balance runs short: only the server's own zero says there is nothing to do.
+function todoNote(t: TFunction<"admin">, failed: boolean, todo: number | undefined) {
+  if (failed) return t("upstream.channels.todoFailed");
+  if (todo === undefined) return undefined;
+  return todo > 0 ? t("upstream.channels.todoNote") : t("upstream.channels.todoNone");
 }
 
 // An account's name, and under it what it runs on (a relay's system, a custom API's format, a cloud's vendor when the
@@ -327,20 +322,23 @@ function Days({ days }: { days: number | undefined }) {
 }
 
 // The bar under the table while accounts are picked (adBulk): 同步, 测试 and 暂停接流量, each opening its dialog over the
-// picked accounts it applies to, or saying in a toast that it applies to none of them.
+// picked accounts the table shows that it applies to, or saying in a toast that it applies to none of them. A session
+// that may not change upstreams has no bar. Once a change is done, only the accounts the server turned down stay
+// picked.
 function Picked({
   rows,
   selection,
-  lines,
   traffic,
 }: {
   rows: readonly Supplier[];
   selection: ReturnType<typeof useSelection>;
-  lines: readonly Line[];
   traffic: Traffics;
 }) {
   const { t } = useTranslation();
+  const manage = can(useSession(), "suppliers.manage");
+  const counts = useLineCounts(rows);
   const [open, setOpen] = useState<BulkAction | null>(null);
+  if (!manage) return null;
   const picked = rows.filter((supplier) => selection.keys.has(supplier.id));
   const start = (action: BulkAction) =>
     targetsOf(action, picked).length > 0 ? setOpen(action) : say(t(`upstream.bulk.${action}.none`), { kind: "bad" });
@@ -357,9 +355,12 @@ function Picked({
         <BulkDialog
           action={open}
           picked={picked}
-          lines={lines}
-          shareOf={traffic ? (supplier) => traffic.ofSupplier(supplier.id).share : undefined}
-          onDone={selection.clear}
+          linesOf={(supplier) => counts(supplier)?.inUse}
+          traffic={traffic}
+          onDone={(refused) => {
+            selection.clear();
+            selection.set(refused, true);
+          }}
           onClose={() => setOpen(null)}
         />
       ) : null}

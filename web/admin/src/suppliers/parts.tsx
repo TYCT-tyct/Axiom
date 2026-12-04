@@ -31,7 +31,7 @@ export function useTrafficRead() {
   const allowed = can(useSession(), "sites.manage");
   const monitor = useQuery({ ...monitorQuery("24h"), enabled: allowed });
   return {
-    traffic: monitor.data ? trafficOf(monitor.data.lines ?? []) : undefined,
+    traffic: monitor.data ? trafficOf(monitor.data.lines ?? [], monitor.data.calls) : undefined,
     pending: allowed && monitor.isPending,
   };
 }

@@ -1,4 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
+import { linesOf } from "../lines";
 
 type Supplier = AdminSchemas["Supplier"];
 type Credential = AdminSchemas["SupplierCredential"];
@@ -39,8 +40,12 @@ function add(into: Map<string, { calls: number; failures: number; ms?: number }>
   into.set(key, { calls: was.calls + line.calls, failures: was.failures + line.failures, ms: line.first_token_ms_p50 });
 }
 
-export function trafficOf(lines: readonly MonitorLine[]) {
-  const total = lines.reduce((sum, line) => sum + line.calls, 0);
+// The share's denominator is every call of the window (calls, the monitor's own count) when it is given: a call that
+// never reached a line, or reached one no longer listed, is still traffic, so a supplier's share is of all of it and
+// the shares of the suppliers listed need not add up to one. overall is every line's calls and how many succeeded.
+export function trafficOf(lines: readonly MonitorLine[], calls?: number) {
+  const attributed = lines.reduce((sum, line) => sum + line.calls, 0);
+  const total = calls ?? attributed;
   const suppliers = new Map<string, { calls: number; failures: number; ms?: number }>();
   const groups = new Map<string, { calls: number; failures: number; ms?: number }>();
   for (const line of lines) {
@@ -56,10 +61,40 @@ export function trafficOf(lines: readonly MonitorLine[]) {
       firstTokenMs: counted?.ms,
     };
   };
+  const failures = lines.reduce((sum, line) => sum + line.failures, 0);
   return {
+    total,
+    overall: traffic({ calls: attributed, failures }),
     ofSupplier: (id: string) => traffic(suppliers.get(id)),
     ofGroup: (id: string) => traffic(groups.get(id)),
   };
+}
+
+// Whether calls is at least half of total, in whole calls, so that a sum of shares rounded in floating point cannot
+// fall just under the line (the design's 占到一半以上按危险操作处理).
+export const halfOrMore = (calls: number, total: number) => total > 0 && calls * 2 >= total;
+
+// A supplier's lines as the list counts them, from its detail: in use is a line routing can pick that has a key to
+// call with (a key still being made is none yet, as 全部 Key says); a relay's all is every group it lists, the others'
+// the lines taken in. Unknown (undefined) while the detail is not read.
+export function lineCounts(detail: Parameters<typeof linesOf>[0][number] | undefined) {
+  if (!detail) return undefined;
+  const lines = linesOf([detail]);
+  const all =
+    modeOf(detail.supplier) === "relay" ? detail.groups.filter((group) => group.present).length : lines.length;
+  return { inUse: lines.filter((line) => line.usable && !keylessLine(line)).length, all };
+}
+
+// What a test of an account's credentials found, by what it means for the account: keys that work, keys whose quota is
+// spent (valid, but taking nothing until topped up), keys refused for another cause, and checks with no result.
+export function tallyChecks(checks: readonly AdminSchemas["CredentialCheck"][]) {
+  const tally = { passed: 0, quota: 0, failed: 0, other: 0 };
+  for (const check of checks) {
+    if (check.outcome === "passed") tally.passed += 1;
+    else if (check.outcome === "failed") tally[check.cause === "quota_exhausted" ? "quota" : "failed"] += 1;
+    else tally.other += 1;
+  }
+  return tally;
 }
 
 // The keys pasted into a box, one per line or separated by spaces: each counted once, in the order pasted, with how

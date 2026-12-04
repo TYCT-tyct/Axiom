@@ -24,6 +24,7 @@ export default {
     todo: "要处理",
     todoNote: "价格、模型、Key 和余额",
     todoNone: "没有要处理的",
+    todoFailed: "没读到待处理",
     balanceLow: "{{name}} 余额只够 {{days}} 天",
     unit: { count: "个", todo: "件" },
     col: {
@@ -32,7 +33,7 @@ export default {
       lines: "线路",
       rate: "近 24 小时成功率",
       share: "流量",
-      shareHint: "近 24 小时的请求里，最后一次走这个账号的占多少",
+      shareHint: "近 24 小时的全部请求里，最后一次走这个账号的占多少",
       balance: "余额",
       days: "可用天数",
     },
@@ -48,7 +49,9 @@ export default {
   bulk: {
     unit: "上游账号",
     syncAll: "全部同步",
-    refused: "{{words}}。另有 {{count}} 个没有完成：它的状态刚变了，或者一时做不了",
+    refused: "没有完成的：{{names}}，仍然选着",
+    why: "{{name}}（{{why}}）",
+    sep: { part: "，", sentence: "。", account: "；" },
     sync: {
       button: "同步",
       title: "同步 {{count}} 个上游账号",
@@ -65,7 +68,12 @@ export default {
       action: "开始测试",
       left: "{{names}} 已经移除，不测",
       none: "选中的账号都已经移除",
-      done: "{{passed}} 把能用，{{failed}} 把已失效，{{other}} 把没有结果",
+      account: "{{name}}：{{result}}",
+      passed: "{{count}} 把能用",
+      quota: "{{count}} 把额度用完",
+      failed: "{{count}} 把已失效",
+      other: "{{count}} 把没有结果",
+      noKeys: "没有要测的 Key",
     },
     pause: {
       button: "暂停接流量",

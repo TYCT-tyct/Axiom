@@ -46,17 +46,20 @@ afterEach(() => {
 });
 const mounted: (() => Promise<void>)[] = [];
 
-async function page() {
+// The page with every read answered, but for an inbox summary given (a pending or failed reply) and a supplier whose
+// detail fails.
+async function page({ inbox, unread }: { inbox?: Promise<unknown>; unread?: string } = {}) {
   api.GET.mockImplementation((path: string, init?: { params?: { path?: { supplier_id?: string } } }) => {
     if (path === "/api/admin/v1/suppliers") return Promise.resolve(ok({ data: suppliers, next_cursor: null }));
     if (path === "/api/admin/v1/suppliers/{supplier_id}") {
       const id = init?.params?.path?.supplier_id ?? "";
+      if (id === unread) return Promise.resolve({ response: new Response(null, { status: 500 }) });
       const supplier = suppliers.find((one) => one.id === id);
       return Promise.resolve(
         ok({ supplier, groups: [group(`${id}-g`)], credentials: [], unbound_keys: [], endpoints: [] }),
       );
     }
-    if (path === "/api/admin/v1/supplier-inbox/summary") return Promise.resolve(ok({ total: 0, kinds: {} }));
+    if (path === "/api/admin/v1/supplier-inbox/summary") return inbox ?? Promise.resolve(ok({ total: 0, kinds: {} }));
     return Promise.resolve(ok({ data: [] }));
   });
   const { container, unmount } = await renderInDom(
@@ -116,12 +119,54 @@ it("goes on past an account the server turns down and says so", async () => {
   await tick(container, "North");
   await tick(container, "Pacific");
   await press(container, "Test");
-  api.POST.mockResolvedValueOnce(refusal(409)).mockResolvedValueOnce(ok({ data: [], skipped: 0 }, 201));
+  const checks = [
+    { outcome: "passed" },
+    { outcome: "failed", cause: "quota_exhausted" },
+    { outcome: "failed", cause: "credential_rejected" },
+  ];
+  api.POST.mockResolvedValueOnce(refusal(409)).mockResolvedValueOnce(ok({ data: checks, skipped: 0 }, 201));
   const form = dialog();
   await typeInto(form.querySelector("textarea") as HTMLTextAreaElement, "Check");
   await act(async () => form.querySelector<HTMLButtonElement>("button[type=submit]")?.click());
-  await vi.waitFor(() => expect(document.body.textContent).toContain("1 more were not done"));
+  await vi.waitFor(() =>
+    expect(document.body.textContent).toContain(
+      "Pacific: 1 keys work, 1 keys are out of quota, 1 keys were refused. Not done, still picked: North (failed)",
+    ),
+  );
   expect(api.POST.mock.calls.map(([, init]) => init.body.supplier_id)).toEqual(["north", "pacific"]);
+  const picked = [...container.querySelectorAll("tbody tr")].filter(
+    (row) => row.querySelector("[role=checkbox]")?.getAttribute("aria-checked") === "true",
+  );
+  expect(picked.map((row) => row.textContent?.includes("North"))).toEqual([true]);
+});
+
+it.each([
+  ["while the summary is read", new Promise(() => {}), "Nothing to do", false],
+  [
+    "when it could not be read",
+    Promise.resolve({ response: new Response(null, { status: 500 }) }),
+    "could not be read",
+    true,
+  ],
+  ["when the server says none", Promise.resolve(ok({ total: 0, kinds: {} })), "Nothing to do", true],
+])(
+  "says what waits only as the server does: %s",
+  async (_, inbox, words, shown) => {
+    const container = await page({ inbox });
+    await act(async () => {});
+    // A failed read is told after the query's own retries.
+    if (shown) await vi.waitFor(() => expect(container.textContent).toContain(words), { timeout: 15_000 });
+    else expect(container.textContent).not.toContain(words);
+  },
+  20_000,
+);
+
+it("shows an account's lines as unknown until its detail is read", async () => {
+  const container = await page({ unread: "north" });
+  const row = (name: string) => [...container.querySelectorAll("tbody tr")].find((r) => r.textContent?.includes(name));
+  await vi.waitFor(() => expect(row("Pacific")?.textContent).toContain("1 / 1"));
+  expect(row("North")?.textContent).toContain("—");
+  expect(row("North")?.textContent).not.toContain("0 / ");
 });
 
 it("sends nothing and says why when the action applies to none picked", async () => {
