@@ -38,7 +38,7 @@ export {
   useRecentPages,
 } from "./components/command-palette";
 export { CopyButton } from "./components/copy-button";
-export { DataTable, type TableSection } from "./components/data-table";
+export { DataTable } from "./components/data-table";
 export { Delta } from "./components/delta";
 export { Dialog, type PanelSteps, SidePanel } from "./components/dialog";
 export { type DiffRow, DiffRows } from "./components/diff-rows";
@@ -105,7 +105,6 @@ export { ScrollArea } from "./components/scroll-area";
 export { SecretField } from "./components/secret-field";
 export { SegmentedControl } from "./components/segmented-control";
 export { SelectBox } from "./components/select-box";
-export { type Selection, SelectionBar, useSelection } from "./components/selection";
 export { SettingRow } from "./components/setting-row";
 export { Sparkline } from "./components/sparkline";
 export {
@@ -117,14 +116,14 @@ export {
   PageFailedState,
   StateActionsProvider,
 } from "./components/states";
-export { StatusDot, type StatusTone, successTone } from "./components/status-dot";
+export { StatusDot, successTone } from "./components/status-dot";
 export { StepList } from "./components/step-list";
 export { Switch } from "./components/switch";
 export { SwitchLine } from "./components/switch-line";
-export { SectionRow, Table, Td, Th } from "./components/table";
+export { Table, Td, Th } from "./components/table";
 export { TableToolbar } from "./components/table-toolbar";
 // Badge is the name pages were written with for a Tag (#747).
-export { Reminder, Tag as Badge, Tag } from "./components/tag";
+export { Tag as Badge, Tag } from "./components/tag";
 export { Text } from "./components/text";
 export { TextBox } from "./components/text-box";
 export { TextLink } from "./components/text-link";
