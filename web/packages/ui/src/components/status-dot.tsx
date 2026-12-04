@@ -2,16 +2,20 @@ import type { ReactNode } from "react";
 import { classes } from "../classes";
 import s from "./status-dot.module.css";
 
-// StatusDot is a figure with its state beside it, a small dot in the state's colour and then the number (the admin's
-// .qsd in a column of rates): where a column of numbers has to line up, a tag's box would not. The words or the number
-// carry the meaning; the dot only adds the colour, so it is hidden from a screen reader.
-export function StatusDot({
-  tone = "ok",
-  children,
-}: {
-  tone?: "ok" | "warn" | "bad" | "neutral";
-  children: ReactNode;
-}) {
+export type StatusTone = "ok" | "warn" | "bad" | "neutral";
+
+// How a success rate (0 to 1) reads wherever one is shown (the design's 成功率): under 99% is to watch, under 97% has
+// gone wrong. The rate is compared in millionths, so a quotient a hair under 0.97 (1 - 0.03) is not taken for under it.
+export function successTone(rate: number): Exclude<StatusTone, "neutral"> {
+  const millionths = Math.round(rate * 1_000_000);
+  return millionths < 970_000 ? "bad" : millionths < 990_000 ? "warn" : "ok";
+}
+
+// StatusDot is a state as the design draws every state (状态和标签): a dot in one of its three colours, green as
+// working, yellow as to watch, red as gone wrong, or grey as stopped, and the words or the number beside it, never on
+// a tint. It is also the figure of a rate in a column (the admin's .qsd), where a tag's box would not line up. The
+// words or the number carry the meaning; the dot only adds the colour, so it is hidden from a screen reader.
+export function StatusDot({ tone = "ok", children }: { tone?: StatusTone; children: ReactNode }) {
   return (
     <span className={s.root}>
       <i className={classes(s.dot, s[tone])} aria-hidden="true" />

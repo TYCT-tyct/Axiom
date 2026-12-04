@@ -1,7 +1,7 @@
-import { Avatar, Cluster } from "@axiom/ui";
+import { Avatar, Cluster, StatusDot } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import type { Columns, Format } from "../list-table";
-import { ShortId, State } from "../parts";
+import { ShortId } from "../parts";
 import { signInOff, type User } from "./user-list";
 
 // The columns the users, accounts and roles tabs have in common, each with the words its tab gives the header.
@@ -48,7 +48,7 @@ export const standingColumn = (t: TFunction): Column => ({
   header: t("users.col.status"),
   cell: (user) => {
     const good = user.status === "active" && !signInOff(user);
-    return <State tone={good ? "good" : "warn"}>{t(good ? "users.active" : "users.signInOff")}</State>;
+    return <StatusDot tone={good ? "ok" : "neutral"}>{t(good ? "users.active" : "users.signInOff")}</StatusDot>;
   },
 });
 
@@ -59,10 +59,12 @@ export const userStatusColumn = (t: TFunction, format: Format): Column => ({
   from: "sm",
   cell: (user) =>
     user.deactivated_at ? (
-      <State tone="warn">{t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}</State>
+      <StatusDot tone="neutral">
+        {t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}
+      </StatusDot>
     ) : (
-      <State tone={user.status === "active" ? "good" : "warn"}>
+      <StatusDot tone={user.status === "active" ? "ok" : "neutral"}>
         {t(user.status === "active" ? "users.active" : "users.disabled")}
-      </State>
+      </StatusDot>
     ),
 });

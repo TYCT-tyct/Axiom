@@ -5,11 +5,15 @@ import { classes } from "../classes";
 import s from "./action-button.module.css";
 import { Glyph, type GlyphName, glyphNames } from "./glyph";
 import { Icon, type IconName } from "./icon";
+import { Tooltip } from "./tooltip";
 
 // ActionButton is the design's button (.btn pri/sec/gho/dan/sm from AxApp/regions.css): primary (at most one per
 // view), secondary, ghost and danger, at the default 36px or small 32px height, with an optional icon before the words.
 // A button with only an icon is square and carries an aria-label. asChild lends the look to the one child, a router
 // link that leads somewhere, as a button never does. pending refuses a second press while a request is out.
+// deniedReason is why the session's role may not do this (the design's 只读角色不能修改): the button keeps its place,
+// greyed and not pressable, and the reason shows in a tip from a hover or the keyboard, which reach the tip's holder
+// as a disabled button takes neither.
 export function ActionButton({
   variant = "sec",
   size = "md",
@@ -20,6 +24,7 @@ export function ActionButton({
   square = false,
   wide = false,
   disabled,
+  deniedReason,
   children,
   ...props
 }: {
@@ -33,6 +38,7 @@ export function ActionButton({
   square?: boolean;
   // wide fills its row, as a form's one submit button does on a narrow page.
   wide?: boolean;
+  deniedReason?: string;
   children?: ReactNode;
 } & Omit<ComponentProps<"button">, "className" | "style" | "type" | "children">) {
   const className = classes(
@@ -49,11 +55,11 @@ export function ActionButton({
   if (asChild) {
     return <Slot.Root className={className}>{children}</Slot.Root>;
   }
-  return (
+  const button = (
     <button
       type={type}
       className={className}
-      disabled={pending || disabled}
+      disabled={pending || disabled || deniedReason !== undefined}
       aria-busy={pending || undefined}
       {...props}
     >
@@ -61,6 +67,7 @@ export function ActionButton({
       {children}
     </button>
   );
+  return deniedReason === undefined ? button : <Tooltip text={deniedReason}>{button}</Tooltip>;
 }
 
 function ButtonIcon({ name }: { name: GlyphName | IconName }) {
