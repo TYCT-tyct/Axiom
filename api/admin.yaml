@@ -4104,7 +4104,8 @@ paths:
       summary: Users
       description: >-
         Users newest first, of one site or all. `email_prefix` matches the start of the lower-cased email, so it uses
-        an index.
+        an index; `search` matches the start of the lower-cased email or of the user's name, the name of their own
+        account. Both are matched literally and without regard to case.
       security:
         - session: []
       x-axiom-level: mfa
@@ -4112,6 +4113,7 @@ paths:
       parameters:
         - {name: site_id, in: query, required: false, schema: {$ref: "#/components/schemas/SiteId"}}
         - {name: email_prefix, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 254}}
+        - {name: search, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 254}}
         - name: status
           in: query
           required: false
@@ -4127,6 +4129,36 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/UserList"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/admin/v1/accounts:
+    get:
+      operationId: listAccounts
+      tags: [Users]
+      summary: Accounts
+      description: >-
+        Accounts newest first, of one site or all, with their money and how many keys and members they have. `search`
+        matches the start of the lower-cased account name or of the email of the user whose own account it is,
+        literally and without regard to case.
+      security:
+        - session: []
+      x-axiom-level: mfa
+      x-axiom-permission: users.view
+      parameters:
+        - {name: site_id, in: query, required: false, schema: {$ref: "#/components/schemas/SiteId"}}
+        - {name: kind, in: query, required: false, schema: {type: string, enum: [personal, organization]}}
+        - {name: tier_id, in: query, required: false, schema: {$ref: "#/components/schemas/TierId"}}
+        - {name: search, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 254}}
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of accounts
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AccountList"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthenticated"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -10999,6 +11031,26 @@ components:
         sign_in_disabled: {type: boolean}
         created_at: {type: string, format: date-time}
         deactivated_at: {type: string, format: date-time, description: "When the user deactivated their account; absent while they have not. Irreversible."}
+        display_name: {type: string, description: "The user's name: the name of their own account. Absent on an older node."}
+        balance:
+          description: The balance of the user's own account, as `Balance.balance`. Absent on an older node.
+          allOf: [{$ref: "#/components/schemas/Money"}]
+        spent_this_month:
+          description: >-
+            What the user's own account spent this UTC month, as `Balance.spent_this_month`. Absent on an older node.
+          allOf: [{$ref: "#/components/schemas/Money"}]
+        last_active_at:
+          type: string
+          format: date-time
+          description: >-
+            The later of the last use of a key of the user's own account and the last request of a session of theirs
+            that was not signed out or revoked. Absent when there is neither, and on an older node.
+        platform_roles:
+          type: array
+          items: {type: string}
+          description: >-
+            The names of the platform roles the user holds and that are not revoked, in name order; empty for none.
+            Absent on an older node.
     UserList:
       type: object
       required: [data, next_cursor]
@@ -11006,6 +11058,38 @@ components:
         data:
           type: array
           items: {$ref: "#/components/schemas/UserSummary"}
+        next_cursor: {type: string, nullable: true, description: "Null on the last page."}
+    AccountSummary:
+      type: object
+      required: [id, site_id, name, kind, calls_suspended, tier, balance, spent_this_month, key_count, member_count, created_at]
+      properties:
+        id: {$ref: "#/components/schemas/AccountId"}
+        site_id: {$ref: "#/components/schemas/SiteId"}
+        name: {type: string}
+        kind: {type: string, enum: [personal, organization]}
+        calls_suspended: {type: boolean, description: "Whether an administrator paused the account's calls."}
+        tier: {$ref: "#/components/schemas/TierRef"}
+        balance:
+          description: As `Balance.balance`.
+          allOf: [{$ref: "#/components/schemas/Money"}]
+        spent_this_month:
+          description: What the account spent this UTC month, as `Balance.spent_this_month`.
+          allOf: [{$ref: "#/components/schemas/Money"}]
+        key_count:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The account's keys of every kind that are not deleted, as the limit `KeyLimits.max_keys` counts them.
+        member_count: {type: integer, format: int64, minimum: 0}
+        created_at: {type: string, format: date-time}
+        deactivated_at: {type: string, format: date-time, description: "When the owner deactivated the account; absent while they have not."}
+    AccountList:
+      type: object
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: {$ref: "#/components/schemas/AccountSummary"}
         next_cursor: {type: string, nullable: true, description: "Null on the last page."}
     AccountDetail:
       type: object

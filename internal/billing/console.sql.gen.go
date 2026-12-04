@@ -12,6 +12,51 @@ import (
 	"uuid"
 )
 
+const accountsMoney = `-- name: AccountsMoney :many
+SELECT a.id::uuid AS account_id, coalesce(b.balance, 0)::bigint AS balance, coalesce(s.spent, 0)::bigint AS spent
+FROM unnest($1::uuid[]) AS a(id)
+LEFT JOIN billing.balances b ON b.account_id = a.id
+LEFT JOIN (
+    SELECT account_id, sum(spent) AS spent FROM billing.spend
+    WHERE subject = ANY ($2::uuid[]) AND window_start >= date_trunc('month', clock_timestamp(), 'UTC')
+    GROUP BY account_id
+) s ON s.account_id = a.id
+`
+
+type AccountsMoneyParams struct {
+	Accounts []uuid.UUID
+	Subjects []uuid.UUID
+}
+
+type AccountsMoneyRow struct {
+	AccountID uuid.UUID
+	Balance   int64
+	Spent     int64
+}
+
+// Each account's balance and month's spending, as ReadBalance and SpentThisMonth read one account's, for a page of an
+// admin list: the subjects are all the accounts' workspaces, and a workspace's rows carry its account. An account with
+// no balance row has nothing.
+func (q *Queries) AccountsMoney(ctx context.Context, db DBTX, arg AccountsMoneyParams) ([]AccountsMoneyRow, error) {
+	rows, err := db.Query(ctx, accountsMoney, arg.Accounts, arg.Subjects)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AccountsMoneyRow
+	for rows.Next() {
+		var i AccountsMoneyRow
+		if err := rows.Scan(&i.AccountID, &i.Balance, &i.Spent); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const readBalance = `-- name: ReadBalance :many
 
 SELECT balance, floor, reserved, frozen FROM billing.balances WHERE account_id = $1

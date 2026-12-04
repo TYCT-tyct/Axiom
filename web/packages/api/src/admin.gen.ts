@@ -1884,9 +1884,29 @@ export interface paths {
         };
         /**
          * Users
-         * @description Users newest first, of one site or all. `email_prefix` matches the start of the lower-cased email, so it uses an index.
+         * @description Users newest first, of one site or all. `email_prefix` matches the start of the lower-cased email, so it uses an index; `search` matches the start of the lower-cased email or of the user's name, the name of their own account. Both are matched literally and without regard to case.
          */
         get: operations["listUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts
+         * @description Accounts newest first, of one site or all, with their money and how many keys and members they have. `search` matches the start of the lower-cased account name or of the email of the user whose own account it is, literally and without regard to case.
+         */
+        get: operations["listAccounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6034,9 +6054,55 @@ export interface components {
              * @description When the user deactivated their account; absent while they have not. Irreversible.
              */
             deactivated_at?: string;
+            /** @description The user's name: the name of their own account. Absent on an older node. */
+            display_name?: string;
+            /** @description The balance of the user's own account, as `Balance.balance`. Absent on an older node. */
+            balance?: components["schemas"]["Money"];
+            /** @description What the user's own account spent this UTC month, as `Balance.spent_this_month`. Absent on an older node. */
+            spent_this_month?: components["schemas"]["Money"];
+            /**
+             * Format: date-time
+             * @description The later of the last use of a key of the user's own account and the last request of a session of theirs that was not signed out or revoked. Absent when there is neither, and on an older node.
+             */
+            last_active_at?: string;
+            /** @description The names of the platform roles the user holds and that are not revoked, in name order; empty for none. Absent on an older node. */
+            platform_roles?: string[];
         };
         UserList: {
             data: components["schemas"]["UserSummary"][];
+            /** @description Null on the last page. */
+            next_cursor: string | null;
+        };
+        AccountSummary: {
+            id: components["schemas"]["AccountId"];
+            site_id: components["schemas"]["SiteId"];
+            name: string;
+            /** @enum {string} */
+            kind: "personal" | "organization";
+            /** @description Whether an administrator paused the account's calls. */
+            calls_suspended: boolean;
+            tier: components["schemas"]["TierRef"];
+            /** @description As `Balance.balance`. */
+            balance: components["schemas"]["Money"];
+            /** @description What the account spent this UTC month, as `Balance.spent_this_month`. */
+            spent_this_month: components["schemas"]["Money"];
+            /**
+             * Format: int64
+             * @description The account's keys of every kind that are not deleted, as the limit `KeyLimits.max_keys` counts them.
+             */
+            key_count: number;
+            /** Format: int64 */
+            member_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description When the owner deactivated the account; absent while they have not.
+             */
+            deactivated_at?: string;
+        };
+        AccountList: {
+            data: components["schemas"]["AccountSummary"][];
             /** @description Null on the last page. */
             next_cursor: string | null;
         };
@@ -11890,6 +11956,7 @@ export interface operations {
             query?: {
                 site_id?: components["schemas"]["SiteId"];
                 email_prefix?: string;
+                search?: string;
                 /** @description Only users in this state: `active`; `disabled`, whose sign-in an administrator switched off; `deactivated`, who closed their own account. Absent: every user. */
                 status?: "active" | "disabled" | "deactivated";
                 /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
@@ -11910,6 +11977,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listAccounts: {
+        parameters: {
+            query?: {
+                site_id?: components["schemas"]["SiteId"];
+                kind?: "personal" | "organization";
+                tier_id?: components["schemas"]["TierId"];
+                search?: string;
+                /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description How many items a page holds at most. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of accounts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountList"];
                 };
             };
             400: components["responses"]["BadRequest"];

@@ -165,6 +165,7 @@ var adminOperations = []adminOperation{
 	{"updateTier", http.MethodPatch, "/tiers/tier_00000000000000000000000000", `{"reason":"r"}`, "sites.manage", true},
 	{"setDefaultTier", http.MethodPut, "/tiers/tier_00000000000000000000000000/default", `{"reason":"r"}`, "sites.manage", true},
 	{"listUsers", http.MethodGet, "/users", "", "users.view", false},
+	{"listAccounts", http.MethodGet, "/accounts", "", "users.view", false},
 	{"getAccount", http.MethodGet, someAccount, "", "users.view", false},
 	{"listAccountKeys", http.MethodGet, someAccount + "/keys", "", "users.view", false},
 	{"getAccountFailover", http.MethodGet, someAccount + "/failover", "", "users.view", false},

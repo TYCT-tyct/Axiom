@@ -39,6 +39,26 @@ func ReadBalance(ctx context.Context, tx pg.Tx, account uuid.UUID, workspaces []
 	return view, nil
 }
 
+// AccountMoney is what an admin list shows of an account's money, in billionths of a credit, as BalanceView counts it.
+type AccountMoney struct {
+	Balance, SpentThisMonth int64
+}
+
+// ReadAccountsMoney is the balance and month's spending of each of accounts in one statement, read in tx, whose scope
+// must see them all. workspaces are all the accounts' workspaces, which the spending is summed from as ReadBalance
+// sums one account's. An account with no balance row has nothing.
+func ReadAccountsMoney(ctx context.Context, tx pg.Tx, accounts, workspaces []uuid.UUID) (map[uuid.UUID]AccountMoney, error) {
+	rows, err := queries.AccountsMoney(ctx, tx, AccountsMoneyParams{Accounts: accounts, Subjects: workspaces})
+	if err != nil {
+		return nil, fmt.Errorf("billing: read the money of accounts: %w", err)
+	}
+	money := make(map[uuid.UUID]AccountMoney, len(rows))
+	for _, r := range rows {
+		money[r.AccountID] = AccountMoney{Balance: r.Balance, SpentThisMonth: r.Spent}
+	}
+	return money, nil
+}
+
 // KeyWindow is a key with a spend limit and how often the limit starts over.
 type KeyWindow struct {
 	Key   uuid.UUID

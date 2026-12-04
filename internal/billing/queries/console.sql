@@ -10,6 +10,19 @@ SELECT balance, floor, reserved, frozen FROM billing.balances WHERE account_id =
 SELECT coalesce(sum(spent), 0)::bigint FROM billing.spend
 WHERE subject = ANY (@subjects::uuid[]) AND window_start >= date_trunc('month', clock_timestamp(), 'UTC');
 
+-- name: AccountsMoney :many
+-- Each account's balance and month's spending, as ReadBalance and SpentThisMonth read one account's, for a page of an
+-- admin list: the subjects are all the accounts' workspaces, and a workspace's rows carry its account. An account with
+-- no balance row has nothing.
+SELECT a.id::uuid AS account_id, coalesce(b.balance, 0)::bigint AS balance, coalesce(s.spent, 0)::bigint AS spent
+FROM unnest(@accounts::uuid[]) AS a(id)
+LEFT JOIN billing.balances b ON b.account_id = a.id
+LEFT JOIN (
+    SELECT account_id, sum(spent) AS spent FROM billing.spend
+    WHERE subject = ANY (@subjects::uuid[]) AND window_start >= date_trunc('month', clock_timestamp(), 'UTC')
+    GROUP BY account_id
+) s ON s.account_id = a.id;
+
 -- name: ReadKeysUsed :many
 -- What each key has spent and holds reserved in the window of its own reset that holds the database's today, as
 -- admission counts it (ReadUsage).

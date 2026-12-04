@@ -15,16 +15,16 @@ import (
 
 // Defines values for AccountDetailKind.
 const (
-	Organization AccountDetailKind = "organization"
-	Personal     AccountDetailKind = "personal"
+	AccountDetailKindOrganization AccountDetailKind = "organization"
+	AccountDetailKindPersonal     AccountDetailKind = "personal"
 )
 
 // Valid indicates whether the value is a known member of the AccountDetailKind enum.
 func (e AccountDetailKind) Valid() bool {
 	switch e {
-	case Organization:
+	case AccountDetailKindOrganization:
 		return true
-	case Personal:
+	case AccountDetailKindPersonal:
 		return true
 	default:
 		return false
@@ -61,6 +61,24 @@ func (e AccountKeyKind) Valid() bool {
 	case Call:
 		return true
 	case Management:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccountSummaryKind.
+const (
+	AccountSummaryKindOrganization AccountSummaryKind = "organization"
+	AccountSummaryKindPersonal     AccountSummaryKind = "personal"
+)
+
+// Valid indicates whether the value is a known member of the AccountSummaryKind enum.
+func (e AccountSummaryKind) Valid() bool {
+	switch e {
+	case AccountSummaryKindOrganization:
+		return true
+	case AccountSummaryKindPersonal:
 		return true
 	default:
 		return false
@@ -3373,6 +3391,24 @@ func (e TargetMetricSet) Valid() bool {
 	}
 }
 
+// Defines values for ListAccountsParamsKind.
+const (
+	ListAccountsParamsKindOrganization ListAccountsParamsKind = "organization"
+	ListAccountsParamsKindPersonal     ListAccountsParamsKind = "personal"
+)
+
+// Valid indicates whether the value is a known member of the ListAccountsParamsKind enum.
+func (e ListAccountsParamsKind) Valid() bool {
+	switch e {
+	case ListAccountsParamsKindOrganization:
+		return true
+	case ListAccountsParamsKindPersonal:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListPaymentDiscrepanciesParamsState.
 const (
 	ListPaymentDiscrepanciesParamsStateOpen     ListPaymentDiscrepanciesParamsState = "open"
@@ -3545,6 +3581,46 @@ type AccountKeyList struct {
 	// NextCursor Null on the last page.
 	NextCursor *string `json:"next_cursor"`
 }
+
+// AccountList defines model for AccountList.
+type AccountList struct {
+	Data []AccountSummary `json:"data"`
+
+	// NextCursor Null on the last page.
+	NextCursor *string `json:"next_cursor"`
+}
+
+// AccountSummary defines model for AccountSummary.
+type AccountSummary struct {
+	// Balance As `Balance.balance`.
+	Balance Money `json:"balance"`
+
+	// CallsSuspended Whether an administrator paused the account's calls.
+	CallsSuspended bool      `json:"calls_suspended"`
+	CreatedAt      time.Time `json:"created_at"`
+
+	// DeactivatedAt When the owner deactivated the account; absent while they have not.
+	DeactivatedAt *time.Time `json:"deactivated_at,omitempty"`
+
+	// Id An account's ID (TypeID).
+	Id AccountId `json:"id"`
+
+	// KeyCount The account's keys of every kind that are not deleted, as the limit `KeyLimits.max_keys` counts them.
+	KeyCount    int64              `json:"key_count"`
+	Kind        AccountSummaryKind `json:"kind"`
+	MemberCount int64              `json:"member_count"`
+	Name        string             `json:"name"`
+
+	// SiteId A site's ID (TypeID).
+	SiteId SiteId `json:"site_id"`
+
+	// SpentThisMonth What the account spent this UTC month, as `Balance.spent_this_month`.
+	SpentThisMonth Money   `json:"spent_this_month"`
+	Tier           TierRef `json:"tier"`
+}
+
+// AccountSummaryKind defines model for AccountSummary.Kind.
+type AccountSummaryKind string
 
 // AccountSuspension defines model for AccountSuspension.
 type AccountSuspension struct {
@@ -9142,21 +9218,36 @@ type UserSignIn struct {
 type UserSummary struct {
 	// AccountId An account's ID (TypeID).
 	AccountId AccountId `json:"account_id"`
+
+	// Balance The balance of the user's own account, as `Balance.balance`. Absent on an older node.
+	Balance   *Money    `json:"balance,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 
 	// DeactivatedAt When the user deactivated their account; absent while they have not. Irreversible.
 	DeactivatedAt *time.Time `json:"deactivated_at,omitempty"`
-	Email         string     `json:"email"`
+
+	// DisplayName The user's name: the name of their own account. Absent on an older node.
+	DisplayName *string `json:"display_name,omitempty"`
+	Email       string  `json:"email"`
 
 	// Id A user's ID (TypeID).
-	Id             UserId `json:"id"`
-	MfaEnabled     bool   `json:"mfa_enabled"`
-	SignInDisabled *bool  `json:"sign_in_disabled,omitempty"`
+	Id UserId `json:"id"`
+
+	// LastActiveAt The later of the last use of a key of the user's own account and the last request of a session of theirs that was not signed out or revoked. Absent when there is neither, and on an older node.
+	LastActiveAt *time.Time `json:"last_active_at,omitempty"`
+	MfaEnabled   bool       `json:"mfa_enabled"`
+
+	// PlatformRoles The names of the platform roles the user holds and that are not revoked, in name order; empty for none. Absent on an older node.
+	PlatformRoles  *[]string `json:"platform_roles,omitempty"`
+	SignInDisabled *bool     `json:"sign_in_disabled,omitempty"`
 
 	// SiteId A site's ID (TypeID).
-	SiteId SiteId            `json:"site_id"`
-	Status UserSummaryStatus `json:"status"`
-	Tier   TierRef           `json:"tier"`
+	SiteId SiteId `json:"site_id"`
+
+	// SpentThisMonth What the user's own account spent this UTC month, as `Balance.spent_this_month`. Absent on an older node.
+	SpentThisMonth *Money            `json:"spent_this_month,omitempty"`
+	Status         UserSummaryStatus `json:"status"`
+	Tier           TierRef           `json:"tier"`
 }
 
 // UserSummaryStatus defines model for UserSummary.Status.
@@ -9256,6 +9347,23 @@ type Unauthenticated = Error
 
 // Unprocessable The body of every failure. The request ID is in the `X-Request-ID` response header, as on every response.
 type Unprocessable = Error
+
+// ListAccountsParams defines parameters for ListAccounts.
+type ListAccountsParams struct {
+	SiteId *SiteId                 `form:"site_id,omitempty" json:"site_id,omitempty"`
+	Kind   *ListAccountsParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+	TierId *TierId                 `form:"tier_id,omitempty" json:"tier_id,omitempty"`
+	Search *string                 `form:"search,omitempty" json:"search,omitempty"`
+
+	// Cursor Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit How many items a page holds at most.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListAccountsParamsKind defines parameters for ListAccounts.
+type ListAccountsParamsKind string
 
 // GrantCreditParams defines parameters for GrantCredit.
 type GrantCreditParams struct {
@@ -10372,6 +10480,7 @@ type SetDefaultTierParams struct {
 type ListUsersParams struct {
 	SiteId      *SiteId `form:"site_id,omitempty" json:"site_id,omitempty"`
 	EmailPrefix *string `form:"email_prefix,omitempty" json:"email_prefix,omitempty"`
+	Search      *string `form:"search,omitempty" json:"search,omitempty"`
 
 	// Status Only users in this state: `active`; `disabled`, whose sign-in an administrator switched off; `deactivated`, who closed their own account. Absent: every user.
 	Status *ListUsersParamsStatus `form:"status,omitempty" json:"status,omitempty"`
