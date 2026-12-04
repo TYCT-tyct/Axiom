@@ -61,7 +61,6 @@ export default {
       rate: "Success",
       share: "Traffic",
     },
-    fresh: "New",
     notTaken: "Not taken in",
     paused: "Stopped",
     gone: "No longer listed upstream",

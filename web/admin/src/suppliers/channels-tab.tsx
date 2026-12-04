@@ -1,52 +1,66 @@
 import type { AdminSchemas } from "@axiom/api";
-import { LoadMore } from "@axiom/app";
+import { can, useSession } from "@axiom/app";
 import {
+  ActionButton,
   Card,
   DataState,
   DataTable,
   EmptyState,
   Loading,
   MetricStrip,
+  SelectionBar,
+  StatusDot,
   type StripItem,
   Text,
   useFormat,
+  useSelection,
 } from "@axiom/ui";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
+import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAllSuppliers } from "../all-suppliers";
 import { type Line, useLines } from "../lines";
-import { suppliersQuery } from "../queries";
-import { ModeFilter, type ModeFilters, ModeTag, NativeBalance, Rate, SupplierState, useTrafficRead } from "./parts";
-import { modeOf, type Traffic } from "./upstream";
+import { inboxSummaryQuery, overviewQuery, supplierQuery } from "../queries";
+import { targetMonth } from "../targets";
+import { say } from "../toasts";
+import { BulkDialog, targetsOf } from "./bulk-dialogs";
+import { ModeFilter, type ModeFilters, NativeBalance, Rate, supplierTone, useTrafficRead } from "./parts";
+import { supplierTypesQuery } from "./queries";
+import { type BulkAction, hostOf, lineCounts, type Mode, modeOf, sectionsOf, type Traffic } from "./upstream";
 
 type Supplier = AdminSchemas["Supplier"];
+type Traffics = ReturnType<typeof useTrafficRead>["traffic"];
 
-// A balance that lasts fewer days than this is the one the page warns of (adSupStrip, adPg_suppliers).
+// A balance that lasts fewer days than this is the one the page warns of (adSupNums, adPg_suppliers).
 const shortDays = 5;
 
-// The channels (adPg_suppliers' list): every connected supplier, found by name, kind or group, and narrowed to a way
-// in. Its success and share of traffic come from the last day's calls, for a session that may read the monitor.
+// 全部 (adPg_suppliers' list): every upstream account in one table of three sections, 中转站, 自定义接口 and 云厂商,
+// found by name, address or group and narrowed to one way in. Rows can be picked for 同步, 测试 and 暂停接流量. The
+// last day's success and share of traffic come from the monitor and this month's cost from the overview, for a
+// session that may read them. The tab waits for the whole list and the traffic: a section or a column arriving later
+// would push the rows (docs/frontend.md「工程要求」). A change of the filters drops what was picked, so the bar never
+// acts on rows the person no longer sees.
 export default function ChannelsTab() {
   const { t } = useTranslation();
-  const suppliers = useInfiniteQuery(suppliersQuery());
+  const list = useAllSuppliers();
   const lines = useLines();
   const { traffic, pending } = useTrafficRead();
   const [filters, setFilters] = useState<ModeFilters>({ q: "", mode: "all" });
-  const rows = suppliers.data?.pages.flatMap((page) => page.data) ?? [];
+  const selection = useSelection(filters);
+  const rows = list.suppliers;
   const shown = rows.filter((supplier) => matches(supplier, lines.all, filters));
   const count = { shown: shown.length, total: rows.length };
-  // The strip and the table are drawn from the list and the traffic, so the tab waits for both whole: a strip arriving
-  // above the filter, or a figure joining it, would push the rows down (docs/frontend.md「工程要求」).
   return (
-    <Loading pending={suppliers.isPending || pending}>
+    <Loading pending={(!list.ready && !list.query.isError) || pending}>
       {() => (
         <>
-          {rows.length > 0 ? <Strip suppliers={rows} lines={lines.all} traffic={traffic} /> : null}
+          {rows.length > 0 ? <Strip suppliers={rows} traffic={traffic} /> : null}
           <ModeFilter search={t("upstream.channels.search")} values={filters} onChange={setFilters} count={count} />
           <Card layout="flush">
             <DataState
-              query={suppliers}
+              query={list.query}
               isEmpty={() => shown.length === 0}
               empty={
                 rows.length === 0 ? (
@@ -60,10 +74,18 @@ export default function ChannelsTab() {
                 )
               }
             >
-              {() => <ChannelTable rows={shown} lines={lines.all} traffic={traffic} />}
+              {() => (
+                <ChannelTable
+                  rows={shown}
+                  only={filters.mode}
+                  searching={filters.q.trim() !== ""}
+                  traffic={traffic}
+                  selection={selection}
+                />
+              )}
             </DataState>
-            <LoadMore list={suppliers} />
           </Card>
+          <Picked rows={shown} selection={selection} traffic={traffic} />
         </>
       )}
     </Loading>
@@ -75,144 +97,223 @@ function matches(supplier: Supplier, lines: readonly Line[], { q, mode }: ModeFi
   const words = [
     supplier.name,
     supplier.kind,
+    supplier.origin,
     ...lines.filter((l) => l.supplier.id === supplier.id).map((l) => l.group.name),
   ];
   const typed = q.trim().toLowerCase();
   return typed === "" || words.some((word) => word.toLowerCase().includes(typed));
 }
 
-type Traffics = ReturnType<typeof useTrafficRead>["traffic"];
-
-function Strip({ suppliers, lines, traffic }: { suppliers: Supplier[]; lines: Line[]; traffic: Traffics }) {
+// The four figures (adSupNums): the accounts by way in, this month's upstream cost, the last day's success weighted by
+// traffic, and what waits in 待处理 with the most urgent of it. The cost and the success need the monitor's permission,
+// and are left out without it.
+function Strip({ suppliers, traffic }: { suppliers: Supplier[]; traffic: Traffics }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const taking = suppliers.filter((supplier) => supplier.status === "active" || supplier.status === "low_balance");
-  const low = suppliers.find((supplier) => supplier.balance_days !== undefined && supplier.balance_days < shortDays);
-  const calls = traffic ? suppliers.map((supplier) => traffic.ofSupplier(supplier.id)) : [];
-  const all = calls.reduce((sum, one) => sum + one.calls, 0);
-  const rate = all > 0 ? calls.reduce((sum, one) => sum + (one.rate ?? 0) * one.calls, 0) / all : undefined;
-  const items: StripItem[] = [
+  const reports = can(useSession(), "sites.manage");
+  const [anchor] = useState(() => new Date());
+  const since = `${targetMonth(anchor)}-01T00:00:00.000Z`;
+  const month = useQuery({ ...overviewQuery(since, anchor.toISOString()), enabled: reports });
+  const inbox = useQuery(inboxSummaryQuery);
+  const by = (mode: Mode) => suppliers.filter((supplier) => modeOf(supplier) === mode).length;
+  const rate = traffic?.overall.rate;
+  const low = suppliers
+    .filter((supplier) => supplier.balance_days !== undefined && supplier.balance_days < shortDays)
+    .sort((a, b) => (a.balance_days ?? 0) - (b.balance_days ?? 0))[0];
+  const todo = inbox.data?.total;
+  const cost = month.data?.cost;
+  const unknown = month.data?.unknown_cost_calls ?? 0;
+  const items: (StripItem | false)[] = [
     {
       key: "count",
       label: t("upstream.channels.count"),
       value: format.number(suppliers.length),
       suffix: t("upstream.channels.unit.count"),
-      note: t("upstream.channels.countNote", { count: taking.length }),
+      note: t("upstream.channels.countNote", { relay: by("relay"), direct: by("direct"), cloud: by("cloud") }),
     },
-    {
-      key: "lines",
-      label: t("upstream.channels.lines"),
-      value: format.number(lines.length),
-      suffix: t("upstream.channels.unit.lines"),
-      note: t("upstream.channels.linesNote", { count: lines.filter((line) => line.usable).length }),
+    reports && {
+      key: "cost",
+      label: t("upstream.channels.cost"),
+      value: cost ? format.rounded(cost) : "—",
+      note: unknown > 0 ? t("upstream.channels.costUnknown", { count: unknown }) : undefined,
     },
-    {
+    traffic !== undefined && {
       key: "rate",
       label: t("upstream.channels.rate"),
       value: rate === undefined ? "—" : (rate * 100).toFixed(2),
       suffix: rate === undefined ? undefined : "%",
       note: t("upstream.channels.rateNote"),
+      link: <Link to="/monitor" />,
     },
     {
-      key: "balance",
-      label: t("upstream.channels.balance"),
-      value: low ? format.number(low.balance_days ?? 0) : "—",
+      key: "todo",
+      label: t("upstream.channels.todo"),
+      value: todo === undefined ? "—" : format.number(todo),
+      suffix: todo === undefined ? undefined : t("upstream.channels.unit.todo"),
       note: low ? (
         <Text as="span" tone="warn">
           {t("upstream.channels.balanceLow", { name: low.name, days: low.balance_days })}
         </Text>
       ) : (
-        t("upstream.channels.balanceOk")
+        todoNote(t, inbox.isError, todo)
       ),
+      link: <Link to="/suppliers" search={{ tab: "inbox" }} />,
     },
   ];
   return (
-    <MetricStrip label={t("upstream.channels.strip")} items={traffic ? items : items.filter((i) => i.key !== "rate")} />
-  );
-}
-
-function ChannelTable({ rows, lines, traffic }: { rows: Supplier[]; lines: Line[]; traffic: Traffics }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const of = (supplier: Supplier): Traffic | undefined => traffic?.ofSupplier(supplier.id);
-  return (
-    <DataTable
-      label={t("upstream.tabs.channels")}
-      rows={rows}
-      rowKey={(row) => row.id}
-      onOpen={(row) => void navigate({ to: "/suppliers/$supplierId", params: { supplierId: row.id } })}
-      columns={[
-        {
-          key: "name",
-          header: t("upstream.channels.col.name"),
-          cell: (row) => <ChannelName supplier={row} lines={lines.filter((l) => l.supplier.id === row.id).length} />,
-        },
-        {
-          key: "mode",
-          header: t("upstream.channels.col.mode"),
-          from: "md",
-          cell: (row) => <ModeTag mode={modeOf(row)} />,
-        },
-        {
-          key: "status",
-          header: t("upstream.channels.col.status"),
-          cell: (row) => <SupplierState supplier={row} brief />,
-        },
-        ...(traffic
-          ? trafficColumns({ rate: t("upstream.channels.col.rate"), share: t("upstream.channels.col.share") }, of)
-          : []),
-        {
-          key: "balance",
-          header: t("upstream.channels.col.balance"),
-          align: "end",
-          cell: (row) => <NativeBalance supplier={row} />,
-        },
-        {
-          key: "days",
-          header: t("upstream.channels.col.days"),
-          from: "lg",
-          sort: (row) => row.balance_days,
-          cell: (row) => <Days days={row.balance_days} />,
-        },
-      ]}
+    <MetricStrip
+      label={t("upstream.channels.strip")}
+      items={items.filter((item): item is StripItem => item !== false)}
     />
   );
 }
 
-// The last day's success and share of traffic, for a session that may read the monitor.
-function trafficColumns(headers: { rate: string; share: string }, of: (supplier: Supplier) => Traffic | undefined) {
+function ChannelTable({
+  rows,
+  only,
+  searching,
+  traffic,
+  selection,
+}: {
+  rows: Supplier[];
+  only: ModeFilters["mode"];
+  searching: boolean;
+  traffic: Traffics;
+  selection: ReturnType<typeof useSelection>;
+}) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const manage = can(useSession(), "suppliers.manage");
+  const counts = useLineCounts(rows);
+  const types = useQuery(supplierTypesQuery);
+  const typeName = (kind: string) => types.data?.data.find((type) => type.kind === kind)?.name ?? kind;
+  const sections = sectionsOf(rows, only)
+    .filter((part) => !searching || part.rows.length > 0)
+    .map((part) => ({
+      key: part.mode,
+      title: t(`upstream.mode.${part.mode}`),
+      meta:
+        part.rows.length > 0
+          ? t("upstream.channels.sectionCount", { count: part.rows.length })
+          : t("upstream.channels.sectionNone"),
+      rows: part.rows,
+    }));
+  return (
+    <DataTable
+      label={t("upstream.tabs.channels")}
+      sections={sections}
+      rowKey={(row) => row.id}
+      select={manage ? { selection, label: (row) => row.name } : undefined}
+      onOpen={(row) => void navigate({ to: "/suppliers/$supplierId", params: { supplierId: row.id } })}
+      columns={channelColumns(t, typeName, counts, traffic)}
+    />
+  );
+}
+
+// The list's columns (adSupSec): the name, the status, the lines, the balance and its days, and for a session that may
+// read the monitor, the last day's success and share of traffic.
+function channelColumns(
+  t: TFunction<"admin">,
+  typeName: (kind: string) => string,
+  counts: ReturnType<typeof useLineCounts>,
+  traffic: Traffics,
+): ComponentProps<typeof DataTable<Supplier>>["columns"] {
+  const of = (supplier: Supplier): Traffic | undefined => traffic?.ofSupplier(supplier.id);
   return [
     {
-      key: "rate",
-      header: headers.rate,
-      from: "lg" as const,
-      sort: (row: Supplier) => of(row)?.rate,
-      cell: (row: Supplier) => <Rate rate={of(row)?.rate} />,
+      key: "name",
+      header: t("upstream.channels.col.name"),
+      cell: (row) => <ChannelName supplier={row} typeName={typeName(row.kind)} />,
     },
     {
-      key: "share",
-      header: headers.share,
-      align: "end" as const,
-      from: "md" as const,
-      sort: (row: Supplier) => of(row)?.share,
-      cell: (row: Supplier) => `${((of(row)?.share ?? 0) * 100).toFixed(0)}%`,
+      key: "status",
+      header: t("upstream.channels.col.status"),
+      cell: (row) => <StatusDot tone={supplierTone[row.status]}>{t(`suppliers.state.${row.status}`)}</StatusDot>,
     },
+    {
+      key: "lines",
+      header: t("upstream.channels.col.lines"),
+      align: "end",
+      from: "md",
+      cell: (row) => {
+        const lines = counts(row);
+        return lines ? `${lines.inUse} / ${lines.all}` : "—";
+      },
+    },
+    {
+      key: "balance",
+      header: t("upstream.channels.col.balance"),
+      align: "end",
+      cell: (row) => <NativeBalance supplier={row} />,
+    },
+    {
+      key: "days",
+      header: t("upstream.channels.col.days"),
+      from: "md",
+      sort: (row) => row.balance_days,
+      cell: (row) => <Days days={row.balance_days} />,
+    },
+    ...(traffic
+      ? [
+          {
+            key: "rate",
+            header: t("upstream.channels.col.rate"),
+            from: "lg" as const,
+            sort: (row: Supplier) => of(row)?.rate,
+            cell: (row: Supplier) => <Rate rate={of(row)?.rate} />,
+          },
+          {
+            key: "share",
+            header: t("upstream.channels.col.share"),
+            align: "end" as const,
+            from: "md" as const,
+            hint: t("upstream.channels.col.shareHint"),
+            sort: (row: Supplier) => of(row)?.share,
+            cell: (row: Supplier) =>
+              row.status === "connecting" ? "—" : `${((of(row)?.share ?? 0) * 100).toFixed(0)}%`,
+          },
+        ]
+      : []),
   ];
 }
 
-function ChannelName({ supplier, lines }: { supplier: Supplier; lines: number }) {
+// Each account's lines as the list counts them (lineCounts), from the details the lines were read from (the same
+// queries, already in hand); unknown while an account's detail is read or when it could not be.
+function useLineCounts(rows: readonly Supplier[]) {
+  const details = useQueries({ queries: rows.map((supplier) => supplierQuery(supplier.id)) });
+  const byId = new Map(
+    details.flatMap((detail) => (detail.data ? [[detail.data.supplier.id, detail.data] as const] : [])),
+  );
+  return (supplier: Supplier) => lineCounts(byId.get(supplier.id));
+}
+
+// The line under 要处理 when no balance runs short: only the server's own zero says there is nothing to do.
+function todoNote(t: TFunction<"admin">, failed: boolean, todo: number | undefined) {
+  if (failed) return t("upstream.channels.todoFailed");
+  if (todo === undefined) return undefined;
+  return todo > 0 ? t("upstream.channels.todoNote") : t("upstream.channels.todoNone");
+}
+
+// An account's name, and under it what it runs on (a relay's system, a custom API's format, a cloud's vendor when the
+// name does not say it already) and its address's host.
+function ChannelName({ supplier, typeName }: { supplier: Supplier; typeName: string }) {
   const { t } = useTranslation();
-  const relay = modeOf(supplier) === "relay";
+  const mode = modeOf(supplier);
+  const runs =
+    mode === "relay"
+      ? [typeName, supplier.detected_version].filter(Boolean).join(" ")
+      : supplier.api_format
+        ? t(`upstream.addDialog.formats.${supplier.api_format}`)
+        : supplier.name.toLowerCase().includes(typeName.toLowerCase())
+          ? ""
+          : typeName;
   return (
     <>
       <Text as="span" medium>
         {supplier.name}
       </Text>
-      <Text size="sm" tone="muted">
-        {t(relay ? "upstream.channels.groupsInUse" : "upstream.channels.linesCount", {
-          kind: supplier.kind,
-          count: lines,
-        })}
+      <Text size="sm" tone="muted" lines={2} title={supplier.origin}>
+        {[runs, hostOf(supplier.origin)].filter(Boolean).join("　")}
       </Text>
     </>
   );
@@ -228,5 +329,52 @@ function Days({ days }: { days: number | undefined }) {
     </Text>
   ) : (
     text
+  );
+}
+
+// The bar under the table while accounts are picked (adBulk): 同步, 测试 and 暂停接流量, each opening its dialog over the
+// picked accounts the table shows that it applies to, or saying in a toast that it applies to none of them. A session
+// that may not change upstreams has no bar. Once a change is done, only the accounts the server turned down stay
+// picked.
+function Picked({
+  rows,
+  selection,
+  traffic,
+}: {
+  rows: readonly Supplier[];
+  selection: ReturnType<typeof useSelection>;
+  traffic: Traffics;
+}) {
+  const { t } = useTranslation();
+  const manage = can(useSession(), "suppliers.manage");
+  const counts = useLineCounts(rows);
+  const [open, setOpen] = useState<BulkAction | null>(null);
+  if (!manage) return null;
+  const picked = rows.filter((supplier) => selection.keys.has(supplier.id));
+  const start = (action: BulkAction) =>
+    targetsOf(action, picked).length > 0 ? setOpen(action) : say(t(`upstream.bulk.${action}.none`), { kind: "bad" });
+  return (
+    <>
+      <SelectionBar selection={selection} unit={t("upstream.bulk.unit")}>
+        {(["sync", "test", "pause"] as const).map((action) => (
+          <ActionButton key={action} variant="sec" size="sm" onClick={() => start(action)}>
+            {t(`upstream.bulk.${action}.button`)}
+          </ActionButton>
+        ))}
+      </SelectionBar>
+      {open ? (
+        <BulkDialog
+          action={open}
+          picked={picked}
+          linesOf={(supplier) => counts(supplier)?.inUse}
+          traffic={traffic}
+          onDone={(refused) => {
+            selection.clear();
+            selection.set(refused, true);
+          }}
+          onClose={() => setOpen(null)}
+        />
+      ) : null}
+    </>
   );
 }

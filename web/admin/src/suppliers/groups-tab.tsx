@@ -8,8 +8,8 @@ import {
   LinkButton,
   MetricStrip,
   Note,
+  Reminder,
   Switch,
-  Tag,
   Text,
   useFormat,
 } from "@axiom/ui";
@@ -244,7 +244,7 @@ function GroupName({ group }: { group: Group }) {
       {fresh ? (
         <>
           {" "}
-          <Tag tone="accent">{t("upstream.groups.fresh")}</Tag>
+          <Reminder kind="new" />
         </>
       ) : null}
       {group.description ? (

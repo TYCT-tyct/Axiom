@@ -8,9 +8,9 @@ import {
   EmptyState,
   LinkButton,
   PaceBar,
+  Reminder,
   RowList,
   Switch,
-  Tag,
   Text,
   useFormat,
 } from "@axiom/ui";
@@ -295,8 +295,12 @@ function LineCost({
         width={96}
       />
       <PerMillion schedule={row?.cost} />
-      {row?.endpoint_id === cheapest?.endpoint_id ? <Tag tone="ok">{t("upstream.byModel.cheapestTag")}</Tag> : null}
-      {share > 100 ? <Tag tone="bad">{t("upstream.byModel.above")}</Tag> : null}
+      {row?.endpoint_id === cheapest?.endpoint_id ? (
+        <Text as="span" tone="muted">
+          {t("upstream.byModel.cheapestTag")}
+        </Text>
+      ) : null}
+      {share > 100 ? <Reminder kind="aboveSale" /> : null}
     </Cluster>
   );
 }

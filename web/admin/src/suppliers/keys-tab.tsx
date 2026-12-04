@@ -3,14 +3,15 @@ import { can, LoadMore, useSession } from "@axiom/app";
 import { ActionButton, Card, Cluster, EmptyState, Loading, MetricStrip, Text } from "@axiom/ui";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLines } from "../lines";
 import { PurgeDialog, TestAllDialog } from "./credential-dialogs";
 import { CredentialDrawer } from "./credential-drawer";
 import { CredentialTable, standingOf, useSuppliers } from "./credentials";
 import { BuiltState, ModeFilter, type ModeFilters, stepsOf } from "./parts";
 import { credentialsListQuery } from "./queries";
-import { credentialName, type Mode, modeOf } from "./upstream";
+import { credentialName, keylessLine, type Mode, modeOf } from "./upstream";
 
 type Credential = AdminSchemas["SupplierCredential"];
 type Supplier = AdminSchemas["Supplier"];
@@ -32,29 +33,27 @@ function matching(
 
 // 全部 Key (adPg_upkeys): every credential of every supplier, found by name, channel or line and narrowed to a way in,
 // with how full each is now. 全部检测 checks them all; the ones the supplier refused can be erased together. The tab
-// waits for its first load whole, as the strip drawn from the list would otherwise push the filter and the table down
-// (docs/frontend.md「工程要求」); a narrowed list keeps the rows it had until the new ones arrive.
+// reads every page before it shows: the list has no total, so the figures drawn from it are the count only once it is
+// all in, and a strip arriving later would push the filter and the table down (docs/frontend.md「工程要求」). A
+// narrowed list keeps the rows it had until the new ones arrive.
 export default function KeysTab({ credential }: { credential: string | undefined }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [filters, setFilters] = useState<ModeFilters>({ q: "", mode: "all" });
-  const list = useInfiniteQuery({
-    ...credentialsListQuery({ mode: filters.mode === "all" ? undefined : filters.mode }),
-    placeholderData: keepPreviousData,
-  });
+  const { list, whole, reading } = useWholeList(filters.mode);
   const { suppliers, lineOf } = useSuppliers();
   const rows = list.data?.pages.flatMap((page) => page.data) ?? [];
   const shown = matching(rows, filters.q, suppliers, lineOf);
   const open = (id: string | undefined, replace = false) =>
     void navigate({ to: "/suppliers", search: { tab: "keys", credential: id }, replace });
-  const count = { shown: shown.length, total: rows.length };
+  const count = whole ? { shown: shown.length, total: rows.length } : undefined;
   const index = shown.findIndex((row) => row.id === credential);
   const opened = shown[index];
   return (
-    <Loading pending={list.isPending}>
+    <Loading pending={reading}>
       {() => (
         <>
-          {rows.length > 0 ? <Strip rows={rows} suppliers={suppliers} /> : null}
+          {whole && rows.length > 0 ? <Strip rows={rows} suppliers={suppliers} /> : null}
           <Cluster justify="between">
             <ModeFilter search={t("upstream.keys.search")} values={filters} onChange={setFilters} count={count} />
             <TestAll />
@@ -96,6 +95,21 @@ export default function KeysTab({ credential }: { credential: string | undefined
   );
 }
 
+// The credentials of the way in picked, every page of them. whole is that every page is read and none failed: only then
+// are the rows the list, and their count and the strip its figures; a page that failed shows the list's error, with its
+// retry. reading is the first load and the pages still to come.
+function useWholeList(mode: ModeFilters["mode"]) {
+  const list = useInfiniteQuery({
+    ...credentialsListQuery({ mode: mode === "all" ? undefined : mode }),
+    placeholderData: keepPreviousData,
+  });
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, isError } = list;
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage && !isError) void fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
+  return { list, whole: !hasNextPage && !isError, reading: list.isPending || (hasNextPage && !isError) };
+}
+
 // No credentials at all, or none the filters leave.
 function Empty({ none }: { none: boolean }) {
   const { t } = useTranslation();
@@ -117,14 +131,25 @@ function TestAll() {
   );
 }
 
-// Under the table: what a key shows once stored, or how many the supplier refused, with the way to erase them.
+// Under the table: the lines in use that have no key to call with, then what a key shows once stored, or how many the
+// supplier refused, with the way to erase them.
 function Foot({ rows }: { rows: readonly Credential[] }) {
   const { t } = useTranslation();
   const manage = can(useSession(), "suppliers.manage");
+  const { all } = useLines();
   const [open, setOpen] = useState(false);
   const rejected = rows.filter((row) => row.status === "rejected");
+  const keyless = all.filter(keylessLine);
   return (
     <>
+      {keyless.length > 0 ? (
+        <Text size="sm" tone="warn">
+          {t("upstream.keys.keylessFoot", {
+            names: keyless.map((line) => line.name).join("、"),
+            count: keyless.length,
+          })}
+        </Text>
+      ) : null}
       <Text size="sm" tone={rejected.length > 0 ? "warn" : "muted"}>
         {rejected.length > 0 ? t("upstream.keys.deadFoot", { count: rejected.length }) : t("upstream.keys.foot")}
       </Text>
@@ -162,7 +187,7 @@ function Strip({ rows, suppliers }: { rows: readonly Credential[]; suppliers: Re
           key: "accounts",
           label: t("upstream.keys.accounts"),
           value: String(rows.length),
-          suffix: t("upstream.keys.unit"),
+          suffix: t("upstream.keys.keyUnit"),
           note: t("upstream.keys.accountsNote", { relay: by("relay"), direct: by("direct"), cloud: by("cloud") }),
         },
         {

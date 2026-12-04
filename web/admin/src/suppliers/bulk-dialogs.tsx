@@ -1,0 +1,165 @@
+import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
+import { useErrors } from "@axiom/app";
+import type { TFunction } from "i18next";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ChangeDialog } from "../change";
+import { type Plan, planOf, runPlan } from "./bulk";
+import type { useTrafficRead } from "./parts";
+import { type BulkAction, bulkActions, halfOrMore, tallyChecks } from "./upstream";
+
+type Supplier = AdminSchemas["Supplier"];
+type Checks = AdminSchemas["CredentialCheckList"];
+type Traffics = NonNullable<ReturnType<typeof useTrafficRead>["traffic"]>;
+
+const idOf = (supplier: Supplier) => supplier.id;
+const header = (key: string) => ({ "Idempotency-Key": key });
+const statusOf = (supplier: Supplier, status: "active" | "paused", reason: string, key: string) =>
+  unwrapChange(
+    adminApi.PUT("/api/admin/v1/suppliers/{supplier_id}/status", {
+      params: { path: { supplier_id: supplier.id }, header: header(key) },
+      body: { status, reason },
+    }),
+  );
+
+const sends = {
+  sync: (supplier: Supplier, reason: string, key: string) =>
+    unwrapChange(
+      adminApi.POST("/api/admin/v1/suppliers/{supplier_id}/sync-requests", {
+        params: { path: { supplier_id: supplier.id }, header: header(key) },
+        body: { reason },
+      }),
+    ),
+  test: (supplier: Supplier, reason: string, key: string) =>
+    unwrapChange(
+      adminApi.POST("/api/admin/v1/supplier-credentials/tests", {
+        params: { header: header(key) },
+        body: { supplier_id: supplier.id, reason },
+      }),
+    ),
+  pause: (supplier: Supplier, reason: string, key: string) => statusOf(supplier, "paused", reason, key),
+} satisfies Record<BulkAction, (supplier: Supplier, reason: string, key: string) => Promise<unknown>>;
+
+export const targetsOf = (action: BulkAction, picked: readonly Supplier[]) => picked.filter(bulkActions[action]);
+
+type Props = {
+  action: BulkAction;
+  // The accounts picked, or every account for 全部同步 (all).
+  picked: readonly Supplier[];
+  all?: boolean;
+  // For a pause: how many lines of an account take traffic (unknown while its detail is read), and the last day's
+  // calls; none without the monitor.
+  linesOf?: (supplier: Supplier) => number | undefined;
+  traffic?: Traffics;
+  // Told the IDs the server turned down once the change is done, which stay picked.
+  onDone: (refused: string[]) => void;
+  onClose: () => void;
+};
+
+// BulkDialog is one action of the upstream list's selection bar, or 全部同步 (adA_supBulk, adA_supSyncAll): one
+// ChangeDialog that sends it to every picked account it applies to, names the ones it does not, and says in its toast
+// what was done and which accounts the server turned down, each with why. It is opened only when the action applies to
+// one at least (targetsOf); otherwise the page says so in a toast, as the design does.
+export function BulkDialog({ action, picked, all = false, linesOf, traffic, onDone, onClose }: Props) {
+  const { t } = useTranslation();
+  const errors = useErrors();
+  // The accounts as they were when the dialog opened: a refresh underneath does not change what the person confirms.
+  const [{ targets, left }] = useState(() => {
+    const to = targetsOf(action, picked);
+    return { targets: to, left: picked.filter((supplier) => !to.includes(supplier)) };
+  });
+  const names = (of: readonly Supplier[]) => of.map((supplier) => supplier.name).join("、");
+  const count = targets.length;
+  const pause = action === "pause" ? pauseOf(t, targets, linesOf, traffic) : undefined;
+  const said = (plan: Plan<Supplier, unknown>) => {
+    onDone([...plan.refused.keys()]);
+    const done = targets.filter((supplier) => plan.answers.has(supplier.id));
+    const words =
+      action === "test"
+        ? done
+            .map((supplier) => tested(t, supplier, plan.answers.get(supplier.id) as Checks))
+            .join(t("upstream.bulk.sep.account"))
+        : t(`upstream.bulk.${action}.done`, { count: done.length });
+    const refused = targets
+      .filter((supplier) => plan.refused.has(supplier.id))
+      .map((supplier) =>
+        t("upstream.bulk.why", { name: supplier.name, why: errors.message(plan.refused.get(supplier.id)) }),
+      );
+    if (refused.length === 0) return words;
+    const not = t("upstream.bulk.refused", { names: refused.join("、") });
+    return done.length > 0 ? `${words}${t("upstream.bulk.sep.sentence")}${not}` : not;
+  };
+  return (
+    <ChangeDialog
+      operation={`suppliers-${action}:${targets.map(idOf).join(",")}`}
+      title={all ? t("upstream.bulk.syncAll") : t(`upstream.bulk.${action}.title`, { count })}
+      intro={
+        all ? (
+          <p>{t("upstream.bulk.sync.allBody", { count })}</p>
+        ) : (
+          <>
+            <p>{names(targets)}</p>
+            {left.length > 0 ? (
+              <p>{t(`upstream.bulk.${action}.left`, { names: names(left), count: left.length })}</p>
+            ) : null}
+          </>
+        )
+      }
+      diff={pause?.diff}
+      warn={pause?.warn}
+      action={t(`upstream.bulk.${action}.action`)}
+      danger={pause?.risky}
+      read={() => planOf<Supplier>(targets)}
+      send={(plan, { reason }) => runPlan(plan, idOf, (supplier, key) => sends[action](supplier, reason, key))}
+      done={() => null}
+      toast={said}
+      undo={action === "pause" ? resume : undefined}
+      onClose={onClose}
+    />
+  );
+}
+
+// What a pause of the accounts would move: the lines taking traffic now (unknown while one's detail is read), and their
+// share of every call of the last day, risky at half or more counted in whole calls (halfOrMore).
+function pauseOf(
+  t: TFunction<"admin">,
+  targets: readonly Supplier[],
+  linesOf: Props["linesOf"],
+  traffic: Traffics | undefined,
+) {
+  const lines = targets.map((supplier) => linesOf?.(supplier));
+  const taking = lines.some((n) => n === undefined) ? undefined : lines.reduce<number>((sum, n) => sum + (n ?? 0), 0);
+  const diff = [
+    {
+      label: t("upstream.bulk.pause.lines"),
+      before: taking === undefined ? "—" : t("upstream.bulk.pause.count", { count: taking }),
+      after: t("upstream.bulk.pause.count", { count: 0 }),
+    },
+  ];
+  if (!traffic || traffic.total === 0) return { diff, warn: t("upstream.bulk.pause.moves"), risky: false };
+  const calls = targets.reduce((sum, supplier) => sum + traffic.ofSupplier(supplier.id).calls, 0);
+  const risky = halfOrMore(calls, traffic.total);
+  const share = t("upstream.bulk.pause.share", { share: Math.round((calls / traffic.total) * 100) });
+  return { diff, warn: risky ? `${share}${t("upstream.bulk.pause.half")}` : share, risky };
+}
+
+// What the test of one account's credentials found, in its words: each kind of result it had, or that it had no key to
+// test (tallyChecks).
+function tested(t: TFunction<"admin">, supplier: Supplier, checks: Checks | undefined) {
+  const tally = tallyChecks(checks?.data ?? []);
+  const parts = (["passed", "quota", "failed", "other"] as const)
+    .filter((kind) => tally[kind] > 0)
+    .map((kind) => t(`upstream.bulk.test.${kind}`, { count: tally[kind] }));
+  return t("upstream.bulk.test.account", {
+    name: supplier.name,
+    result: parts.length > 0 ? parts.join(t("upstream.bulk.sep.part")) : t("upstream.bulk.test.noKeys"),
+  });
+}
+
+// The inverse of a pause: every account it paused taken back in, each under a key of its own. One the server turns down
+// fails the undo, which then says it may not all be undone.
+async function resume(paused: Plan<Supplier, unknown>, { reason }: { reason: string }) {
+  const back = planOf(paused.steps.map((step) => step.item).filter((supplier) => paused.answers.has(supplier.id)));
+  const out = await runPlan(back, idOf, (supplier, key) => statusOf(supplier, "active", reason, key));
+  if (out.data.refused.size > 0) throw new Error("not every account was resumed");
+}

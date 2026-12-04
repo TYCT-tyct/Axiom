@@ -1,11 +1,11 @@
 import type { AdminSchemas } from "@axiom/api";
-import { DataTable, PaceBar, Stack, Tag, Text, useFormat } from "@axiom/ui";
+import { DataTable, PaceBar, Stack, StatusDot, Text, useFormat } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "../all-suppliers";
 import { useLines } from "../lines";
 import { checkText } from "./credential-dialogs";
-import { ModeTag } from "./parts";
+import { ModeText } from "./parts";
 import { credentialName, modeOf } from "./upstream";
 
 type Credential = AdminSchemas["SupplierCredential"];
@@ -32,9 +32,7 @@ export function CredentialState({ credential }: { credential: Credential }) {
   return (
     <Stack gap={4}>
       <div>
-        <Tag tone={tone} dot>
-          {t(`upstream.keys.state.${word}`)}
-        </Tag>
+        <StatusDot tone={tone}>{t(`upstream.keys.state.${word}`)}</StatusDot>
       </div>
       {refused ? (
         <Text size="sm" tone="bad">
@@ -135,7 +133,7 @@ function credentialColumns(
             from: "md" as const,
             cell: (row: Credential) => {
               const of = supplier(row);
-              return of ? <ModeTag mode={modeOf(of)} /> : "—";
+              return of ? <ModeText mode={modeOf(of)} /> : "—";
             },
           },
         ]

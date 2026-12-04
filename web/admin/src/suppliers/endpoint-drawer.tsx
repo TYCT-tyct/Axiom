@@ -8,7 +8,6 @@ import {
   LinkButton,
   SidePanel,
   Stack,
-  Tag,
   Text,
   useFormat,
 } from "@axiom/ui";
@@ -165,7 +164,7 @@ function PriceLines({ plan }: { plan: Cost }) {
           </Stack>,
         ])}
       />
-      {plan.source ? <Tag>{t(`upstream.endpoint.sources.${plan.source}`)}</Tag> : null}
+      {plan.source ? t(`upstream.endpoint.sources.${plan.source}`) : null}
       {plan.break_even ? <BreakEven value={plan.break_even} /> : null}
     </>
   );

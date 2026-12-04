@@ -58,7 +58,6 @@ export default {
     lede: "开关打开的分组各是一条线路。没接的留在这里，以后随时可以开",
     inUse: "{{count}} / {{all}} 个在用",
     col: { on: "接入", name: "分组", ratio: "倍率", models: "模型", token: "令牌", rate: "成功率", share: "流量" },
-    fresh: "新出现",
     notTaken: "没有接入",
     paused: "已暂停",
     gone: "对方已不再列出",

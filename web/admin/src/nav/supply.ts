@@ -7,7 +7,6 @@ export const supply: readonly NavEntry[] = [
     icon: "byok",
     permission: "suppliers.view",
     also: [
-      { to: "/suppliers?tab=models", label: "upstreamModels" },
       { to: "/suppliers?tab=inbox", label: "inbox" },
       { to: "/suppliers?tab=keys", label: "upstreamKeys" },
       { to: "/suppliers/egress-proxies", label: "egressProxies" },
