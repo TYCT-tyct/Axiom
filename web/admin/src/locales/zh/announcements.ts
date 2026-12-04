@@ -15,6 +15,7 @@ export default {
   withdrawWarn: "撤下后不能恢复：横幅马上消失，用户马上就看不到它，要再给用户看只能重新发布。",
   withdrawnToast: "公告已撤下",
   cancel: "取消",
+  cancelAction: "确认取消公告",
   cancelTitle: "取消公告",
   cancelWarn: "取消后不能恢复：它不会再展示，要给用户看只能重新发布。",
   cancelledToast: "公告已取消",

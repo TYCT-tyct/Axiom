@@ -1,6 +1,11 @@
 export default {
   search: "Search action, target or reason",
   unit: "records",
+  unitLoaded: "records, loaded ones only",
+  loadedNone: {
+    title: "None of the records loaded match",
+    body: "Only the {{count}} loaded records were searched, and more are not loaded yet. Press Load more to keep looking.",
+  },
   actorLabel: "Who made the change",
   actors: { all: "All", user: "People", operations_agent: "Operations agent" },
   actorKind: {

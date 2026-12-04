@@ -32,6 +32,28 @@ export function lineRows(traffic: readonly MonitorLine[], lines: readonly Line[]
   ];
 }
 
+// How full each line's credentials are now, by the line's group: the calls they hold against the calls they may hold,
+// summed over the line's credentials. A line is left out when the sum would be short: not every credential was read
+// (read is false), or one of the line's did not come with its count (the node did not give in_flight).
+export function concurrencyOf(
+  credentials: readonly { group_id: string; in_flight?: number; max_concurrency: number }[],
+  read: boolean,
+) {
+  const by = new Map<string, { used: number; max: number }>();
+  if (!read) return by;
+  const unknown = new Set<string>();
+  for (const credential of credentials) {
+    if (credential.in_flight === undefined) unknown.add(credential.group_id);
+    const own = by.get(credential.group_id) ?? { used: 0, max: 0 };
+    by.set(credential.group_id, {
+      used: own.used + (credential.in_flight ?? 0),
+      max: own.max + credential.max_concurrency,
+    });
+  }
+  for (const group of unknown) by.delete(group);
+  return by;
+}
+
 // How many lines took no calls in the window: what the dashboard's table says it leaves out.
 export const idleCount = (traffic: readonly MonitorLine[], lines: readonly Line[]) =>
   lines.length - lines.filter((line) => traffic.some((one) => one.group_id === line.groupId)).length;

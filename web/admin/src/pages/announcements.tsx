@@ -290,7 +290,7 @@ function Withdraw({ row, onClose }: { row: Item; onClose: () => void }) {
     <ChangeDialog
       operation={`announcement-withdraw:${row.site_id}:${row.id}`}
       title={t(`announcements.${word}Title`)}
-      action={t(`announcements.${word}`)}
+      action={t(word === "cancel" ? "announcements.cancelAction" : "announcements.withdraw")}
       danger
       intro={<Code>{row.id}</Code>}
       diff={[

@@ -92,6 +92,24 @@ export function splitAlerts<T extends { kind?: string; state?: string }>(alerts:
   };
 }
 
+// One list the to-do reads: whether the session reads it at all, and how the read stands (more: there are pages that
+// were not read).
+export type Source = { enabled: boolean; pending: boolean; failed: boolean; more: boolean };
+
+// How far the to-do can be trusted: it is loading while a list it reads has not answered, failed when one failed, and
+// complete only when every list was read to its end; "nothing needs doing" is said of a ready, complete list only.
+export function todoStatus(sources: readonly Source[]) {
+  const read = sources.filter((source) => source.enabled);
+  return {
+    state: read.some((source) => source.failed)
+      ? ("failed" as const)
+      : read.some((source) => source.pending)
+        ? ("loading" as const)
+        : ("ready" as const),
+    complete: !read.some((source) => source.more),
+  };
+}
+
 // What needs doing, most pressing first (adTodo): an alert that is failing, then approvals waiting, then the alerts that
 // warn, then the rest. Equally pressing ones keep the order they came in.
 export type Todo = { rank: 0 | 1 | 2 | 3 };

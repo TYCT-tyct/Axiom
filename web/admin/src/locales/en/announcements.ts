@@ -19,6 +19,7 @@ export default {
     "A withdrawal cannot be undone: the banner goes at once, users stop seeing it, and showing it again means publishing it anew.",
   withdrawnToast: "The announcement was withdrawn",
   cancel: "Cancel",
+  cancelAction: "Cancel announcement",
   cancelTitle: "Cancel announcement",
   cancelWarn: "A cancellation cannot be undone: it will never show, and showing it means publishing it anew.",
   cancelledToast: "The announcement was cancelled",

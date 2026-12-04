@@ -36,10 +36,20 @@ test("the overview counts each plugin, lists the requests that used one, and ope
   await expect(page.getByRole("dialog").getByText(zhText("calls.drawer.paid"))).toBeVisible();
 });
 
-test("the cards show no cost, since the stats give none", async ({ page }) => {
+test("the cards show what was charged and what it cost when the stats give it, and a dash when they do not", async ({
+  page,
+}) => {
   await open(page, "/plugins");
-  await expect(page.getByRole("region", { name: zhText("calls.plugin.web") })).toBeVisible();
-  await expect(page.getByText(/成本|cost/i)).toHaveCount(0);
+  const fact = (card: string, label: string) =>
+    page
+      .getByRole("region", { name: zhText(card) })
+      .locator("dl > div")
+      .filter({ hasText: zhText(label) });
+  // The web search has both amounts; the parser's are unknown, which is a dash and never a zero.
+  await expect(fact("calls.plugin.web", "plugins.cost")).toContainText("0.60");
+  await expect(fact("calls.plugin.web", "plugins.revenue")).toContainText("1.50");
+  await expect(fact("calls.plugin.file-parser", "plugins.cost")).toContainText("—");
+  await expect(fact("calls.plugin.file-parser", "plugins.revenue")).toContainText("—");
 });
 
 test("the two tabs of settings are the pages that left the settings", async ({ page }) => {

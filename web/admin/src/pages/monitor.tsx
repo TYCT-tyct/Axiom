@@ -67,7 +67,37 @@ function Controls({ window, readAt }: { window: MonitorWindow; readAt: number })
   );
 }
 
+// A window with no request has nothing to chart, and says so where the numbers and charts would be; the lines (a standby,
+// a paused line, one waiting for its first check), the health score and the balances are still the page's.
+function NoTraffic({ monitor }: { monitor: Monitor }) {
+  const { t } = useTranslation("monitor");
+  return (
+    <>
+      <HealthCard monitor={monitor} />
+      <EmptyState
+        title={t("empty.title")}
+        action={
+          <ActionButton asChild>
+            <Link to="/suppliers" search={{}}>
+              {t("empty.action")}
+            </Link>
+          </ActionButton>
+        }
+      >
+        {t("empty.body")}
+      </EmptyState>
+      <Grid columns="2:1">
+        <LinesCard monitor={monitor} detailed />
+        <BalancesCard />
+      </Grid>
+    </>
+  );
+}
+
 function Overview({ monitor }: { monitor: Monitor }) {
+  if (monitor.calls === 0) {
+    return <NoTraffic monitor={monitor} />;
+  }
   return (
     <>
       <Grid columns="1:1">
@@ -106,26 +136,7 @@ export default function MonitorPage() {
       {notBuilt(query.error) ? (
         <EmptyState title={t("notBuilt.title")}>{t("notBuilt.body")}</EmptyState>
       ) : (
-        <DataState
-          query={query}
-          isEmpty={(data) => data.calls === 0}
-          empty={
-            <EmptyState
-              title={t("empty.title")}
-              action={
-                <ActionButton asChild>
-                  <Link to="/suppliers" search={{}}>
-                    {t("empty.action")}
-                  </Link>
-                </ActionButton>
-              }
-            >
-              {t("empty.body")}
-            </EmptyState>
-          }
-        >
-          {(monitor) => <Overview monitor={monitor} />}
-        </DataState>
+        <DataState query={query}>{(monitor) => <Overview monitor={monitor} />}</DataState>
       )}
     </PageBody>
   );

@@ -9,6 +9,7 @@ import { useEventLabel } from "../audit-events";
 import { AuditExactFilters } from "../audit-filters";
 import { type Actors, actors, auditMatches } from "../audit-search";
 import { type Columns, ListTable } from "../list-table";
+import { emptyOf } from "../loaded-search";
 import en from "../locales/en/audit";
 import enEvents from "../locales/en/audit-events";
 import zh from "../locales/zh/audit";
@@ -38,7 +39,12 @@ export default function Audit() {
   const [who, setWho] = useState<Actors>("all");
   const loaded = audit.data?.pages.flatMap((page) => page.data ?? []) ?? [];
   const rows = loaded.filter((entry) => auditMatches(entry, text, who, label(entry.action).text));
-  const fromLink = Object.values(filters).some(Boolean);
+  // With rows still to load, a search that finds none in those loaded is not "nothing matches" (loaded-search.ts).
+  const empty = emptyOf({
+    searching: Boolean(text.trim()) || who !== "all",
+    more: audit.hasNextPage,
+    exact: Object.values(filters).some(Boolean),
+  });
   const [selected, select] = useState<string>();
   const open = rows.find((entry) => entry.id === selected);
   const steps = usePanelSteps(rows, selected ?? "", (entry) => entry.id, select);
@@ -50,7 +56,7 @@ export default function Audit() {
         <AuditExactFilters filters={filters} />
         <ListTable<Entry, Actors>
           label={t("shell.nav.audit")}
-          unit={t("audit.unit")}
+          unit={t(audit.hasNextPage ? "audit.unitLoaded" : "audit.unit")}
           search={{ label: t("audit.search"), value: text, onChange: setText }}
           filter={{
             label: t("audit.actorLabel"),
@@ -65,8 +71,12 @@ export default function Audit() {
           rowKey={(entry) => entry.id ?? ""}
           selected={selected}
           onOpen={(entry) => select(entry.id)}
-          empty={{ title: t("audit.empty.title"), body: t("audit.empty.body") }}
-          narrowed={Boolean(text.trim()) || who !== "all" || fromLink}
+          empty={
+            empty === "loaded"
+              ? { title: t("audit.loadedNone.title"), body: t("audit.loadedNone.body", { count: loaded.length }) }
+              : { title: t("audit.empty.title"), body: t("audit.empty.body") }
+          }
+          narrowed={empty === "noMatch"}
         />
       </PageBody>
       {open ? <AuditDrawer entry={open} steps={steps} onClose={() => select(undefined)} /> : null}

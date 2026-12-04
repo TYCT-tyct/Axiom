@@ -16,6 +16,11 @@ export default {
   resultLabel: "结果",
   results: { all: "全部", failed: "失败" },
   unit: "条",
+  unitLoaded: "条，只查已载入的",
+  loadedNone: {
+    title: "已载入的请求里没有符合条件的",
+    body: "只查了已载入的 {{count}} 条，后面还有更多没载入。点下面的「加载更多」继续找。",
+  },
   clear: "清除筛选",
   uses: { web: "搜索次数", "file-parser": "解析的页数或文件数" },
   settings: "设置",

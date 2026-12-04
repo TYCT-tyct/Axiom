@@ -51,7 +51,7 @@ export default {
   switchNote: "失败后换到下一条线路",
   requests: {
     title: "请求量",
-    per: { "1h": "每分钟", "24h": "每小时" },
+    per: { "1h": "每分钟", "2m": "每 2 分钟", "24h": "每小时" },
     ok: "成功",
     failed: "失败",
     empty: "这段时间还没有数据",

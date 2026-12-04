@@ -1,6 +1,11 @@
 export default {
   search: "搜索操作、对象或原因",
   unit: "条",
+  unitLoaded: "条，只查已载入的",
+  loadedNone: {
+    title: "已载入的记录里没有符合条件的",
+    body: "只查了已载入的 {{count}} 条，后面还有更多没载入。点下面的「加载更多」继续找。",
+  },
   actorLabel: "谁改的",
   actors: { all: "全部", user: "人", operations_agent: "运营 agent" },
   actorKind: { user: "人", operations_agent: "运营 agent", system: "系统任务", management_key: "管理密钥" },

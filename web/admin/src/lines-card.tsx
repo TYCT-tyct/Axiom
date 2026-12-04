@@ -1,33 +1,24 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
 import { ActionButton, Card, DataTable, EmptyState, PaceBar, StatusDot, Text, TextLink, useFormat } from "@axiom/ui";
-import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { rateTone } from "./health";
-import { idleCount, type LineRow, lineRows } from "./line-rows";
+import { concurrencyOf, idleCount, type LineRow, lineRows } from "./line-rows";
 import { type Line, useLines } from "./lines";
-import { credentialsQuery } from "./monitor-queries";
+import { useAllCredentials } from "./monitor-queries";
 import { SubLine } from "./parts";
 import { modeOf } from "./suppliers/upstream";
 
 type Monitor = AdminSchemas["OperationsMonitor"];
 type MonitorLine = AdminSchemas["MonitorLine"];
 
-// How full each line's credentials are now: the calls they hold against the calls they may hold, summed over the
-// line's credentials, by the line's group.
+// How full each line's credentials are now, by the line's group (concurrencyOf): said only of a line all of whose
+// credentials were read and counted.
 function useConcurrency() {
-  const query = useQuery({ ...credentialsQuery, enabled: can(useSession(), "suppliers.view") });
-  const byGroup = new Map<string, { used: number; max: number }>();
-  for (const credential of query.data?.data ?? []) {
-    const own = byGroup.get(credential.group_id) ?? { used: 0, max: 0 };
-    byGroup.set(credential.group_id, {
-      used: own.used + (credential.in_flight ?? 0),
-      max: own.max + credential.max_concurrency,
-    });
-  }
-  return byGroup;
+  const { credentials, read } = useAllCredentials(can(useSession(), "suppliers.view"));
+  return concurrencyOf(credentials, read);
 }
 
 const okRate = (line: MonitorLine) => (line.calls > 0 ? (1 - line.failures / line.calls) * 100 : undefined);

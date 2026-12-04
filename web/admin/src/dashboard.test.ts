@@ -7,6 +7,7 @@ import {
   mixOf,
   shift,
   splitAlerts,
+  todoStatus,
   tokenParts,
   tokenTotal,
   trendOf,
@@ -100,6 +101,37 @@ it("sets the open spend anomalies apart from the other open alerts", () => {
   ]);
   expect(anomalies.map((one) => one.id)).toEqual(["a", "d"]);
   expect(others.map((one) => one.id)).toEqual(["b"]);
+});
+
+// The list says "nothing needs doing" only when every list it reads answered and was read to its end; a list the session
+// may not read is not one of them.
+it.each([
+  { case: "nothing read", sources: [], want: { state: "ready", complete: true } },
+  {
+    case: "a list still loading",
+    sources: [{ enabled: true, pending: true, failed: false, more: false }],
+    want: { state: "loading", complete: true },
+  },
+  {
+    case: "a list that failed, and another still loading",
+    sources: [
+      { enabled: true, pending: false, failed: true, more: false },
+      { enabled: true, pending: true, failed: false, more: false },
+    ],
+    want: { state: "failed", complete: true },
+  },
+  {
+    case: "a list with more pages than were read",
+    sources: [{ enabled: true, pending: false, failed: false, more: true }],
+    want: { state: "ready", complete: false },
+  },
+  {
+    case: "lists the session may not read",
+    sources: [{ enabled: false, pending: true, failed: true, more: true }],
+    want: { state: "ready", complete: true },
+  },
+] as const)("reads $case as $want.state", ({ sources, want }) => {
+  expect(todoStatus(sources)).toEqual(want);
 });
 
 it("puts what is failing first and keeps the order of the equally pressing", () => {

@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { expect, it } from "vitest";
-import { idleCount, idleOf, lineRows } from "./line-rows";
+import { concurrencyOf, idleCount, idleOf, lineRows } from "./line-rows";
 import { linesOf } from "./lines";
 
 type Supplier = AdminSchemas["Supplier"];
@@ -59,6 +59,39 @@ it("lists the lines with calls first, then every other line taken in", () => {
     ["B:b1-id", "paused"],
   ]);
   expect(idleCount([traffic("A", "a2")], lines)).toBe(2);
+});
+
+// How full a line is: the calls its credentials hold against what they may hold, summed. A sum over some of the
+// credentials, or one that has a credential whose count the node did not give, says nothing rather than a smaller number.
+it.each([
+  {
+    case: "every credential read and counted",
+    read: true,
+    credentials: [
+      { group_id: "a", in_flight: 2, max_concurrency: 5 },
+      { group_id: "a", in_flight: 1, max_concurrency: 5 },
+      { group_id: "b", in_flight: 0, max_concurrency: 3 },
+    ],
+    want: { a: { used: 3, max: 10 }, b: { used: 0, max: 3 } },
+  },
+  {
+    case: "a credential with no count",
+    read: true,
+    credentials: [
+      { group_id: "a", in_flight: 2, max_concurrency: 5 },
+      { group_id: "a", max_concurrency: 5 },
+      { group_id: "b", in_flight: 1, max_concurrency: 3 },
+    ],
+    want: { b: { used: 1, max: 3 } },
+  },
+  {
+    case: "credentials not all read",
+    read: false,
+    credentials: [{ group_id: "a", in_flight: 2, max_concurrency: 5 }],
+    want: {},
+  },
+])("sums concurrency over $case", ({ read, credentials, want }) => {
+  expect(Object.fromEntries(concurrencyOf(credentials, read))).toEqual(want);
 });
 
 it("has only the lines with calls when no line is known", () => {

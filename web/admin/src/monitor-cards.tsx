@@ -16,25 +16,21 @@ import {
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { type Monitor, pairBuckets, ranges } from "./monitor";
+import { type Monitor, pairCounts, ranges } from "./monitor";
 import { callsDrill } from "./overview";
 import { adminCallsQuery } from "./queries";
 
 const phone = boardMedia("(max-width: 599px)");
 
-// The buckets the two charts draw: the window's own, except the last hour on a phone, which has two minutes to a bar.
-function useBuckets(monitor: Monitor) {
-  const narrow = useBoardMedia(phone);
-  return narrow && monitor.window === "1h" ? pairBuckets(monitor.buckets) : monitor.buckets;
-}
-
-// RequestsCard is the calls of each minute or hour, the part that failed in red at the bottom (the board's 请求量).
+// RequestsCard is the calls of each minute or hour, the part that failed in red at the bottom (the board's 请求量). The
+// last hour on a phone has two minutes to a bar, and the card says so.
 export function RequestsCard({ monitor }: { monitor: Monitor }) {
   const { t } = useTranslation("monitor");
   const label = t("requests.title");
-  const buckets = useBuckets(monitor);
+  const paired = useBoardMedia(phone) && monitor.window === "1h";
+  const buckets = paired ? pairCounts(monitor.buckets) : monitor.buckets;
   return (
-    <Card title={label} lede={t(`requests.per.${monitor.window}`)}>
+    <Card title={label} lede={t(paired ? "requests.per.2m" : `requests.per.${monitor.window}`)}>
       <BarChart
         label={label}
         empty={t("requests.empty")}
@@ -55,11 +51,11 @@ export function RequestsCard({ monitor }: { monitor: Monitor }) {
 }
 
 // FirstTokenCard is how long the first token took in each minute or hour, the median and the 95th percentile (the
-// board's 首字时间), in milliseconds as the API counts them.
+// board's 首字时间), in milliseconds as the API counts them. A minute or hour in which no call had a first token is a gap
+// in the line, never 0 ms; and it keeps the API's own points on a phone too, since two percentiles cannot be merged.
 export function FirstTokenCard({ monitor }: { monitor: Monitor }) {
   const { t } = useTranslation("monitor");
   const label = t("firstTokenChart.title");
-  const buckets = useBuckets(monitor);
   return (
     <Card title={label} lede={t("firstTokenChart.unit")}>
       <LineChart
@@ -69,9 +65,12 @@ export function FirstTokenCard({ monitor }: { monitor: Monitor }) {
           { key: "p95", label: t("firstTokenChart.p95"), colour: "data3" },
           { key: "p50", label: t("firstTokenChart.p50"), colour: "data" },
         ]}
-        points={buckets.map((bucket) => ({
+        points={monitor.buckets.map((bucket) => ({
           at: new Date(bucket.at),
-          values: { p50: bucket.first_token_ms_p50 ?? 0, p95: bucket.first_token_ms_p95 ?? 0 },
+          values: {
+            ...(bucket.first_token_ms_p50 === undefined ? {} : { p50: bucket.first_token_ms_p50 }),
+            ...(bucket.first_token_ms_p95 === undefined ? {} : { p95: bucket.first_token_ms_p95 }),
+          },
         }))}
         unit="count"
         step="hour"

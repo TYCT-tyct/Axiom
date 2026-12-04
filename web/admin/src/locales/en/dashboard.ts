@@ -72,6 +72,8 @@ export default {
     count_one: "{{count}} item",
     count_other: "{{count}} items",
     none: "Nothing needs doing right now.",
+    failed: "What needs doing could not be read. Refresh and try again; not having read it is not the same as nothing.",
+    incomplete: "Some lists have more than was read, so this may be incomplete. Check the pages themselves.",
     more: "See {{count}} more",
     fewer: "Show fewer",
     approvals_one: "{{n}} proposal waiting for approval",

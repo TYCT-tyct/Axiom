@@ -16,6 +16,11 @@ export default {
   resultLabel: "Result",
   results: { all: "All", failed: "Failed" },
   unit: "requests",
+  unitLoaded: "requests, loaded ones only",
+  loadedNone: {
+    title: "None of the requests loaded match",
+    body: "Only the {{count}} loaded requests were searched, and more are not loaded yet. Press Load more to keep looking.",
+  },
   clear: "Clear filters",
   uses: { web: "Searches run", "file-parser": "Pages or files parsed" },
   settings: "Settings",

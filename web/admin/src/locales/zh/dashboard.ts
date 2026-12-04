@@ -58,6 +58,8 @@ export default {
     count_one: "{{count}} 项",
     count_other: "{{count}} 项",
     none: "现在没有需要处理的事。",
+    failed: "需要处理的事读不出来，请刷新再试。没有读到不代表没有。",
+    incomplete: "有的列表还有更多没有读到，这里可能不全，请到对应的页面看。",
     more: "再看 {{count}} 项",
     fewer: "收起",
     approvals_one: "{{n}} 个提案等待审批",

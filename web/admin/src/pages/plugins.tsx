@@ -26,6 +26,7 @@ import { useCallColumns } from "../call-columns";
 import { CallDrawer } from "../call-drawer";
 import { pluginStatsQuery } from "../content-queries";
 import { FileParserSettings } from "../file-parser-settings";
+import { emptyOf } from "../loaded-search";
 import { lastDay } from "../overview";
 import { usePanelSteps } from "../panel-steps";
 import { PageBody } from "../parts";
@@ -187,14 +188,26 @@ function PluginCard({ stat }: { stat: Stat }) {
 
 // Why the list is empty: the search and the filter left nothing of what is loaded (the way out is to clear them), or no
 // request has used the plugin (the way out is to set it up).
-function RecentEmpty({ plugin, narrowed, clear }: { plugin: AdminPlugin; narrowed: boolean; clear: () => void }) {
+// With more requests still to load, it says only the loaded ones were searched, and "Load more" under the card goes on.
+function RecentEmpty({
+  plugin,
+  loaded,
+  more,
+  clear,
+}: {
+  plugin: AdminPlugin;
+  loaded: number;
+  more: boolean;
+  clear: () => void;
+}) {
   const { t } = useTranslation();
-  return narrowed ? (
+  const kind = emptyOf({ searching: loaded > 0, more, exact: false });
+  return kind !== "none" ? (
     <EmptyState
-      title={t("list.noMatch.title")}
+      title={t(kind === "loaded" ? "plugins.loadedNone.title" : "list.noMatch.title")}
       action={<ActionButton onClick={clear}>{t("plugins.clear")}</ActionButton>}
     >
-      {t("list.noMatch.body")}
+      {kind === "loaded" ? t("plugins.loadedNone.body", { count: loaded }) : t("list.noMatch.body")}
     </EmptyState>
   ) : (
     <EmptyState
@@ -237,7 +250,7 @@ function Recent() {
           onChange: setResult,
         }}
         count={calls.isSuccess ? { shown: rows.length, total: loaded.length } : undefined}
-        unit={t("plugins.unit")}
+        unit={t(calls.hasNextPage ? "plugins.unitLoaded" : "plugins.unit")}
       >
         <SegmentedControl
           label={t("plugins.filterLabel")}
@@ -253,7 +266,8 @@ function Recent() {
           empty={
             <RecentEmpty
               plugin={plugin}
-              narrowed={loaded.length > 0}
+              loaded={loaded.length}
+              more={calls.hasNextPage}
               clear={() => {
                 setText("");
                 setResult("all");

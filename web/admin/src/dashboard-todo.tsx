@@ -1,12 +1,12 @@
 import { can, useSession } from "@axiom/app";
-import { Card, type RowItem, RowList, Text, useFormat } from "@axiom/ui";
+import { Card, InlineError, Loading, placeholderText, type RowItem, RowList, Text, useFormat } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "./all-suppliers";
-import { byUrgency, splitAlerts, type Todo } from "./dashboard";
+import { byUrgency, type Source, splitAlerts, type Todo, todoStatus } from "./dashboard";
 import { discrepanciesQuery } from "./finance-queries";
 import { shortBalances } from "./health";
 import { alertEventsQuery } from "./policy-queries";
@@ -19,33 +19,63 @@ type Item = RowItem & Todo;
 type Page<T> = { pages: { data?: T[] | null }[] } | undefined;
 const firstPage = <T,>(data: Page<T>) => data?.pages[0]?.data ?? [];
 
+// How a query of the lists below stands, for todoStatus: the session may not read it (enabled), it has not answered
+// (pending), it failed, or it has pages that were not read.
+const sourceOf = (
+  enabled: boolean,
+  query: { isPending: boolean; isError: boolean; hasNextPage?: boolean },
+): Source => ({ enabled, pending: query.isPending, failed: query.isError, more: query.hasNextPage ?? false });
+
 // What waits for a person, read from the lists the pages behind it show: proposals to decide, alerts not resolved (the
-// spend anomalies counted as one), upstream balances that will not last 5 days, refunds waiting for a review, differences with the payment channel, upstream models not yet tied to the catalog, and
-// new sale prices not yet published. A list the session may not read, or that has not answered, adds nothing; each is
-// its first page only, as the sidebar's counts are.
+// spend anomalies counted as one), upstream balances that will not last 5 days, refunds waiting for a review,
+// differences with the payment channel, upstream models not yet tied to the catalog, and new sale prices not yet
+// published. Each list is its first page only, as the sidebar's counts are, and a list the session may not read adds
+// nothing; status says whether every list that is read has answered and was read to its end, which is what "nothing
+// needs doing" may be said on.
 function useWaiting() {
   const session = useSession();
   const manage = can(session, "sites.manage");
   const owner = useQuery({ ...accountQuery(session.account), enabled: manage });
   const site = owner.data?.site_id;
   const publications = useQuery({ ...publicationsQuery, enabled: can(session, "pricing.view") });
-  const { suppliers } = useAllSuppliers(can(session, "suppliers.view"));
+  const suppliersAllowed = can(session, "suppliers.view");
+  const { suppliers, ready, query: supplierList } = useAllSuppliers(suppliersAllowed);
   const names = new Map(suppliers.map((one) => [one.id, one.name]));
-  const { anomalies, others } = splitAlerts(firstPage(useInfiniteQuery({ ...alertEventsQuery, enabled: manage }).data));
+  const alertList = useInfiniteQuery({ ...alertEventsQuery, enabled: manage });
+  const approvalList = useInfiniteQuery({
+    ...approvalsQuery("pending"),
+    enabled: can(session, "operations.approve"),
+  });
+  const refundList = useInfiniteQuery({ ...paymentRefundsQuery(site ?? "", "frozen"), enabled: Boolean(site) });
+  const differenceList = useInfiniteQuery({ ...discrepanciesQuery("open"), enabled: manage });
+  const mappingList = useInfiniteQuery({ ...pendingMappingsQuery(), enabled: suppliersAllowed });
+  const { anomalies, others } = splitAlerts(firstPage(alertList.data));
+  const status = todoStatus([
+    sourceOf(manage, alertList),
+    sourceOf(can(session, "operations.approve"), approvalList),
+    // The refunds wait for the owner's site to be known.
+    {
+      enabled: manage,
+      pending: owner.isPending || (Boolean(site) && refundList.isPending),
+      failed: owner.isError || refundList.isError,
+      more: refundList.hasNextPage,
+    },
+    sourceOf(manage, differenceList),
+    sourceOf(suppliersAllowed, mappingList),
+    { enabled: suppliersAllowed, pending: !ready && !supplierList.isError, failed: supplierList.isError, more: false },
+    sourceOf(can(session, "pricing.view"), publications),
+  ]);
   return {
-    approvals: firstPage(
-      useInfiniteQuery({ ...approvalsQuery("pending"), enabled: can(session, "operations.approve") }).data,
-    ),
+    status,
+    approvals: firstPage(approvalList.data),
     alerts: others,
     anomalies,
     balances: shortBalances(
       suppliers.map((one) => ({ id: one.id, status: one.status, balanceDays: one.balance_days })),
     ).map(({ id, days }) => ({ id, days, name: names.get(id) ?? "" })),
-    refunds: firstPage(useInfiniteQuery({ ...paymentRefundsQuery(site ?? "", "frozen"), enabled: Boolean(site) }).data)
-      .length,
-    differences: firstPage(useInfiniteQuery({ ...discrepanciesQuery("open"), enabled: manage }).data).length,
-    mappings: firstPage(useInfiniteQuery({ ...pendingMappingsQuery(), enabled: can(session, "suppliers.view") }).data)
-      .length,
+    refunds: firstPage(refundList.data).length,
+    differences: firstPage(differenceList.data).length,
+    mappings: firstPage(mappingList.data).length,
     unpublished: (publications.data?.data ?? []).filter(
       (publication) => publication.status === "pending" || publication.status === "blocked",
     ).length,
@@ -109,27 +139,25 @@ function todoOf(waiting: Waiting, { t, hour, number }: Words): Item[] {
   return byUrgency(items);
 }
 
-export function TodoCard() {
+// The card while its lists are being read: rows as the list will draw them.
+const loadingItems: RowItem[] = [0, 1, 2].map((key) => ({
+  key,
+  tone: "neutral",
+  title: placeholderText(28),
+  sub: placeholderText(20),
+}));
+
+// The rows once every list has answered: the first five and "see N more", and "nothing needs doing" only when nothing was
+// left unread.
+function TodoRows({ items, complete }: { items: Item[]; complete: boolean }) {
   const { t } = useTranslation("dashboard");
-  const format = useFormat();
-  const items = todoOf(useWaiting(), { t, hour: format.hour, number: format.number });
   const [all, setAll] = useState(false);
   return (
-    <Card
-      layout="flush"
-      title={t("todo.title")}
-      actions={
-        items.length > 0 ? (
-          <Text as="span" size="sm" tone="faint" numeric>
-            {t("todo.count", { count: items.length })}
-          </Text>
-        ) : undefined
-      }
-    >
+    <>
       <RowList
         label={t("todo.title")}
         items={all ? items : items.slice(0, shown)}
-        empty={t("todo.none")}
+        empty={complete ? t("todo.none") : undefined}
         alignTop
         more={
           items.length > shown
@@ -140,6 +168,43 @@ export function TodoCard() {
             : undefined
         }
       />
+      {complete ? null : (
+        <Text size="sm" tone="faint">
+          {t("todo.incomplete")}
+        </Text>
+      )}
+    </>
+  );
+}
+
+export function TodoCard() {
+  const { t } = useTranslation("dashboard");
+  const format = useFormat();
+  const waiting = useWaiting();
+  const { state, complete } = waiting.status;
+  const items = todoOf(waiting, { t, hour: format.hour, number: format.number });
+  return (
+    <Card
+      layout="flush"
+      title={t("todo.title")}
+      actions={
+        state === "ready" && items.length > 0 ? (
+          <Text as="span" size="sm" tone="faint" numeric>
+            {t("todo.count", { count: items.length })}
+          </Text>
+        ) : undefined
+      }
+    >
+      {state === "failed" ? (
+        <InlineError>{t("todo.failed")}</InlineError>
+      ) : (
+        <Loading
+          pending={state === "loading"}
+          skeleton={<RowList label={t("todo.title")} items={loadingItems} alignTop />}
+        >
+          {() => <TodoRows items={items} complete={complete} />}
+        </Loading>
+      )}
     </Card>
   );
 }

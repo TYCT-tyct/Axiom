@@ -54,7 +54,7 @@ export default {
   switchNote: "Moved to the next line after a failure",
   requests: {
     title: "Requests",
-    per: { "1h": "Per minute", "24h": "Per hour" },
+    per: { "1h": "Per minute", "2m": "Per 2 minutes", "24h": "Per hour" },
     ok: "Succeeded",
     failed: "Failed",
     empty: "No data in this period yet",
