@@ -163,6 +163,9 @@ export default {
     },
   },
   ready: {
+    pass: "Passed",
+    fail: "Not passed",
+    line: "{{result}}: {{check}}",
     declares: "It declares the billing items and service tiers an upstream may report",
     public: "Its slug is a public name",
     priced: "It has at least one reference price",

@@ -15,7 +15,7 @@ const cell = (columns: { key: string; cell: (row: never) => React.ReactNode }[],
   renderToStaticMarkup(<>{columns.find((column) => column.key === key)?.cell(row as never)}</>);
 
 const batch = (online: boolean) =>
-  ({ id: "0192a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b", account_id: "acct_1", online }) as AdminSchemas["PaidBatch"];
+  ({ id: "01890a5d-ac96-774b-bcce-b302099a8057", account_id: "acct_1", online }) as AdminSchemas["PaidBatch"];
 
 // A credit batch paid online has its order's ID, so its number opens that order; an offline one has no order.
 it.each([
@@ -23,7 +23,8 @@ it.each([
   [false, false],
 ])("a batch paid online (%s) links to its order: %s", (online, linked) => {
   const html = cell(batchColumns(t, format) as never, "id", batch(online));
-  expect(html.includes('href="/orders?selected=0192a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b"')).toBe(linked);
+  // The orders list is keyed by the order's TypeID, not by the batch's UUID.
+  expect(html.includes('href="/orders?selected=ord_01h455vb4pex5vsknk084sn02q"')).toBe(linked);
 });
 
 it("links a cash movement to the order it came from, and a movement with none to nothing", () => {

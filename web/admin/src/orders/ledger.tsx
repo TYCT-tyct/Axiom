@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { type Columns, type Format, ListTable } from "../list-table";
 import { ShortId } from "../parts";
 import { cashMovementsQuery, paidBatchesQuery } from "../queries";
-import { shortId } from "./states";
+import { orderIdOf, shortId } from "./states";
 import { type LedgerListProps, useListWindow } from "./window";
 
 type Table<T, V extends string> = ComponentProps<typeof ListTable<T, V>>;
@@ -182,7 +182,7 @@ export function batchColumns(t: TFunction, format: Format): Columns<Batch> {
       // An online batch has its order's ID, so its number opens the order.
       cell: (batch) =>
         batch.online ? (
-          <OrderLink id={batch.id}>
+          <OrderLink id={orderIdOf(batch.id)}>
             <ShortId id={batch.id} />
           </OrderLink>
         ) : (

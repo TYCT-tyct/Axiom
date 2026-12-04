@@ -11,6 +11,9 @@ import type { User } from "./user-list";
 
 const shown = 5;
 
+// A user by name and email: two people may share a name, and the email is what tells their accounts apart.
+const who = (user: User) => (user.display_name ? `${user.display_name} (${user.email})` : user.email);
+
 // The bar under the users table while some are ticked (the design's 底部「停用登录」「恢复登录」): each button asks, in the
 // usual change dialog, to stop or restore the sign-in of the users it reaches. Who it does not reach is said first; when
 // it reaches nobody, a line says why and no dialog opens.
@@ -84,7 +87,7 @@ function BulkSignInDialog({
   const off = direction === "off";
   const changed = useRef(false);
   const state = (stopped: boolean) => t(stopped ? "users.account.signInDisabled" : "users.account.signInActive");
-  const names = targets.slice(0, shown).map((user) => user.display_name || user.email);
+  const names = targets.slice(0, shown).map(who);
   const more = targets.length - names.length;
   const count = targets.length;
   return (
@@ -125,7 +128,14 @@ function BulkSignInDialog({
       done={({ done, failed }) => (
         <>
           {done.length > 0 ? (
-            <Text>{t(off ? "users.bulk.doneOff" : "users.bulk.doneOn", { count: done.length })}</Text>
+            <>
+              <Text>{t(off ? "users.bulk.doneOff" : "users.bulk.doneOn", { count: done.length })}</Text>
+              <ul>
+                {done.map((user) => (
+                  <li key={user.id}>{who(user)}</li>
+                ))}
+              </ul>
+            </>
           ) : null}
           {failed.length > 0 ? (
             <>
@@ -134,7 +144,7 @@ function BulkSignInDialog({
                 {failed.map(({ user, error }) => (
                   <li key={user.id}>
                     {t("users.bulk.failedItem", {
-                      who: user.display_name || user.email,
+                      who: who(user),
                       message: errors.message(error),
                     })}
                   </li>

@@ -160,6 +160,9 @@ export default {
     },
   },
   ready: {
+    pass: "通过",
+    fail: "未通过",
+    line: "{{result}}：{{check}}",
     declares: "已声明上游可能上报的计费项和服务层级",
     public: "标准标识是一个公开名字",
     priced: "至少有一个参考价",

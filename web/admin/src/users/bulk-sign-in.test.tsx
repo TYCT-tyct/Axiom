@@ -44,7 +44,13 @@ const selection = (users: User[]): Selection => ({
 
 const button = (container: HTMLElement, name: string) =>
   [...container.ownerDocument.querySelectorAll("button")].find((b) => b.textContent === name);
-const press = (b: HTMLElement | undefined) => act(async () => b?.click());
+// A press, and the writes it starts one after another (each its own request), answered before the next line looks.
+const press = (b: HTMLElement | undefined) =>
+  act(async () => {
+    b?.click();
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
 
 beforeEach(() => {
   // A dialog left in the page by an earlier test would answer the buttons looked up by their words.
@@ -90,6 +96,23 @@ it("says what the server refused in plain words and keeps the others", async () 
   expect(dialog?.textContent).toContain("Sign-in stopped for 1 user");
   // The words of the code come from the common messages (errors.last_admin), which these tests do not load.
   expect(dialog?.textContent).toContain("bob@example.com: errors.last_admin");
+  await unmount();
+});
+
+// Two people may share a name: every line of the result, done or refused, names the account by its email too.
+it("names each user of the result by name and email", async () => {
+  put.mockImplementation(async (_: string, options: { params: { path: { user_id: string } } }) => {
+    if (options.params.path.user_id === "bob2") {
+      throw new ApiError(409, "req", { body: { error: { code: "last_admin" } } });
+    }
+  });
+  const picked = [user("bob1", { display_name: "Bob" }), user("bob2", { display_name: "Bob" })];
+  const { container, unmount } = await renderInDom(<BulkSignIn picked={picked} selection={selection(picked)} />);
+  await press(button(container, "Disable sign-in"));
+  const dialog = container.ownerDocument.querySelector("dialog");
+  await press([...(dialog?.querySelectorAll("button") ?? [])].at(-1));
+  const lines = [...(dialog?.querySelectorAll("li") ?? [])].map((li) => li.textContent);
+  expect(lines).toEqual(["Bob (bob1@example.com)", "Bob (bob2@example.com): errors.last_admin"]);
   await unmount();
 });
 

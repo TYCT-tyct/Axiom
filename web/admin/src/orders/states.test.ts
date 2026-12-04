@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { batchIdOf, orderTone, paymentOrderState, refundTone, shortId } from "./states";
+import { batchIdOf, orderIdOf, orderTone, paymentOrderState, refundTone, shortId } from "./states";
 
 it.each([
   ["paid", "paid"],
@@ -37,5 +37,14 @@ it.each([
   ["ord_short", undefined],
   [undefined, undefined],
 ])("reads the batch an order made from %s", (order, batch) => {
+  expect(batchIdOf(order)).toBe(batch);
+});
+
+// The other way: an online batch has its order's identity as a UUID, and the order is listed by its TypeID.
+it.each([
+  ["01890a5d-ac96-774b-bcce-b302099a8057", "ord_01h455vb4pex5vsknk084sn02q"],
+  ["00000000-0000-0000-0000-000000000000", "ord_00000000000000000000000000"],
+])("reads the order a batch of %s was paid for", (batch, order) => {
+  expect(orderIdOf(batch)).toBe(order);
   expect(batchIdOf(order)).toBe(batch);
 });
