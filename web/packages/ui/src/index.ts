@@ -19,7 +19,6 @@ export { focusPage, PageHeader, routerDefaults } from "./components/app-shell";
 export { AuthPage } from "./components/auth-page";
 export { Avatar } from "./components/avatar";
 export { BarBell } from "./components/bar-bell";
-export { BarLinks } from "./components/bar-links";
 export { BarRows } from "./components/bar-rows";
 export { BoardDialog } from "./components/board-dialog";
 export { BoardMark, BoardShell, focusHeading, useKeptPage, usePreferences } from "./components/board-shell";
@@ -83,6 +82,7 @@ export {
   type PublicModel,
 } from "./components/models";
 export { Mono } from "./components/mono";
+export { NavChevron, NavFold, NavIcon, NavMenus, NavPanel, NavRows, useNavMenu } from "./components/nav-menus";
 export { Note } from "./components/note";
 export { Notice } from "./components/notice";
 export { NoticeActions, NoticeList, NoticeNote, NoticeRow } from "./components/notice-row";
@@ -144,6 +144,7 @@ export {
   systemScheme,
   toggledTheme,
 } from "./preferences";
+export { type NavCounts, type NavGroup, type NavPage, type NavPlace, navGroups, navPath, navPlace } from "./site-nav";
 export { startApp } from "./start";
 export { readStored, writeStored } from "./storage";
 export { useUrlParams, useUrlSelection } from "./url-state";

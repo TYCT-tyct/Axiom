@@ -7,14 +7,14 @@ import { useSiteState } from "../shell";
 import styles from "./models-frame.module.css";
 import { useModelsSignIn } from "./models-sign-in";
 import { useVisitor } from "./public-session";
-import { type PublicPage, Topbar } from "./topbar";
+import { Topbar } from "./topbar";
 import { useWide } from "./wide";
 
 export function ModelsFrame({ filters, children }: { filters: ReactNode; children: ReactNode }) {
   const { t } = useTranslation("common");
   const wide = useWide();
   return (
-    <SiteShell page="models">
+    <SiteShell>
       <ModelsPage
         t={String}
         values={{ layout: wide ? "d" : "m" }}
@@ -30,7 +30,7 @@ export function ModelsFrame({ filters, children }: { filters: ReactNode; childre
 // SiteShell is the website's frame for its pages other than the home page: the bar (topbar.tsx), the page, and the
 // footer. The pages are plain links, not a client router, because the website has only a few pages and each opens as
 // its own document.
-export function SiteShell({ page, children }: { page: PublicPage; children: ReactNode }) {
+export function SiteShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const site = useSiteState();
   const brand = site.status === "ready" ? site.brand : undefined;
@@ -42,7 +42,6 @@ export function SiteShell({ page, children }: { page: PublicPage; children: Reac
   return (
     <div className={styles.shell} ref={shell}>
       <Topbar
-        page={page}
         visitor={visitor}
         name={name}
         logoUrl={brand?.logo_url}

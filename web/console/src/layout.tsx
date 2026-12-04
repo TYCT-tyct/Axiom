@@ -11,13 +11,14 @@ import { arrivedWhole } from "@axiom/fx";
 import { siteQuery } from "@axiom/login";
 import {
   AccountMenu,
-  BarLinks,
   BoardMark,
   BoardShell,
   CommandPalette,
   followSystem,
   type GlyphName,
   LanguageToast,
+  NavFold,
+  NavMenus,
   Notice,
   paletteText,
   pressBoardButton,
@@ -36,7 +37,7 @@ import { useWide } from "./board";
 import { phoneWidth } from "./board-interaction";
 import { externalLink, helpLinkValues } from "./help-links";
 import { InboxBell } from "./inbox-bell";
-import { balanceQuery, usageStatisticsQuery } from "./queries";
+import { balanceQuery, modelsQuery, usageStatisticsQuery } from "./queries";
 import { type PalettePage, usePaletteSections } from "./shell-palette";
 import { historyDays, runway } from "./shell-runway";
 
@@ -454,21 +455,28 @@ function shellWords(t: TFunction, name: string | undefined, signOut: () => void)
 }
 
 // What the page puts into the bar, beside the site's mark: the help menu's addresses, the mark's way to the website, the
-// account menu it shares with the website (the topbar board), the inbox's bell, and the links to the website's models
-// and docs before the balance. The theme follows the system's turn with the tide (preferences.ts).
+// account menu it shares with the website (the topbar board), the inbox's bell, and the website's 模型 ▾, 排行榜 ▾ and
+// 文档 before the balance (at the end of 更多 on a phone), whose menus are the website's own and leave the console. The
+// models' count is asked for once the pointer or the focus comes to them. The theme follows the system's turn with the
+// tide (preferences.ts).
 function useBarParts(popover: ReturnType<typeof usePopover>, signOut: () => void, mark: ReactNode) {
-  const { t } = useTranslation("common");
   const site = useQuery(siteQuery);
   const origin = window.location.origin;
   const help = helpLinkValues(site.data, origin);
   const menu = useAccountMenu(popover.meOpen, popover.closeMe, signOut, help.to_contact || undefined);
   useEffect(followSystem, []);
-  const links = [
-    { href: `${origin}/models`, label: t("account.models") },
-    { href: help.to_docs, label: t("account.docs") },
-  ];
+  const [near, setNear] = useState(false);
+  const models = useQuery({ ...modelsQuery({}), enabled: near });
+  const counts = { models: models.data?.data.length };
+  const wake = () => setNear(true);
   const bell = <InboxBell open={popover.inboxOpen} onToggle={popover.oInbox} />;
-  return { values: { ...help, to_site: `${origin}/` }, parts: { mark, menu, bell }, quick: <BarLinks links={links} /> };
+  const siteNav = <NavFold place={{}} counts={counts} docsHref={help.to_docs} onNear={wake} />;
+  return {
+    values: { ...help, to_site: `${origin}/` },
+    parts: { mark, menu, bell },
+    quick: <NavMenus place={{}} counts={counts} docsHref={help.to_docs} size="console" onNear={wake} />,
+    siteNav,
+  };
 }
 
 function ConsoleShell({
@@ -520,6 +528,7 @@ function ConsoleShell({
           text={{ lang: locale, frameStyle }}
           link={RouterLink}
           {...bar.parts}
+          siteNav={bar.siteNav}
         >
           {slot}
         </Phone>

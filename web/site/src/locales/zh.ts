@@ -9,7 +9,46 @@ export default {
   navigation: "主导航",
   models: "模型与价格",
   signIn: "登录",
-  topbar: { models: "模型", pricing: "价格", docs: "文档", signUp: "注册", console: "控制台", menu: "菜单" },
+  topbar: { signUp: "注册", console: "控制台", menu: "菜单" },
+  // the search the bars open (home/site-search.tsx)
+  search: {
+    label: "搜索",
+    placeholder: "搜索模型、页面、文档",
+    results: "搜索结果",
+    models: "模型",
+    priceUnit: "输入 / 输出，每百万 token",
+    pages: "页面",
+    docs: "文档",
+    empty: "没有找到「{{query}}」。",
+    ask: "告诉我们你要的模型",
+    move: "选择",
+    open: "打开",
+    close: "关闭",
+    doc: {
+      start: { title: "快速开始", note: "换掉 Base URL 和 Key 就能用" },
+      api: { title: "接口参考", note: "对话、图片、语音、向量" },
+      billing: { title: "线路和计费", note: "自动换线路，只按成功的计费" },
+      faq: { title: "常见问题", note: "充值、发票、限额" },
+    },
+  },
+  // the feedback form (home/feedback.tsx)
+  feedback: {
+    title: {
+      model: "告诉我们你要的模型",
+      language: "告诉我们你要的语言",
+      data: "页面上的数字有误，或者有地方看不懂？",
+    },
+    placeholder: {
+      model: "模型的名字，或者你想用它做什么",
+      language: "语言的名字",
+      data: "哪里不对，或者哪里看不懂",
+    },
+    send: "发送",
+    cancel: "取消",
+    done: "好",
+    sent: "收到了，谢谢。",
+    failed: "没有发出去，请稍后再试。",
+  },
   // the home page's words, by the keys the board's regions give them (packages/boards/manifest/site.ts)
   board: { ...wide, ...narrow, ...first, ...headline },
   // the language as its own switch names it
