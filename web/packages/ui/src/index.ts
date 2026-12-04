@@ -72,7 +72,7 @@ export { Icon } from "./components/icon";
 export { Id, IdText } from "./components/id";
 export { ImageBox } from "./components/image-box";
 export { InlineError } from "./components/inline-error";
-export { LanguageList } from "./components/language-list";
+export { type Ask, LanguageList } from "./components/language-list";
 export { LanguageToast } from "./components/language-toast";
 export { Cluster, Grid, Stack } from "./components/layout";
 export { LinkButton } from "./components/link-button";

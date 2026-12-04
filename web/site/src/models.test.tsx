@@ -233,6 +233,23 @@ it("draws a model's page with every figure it has", async () => {
   expect(text()).not.toContain("默认走");
 });
 
+it("shows the paid average price as 待定, not a figure computed from list prices", async () => {
+  await open("/models/acme/sonnet");
+  const figures = [...host.querySelectorAll("dl > div")].map((div) => div.textContent);
+  expect(figures).toContain("实际平均待定");
+  expect(figures).toContain("比标价省待定");
+  expect(text()).not.toContain("虚线是标价");
+});
+
+it("lists no endpoint for an image model, since the gateway serves none", async () => {
+  await open("/models/beta/painter");
+  expect(text()).not.toContain("/v1/images/generations");
+  expect(text()).not.toContain("/v1/chat/completions");
+  expect(text()).toContain("这类模型的调用接口还没有提供。");
+  await open("/models/acme/sonnet");
+  expect(text()).toContain("/v1/chat/completions");
+});
+
 it("draws a model's page whose statistics are missing with「—」, never 0", async () => {
   answers["/models/stats"] = undefined;
   answers["/stats"] = undefined;

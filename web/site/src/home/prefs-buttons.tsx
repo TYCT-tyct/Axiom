@@ -1,4 +1,5 @@
 import {
+  type Ask,
   Globe,
   type Language,
   LanguageList,
@@ -17,7 +18,7 @@ import { useTranslation } from "react-i18next";
 import s from "./prefs-buttons.module.css";
 
 // The language before signing in: the globe and the language's name, opening the language panel under it.
-export function LanguageButton({ ask }: { ask?: string }) {
+export function LanguageButton({ ask }: { ask?: Ask }) {
   const { t, i18n } = useTranslation("common");
   const own = useTranslation().t("language");
   const language = i18n.language as Language;
@@ -42,14 +43,21 @@ export function LanguageButton({ ask }: { ask?: string }) {
   );
 }
 
-export function LanguagePanel({ ask, language, close }: { ask?: string; language: Language; close: () => void }) {
+export function LanguagePanel({ ask, language, close }: { ask?: Ask; language: Language; close: () => void }) {
   const [state, step] = useReducer(menuStep, { view: "languages", query: "", at: 0 } as MenuState);
   return (
     <div className={s.panel}>
       <LanguageList
         query={state?.query ?? ""}
         at={state?.at ?? 0}
-        ask={ask}
+        ask={
+          typeof ask === "function"
+            ? () => {
+                close();
+                ask();
+              }
+            : ask
+        }
         onQuery={(query) => step({ type: "query", query })}
         onMove={(by, count) => step({ type: "move", by, count })}
         onEscape={close}

@@ -1,8 +1,8 @@
 import type { Schemas } from "@axiom/api";
 
-// The price trend of a model's page: per day, the vendor's list price in force (listModelPriceChanges) and, for input,
-// what calls actually paid once cache hits are counted (the day's cached share of input from getModelStats.cache, at
-// the cache-read price in force). A day before the first known price, or without cache figures, has no point.
+// The price trend of a model's page: per day, the vendor's list price in force (listModelPriceChanges). A day before the
+// first known price has no point. What calls actually paid is not drawn: the list is in US dollars and the payments are
+// in the site's currency, and how the two compare is undecided, so the page says 待定 instead of a stand-in.
 
 type Change = Schemas["ModelPriceChange"];
 export type TrendKind = "input" | "output";
@@ -21,37 +21,19 @@ function inForce(changes: readonly Change[], day: string) {
   return found?.pricing.currency === "USD" ? found.pricing : undefined;
 }
 
-export function priceTrend(
-  changes: readonly Change[],
-  cache: readonly Schemas["DailyCache"][],
-  kind: TrendKind,
-  days: readonly string[],
-) {
-  const hits = new Map(cache.map((row) => [row.day, row.input > 0 ? row.cache_read / row.input : undefined]));
+export function priceTrend(changes: readonly Change[], kind: TrendKind, days: readonly string[]) {
   const list: (number | undefined)[] = [];
-  const paid: (number | undefined)[] = [];
   const marks: { at: number; value: number; change: number }[] = [];
   days.forEach((day, at) => {
     const pricing = inForce(changes, day);
     const price = pricing ? headline(pricing, kind) : undefined;
     list.push(price);
-    const hit = hits.get(day);
-    const cached = pricing ? headline(pricing, "cache_read") : undefined;
-    paid.push(
-      kind === "input" && price !== undefined && hit !== undefined && cached !== undefined
-        ? price * (1 - hit) + cached * hit
-        : undefined,
-    );
     const before = list[at - 1];
     if (at > 0 && before !== undefined && price !== undefined && before !== price && before > 0) {
       marks.push({ at, value: price, change: price / before - 1 });
     }
   });
-  const known = paid.filter((value): value is number => value !== undefined);
-  const hitsKnown = days.map((day) => hits.get(day)).filter((value): value is number => value !== undefined);
-  const average = (values: readonly number[]) =>
-    values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
-  return { list, paid, marks, paidAverage: average(known), hitAverage: average(hitsKnown) };
+  return { list, marks };
 }
 
 // The day the price last changed, among every change after the first known price.

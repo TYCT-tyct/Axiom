@@ -10,7 +10,8 @@ import { modelPage } from "./model-pages/routes";
 // on demand keeps the AxApp shared stylesheet out of the public home page.
 crossDocuments();
 prepareArrival();
-const page = window.location.pathname.replace(/\/+$/, "").split("/").pop();
+const path = window.location.pathname.replace(/\/+$/, "");
+const page = /^\/docs(\/|$)/.test(path) ? "docs" : path.split("/").pop();
 const modelsPage = modelPage(window.location.pathname);
 if (modelsPage) {
   void modelsPage().then((app) => startApp("site", { zh, en }, app));

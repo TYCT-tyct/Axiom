@@ -1,5 +1,6 @@
 import {
   AccountMenu,
+  type Ask,
   LanguageToast,
   Logo,
   NavMenus,
@@ -35,7 +36,7 @@ export function Topbar({
   name: string;
   logoUrl?: string;
   join: boolean;
-  ask?: string;
+  ask?: Ask;
   onSignIn: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { t } = useTranslation();
@@ -101,7 +102,7 @@ function Guest({
   onSignIn,
 }: {
   join: boolean;
-  ask?: string;
+  ask?: Ask;
   onSignIn: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { t } = useTranslation();
@@ -129,7 +130,7 @@ function Guest({
   );
 }
 
-function Avatar({ visitor, ask }: { visitor: Extract<Visitor, { status: "member" }>; ask?: string }) {
+function Avatar({ visitor, ask }: { visitor: Extract<Visitor, { status: "member" }>; ask?: Ask }) {
   const { t } = useTranslation("common");
   const { dark } = usePreferences();
   const email = visitor.session.user.email;

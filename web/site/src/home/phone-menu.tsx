@@ -1,4 +1,4 @@
-import { Globe, type Language, type NavCounts, NavIcon, type NavPlace, NavRows, navPath } from "@axiom/ui";
+import { type Ask, Globe, type Language, type NavCounts, NavIcon, type NavPlace, NavRows, navPath } from "@axiom/ui";
 import { type MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { links } from "./links";
@@ -21,7 +21,7 @@ export function PhoneMenu({
   place: NavPlace;
   counts: NavCounts;
   member: boolean;
-  ask?: string;
+  ask?: Ask;
   onSignIn: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { t } = useTranslation();
@@ -110,7 +110,7 @@ function GuestLine({
   );
 }
 
-function Languages({ ask, onDone }: { ask?: string; onDone: () => void }) {
+function Languages({ ask, onDone }: { ask?: Ask; onDone: () => void }) {
   const { i18n } = useTranslation();
   return <LanguagePanel ask={ask} language={i18n.language as Language} close={onDone} />;
 }

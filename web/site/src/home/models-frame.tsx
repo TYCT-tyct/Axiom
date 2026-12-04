@@ -1,7 +1,8 @@
 import { followSystem } from "@axiom/ui";
-import { createContext, type ReactNode, useCallback, useEffect, useRef } from "react";
+import { createContext, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Brand, useSiteState } from "../shell";
+import { type FeedbackAsk, FeedbackForm } from "./feedback";
 import styles from "./models-frame.module.css";
 import { useModelsSignIn } from "./models-sign-in";
 import { useVisitor, type Visitor } from "./public-session";
@@ -24,6 +25,7 @@ export function SiteShell({ footer = true, children }: { footer?: boolean; child
   const shell = useRef<HTMLDivElement>(null);
   const signIn = useModelsSignIn(useCallback(() => shell.current, []));
   const visitor = useVisitor();
+  const [ask, setAsk] = useState<FeedbackAsk | null>(null);
   useEffect(followSystem, []);
   return (
     <div className={styles.shell} ref={shell}>
@@ -32,7 +34,7 @@ export function SiteShell({ footer = true, children }: { footer?: boolean; child
         name={name}
         logoUrl={brand?.logo_url}
         join={brand?.registration === "open" || brand?.registration === "invite"}
-        ask={brand?.contact_url}
+        ask={() => setAsk({ kind: "language" })}
         onSignIn={signIn.enter}
       />
       <main className={styles.main}>
@@ -40,6 +42,7 @@ export function SiteShell({ footer = true, children }: { footer?: boolean; child
       </main>
       {footer ? <footer className={styles.footer}>{t("footer")}</footer> : null}
       {signIn.element}
+      <FeedbackForm ask={ask} onClose={() => setAsk(null)} />
     </div>
   );
 }

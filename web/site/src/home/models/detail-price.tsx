@@ -8,11 +8,11 @@ import { daysBack } from "./days";
 import s from "./detail-price.module.css";
 import { changeText, missing, monthText, usdText, useModelFormat } from "./format";
 import type { DetailData } from "./model-detail";
-import { Box, Controls, Fine, Lede, Stats } from "./parts";
+import { Box, Controls, Fine, Lede, Pending, Stats } from "./parts";
 import { lastChange, monthly, priceTrend, type TrendKind } from "./price-trend";
 
-// 价格: the vendor's prices, a calculator for a month of use, and the price trend (the list price as a dashed line and,
-// for input, what calls paid once cache hits are counted).
+// 价格: the vendor's prices, a calculator for a month of use, and the price trend (the list price; what calls paid on
+// average is 待定 until the dollar list and the site's currency are reconciled).
 
 function usePriceRows(entry: Entry) {
   const { t } = useTranslation();
@@ -166,7 +166,7 @@ function TrendControls({
   );
 }
 
-function TrendChart({ trend, days, paid, version }: { trend: Trend; days: string[]; paid: boolean; version: string }) {
+function TrendChart({ trend, days, version }: { trend: Trend; days: string[]; version: string }) {
   const { t } = useTranslation();
   const format = useModelFormat();
   if (!trend.list.some((value) => value !== undefined)) return <Fine>{t("modelList.detail.price.trendEmpty")}</Fine>;
@@ -178,10 +178,7 @@ function TrendChart({ trend, days, paid, version }: { trend: Trend; days: string
       label={t("modelList.detail.price.trend")}
       version={version}
       height={180}
-      series={[
-        { ...list, dashed: paid },
-        ...(paid ? [{ key: "paid", label: t("modelList.detail.price.paid"), colour: 0, values: trend.paid }] : []),
-      ]}
+      series={[list]}
       slots={days.map((day) => format.day(day))}
       ticks={ticks.map((at) => ({ at, text: format.day(days[at], true) }))}
       axis={usd}
@@ -196,13 +193,11 @@ function TrendChart({ trend, days, paid, version }: { trend: Trend; days: string
   );
 }
 
-// The figures under the trend: the list price, and for input with cache figures what calls paid on average and how
-// much under the list that is, then the day the price last changed.
-function TrendFigures({ entry, kind, trend, last }: { entry: Entry; kind: TrendKind; trend: Trend; last?: string }) {
+// The figures under the trend: the list price, what calls paid on average and how much under the list that is (both
+// 待定), then the day the price last changed.
+function TrendFigures({ entry, kind, last }: { entry: Entry; kind: TrendKind; last?: string }) {
   const { t } = useTranslation();
   const format = useModelFormat();
-  const paid = kind === "input" && entry.cacheRead && entry.input ? trend.paidAverage : undefined;
-  const list = entry.input?.value;
   return (
     <div className={s.trendStats}>
       <Stats
@@ -212,12 +207,8 @@ function TrendFigures({ entry, kind, trend, last }: { entry: Entry; kind: TrendK
             label: t(kind === "input" ? "modelList.detail.price.in" : "modelList.detail.price.out"),
             value: usdText(kind === "input" ? entry.input : entry.output),
           },
-          ...(paid !== undefined && list
-            ? [
-                { key: "paid", label: t("modelList.detail.price.paid"), value: usd(paid) },
-                { key: "saved", label: t("modelList.detail.price.saved"), value: format.pct(1 - paid / list, 0) },
-              ]
-            : []),
+          { key: "paid", label: t("modelList.detail.price.paid"), value: <Pending /> },
+          { key: "saved", label: t("modelList.detail.price.saved"), value: <Pending /> },
           { key: "last", label: t("modelList.detail.price.last"), value: last ? format.day(last) : missing },
         ]}
       />
@@ -227,30 +218,24 @@ function TrendFigures({ entry, kind, trend, last }: { entry: Entry; kind: TrendK
 
 function Trend({ data }: { data: DetailData }) {
   const { t } = useTranslation();
-  const format = useModelFormat();
   const { entry } = data;
   const changes = usePriceChanges(entry.id).data?.data ?? [];
   const [kind, setKind] = useState<TrendKind>("input");
   const [range, setRange] = useState<Range>("y");
   const through = data.stats.data?.through ?? new Date().toISOString().slice(0, 10);
   const days = daysBack(through, ranges[range]);
-  const trend = priceTrend(changes, data.stats.data?.cache ?? [], kind, days);
-  const paid = kind === "input" && entry.cacheRead !== undefined && trend.paidAverage !== undefined;
+  const trend = priceTrend(changes, kind, days);
   return (
     <Box>
       <div className={s.trendHead}>
         <div>
           <h3>{t("modelList.detail.price.trend")}</h3>
-          <p>
-            {paid
-              ? t("modelList.detail.price.trendNote", { hit: format.pct(trend.hitAverage, 0) })
-              : t("modelList.detail.price.trendList")}
-          </p>
+          <p>{t("modelList.detail.price.trendList")}</p>
         </div>
         <TrendControls kind={kind} range={range} onKind={setKind} onRange={setRange} />
       </div>
-      <TrendChart trend={trend} days={days} paid={paid} version={`${kind} ${range}`} />
-      <TrendFigures entry={entry} kind={kind} trend={trend} last={lastChange(changes)} />
+      <TrendChart trend={trend} days={days} version={`${kind} ${range}`} />
+      <TrendFigures entry={entry} kind={kind} last={lastChange(changes)} />
     </Box>
   );
 }

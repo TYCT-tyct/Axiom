@@ -97,6 +97,17 @@
   transition: color 250ms ease-out;
 }
 
+.askButton {
+  composes: ask;
+  width: calc(100% + 12px);
+  box-sizing: border-box;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
 .ask:hover {
   color: var(--t1);
 }

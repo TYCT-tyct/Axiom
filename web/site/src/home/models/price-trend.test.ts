@@ -21,19 +21,18 @@ const pricing = (input: string, output: string, cache: string): Schemas["ModelPr
   })),
 });
 
-it("follows the list price in force each day, marks a change and weighs in the cache hits", () => {
+it("follows the list price in force each day and marks a change, with no paid price drawn", () => {
   const changes = [
     { at: "2026-11-01T00:00:00Z", pricing: pricing("4", "20", "0.4") },
     { at: "2026-11-03T12:00:00Z", pricing: pricing("3", "15", "0.3") },
   ];
   const days = daysBack("2026-11-04", 5);
   expect(days).toEqual(["2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04"]);
-  const trend = priceTrend(changes, [{ day: "2026-11-04", cache_read: 50, input: 100 }], "input", days);
+  const trend = priceTrend(changes, "input", days);
   expect(trend.list).toEqual([undefined, 4, 4, 3, 3]);
   expect(trend.marks).toEqual([{ at: 3, value: 3, change: -0.25 }]);
-  expect(trend.paid).toEqual([undefined, undefined, undefined, undefined, 1.65]);
-  expect(trend.hitAverage).toBe(0.5);
-  expect(priceTrend(changes, [], "output", days).list.at(-1)).toBe(15);
+  expect(Object.keys(trend).sort()).toEqual(["list", "marks"]);
+  expect(priceTrend(changes, "output", days).list.at(-1)).toBe(15);
   expect(lastChange(changes)).toBe("2026-11-03");
   expect(lastChange(changes.slice(0, 1))).toBeUndefined();
 });

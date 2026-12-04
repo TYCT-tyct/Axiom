@@ -3,7 +3,7 @@ import i18next from "i18next";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { startI18n } from "../../../packages/ui/src/i18n";
 import en from "../locales/en";
 import zh from "../locales/zh";
@@ -11,6 +11,7 @@ import { Compare } from "./compare";
 import { Discover } from "./discover";
 import { Evals } from "./evals";
 import { Lines } from "./lines";
+import { Rankings } from "./rankings";
 import { Speed } from "./speed";
 
 const request = vi.hoisted(() => vi.fn());
@@ -65,6 +66,17 @@ const answers: Record<string, unknown> = {
 
 let host: HTMLElement;
 let root: Root;
+
+beforeAll(() => {
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    },
+    close(this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    },
+  });
+});
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -154,4 +166,31 @@ it("offers sets when nothing is picked and marks the best of each row once model
   expect(text()).toContain("最快");
   await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="从对比里去掉 big"]')?.click());
   expect(window.location.search).toBe(`?ids=${encodeURIComponent("nova/small")}`);
+});
+
+// A form the frame opens: the open dialog that carries the form's title.
+const openForm = (title: string) =>
+  [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].find((d) => d.getAttribute("aria-label") === title);
+
+it.each([
+  ["/models/lines", <Lines key="a" />],
+  ["/models/discover", <Discover key="b" />],
+  ["/models/compare", <Compare key="c" />],
+  ["/rankings/models", <Rankings key="d" />],
+  ["/rankings/speed", <Speed key="e" />],
+  ["/rankings/evals", <Evals key="f" />],
+] as [string, ReactNode][])("opens the feedback form from the foot of %s", async (path, page) => {
+  await mount(page, path);
+  expect(host.querySelector('a[href="#feedback"]')).toBeNull();
+  await act(async () => button("告诉我们")?.click());
+  expect(openForm("页面上的数字有误，或者有地方看不懂？")).toBeDefined();
+});
+
+it("opens the feedback form for a missing language from the language list", async () => {
+  await mount(<Evals />, "/rankings/evals");
+  await act(async () => host.querySelector<HTMLElement>('button[aria-label^="选择语言"]')?.click());
+  await act(async () =>
+    [...document.querySelectorAll("button")].find((el) => el.textContent?.includes("没有你要的语言"))?.click(),
+  );
+  expect(openForm("告诉我们你要的语言")).toBeDefined();
 });

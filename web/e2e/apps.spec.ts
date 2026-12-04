@@ -43,7 +43,7 @@ for (const app of apps) {
   });
 }
 
-test("the website reaches models and prices on a phone", async ({ page }) => {
+test("the website reaches the models on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await mockConsole(page);
   await page.goto(apps[0].url);
@@ -53,29 +53,31 @@ test("the website reaches models and prices on a phone", async ({ page }) => {
   await page.locator(".sheet").getByRole("button", { name: "模型", exact: true }).click();
   await page.locator(".sheet").getByRole("link", { name: "全部模型" }).click();
   await expect(page).toHaveURL(/\/models$/);
-  await expect(page.getByRole("heading", { level: 1, name: "模型与价格" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "模型", exact: true })).toBeVisible();
 });
 
-test("the website lists models and prices and filters them in the address", async ({ page }) => {
+test("the website lists models and filters them in the address", async ({ page }) => {
   const errors = collectErrors(page);
   await mockConsole(page);
   await page.goto(`${apps[0].url}models`);
-  await expect(page.getByRole("heading", { level: 1, name: "模型与价格" })).toBeVisible();
-  const table = page.getByRole("table", { name: "模型与价格" });
-  await expect(table.getByRole("row")).toHaveCount(5);
+  await expect(page.getByRole("heading", { level: 1, name: "模型", exact: true })).toBeVisible();
+  const cards = page.getByRole("main").getByRole("article");
+  await expect(cards).toHaveCount(4);
 
-  await page.getByLabel("模型", { exact: true }).fill("openai/gpt-5");
-  await page.getByRole("button", { name: "筛选" }).click();
+  const search = page.getByLabel("搜索模型", { exact: true });
+  await search.fill("openai/gpt-5");
   await expect(page).toHaveURL(/q=openai%2Fgpt-5/);
-  await expect(table.getByRole("row")).toHaveCount(2);
+  await expect(cards).toHaveCount(1);
 
-  await page.getByRole("button", { name: "重置" }).click();
-  await expect(table.getByRole("row")).toHaveCount(5);
-  await table.getByRole("button", { name: "详情" }).first().click();
-  await expect(page.getByRole("table", { name: /模型价格/ })).toBeVisible();
-  await expect(page.locator("canvas")).toHaveCount(0);
-  // the bar reads the session to show a guest the way in; the browser logs that 401 (no session yet) itself
-  expect(errors.filter((line) => !line.includes("401"))).toEqual([]);
+  await search.fill("");
+  await expect(cards).toHaveCount(4);
+  await search.fill("openai/gpt-5");
+  await cards.getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/models\/openai\/gpt-5/);
+  await expect(page.getByRole("heading", { level: 2, name: "价格", exact: true })).toBeVisible();
+  // the bar reads the session to show a guest the way in (401), and the page's optional figures (the week's statistics,
+  // the lines) are not mocked here and answer 404, which it shows as 「—」; the browser logs those itself
+  expect(errors.filter((line) => !line.includes("401") && !line.includes("404"))).toEqual([]);
 });
 
 test("the website's sign-in and sign-up open the console's pages", async ({ page }) => {

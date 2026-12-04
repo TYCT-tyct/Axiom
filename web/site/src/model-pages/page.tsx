@@ -1,8 +1,9 @@
 import { consoleApi, unwrap } from "@axiom/api";
 import { arrivedWhole } from "@axiom/fx";
-import { BoardFoot, BoardNote, DataState, ModelsBoard, MoreButton, TextLink, useFormat } from "@axiom/ui";
+import { BoardFoot, BoardNote, DataState, LinkButton, ModelsBoard, MoreButton, useFormat } from "@axiom/ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { type FeedbackAsk, FeedbackForm } from "../home/feedback";
 import { SiteShell } from "../home/models-frame";
 import type { Line, Model, Stats } from "./data";
 
@@ -57,11 +58,8 @@ export type From = "lines" | "discover" | "compare" | "rank" | "speed" | "evals"
 // A model's page, told which page the visitor came from so its back link returns there.
 export const modelHref = (id: string, from: From) => `/models/${id}?from=${from}`;
 
-// The feedback form is the top bar unit's; until it is on this branch, the line at the end of each page links here.
-const feedbackHref = "#feedback";
-
 // BoardFrame is a models page in the website's frame: its title and lede, its content in the four states, and the
-// feedback line at its end.
+// feedback line at its end, which opens the site's feedback form (the form sends the page's path with it).
 export function BoardFrame<T>({
   title,
   lede,
@@ -80,6 +78,7 @@ export function BoardFrame<T>({
   children: (data: T) => ReactNode;
 }) {
   const { t } = useTranslation();
+  const [ask, setAsk] = useState<FeedbackAsk | null>(null);
   useEffect(() => arrivedWhole(), []);
   return (
     <SiteShell>
@@ -92,14 +91,13 @@ export function BoardFrame<T>({
         foot={
           <BoardFoot end={t("modelPages.copyright")}>
             {t("modelPages.foot")}{" "}
-            <TextLink>
-              <a href={feedbackHref}>{t("modelPages.tell")}</a>
-            </TextLink>
+            <LinkButton onClick={() => setAsk({ kind: "data" })}>{t("modelPages.tell")}</LinkButton>
           </BoardFoot>
         }
       >
         <DataState query={query}>{children}</DataState>
       </ModelsBoard>
+      <FeedbackForm ask={ask} onClose={() => setAsk(null)} />
     </SiteShell>
   );
 }

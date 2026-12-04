@@ -197,6 +197,22 @@ describe("the search", () => {
     expect(assign).toHaveBeenCalledWith("/rankings/models");
   });
 
+  it.each([
+    ["quick", "/docs/quickstart"],
+    ["api ref", "/docs/api"],
+    ["routes and", "/docs/routing-billing"],
+    ["faq", "/docs/faq"],
+  ])("opens the doc entry for %j at its own path", async (typed, path) => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, pathname: "/rankings/speed", assign });
+    await mount(guest);
+    await press(bar().querySelector("button[aria-haspopup=dialog]"));
+    const input = dialog("Search")?.querySelector("input") as HTMLInputElement;
+    await type(input, typed);
+    await key(input, { key: "Enter" });
+    expect(assign).toHaveBeenCalledWith(path);
+  });
+
   it("finding nothing offers to tell us the model, and sends what was typed", async () => {
     await mount(member);
     await press(bar().querySelector("button[aria-haspopup=dialog]"));
@@ -212,7 +228,7 @@ describe("the search", () => {
     expect(form?.querySelector("textarea")?.value).toBe("kimi k3");
     await act(async () => form?.querySelector("form")?.requestSubmit());
     expect(post).toHaveBeenCalledWith("/api/console/v1/feedback", {
-      body: { kind: "model", text: "kimi k3", page: window.location.pathname + window.location.search, model_id: undefined },
+      body: { kind: "model", text: "kimi k3", page: window.location.pathname, model_id: undefined },
     });
     expect(form?.textContent).toContain("Got it, thank you.");
   });

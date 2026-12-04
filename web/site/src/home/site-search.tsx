@@ -12,7 +12,13 @@ import s from "./site-search.module.css";
 type Model = Schemas["PublicModel"];
 type Format = ReturnType<typeof useFormat>;
 
-const docKeys = ["start", "api", "billing", "faq"] as const;
+// the doc entries by their key here, with the paths the console API lists them under (ListDocEntries)
+const docPaths = {
+  start: "/docs/quickstart",
+  api: "/docs/api",
+  billing: "/docs/routing-billing",
+  faq: "/docs/faq",
+} as const;
 // the keys the panel's hints name, as the keyboard labels them in every language
 const keys = { up: "↑", down: "↓", enter: "↵", esc: "esc" };
 const perMillion = 1_000_000;
@@ -106,7 +112,7 @@ function useRows(query: string): { rows: Row[]; counts: Counts } {
     key,
     label: t(`siteNav.pages.${key}`, { ns: "common" }),
   }));
-  const docs: SearchEntry[] = docKeys.map((key) => ({
+  const docs: SearchEntry[] = (Object.keys(docPaths) as (keyof typeof docPaths)[]).map((key) => ({
     key,
     label: t(`search.doc.${key}.title`),
     note: t(`search.doc.${key}.note`),
@@ -127,7 +133,13 @@ function useRows(query: string): { rows: Row[]; counts: Counts } {
       kind: "page" as const,
       label: p.label,
     })),
-    ...found.docs.map((d) => ({ key: d.key, href: navPath.docs, kind: "doc" as const, label: d.label, note: d.note })),
+    ...found.docs.map((d) => ({
+      key: d.key,
+      href: docPaths[d.key as keyof typeof docPaths],
+      kind: "doc" as const,
+      label: d.label,
+      note: d.note,
+    })),
   ];
   return { rows, counts: { model: found.models.length, page: found.pages.length, doc: found.docs.length } };
 }

@@ -5,6 +5,9 @@ import { browserLanguage, languageChoices, recentLanguages } from "../language";
 import { Icon } from "./icon";
 import s from "./language-list.module.css";
 
+// Where a missing language is asked for: an address the site gives, or what the site does itself (opens its form).
+export type Ask = string | (() => void);
+
 type ListProps = {
   query: string;
   at: number;
@@ -12,7 +15,7 @@ type ListProps = {
   onMove: (by: number, count: number) => void;
   onPick: (language: Language) => void;
   onEscape: () => void;
-  ask?: string;
+  ask?: Ask;
 };
 
 // LanguageList is the language panel's body (topbar board): the cursor is already in the search, which matches a
@@ -66,10 +69,14 @@ export function LanguageList({ query, at, onQuery, onMove, onPick, onEscape, ask
         {!query.trim() && rest.length ? <span className={s.group}>{t("preferences.allLanguages")}</span> : null}
         {rest.map(row)}
       </div>
-      {ask ? (
+      {typeof ask === "string" ? (
         <a className={s.ask} href={ask} target="_blank" rel="noopener noreferrer">
           {t("preferences.askLanguage")}
         </a>
+      ) : ask ? (
+        <button type="button" className={s.askButton} onClick={ask}>
+          {t("preferences.askLanguage")}
+        </button>
       ) : null}
     </>
   );
