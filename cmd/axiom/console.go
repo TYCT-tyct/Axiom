@@ -47,6 +47,8 @@ type consoleAPI struct {
 	classes *quality.Monitor
 	// router is the node's call path routing, whose snapshot a check of a preset's rules is judged against.
 	router *routing.Router
+	// pages keeps the models pages' public answers of each site for a minute; nil builds every answer.
+	pages *pageCache
 }
 
 // GetVersion tells the console which build answers, uncached, so a page left open across a deployment notices it.

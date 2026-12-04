@@ -1,0 +1,170 @@
+/* 价格 (models_page.css .mdpgrid .mdplist .mdcalc .mdcr, models_page2.css .mdphc). */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+}
+
+.list {
+  margin: 0;
+  border-radius: var(--r12);
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--cardBg);
+}
+
+.list > div {
+  display: grid;
+  grid-template-columns: 96px auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 16px;
+  padding: 14px 20px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+}
+
+.list > div + div {
+  box-shadow: inset 0 var(--bw) 0 var(--line);
+}
+
+.list dt {
+  color: var(--t2);
+}
+
+.list dd {
+  margin: 0;
+  font-size: var(--fs16);
+  font-weight: 500;
+  color: var(--t1);
+  font-variant-numeric: tabular-nums;
+}
+
+.list .note {
+  font-size: var(--fs12);
+  font-weight: 400;
+  color: var(--t2);
+}
+
+.calc {
+  padding: 20px;
+  border-radius: var(--r12);
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--cardBg);
+}
+
+.calc h3 {
+  margin: 0 0 12px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  font-weight: 500;
+  color: var(--t1);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 72px 88px auto;
+  align-items: center;
+  column-gap: 10px;
+  margin-top: 8px;
+  font-size: var(--fs14);
+  color: var(--t2);
+}
+
+.entry {
+  composes: control36 from "@axiom/ui/shared.module.css";
+  padding: 0 10px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  transition: box-shadow 250ms ease-out;
+}
+
+.entry:focus {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+.field em {
+  font-style: normal;
+  font-size: var(--fs12);
+}
+
+.result {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 14px;
+  box-shadow: inset 0 var(--bw) 0 var(--line);
+}
+
+.result span {
+  font-size: var(--fs14);
+  color: var(--t2);
+}
+
+.calc p {
+  margin: 4px 0 0;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+}
+
+.trendHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin: 0 0 28px;
+}
+
+.trendHead h3 {
+  margin: 0;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  font-weight: 500;
+  color: var(--t1);
+}
+
+.trendHead p {
+  margin: 4px 0 0;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+}
+
+.trendStats {
+  margin-top: 16px;
+  padding-top: 16px;
+  box-shadow: inset 0 var(--bw) 0 var(--line);
+}
+
+@media (width < 1100px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 640px) {
+  .list > div {
+    grid-template-columns: 80px auto;
+  }
+
+  .list .note {
+    grid-column: 1 / -1;
+  }
+
+  .field {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+  }
+
+  .entry {
+    height: 44px;
+  }
+
+  .trendHead {
+    display: block;
+  }
+}
+
+.trend {
+  margin-top: 16px;
+}

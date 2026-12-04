@@ -15,7 +15,7 @@ info:
     what the session must have proved (`any`; `signed_in`, a password or better; `mfa`; `pending_mfa`) and
     `x-axiom-permission` which permission it needs on its account (`none` for no permission). A request without a
     session on an operation that needs one is a 401, one without the permission a 403. Every response carries
-    `X-Request-ID` and `Cache-Control: no-store`.
+    `X-Request-ID` and `Cache-Control: no-store`, except a public read that declares its own `Cache-Control`.
 tags:
   - {name: Session, description: "Sign-in, two-step verification and the current session."}
   - {name: Keys, description: "API keys."}
@@ -3380,6 +3380,204 @@ paths:
         "422": {$ref: "#/components/responses/Unprocessable"}
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/models/stats:
+    get:
+      operationId: listModelStats
+      tags: [Models]
+      summary: Every published model's usage, speed and availability on this site
+      description: >-
+        What the public models, ranking, speed, compare and discover pages show of each model, read from Axiom's own
+        calls on the site of the `Host` (docs/domains/model-pages.md). Only the precomputed rollups are
+        read, never the call log. Usage and availability count whole UTC days up to `through` (yesterday) apart from
+        `tokens_today`, so they change once a day; speed covers the 168 whole hours before this one. A model with no
+        calls in a window has no member for it, which the page shows as「—」, never 0. A model's ID is the public ID
+        `listPublicModels` lists; a call is the model's whatever name the client wrote it under. Lines are the
+        public codenames of `listLines`. The answer may be cached for a minute. An anonymous request is answered for
+        the site of the `Host`; any other host is a 404.
+      security: []
+      responses:
+        "200":
+          description: The models' statistics.
+          headers:
+            Cache-Control: {$ref: "#/components/headers/PublicCache"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ModelStatsList"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/models/spend:
+    get:
+      operationId: listModelSpend
+      tags: [Models]
+      summary: What the signed-in account spent on each model this month
+      description: >-
+        The account's spend in its own currency on each public model since the start of the current UTC month, from
+        the hourly usage rollup (the source of `getUsageStatistics`): what the models pages show as「你这个月」and
+        what「只看我用过的」filters by. A model the account called successfully or was charged for this month is
+        listed, a free one at zero spend, a charged failed call counted in its spend; one it did not is absent. Calls
+        under an alias
+        or a dated name count for the model the name resolves to now; a name that resolves to nothing is left out.
+        Pending calls are not counted, as in `listCalls`.
+      security:
+        - session: []
+      x-axiom-level: signed_in
+      x-axiom-permission: calls.view
+      responses:
+        "200":
+          description: The month's spend by model.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ModelSpendList"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/models/{author}/{name}/stats:
+    get:
+      operationId: getModelStats
+      tags: [Models]
+      summary: One model's usage, availability, incidents and lines on this site
+      description: >-
+        What the model's page shows under 线路, 可用率, 用量 and the price trend, from the same rollups as
+        `listModelStats`: the 30 days of daily usage by line and by kind, 90 days of daily availability through
+        Axiom and on each line, the incidents of the last 30 days, each line's speed and 24-hour traffic share, and
+        the daily cache hit counts of up to a year. A model that is not published on the site is a 404. The answer
+        may be cached for a minute.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ModelPathAuthor"
+        - $ref: "#/components/parameters/ModelPathName"
+      responses:
+        "200":
+          description: The model's statistics.
+          headers:
+            Cache-Control: {$ref: "#/components/headers/PublicCache"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ModelDetailStats"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/models/{author}/{name}/speed:
+    get:
+      operationId: getModelSpeed
+      tags: [Models]
+      summary: One model's hourly speed percentiles, per line and through Axiom
+      description: >-
+        The model page's 性能 cards and the compare page's first-token line: for each whole UTC hour of the window that
+        had calls, the 50th, 75th, 90th and 99th percentiles of the time to first token, the output speed, the time a
+        500-token reply takes and, for a model that streams nothing, the time a generation takes; one series for every
+        line and one, without `line`, for every call of the model. An hour without calls has no point. Speed by the
+        place the request came from has no source yet and is never part of the answer. The answer may be cached for a
+        minute.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ModelPathAuthor"
+        - $ref: "#/components/parameters/ModelPathName"
+        - name: window
+          in: query
+          description: The hours before the current one this answer covers.
+          schema: {type: string, enum: [24h, 7d, 30d], default: 24h}
+      responses:
+        "200":
+          description: The model's speed series.
+          headers:
+            Cache-Control: {$ref: "#/components/headers/PublicCache"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ModelSpeed"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/models/{author}/{name}/price-changes:
+    get:
+      operationId: listModelPriceChanges
+      tags: [Models]
+      summary: The model's reference price over the last year
+      description: >-
+        Every reference price the catalog published for the model in US dollars over the last 366 days, oldest first,
+        and the one in force when the window began: the price trend's 标价 line and its 降价 and 涨价 marks
+        (docs/domains/catalog.md「公开读取」). A withdrawal is listed without a price: no price was in force from
+        then until the next one. A model the catalog prices only in another currency has an empty list.
+        The answer may be cached for a minute.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ModelPathAuthor"
+        - $ref: "#/components/parameters/ModelPathName"
+      responses:
+        "200":
+          description: The reference prices, oldest first.
+          headers:
+            Cache-Control: {$ref: "#/components/headers/PublicCache"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ModelPriceChangeList"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/lines:
+    get:
+      operationId: listLines
+      tags: [Models]
+      summary: The lines that serve the site's published models
+      description: >-
+        Every line (a supplier group, under its public codename) that serves at least one model `listPublicModels`
+        lists on this site, with the name, region and data policy the operators recorded for it, and its last 7 days:
+        availability by day, median time to first token and output speed, tokens served, as a whole and on each model.
+        A line is never named by its supplier or upstream. The answer may be cached for a minute.
+      security: []
+      responses:
+        "200":
+          description: The lines.
+          headers:
+            Cache-Control: {$ref: "#/components/headers/PublicCache"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/LineList"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/doc-entries:
+    get:
+      operationId: listDocEntries
+      tags: [Feedback]
+      summary: The documentation entries the search offers
+      description: >-
+        The documentation pages the search panel lists under 文档, each with a title and one sentence in both
+        languages. A fixed list that changes with a release. The answer may be cached for a minute.
+      security: []
+      responses:
+        "200":
+          description: The entries.
+          headers:
+            Cache-Control: {$ref: "#/components/headers/PublicCache"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DocEntryList"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/console/v1/feedback:
+    post:
+      operationId: sendFeedback
+      tags: [Feedback]
+      summary: Tell the site about a missing model or language, or a page that is wrong
+      description: >-
+        One form for the three kinds of feedback the pages ask for: `model`, a model the visitor did not find (`text`
+        holds what they searched for); `language`, a language the visitor wants; `data`, a number on a page that is
+        wrong or unclear, with the page and the model it was about. Anyone may send it; a request that carries a
+        session of the site records its account as well, and must carry the session's CSRF token like every session
+        write, or it is refused and nothing is stored. Each network may send 10 in each clock hour (UTC) on a
+        site: past that the request is `rate_limited`, with `Retry-After` at the next hour. The text is kept as sent and shown only to the platform's administrators.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/FeedbackRequest"}
+      responses:
+        "202":
+          description: The feedback is stored.
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Failure"}
 components:
   securitySchemes:
     session:
@@ -3402,6 +3600,11 @@ components:
     SetCookie:
       required: true
       description: The new session cookie, or an expired one that ends the session.
+      schema: {type: string}
+    PublicCache:
+      required: true
+      description: >-
+        `public, max-age=60`: the answer is the same for every visitor of the site and changes at most once a minute.
       schema: {type: string}
   parameters:
     CallSince:
@@ -3512,6 +3715,18 @@ components:
       required: false
       description: How many items a page holds at most.
       schema: {type: integer, minimum: 1, maximum: 200, default: 50}
+    ModelPathAuthor:
+      name: author
+      in: path
+      required: true
+      description: The part of the public model ID before the slash.
+      schema: {type: string, pattern: '^[a-z0-9][a-z0-9-]{0,39}$'}
+    ModelPathName:
+      name: name
+      in: path
+      required: true
+      description: The part of the public model ID after the slash.
+      schema: {type: string, pattern: '^[a-z0-9][a-z0-9._-]{0,99}(:free)?$'}
   responses:
     BadRequest:
       description: >-
@@ -4065,13 +4280,17 @@ components:
         One published model as a visitor may see it: its public name and limits, the abilities its spec declares, the
         sale prices of the audience that asked when the site publishes prices, and the endpoints that serve it with
         their own prices. No supplier name, upstream name, route, cost or internal name.
-      required: [id, name, author, context_length, max_output, streams, abilities]
+      required: [id, name, author, context_length, streams, abilities]
       properties:
         id: {type: string, description: "The public model ID, such as acme/claude-sonnet."}
         name: {type: string, description: "The vendor's name for the model, the part of the public ID after the author."}
         author: {type: string, description: "The author slug, the part of the public ID before the slash."}
         context_length: {type: integer, format: int64, minimum: 1}
-        max_output: {type: integer, format: int64, minimum: 1}
+        max_output:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The most tokens a reply may hold; absent when not declared, as for a model served only as vectors or rerank.
         streams: {type: boolean, description: Whether the vendor streams the model's replies.}
         abilities:
           type: array
@@ -4089,6 +4308,44 @@ components:
             from a node that does not publish endpoints yet; a page shows that part as unavailable rather than as an
             empty list. An endpoint's own `pricing` is absent under the same rule as the model's.
           items: {$ref: "#/components/schemas/PublicEndpoint"}
+        author_name: {type: string, description: "The author's display name, such as Anthropic; absent from an older node."}
+        description: {type: string, description: One sentence about the model in English; absent until the catalog has one.}
+        description_zh: {type: string, description: The same sentence in Chinese; absent until the catalog has one.}
+        released: {type: string, format: date, description: The day the vendor released the model; absent until the catalog has it.}
+        open_weights: {type: boolean, description: Whether the vendor publishes the weights; absent until the catalog says.}
+        type:
+          type: string
+          enum: [text, image, video, audio, embedding, rerank]
+          description: >-
+            What the model makes: `rerank` for a model served only as rerank (`/v1/rerank`), whose output modality is
+            text; `embedding` for a model served only as vectors; otherwise the first of video, image and audio its
+            output modalities hold, else `text`. Absent from an older node.
+        input_modalities:
+          type: array
+          description: What a request may carry, derived from the abilities and billing items (text, image, file, audio, video).
+          items: {type: string, enum: [text, image, file, audio, video]}
+        output_modalities:
+          type: array
+          description: What the model answers with, derived from the billing items and call formats.
+          items: {type: string, enum: [text, image, video, audio, embedding]}
+        supported_parameters:
+          type: array
+          description: The request parameters the model honours, as `GET /api/v1/models` lists them.
+          items: {type: string}
+        family:
+          type: string
+          description: >-
+            The catalog's family label, which groups a model with its other versions; the pages list the family's
+            other models as older versions. Absent for a model in no family.
+        alias:
+          type: string
+          description: The `-latest` alias that points at this model, such as `~anthropic/claude-sonnet-latest`; absent when none does.
+        reference_pricing:
+          allOf: [{$ref: "#/components/schemas/ModelPricing"}]
+          description: >-
+            The vendor's official price as the catalog's current US-dollar reference price records it: the price the
+            models pages show, per million tokens, other units per unit. Public whatever the site's sale-price setting,
+            since it is the vendor's published price. Absent when the catalog prices the model in no US dollars.
     PublicEndpoint:
       type: object
       additionalProperties: false
@@ -4097,7 +4354,7 @@ components:
         codename for a reseller group, or the real name of a directly connected official API — with the limits and
         abilities it serves and, when the site publishes prices, the sale price this audience pays at it. No supplier
         name, upstream name, internal id or cost.
-      required: [name, context_length, max_output, streams, abilities, verified]
+      required: [name, context_length, streams, abilities, verified]
       properties:
         name:
           type: string
@@ -4106,7 +4363,11 @@ components:
             accept. It is assigned once per group, stays the same on every model, and never changes when the endpoint
             set does.
         context_length: {type: integer, format: int64, minimum: 1}
-        max_output: {type: integer, format: int64, minimum: 1}
+        max_output:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The endpoint's output limit; absent when not declared, under the same rule as the model's.
         streams: {type: boolean}
         abilities:
           type: array
@@ -5824,3 +6085,367 @@ components:
       properties:
         credits: {$ref: "#/components/schemas/Money"}
         reason: {type: string, minLength: 1, maxLength: 1000}
+    ModelStatsList:
+      type: object
+      additionalProperties: false
+      required: [through, data]
+      properties:
+        through:
+          type: string
+          format: date
+          description: The last whole UTC day the usage counts (yesterday); `tokens_today` is the day after it so far.
+        total_tokens_week:
+          type: integer
+          format: int64
+          description: Every model's tokens over the 7 days ending `through`, the denominator of `share`; absent when none.
+        data:
+          type: array
+          description: The published models that had calls in some window, in no particular order.
+          items: {$ref: "#/components/schemas/ModelStats"}
+    ModelStats:
+      type: object
+      additionalProperties: false
+      description: >-
+        One model's numbers on the site. Tokens are each call's prompt as the upstream counted it, cache included,
+        plus its output (the rule of `observability.call_tokens`). A member without data is absent, never 0.
+      required: [model]
+      properties:
+        model: {type: string, description: The public model ID.}
+        tokens_today: {type: integer, format: int64, description: Tokens of the current UTC day so far.}
+        tokens_week: {type: integer, format: int64, description: Tokens of the 7 days ending `through`.}
+        tokens_month: {type: integer, format: int64, description: Tokens of the 30 days ending `through`.}
+        weekly_tokens:
+          type: array
+          minItems: 12
+          maxItems: 12
+          description: Tokens of the 12 consecutive 7-day spans ending `through`, oldest first; the last is `tokens_week`.
+          items: {type: integer, format: int64}
+        week_change:
+          type: number
+          format: double
+          description: >-
+            `tokens_week` over the 7 days before it, minus 1 (0.25 is 25% more). Absent when the week before had no
+            tokens: the page says the model is new.
+        rank:
+          type: integer
+          minimum: 1
+          description: The place of `tokens_week` among the site's models, 1 the most.
+        share:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: "`tokens_week` over `total_tokens_week`."
+        first_token_ms_p50:
+          type: number
+          format: double
+          description: The median time to first token over the last 7 days, in milliseconds, of calls that streamed.
+        tokens_per_second_p50:
+          type: number
+          format: double
+          description: The median output speed over the last 7 days, of successful calls with at least 50 output tokens.
+        generation_ms_p50:
+          type: number
+          format: double
+          description: The median time of a successful call that streamed nothing (an image, a speech), last 7 days.
+        fastest_line:
+          type: string
+          description: The line with the highest median output speed over the last 7 days, by its codename.
+        availability:
+          allOf: [{$ref: "#/components/schemas/Availability"}]
+          description: The calls of the last 7 days through Axiom, whatever line answered them.
+        evaluation:
+          allOf: [{$ref: "#/components/schemas/ModelEvaluation"}]
+          description: Absent until a source of evaluation scores exists; the pages show 「待定」.
+    Availability:
+      type: object
+      additionalProperties: false
+      description: >-
+        Counted outcomes over a span. A call or attempt is counted when it succeeded or failed on the supplier's side
+        (`upstream_error`, `timeout`, `no_endpoint` for a call; `upstream_error`, `timeout`, `transport` for an
+        attempt); a failure of the request itself, a rate limit or a client that left says nothing of the line and
+        is not counted. Availability is `(counted - failed) / counted`.
+      required: [counted, failed]
+      properties:
+        counted: {type: integer, format: int64, minimum: 0}
+        failed: {type: integer, format: int64, minimum: 0}
+    DailyAvailability:
+      type: object
+      additionalProperties: false
+      required: [day, counted, failed]
+      properties:
+        day: {type: string, format: date}
+        line: {type: string, description: The line's codename; absent for every call through Axiom.}
+        counted: {type: integer, format: int64, minimum: 0}
+        failed: {type: integer, format: int64, minimum: 0}
+    ModelEvaluation:
+      type: object
+      additionalProperties: false
+      description: Evaluation scores out of 100. No source exists yet, so no node sends it.
+      required: [as_of]
+      properties:
+        as_of: {type: string, format: date}
+        coding: {type: number, format: double}
+        reasoning: {type: number, format: double}
+        math: {type: number, format: double}
+        long_context: {type: number, format: double}
+        chinese: {type: number, format: double}
+        overall: {type: number, format: double}
+        rank: {type: integer, minimum: 1, description: The place of `overall` among the site's text models.}
+    ModelDetailStats:
+      type: object
+      additionalProperties: false
+      required: [model, through, daily_usage, availability, incidents, lines, cache]
+      properties:
+        model: {type: string}
+        through: {type: string, format: date, description: As `ModelStatsList.through`.}
+        summary:
+          allOf: [{$ref: "#/components/schemas/ModelStats"}]
+          description: The model's `listModelStats` entry; absent while the model has no calls.
+        daily_usage:
+          type: array
+          description: >-
+            The 30 days ending `through`, one row per day and line that had calls, oldest first. A row without `line`
+            is the calls that failed before any line answered.
+          items: {$ref: "#/components/schemas/DailyUsage"}
+        availability:
+          type: array
+          description: >-
+            The 90 days ending `through`, one row per day through Axiom (no `line`) and per day and line, oldest
+            first. A day without counted calls has no row.
+          items: {$ref: "#/components/schemas/DailyAvailability"}
+        incidents:
+          type: array
+          description: >-
+            The days of the last 30 (ending `through`) on which a line failed at least 5% of at least 10 counted
+            attempts, newest first; empty when there were none.
+          items: {$ref: "#/components/schemas/Incident"}
+        lines:
+          type: array
+          description: Each line that served the model in the last 7 days or the last 24 hours, by codename.
+          items: {$ref: "#/components/schemas/ModelLineStats"}
+        cache:
+          type: array
+          description: >-
+            The daily cache hits of up to 366 days ending `through`, for the price trend's 实际 line: the cached input
+            tokens over the input tokens of the calls that reported both. A day without such calls has no row.
+          items: {$ref: "#/components/schemas/DailyCache"}
+        evaluation:
+          allOf: [{$ref: "#/components/schemas/ModelEvaluation"}]
+          description: Absent until a source of evaluation scores exists.
+    DailyUsage:
+      type: object
+      additionalProperties: false
+      required: [day, requests]
+      properties:
+        day: {type: string, format: date}
+        line: {type: string}
+        requests: {type: integer, format: int64, minimum: 0}
+        input:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >-
+            Uncached input tokens, text, audio and image. Input, cache_read, cache_write and output add up to the day's
+            tokens, which count a prompt once: a reported cache that overlaps is taken from the prompt only as far as it
+            reaches.
+        cache_read: {type: integer, format: int64, minimum: 0}
+        cache_write: {type: integer, format: int64, minimum: 0, description: "Cache writes, both lifetimes."}
+        output: {type: integer, format: int64, minimum: 0, description: "Output tokens, reasoning, audio and image included."}
+    Incident:
+      type: object
+      additionalProperties: false
+      required: [day, line, counted, failed]
+      properties:
+        day: {type: string, format: date}
+        line: {type: string}
+        counted: {type: integer, format: int64, minimum: 1}
+        failed: {type: integer, format: int64, minimum: 1}
+        rescued_by:
+          type: string
+          description: >-
+            The line that most often answered a call after its attempt on `line` failed that day; absent when no such
+            call succeeded on another line.
+    ModelLineStats:
+      type: object
+      additionalProperties: false
+      required: [line]
+      properties:
+        line: {type: string}
+        first_token_ms_p50: {type: number, format: double, description: Last 7 days.}
+        tokens_per_second_p50: {type: number, format: double, description: Last 7 days.}
+        generation_ms_p50: {type: number, format: double, description: Last 7 days.}
+        share_24h:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: >-
+            The line's part of the model's tokens since this hour yesterday, out of all of them, those of lines the
+            model is no longer published on included; absent when it served none.
+    DailyCache:
+      type: object
+      additionalProperties: false
+      required: [day, cache_read, input]
+      properties:
+        day: {type: string, format: date}
+        cache_read: {type: integer, format: int64, minimum: 0}
+        input: {type: integer, format: int64, minimum: 1, description: "The physical input those calls reported, cache included."}
+    ModelSpeed:
+      type: object
+      additionalProperties: false
+      required: [window, since, until, series]
+      properties:
+        window: {type: string, enum: [24h, 7d, 30d]}
+        since: {type: string, format: date-time}
+        until: {type: string, format: date-time}
+        series:
+          type: array
+          items: {$ref: "#/components/schemas/SpeedSeries"}
+    SpeedSeries:
+      type: object
+      additionalProperties: false
+      required: [measure, points]
+      properties:
+        line: {type: string, description: The line's codename; absent for every call of the model.}
+        measure:
+          type: string
+          enum: [first_token, tokens_per_second, reply_500, generation]
+          description: >-
+            `first_token`, milliseconds from the request's arrival to its first content, of calls that streamed;
+            `tokens_per_second`, output tokens over the time after the first content, of successful calls with at
+            least 50 output tokens (pN is the speed N% of them reached or exceeded, as OpenRouter's throughput, so
+            p90 is the lowest); `reply_500`, milliseconds to the first content plus 500 tokens at the call's speed;
+            `generation`, milliseconds of a successful call that streamed nothing. Each value is read from a
+            histogram whose adjacent bins are at most a third apart.
+        points:
+          type: array
+          items: {$ref: "#/components/schemas/SpeedPoint"}
+    SpeedPoint:
+      type: object
+      additionalProperties: false
+      required: [hour, calls, p50, p75, p90, p99]
+      properties:
+        hour: {type: string, format: date-time}
+        calls: {type: integer, format: int64, minimum: 1}
+        p50: {type: number, format: double}
+        p75: {type: number, format: double}
+        p90: {type: number, format: double}
+        p99: {type: number, format: double}
+    ModelPriceChangeList:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: {$ref: "#/components/schemas/ModelPriceChange"}
+    ModelPriceChange:
+      type: object
+      additionalProperties: false
+      required: [at]
+      properties:
+        at: {type: string, format: date-time, description: When the catalog published this reference price or withdrew it.}
+        pricing:
+          $ref: "#/components/schemas/ModelPricing"
+          description: The price; absent for a withdrawal.
+    ModelSpendList:
+      type: object
+      additionalProperties: false
+      required: [since, data]
+      properties:
+        since: {type: string, format: date-time, description: The start of the current UTC month.}
+        data:
+          type: array
+          items: {$ref: "#/components/schemas/ModelSpend"}
+    ModelSpend:
+      type: object
+      additionalProperties: false
+      required: [model, spend]
+      properties:
+        model: {type: string, description: The public model ID.}
+        spend: {$ref: "#/components/schemas/Money"}
+    LineList:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: {$ref: "#/components/schemas/Line"}
+    LineTraining:
+      type: string
+      enum: [yes, no, unknown]
+      x-enum-varnames: [LineTrainsYes, LineTrainsNo, LineTrainsUnknown]
+      description: Whether the line's terms let it train on requests; `unknown` until an operator records them.
+    Line:
+      type: object
+      additionalProperties: false
+      required: [id, name, trains_on_requests, models]
+      properties:
+        id: {type: string, description: "The line's codename: the identity `provider.only` and presets accept."}
+        name: {type: string, description: The name the operators gave the line; its codename while they gave none.}
+        region: {type: string, description: "Where the line serves from, as the operators recorded it; absent when not recorded."}
+        trains_on_requests: {$ref: "#/components/schemas/LineTraining"}
+        retention_days:
+          type: integer
+          minimum: 0
+          description: How many days the line's terms say requests are kept, 0 for not kept; absent when unknown.
+        models:
+          type: array
+          description: The public IDs of the site's models the line serves.
+          items: {type: string}
+        daily_availability:
+          type: array
+          description: The 7 days ending yesterday (UTC) with counted attempts, oldest first.
+          items: {$ref: "#/components/schemas/DailyAvailability"}
+        availability: {$ref: "#/components/schemas/Availability"}
+        first_token_ms_p50: {type: number, format: double, description: Last 7 days.}
+        tokens_per_second_p50: {type: number, format: double, description: Last 7 days.}
+        tokens_week: {type: integer, format: int64, description: Tokens the line answered in the 7 days ending yesterday.}
+        by_model:
+          type: array
+          description: The same numbers for each model on the line that had calls.
+          items: {$ref: "#/components/schemas/LineModelStats"}
+    LineModelStats:
+      type: object
+      additionalProperties: false
+      required: [model]
+      properties:
+        model: {type: string}
+        availability: {$ref: "#/components/schemas/Availability"}
+        first_token_ms_p50: {type: number, format: double}
+        tokens_per_second_p50: {type: number, format: double}
+        tokens_week: {type: integer, format: int64}
+    DocEntryList:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: {$ref: "#/components/schemas/DocEntry"}
+    DocEntry:
+      type: object
+      additionalProperties: false
+      required: [id, path, title, title_zh, summary, summary_zh]
+      properties:
+        id: {type: string}
+        path: {type: string, description: The page's path on the website.}
+        title: {type: string}
+        title_zh: {type: string}
+        summary: {type: string}
+        summary_zh: {type: string}
+    FeedbackKind:
+      type: string
+      enum: [model, language, data]
+      x-enum-varnames: [FeedbackModel, FeedbackLanguage, FeedbackData]
+    FeedbackRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, text]
+      properties:
+        kind: {$ref: "#/components/schemas/FeedbackKind"}
+        text: {type: string, minLength: 1, maxLength: 2000}
+        page: {type: string, maxLength: 500, description: The path of the page the visitor was on.}
+        model_id: {type: string, maxLength: 200, description: The public ID of the model the page was about.}

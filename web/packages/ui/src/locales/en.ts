@@ -22,7 +22,22 @@ export default {
     toLight: "Switch to light",
     followingSystem: "Following the system",
   },
-  account: { menu: "My account", console: "Console", signOut: "Sign out", models: "Models", docs: "Docs" },
+  siteNav: {
+    label: "Site",
+    models: "Models",
+    rankings: "Rankings",
+    docs: "Docs",
+    pages: {
+      models: "All models",
+      lines: "Routes",
+      discover: "Discover",
+      compare: "Compare",
+      rankings: "Model rankings",
+      speed: "Speed rankings",
+      evals: "Evaluations",
+    },
+  },
+  account: { menu: "My account", console: "Console", signOut: "Sign out" },
   shell: {
     navigation: "Main navigation",
     skipToContent: "Skip to content",

@@ -1,0 +1,239 @@
+/* Small pieces of the design that several components and pages share. A rule composes the class it needs (composes) or
+   a component puts it on an element (shared.tsx), instead of writing the same declarations again.
+
+   The whole sheet is in the layer `shared`, which sits above the design system's base layer (named first here, so the
+   order holds whichever sheet the browser reads first) and below every rule outside a layer: the bundler may put this
+   sheet after the sheet of the rule that composes it, and a rule of the component must still win over the shared one (a
+   shorthand such as font or all here would otherwise undo what the component sets). The boards' layer (board shells)
+   is declared after this one, so a property a board rule sets on a link (colour) is set by the component itself, not
+   taken from here. */
+@layer base, shared;
+@layer shared {
+  /* 12px muted print: captions, hints, footers and secondary lines. */
+  .fine,
+  .sub,
+  .kbd,
+  .pageFoot {
+    font-size: var(--fs12);
+    line-height: var(--lh12);
+    color: var(--t2);
+  }
+
+  .soft14 {
+    font-size: var(--fs14);
+    line-height: var(--lh14);
+    color: var(--t2);
+  }
+
+  /* The two lines of a name block: the name, then small print; both clip. */
+  .ellipsis,
+  .sub,
+  .strong14 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .strong14 {
+    font-weight: 500;
+    font-size: var(--fs14);
+    line-height: var(--lh14);
+    color: var(--t1);
+  }
+
+  /* A name that links, in a card or a column head. */
+  .heading16 {
+    min-width: 0;
+    font-weight: 500;
+    font-size: var(--fs16);
+    line-height: var(--lh16);
+    color: var(--t1);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  /* The line at the foot of a page. */
+  .pageFoot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-top: 72px;
+  }
+
+  /* A key's cap, the shortcut beside a search. */
+  .kbd {
+    padding: 0 5px;
+    border-radius: var(--r4);
+    box-shadow: inset 0 0 0 var(--bw) var(--line);
+    font-family: var(--family-mono);
+  }
+
+  /* A value or a key in a chip. */
+  .code {
+    border-radius: var(--r6);
+    background: var(--hover);
+    font-family: var(--family-mono);
+    font-size: var(--fs12);
+  }
+
+  /* A field or button drawn as a line round nothing; its text style is the component's. */
+  .outlined {
+    border: 0;
+    border-radius: var(--r8);
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--bw) var(--line2);
+  }
+
+  /* The box of a control that has no border of its own: its height, its edge and its text. */
+  .control36 {
+    all: unset;
+    box-sizing: border-box;
+    height: 36px;
+    border-radius: var(--r8);
+    box-shadow: inset 0 0 0 1px var(--ctl-line);
+    font-size: var(--fs14);
+    color: var(--t1);
+  }
+
+  /* A button in a row of a list: the height of a line, a hover wash. */
+  .rowButton {
+    all: unset;
+    box-sizing: border-box;
+    position: relative;
+    min-height: 32px;
+    border-radius: var(--r8);
+    font-size: var(--fs14);
+    color: var(--t1);
+    cursor: pointer;
+    transition: background-color 150ms ease-out;
+  }
+
+  /* An icon button on the bar, 44 points. */
+  .iconButton44 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r8);
+    background: transparent;
+    color: var(--t2);
+    cursor: pointer;
+  }
+
+  /* A tab of a row of tabs: a pill. Its colour is the row's own (see the note at the top). */
+  .tab14 {
+    all: unset;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    border-radius: var(--r8);
+    font-size: var(--fs14);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 250ms ease-out,
+      color 250ms ease-out;
+  }
+
+  /* A small chip with a hairline round it. */
+  .chip12 {
+    all: unset;
+    box-sizing: border-box;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 6px 0 10px;
+    border-radius: var(--r8);
+    box-shadow: inset 0 0 0 var(--bw) var(--line3);
+    font-size: var(--fs12);
+    cursor: pointer;
+    transition: background-color 150ms ease-out;
+  }
+
+  /* A count in a dark pill beside a label. */
+  .count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 9px;
+    background: var(--t1);
+    color: var(--page);
+    font-style: normal;
+    font-size: var(--fs12);
+  }
+
+  /* A big figure of a card. */
+  .bigNumber {
+    font-size: var(--fs24);
+    line-height: var(--lh24);
+    font-weight: 500;
+    color: var(--t1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The native box of a drawn checkbox or radio: the keyboard and a screen reader reach it, the drawn one shows it. */
+  .nativeBox {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+  }
+
+  /* A link that covers the whole card it names, its focus ring drawn round the card. */
+  .cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r12);
+  }
+
+  .cover:focus-visible {
+    outline: none;
+  }
+
+  .cover:focus-visible::after {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* A bare input inside a search box that draws the box. */
+  .bareInput {
+    all: unset;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    font-size: var(--fs14);
+    color: var(--t1);
+  }
+
+  .bareInput::placeholder {
+    color: var(--t2);
+  }
+
+  /* 44 points to press on a phone and a tablet: a small control keeps its look and takes a larger area. */
+  @media (max-width: 767px) {
+    .reach::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: 44px;
+      transform: translate(-50%, -50%);
+    }
+  }
+}

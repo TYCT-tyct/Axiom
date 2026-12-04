@@ -70,6 +70,7 @@ type Model struct {
 	VersionBasis   VersionBasis
 	PriceSource    PriceSource
 	Rev            int64
+	Family         string // the label that groups the model with its other versions; empty for none
 	spec           string // the baseline's JSON, kept as a string so no caller can change what a snapshot holds
 	reportable     Reportable
 	serving        Serving
@@ -80,6 +81,7 @@ type Model struct {
 	speed          int64     // the fastest output, in tokens per second; 0 when the spec does not say
 	reasoning      FormatSet // the call formats in which the model's stream shows reasoning progress
 	alwaysSearches bool      // the model searches without a tool
+	profile        Profile
 }
 
 // Spec is a copy of the baseline's JSON.

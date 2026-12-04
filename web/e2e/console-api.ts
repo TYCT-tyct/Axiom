@@ -203,6 +203,14 @@ function listPublicModels({ query, state }: Ctx<"/api/console/v1/models", "get">
   return ok({ data: matchingModels(state.models, query) });
 }
 
+// Axiom's numbers on every published model, the way the models page asks for them beside the list.
+function modelStats({ state }: Ctx<"/api/console/v1/models/stats", "get">) {
+  return ok({
+    through: "2026-11-30",
+    data: state.models.map((model) => ({ model: model.id, tokens_week: 1_000_000 })),
+  });
+}
+
 function listAccountModels({ query, state }: Ctx<"/api/console/v1/models/account", "get">) {
   return ok({ data: matchingModels(state.models, query) });
 }
@@ -509,6 +517,7 @@ const handlers: Handler<MockState>[] = [
   ),
   route("get", `${base}/balance`, { ...signedIn, permission: "balance.view" }, ({ state }) => ok(state.balance)),
   route("get", `${base}/models`, none, listPublicModels),
+  route("get", `${base}/models/stats`, none, modelStats),
   route("get", `${base}/models/account`, signedIn, listAccountModels),
   ...callHandlers,
   route("get", `${base}/usage/statistics`, { ...signedIn, permission: "calls.view" }, usageStatistics),

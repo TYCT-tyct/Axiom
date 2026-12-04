@@ -86,8 +86,8 @@ describe("the website's pages", () => {
   // first screen's words are a page of their own, the slice the shared entry page preloads.
   it("give the models page its own words and the first screen only its own", tracing, async () => {
     const manifest = readManifest();
-    const face = manifest.faces.find((one) => one.family === "Axiom CJK");
-    const [texts] = await faceTexts({ ...manifest, faces: face ? [face] : [] });
+    const faces = manifest.faces.filter((one) => ["Axiom CJK", "Axiom CJK Models"].includes(one.family));
+    const [site, models] = await faceTexts({ ...manifest, faces });
     const { default: zh } = await import("../../site/src/locales/zh.ts");
     const faq = [
       ...new Set(
@@ -97,8 +97,10 @@ describe("the website's pages", () => {
       ),
     ];
     const han = (c: string) => /\p{Script=Han}/u.test(c);
-    expect(faq.filter(han).some((c) => !texts?.["site/models"]?.includes(c))).toBe(true);
-    expect(faq.filter(han).some((c) => !texts?.["site/first"]?.includes(c))).toBe(true);
-    expect([...zh.signIn].every((c) => texts?.["site/first"]?.includes(c))).toBe(true);
+    expect(faq.filter(han).some((c) => !models?.["site/models"]?.includes(c))).toBe(true);
+    expect(faq.filter(han).some((c) => !site?.["site/first"]?.includes(c))).toBe(true);
+    expect([...zh.signIn].every((c) => site?.["site/first"]?.includes(c))).toBe(true);
+    // the models documents leave the site's face: its pages carry none of their words
+    expect(Object.keys(site ?? {}).filter((page) => page.startsWith("site/model"))).toEqual([]);
   });
 });

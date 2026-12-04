@@ -1859,6 +1859,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/console/v1/models/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every published model's usage, speed and availability on this site
+         * @description What the public models, ranking, speed, compare and discover pages show of each model, read from Axiom's own calls on the site of the `Host` (docs/domains/model-pages.md). Only the precomputed rollups are read, never the call log. Usage and availability count whole UTC days up to `through` (yesterday) apart from `tokens_today`, so they change once a day; speed covers the 168 whole hours before this one. A model with no calls in a window has no member for it, which the page shows as「—」, never 0. A model's ID is the public ID `listPublicModels` lists; a call is the model's whatever name the client wrote it under. Lines are the public codenames of `listLines`. The answer may be cached for a minute. An anonymous request is answered for the site of the `Host`; any other host is a 404.
+         */
+        get: operations["listModelStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/models/spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the signed-in account spent on each model this month
+         * @description The account's spend in its own currency on each public model since the start of the current UTC month, from the hourly usage rollup (the source of `getUsageStatistics`): what the models pages show as「你这个月」and what「只看我用过的」filters by. A model the account called successfully or was charged for this month is listed, a free one at zero spend, a charged failed call counted in its spend; one it did not is absent. Calls under an alias or a dated name count for the model the name resolves to now; a name that resolves to nothing is left out. Pending calls are not counted, as in `listCalls`.
+         */
+        get: operations["listModelSpend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/models/{author}/{name}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One model's usage, availability, incidents and lines on this site
+         * @description What the model's page shows under 线路, 可用率, 用量 and the price trend, from the same rollups as `listModelStats`: the 30 days of daily usage by line and by kind, 90 days of daily availability through Axiom and on each line, the incidents of the last 30 days, each line's speed and 24-hour traffic share, and the daily cache hit counts of up to a year. A model that is not published on the site is a 404. The answer may be cached for a minute.
+         */
+        get: operations["getModelStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/models/{author}/{name}/speed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One model's hourly speed percentiles, per line and through Axiom
+         * @description The model page's 性能 cards and the compare page's first-token line: for each whole UTC hour of the window that had calls, the 50th, 75th, 90th and 99th percentiles of the time to first token, the output speed, the time a 500-token reply takes and, for a model that streams nothing, the time a generation takes; one series for every line and one, without `line`, for every call of the model. An hour without calls has no point. Speed by the place the request came from has no source yet and is never part of the answer. The answer may be cached for a minute.
+         */
+        get: operations["getModelSpeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/models/{author}/{name}/price-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The model's reference price over the last year
+         * @description Every reference price the catalog published for the model in US dollars over the last 366 days, oldest first, and the one in force when the window began: the price trend's 标价 line and its 降价 and 涨价 marks (docs/domains/catalog.md「公开读取」). A withdrawal is listed without a price: no price was in force from then until the next one. A model the catalog prices only in another currency has an empty list. The answer may be cached for a minute.
+         */
+        get: operations["listModelPriceChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The lines that serve the site's published models
+         * @description Every line (a supplier group, under its public codename) that serves at least one model `listPublicModels` lists on this site, with the name, region and data policy the operators recorded for it, and its last 7 days: availability by day, median time to first token and output speed, tokens served, as a whole and on each model. A line is never named by its supplier or upstream. The answer may be cached for a minute.
+         */
+        get: operations["listLines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/doc-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The documentation entries the search offers
+         * @description The documentation pages the search panel lists under 文档, each with a title and one sentence in both languages. A fixed list that changes with a release. The answer may be cached for a minute.
+         */
+        get: operations["listDocEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell the site about a missing model or language, or a page that is wrong
+         * @description One form for the three kinds of feedback the pages ask for: `model`, a model the visitor did not find (`text` holds what they searched for); `language`, a language the visitor wants; `data`, a number on a page that is wrong or unclear, with the page and the model it was about. Anyone may send it; a request that carries a session of the site records its account as well, and must carry the session's CSRF token like every session write, or it is refused and nothing is stored. Each network may send 10 in each clock hour (UTC) on a site: past that the request is `rate_limited`, with `Retry-After` at the next hour. The text is kept as sent and shown only to the platform's administrators.
+         */
+        post: operations["sendFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2267,8 +2427,11 @@ export interface components {
             author: string;
             /** Format: int64 */
             context_length: number;
-            /** Format: int64 */
-            max_output: number;
+            /**
+             * Format: int64
+             * @description The most tokens a reply may hold; absent when not declared, as for a model served only as vectors or rerank.
+             */
+            max_output?: number;
             /** @description Whether the vendor streams the model's replies. */
             streams: boolean;
             abilities: components["schemas"]["ModelAbility"][];
@@ -2276,6 +2439,36 @@ export interface components {
             pricing?: components["schemas"]["ModelPricing"];
             /** @description The endpoints that serve this model, in codename order, each at the price this audience pays at it. Absent from a node that does not publish endpoints yet; a page shows that part as unavailable rather than as an empty list. An endpoint's own `pricing` is absent under the same rule as the model's. */
             endpoints?: components["schemas"]["PublicEndpoint"][];
+            /** @description The author's display name, such as Anthropic; absent from an older node. */
+            author_name?: string;
+            /** @description One sentence about the model in English; absent until the catalog has one. */
+            description?: string;
+            /** @description The same sentence in Chinese; absent until the catalog has one. */
+            description_zh?: string;
+            /**
+             * Format: date
+             * @description The day the vendor released the model; absent until the catalog has it.
+             */
+            released?: string;
+            /** @description Whether the vendor publishes the weights; absent until the catalog says. */
+            open_weights?: boolean;
+            /**
+             * @description What the model makes: `rerank` for a model served only as rerank (`/v1/rerank`), whose output modality is text; `embedding` for a model served only as vectors; otherwise the first of video, image and audio its output modalities hold, else `text`. Absent from an older node.
+             * @enum {string}
+             */
+            type?: "text" | "image" | "video" | "audio" | "embedding" | "rerank";
+            /** @description What a request may carry, derived from the abilities and billing items (text, image, file, audio, video). */
+            input_modalities?: ("text" | "image" | "file" | "audio" | "video")[];
+            /** @description What the model answers with, derived from the billing items and call formats. */
+            output_modalities?: ("text" | "image" | "video" | "audio" | "embedding")[];
+            /** @description The request parameters the model honours, as `GET /api/v1/models` lists them. */
+            supported_parameters?: string[];
+            /** @description The catalog's family label, which groups a model with its other versions; the pages list the family's other models as older versions. Absent for a model in no family. */
+            family?: string;
+            /** @description The `-latest` alias that points at this model, such as `~anthropic/claude-sonnet-latest`; absent when none does. */
+            alias?: string;
+            /** @description The vendor's official price as the catalog's current US-dollar reference price records it: the price the models pages show, per million tokens, other units per unit. Public whatever the site's sale-price setting, since it is the vendor's published price. Absent when the catalog prices the model in no US dollars. */
+            reference_pricing?: components["schemas"]["ModelPricing"];
         };
         /** @description One endpoint of a published model: the group's public identity that routing accepts — its stable anonymous codename for a reseller group, or the real name of a directly connected official API — with the limits and abilities it serves and, when the site publishes prices, the sale price this audience pays at it. No supplier name, upstream name, internal id or cost. */
         PublicEndpoint: {
@@ -2283,8 +2476,11 @@ export interface components {
             name: string;
             /** Format: int64 */
             context_length: number;
-            /** Format: int64 */
-            max_output: number;
+            /**
+             * Format: int64
+             * @description The endpoint's output limit; absent when not declared, under the same rule as the model's.
+             */
+            max_output?: number;
             streams: boolean;
             abilities: components["schemas"]["ModelAbility"][];
             /** @description The level an operator recorded for the endpoint; absent when none is recorded. */
@@ -3521,6 +3717,333 @@ export interface components {
             credits: components["schemas"]["Money"];
             reason: string;
         };
+        ModelStatsList: {
+            /**
+             * Format: date
+             * @description The last whole UTC day the usage counts (yesterday); `tokens_today` is the day after it so far.
+             */
+            through: string;
+            /**
+             * Format: int64
+             * @description Every model's tokens over the 7 days ending `through`, the denominator of `share`; absent when none.
+             */
+            total_tokens_week?: number;
+            /** @description The published models that had calls in some window, in no particular order. */
+            data: components["schemas"]["ModelStats"][];
+        };
+        /** @description One model's numbers on the site. Tokens are each call's prompt as the upstream counted it, cache included, plus its output (the rule of `observability.call_tokens`). A member without data is absent, never 0. */
+        ModelStats: {
+            /** @description The public model ID. */
+            model: string;
+            /**
+             * Format: int64
+             * @description Tokens of the current UTC day so far.
+             */
+            tokens_today?: number;
+            /**
+             * Format: int64
+             * @description Tokens of the 7 days ending `through`.
+             */
+            tokens_week?: number;
+            /**
+             * Format: int64
+             * @description Tokens of the 30 days ending `through`.
+             */
+            tokens_month?: number;
+            /** @description Tokens of the 12 consecutive 7-day spans ending `through`, oldest first; the last is `tokens_week`. */
+            weekly_tokens?: number[];
+            /**
+             * Format: double
+             * @description `tokens_week` over the 7 days before it, minus 1 (0.25 is 25% more). Absent when the week before had no tokens: the page says the model is new.
+             */
+            week_change?: number;
+            /** @description The place of `tokens_week` among the site's models, 1 the most. */
+            rank?: number;
+            /**
+             * Format: double
+             * @description `tokens_week` over `total_tokens_week`.
+             */
+            share?: number;
+            /**
+             * Format: double
+             * @description The median time to first token over the last 7 days, in milliseconds, of calls that streamed.
+             */
+            first_token_ms_p50?: number;
+            /**
+             * Format: double
+             * @description The median output speed over the last 7 days, of successful calls with at least 50 output tokens.
+             */
+            tokens_per_second_p50?: number;
+            /**
+             * Format: double
+             * @description The median time of a successful call that streamed nothing (an image, a speech), last 7 days.
+             */
+            generation_ms_p50?: number;
+            /** @description The line with the highest median output speed over the last 7 days, by its codename. */
+            fastest_line?: string;
+            /** @description The calls of the last 7 days through Axiom, whatever line answered them. */
+            availability?: components["schemas"]["Availability"];
+            /** @description Absent until a source of evaluation scores exists; the pages show 「待定」. */
+            evaluation?: components["schemas"]["ModelEvaluation"];
+        };
+        /** @description Counted outcomes over a span. A call or attempt is counted when it succeeded or failed on the supplier's side (`upstream_error`, `timeout`, `no_endpoint` for a call; `upstream_error`, `timeout`, `transport` for an attempt); a failure of the request itself, a rate limit or a client that left says nothing of the line and is not counted. Availability is `(counted - failed) / counted`. */
+        Availability: {
+            /** Format: int64 */
+            counted: number;
+            /** Format: int64 */
+            failed: number;
+        };
+        DailyAvailability: {
+            /** Format: date */
+            day: string;
+            /** @description The line's codename; absent for every call through Axiom. */
+            line?: string;
+            /** Format: int64 */
+            counted: number;
+            /** Format: int64 */
+            failed: number;
+        };
+        /** @description Evaluation scores out of 100. No source exists yet, so no node sends it. */
+        ModelEvaluation: {
+            /** Format: date */
+            as_of: string;
+            /** Format: double */
+            coding?: number;
+            /** Format: double */
+            reasoning?: number;
+            /** Format: double */
+            math?: number;
+            /** Format: double */
+            long_context?: number;
+            /** Format: double */
+            chinese?: number;
+            /** Format: double */
+            overall?: number;
+            /** @description The place of `overall` among the site's text models. */
+            rank?: number;
+        };
+        ModelDetailStats: {
+            model: string;
+            /**
+             * Format: date
+             * @description As `ModelStatsList.through`.
+             */
+            through: string;
+            /** @description The model's `listModelStats` entry; absent while the model has no calls. */
+            summary?: components["schemas"]["ModelStats"];
+            /** @description The 30 days ending `through`, one row per day and line that had calls, oldest first. A row without `line` is the calls that failed before any line answered. */
+            daily_usage: components["schemas"]["DailyUsage"][];
+            /** @description The 90 days ending `through`, one row per day through Axiom (no `line`) and per day and line, oldest first. A day without counted calls has no row. */
+            availability: components["schemas"]["DailyAvailability"][];
+            /** @description The days of the last 30 (ending `through`) on which a line failed at least 5% of at least 10 counted attempts, newest first; empty when there were none. */
+            incidents: components["schemas"]["Incident"][];
+            /** @description Each line that served the model in the last 7 days or the last 24 hours, by codename. */
+            lines: components["schemas"]["ModelLineStats"][];
+            /** @description The daily cache hits of up to 366 days ending `through`, for the price trend's 实际 line: the cached input tokens over the input tokens of the calls that reported both. A day without such calls has no row. */
+            cache: components["schemas"]["DailyCache"][];
+            /** @description Absent until a source of evaluation scores exists. */
+            evaluation?: components["schemas"]["ModelEvaluation"];
+        };
+        DailyUsage: {
+            /** Format: date */
+            day: string;
+            line?: string;
+            /** Format: int64 */
+            requests: number;
+            /**
+             * Format: int64
+             * @description Uncached input tokens, text, audio and image. Input, cache_read, cache_write and output add up to the day's tokens, which count a prompt once: a reported cache that overlaps is taken from the prompt only as far as it reaches.
+             */
+            input?: number;
+            /** Format: int64 */
+            cache_read?: number;
+            /**
+             * Format: int64
+             * @description Cache writes, both lifetimes.
+             */
+            cache_write?: number;
+            /**
+             * Format: int64
+             * @description Output tokens, reasoning, audio and image included.
+             */
+            output?: number;
+        };
+        Incident: {
+            /** Format: date */
+            day: string;
+            line: string;
+            /** Format: int64 */
+            counted: number;
+            /** Format: int64 */
+            failed: number;
+            /** @description The line that most often answered a call after its attempt on `line` failed that day; absent when no such call succeeded on another line. */
+            rescued_by?: string;
+        };
+        ModelLineStats: {
+            line: string;
+            /**
+             * Format: double
+             * @description Last 7 days.
+             */
+            first_token_ms_p50?: number;
+            /**
+             * Format: double
+             * @description Last 7 days.
+             */
+            tokens_per_second_p50?: number;
+            /**
+             * Format: double
+             * @description Last 7 days.
+             */
+            generation_ms_p50?: number;
+            /**
+             * Format: double
+             * @description The line's part of the model's tokens since this hour yesterday, out of all of them, those of lines the model is no longer published on included; absent when it served none.
+             */
+            share_24h?: number;
+        };
+        DailyCache: {
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            cache_read: number;
+            /**
+             * Format: int64
+             * @description The physical input those calls reported, cache included.
+             */
+            input: number;
+        };
+        ModelSpeed: {
+            /** @enum {string} */
+            window: "24h" | "7d" | "30d";
+            /** Format: date-time */
+            since: string;
+            /** Format: date-time */
+            until: string;
+            series: components["schemas"]["SpeedSeries"][];
+        };
+        SpeedSeries: {
+            /** @description The line's codename; absent for every call of the model. */
+            line?: string;
+            /**
+             * @description `first_token`, milliseconds from the request's arrival to its first content, of calls that streamed; `tokens_per_second`, output tokens over the time after the first content, of successful calls with at least 50 output tokens (pN is the speed N% of them reached or exceeded, as OpenRouter's throughput, so p90 is the lowest); `reply_500`, milliseconds to the first content plus 500 tokens at the call's speed; `generation`, milliseconds of a successful call that streamed nothing. Each value is read from a histogram whose adjacent bins are at most a third apart.
+             * @enum {string}
+             */
+            measure: "first_token" | "tokens_per_second" | "reply_500" | "generation";
+            points: components["schemas"]["SpeedPoint"][];
+        };
+        SpeedPoint: {
+            /** Format: date-time */
+            hour: string;
+            /** Format: int64 */
+            calls: number;
+            /** Format: double */
+            p50: number;
+            /** Format: double */
+            p75: number;
+            /** Format: double */
+            p90: number;
+            /** Format: double */
+            p99: number;
+        };
+        ModelPriceChangeList: {
+            data: components["schemas"]["ModelPriceChange"][];
+        };
+        ModelPriceChange: {
+            /**
+             * Format: date-time
+             * @description When the catalog published this reference price or withdrew it.
+             */
+            at: string;
+            /** @description The price; absent for a withdrawal. */
+            pricing?: components["schemas"]["ModelPricing"];
+        };
+        ModelSpendList: {
+            /**
+             * Format: date-time
+             * @description The start of the current UTC month.
+             */
+            since: string;
+            data: components["schemas"]["ModelSpend"][];
+        };
+        ModelSpend: {
+            /** @description The public model ID. */
+            model: string;
+            spend: components["schemas"]["Money"];
+        };
+        LineList: {
+            data: components["schemas"]["Line"][];
+        };
+        /**
+         * @description Whether the line's terms let it train on requests; `unknown` until an operator records them.
+         * @enum {string}
+         */
+        LineTraining: "yes" | "no" | "unknown";
+        Line: {
+            /** @description The line's codename: the identity `provider.only` and presets accept. */
+            id: string;
+            /** @description The name the operators gave the line; its codename while they gave none. */
+            name: string;
+            /** @description Where the line serves from, as the operators recorded it; absent when not recorded. */
+            region?: string;
+            trains_on_requests: components["schemas"]["LineTraining"];
+            /** @description How many days the line's terms say requests are kept, 0 for not kept; absent when unknown. */
+            retention_days?: number;
+            /** @description The public IDs of the site's models the line serves. */
+            models: string[];
+            /** @description The 7 days ending yesterday (UTC) with counted attempts, oldest first. */
+            daily_availability?: components["schemas"]["DailyAvailability"][];
+            availability?: components["schemas"]["Availability"];
+            /**
+             * Format: double
+             * @description Last 7 days.
+             */
+            first_token_ms_p50?: number;
+            /**
+             * Format: double
+             * @description Last 7 days.
+             */
+            tokens_per_second_p50?: number;
+            /**
+             * Format: int64
+             * @description Tokens the line answered in the 7 days ending yesterday.
+             */
+            tokens_week?: number;
+            /** @description The same numbers for each model on the line that had calls. */
+            by_model?: components["schemas"]["LineModelStats"][];
+        };
+        LineModelStats: {
+            model: string;
+            availability?: components["schemas"]["Availability"];
+            /** Format: double */
+            first_token_ms_p50?: number;
+            /** Format: double */
+            tokens_per_second_p50?: number;
+            /** Format: int64 */
+            tokens_week?: number;
+        };
+        DocEntryList: {
+            data: components["schemas"]["DocEntry"][];
+        };
+        DocEntry: {
+            id: string;
+            /** @description The page's path on the website. */
+            path: string;
+            title: string;
+            title_zh: string;
+            summary: string;
+            summary_zh: string;
+        };
+        /** @enum {string} */
+        FeedbackKind: "model" | "language" | "data";
+        FeedbackRequest: {
+            kind: components["schemas"]["FeedbackKind"];
+            text: string;
+            /** @description The path of the page the visitor was on. */
+            page?: string;
+            /** @description The public ID of the model the page was about. */
+            model_id?: string;
+        };
     };
     responses: {
         /** @description The request is malformed or breaks a constraint of the contract (`invalid_request`), or names a routing preset it may not choose (`preset_not_selectable`). */
@@ -3636,11 +4159,17 @@ export interface components {
         Cursor: string;
         /** @description How many items a page holds at most. */
         Limit: number;
+        /** @description The part of the public model ID before the slash. */
+        ModelPathAuthor: string;
+        /** @description The part of the public model ID after the slash. */
+        ModelPathName: string;
     };
     requestBodies: never;
     headers: {
         /** @description The new session cookie, or an expired one that ends the session. */
         SetCookie: string;
+        /** @description `public, max-age=60`: the answer is the same for every visitor of the site and changes at most once a minute. */
+        PublicCache: string;
     };
     pathItems: never;
 }
@@ -6866,6 +7395,213 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listModelStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The models' statistics. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["PublicCache"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelStatsList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listModelSpend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The month's spend by model. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelSpendList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getModelStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The part of the public model ID before the slash. */
+                author: components["parameters"]["ModelPathAuthor"];
+                /** @description The part of the public model ID after the slash. */
+                name: components["parameters"]["ModelPathName"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The model's statistics. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["PublicCache"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDetailStats"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getModelSpeed: {
+        parameters: {
+            query?: {
+                /** @description The hours before the current one this answer covers. */
+                window?: "24h" | "7d" | "30d";
+            };
+            header?: never;
+            path: {
+                /** @description The part of the public model ID before the slash. */
+                author: components["parameters"]["ModelPathAuthor"];
+                /** @description The part of the public model ID after the slash. */
+                name: components["parameters"]["ModelPathName"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The model's speed series. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["PublicCache"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelSpeed"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listModelPriceChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The part of the public model ID before the slash. */
+                author: components["parameters"]["ModelPathAuthor"];
+                /** @description The part of the public model ID after the slash. */
+                name: components["parameters"]["ModelPathName"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The reference prices, oldest first. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["PublicCache"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelPriceChangeList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lines. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["PublicCache"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listDocEntries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The entries. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["PublicCache"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocEntryList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    sendFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description The feedback is stored. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
             default: components["responses"]["Failure"];
         };

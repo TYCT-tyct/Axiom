@@ -17,8 +17,9 @@ import { currentTheme, subscribeTheme, switchTheme, type Theme, themes } from ".
 import s from "./account-menu.module.css";
 import { Glyph, type GlyphName } from "./glyph";
 import { Icon } from "./icon";
-import { LanguageList } from "./language-list";
+import { type Ask, LanguageList } from "./language-list";
 import { Globe, LookIcon, SeaIcon } from "./pref-icons";
+import { shared } from "./shared";
 
 type Entry = { href: string; label: string; icon: GlyphName; current?: boolean };
 type LinkProps = { href: string; className?: string; "aria-current"?: "page"; children: ReactNode };
@@ -29,7 +30,7 @@ type Props = {
   entries?: Entry[];
   link?: ComponentType<LinkProps>;
   console?: string;
-  ask?: string;
+  ask?: Ask;
   dark: boolean;
   onClose: () => void;
   onSignOut: () => void;
@@ -72,7 +73,14 @@ export function AccountMenu(props: Props) {
       {state?.view === "languages" ? (
         <Languages
           state={state}
-          ask={ask}
+          ask={
+            typeof ask === "function"
+              ? () => {
+                  onClose();
+                  ask();
+                }
+              : ask
+          }
           onStep={step}
           onBack={() => turn("back")}
           onPick={(picked) => {
@@ -96,7 +104,7 @@ function Languages({
   onPick,
 }: {
   state: NonNullable<MenuState>;
-  ask?: string;
+  ask?: Ask;
   onStep: (event: MenuEvent) => void;
   onBack: () => void;
   onPick: (language: Language) => void;
@@ -141,7 +149,7 @@ function MainList({
         <span className={s.avatar}>{user.initial}</span>
         <span className={s.whoText}>
           <b>{user.name}</b>
-          <span>{user.email}</span>
+          <span className={shared.sub}>{user.email}</span>
         </span>
       </div>
       <i className={s.rule} />

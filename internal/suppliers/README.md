@@ -60,6 +60,9 @@ func Reconcile / AssignToLostRequest / AssignUnattributed(ctx, tx, ...)
 func RegisterReconcile(ReconcileJobConfig) error
 func PriceCosts(ctx context.Context, tx pg.Tx) ([]PriceCost, error) // 从库投影可调用端点的成本，不解密、不依赖本节点注册表
 func EndpointLines(ctx context.Context, tx pg.Tx, endpoints []uuid.UUID) (map[uuid.UUID]Line, error) // 端点所属的供应商和分组
+// 公开模型页（平台范围）：端点的代号和目录模型，账户自带 key 和没选过的分组不在内
+func PublicEndpoints(ctx, tx, endpoints []uuid.UUID) (map[uuid.UUID]PublicEndpoint, error); func ModelEndpoints(ctx, tx, model uuid.UUID)
+func LineProfiles(ctx, tx) ([]LineProfile, error); func (*Admin) SetLineProfile(ctx, tx, actor, LineProfile, reason) // ErrNoLine
 ```
 
 `Failure.Cause` 的 13 种原因以同名类型别名导出；`Failure.Executed` 只需与 `NotExecuted` 比较。

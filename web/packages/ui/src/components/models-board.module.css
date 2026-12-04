@@ -1,0 +1,469 @@
+/* The models pages other than the list and a model's page (models_page2/3/4.css): .mdpgx, .mdl, .mdht, .mdrs, .mdcard,
+   .mdmk, .mdlnm, .mdhb, .mdchg, .mdmore2, .mdstat, .mdempty, .mdfoot, the filter groups (.mdfg, .mdck). The design's
+   --pt1/--pt2/--pln/--psf/--phv/--pfc are --t1/--t2/--line/--raised/--hover/--focus here. */
+.page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 0 24px;
+  color: var(--t1);
+}
+
+.sided {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  column-gap: 40px;
+  max-width: 1360px;
+}
+
+.side {
+  position: sticky;
+  top: 56px;
+  align-self: start;
+  padding: 4px 4px 40px 0;
+}
+
+.main {
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs24);
+  line-height: var(--lh24);
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+.lede {
+  margin: 4px 0 0;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  color: var(--t2);
+  text-wrap: pretty;
+}
+
+.actions {
+  flex: none;
+}
+
+.near {
+  display: none;
+}
+
+.section {
+  padding-top: 40px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--fs16);
+  line-height: var(--lh16);
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+.sectionLede {
+  max-width: 720px;
+  margin: 4px 0 0;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  color: var(--t2);
+  text-wrap: pretty;
+}
+
+.note {
+  margin: 16px 0;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+  text-wrap: pretty;
+}
+
+.card {
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--raised);
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  font-size: var(--fs12);
+  line-height: 1;
+  font-weight: 500;
+  color: var(--t1);
+}
+
+.markLarge {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: var(--fs14);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nameText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nameMain {
+  font-weight: 500;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  overflow-wrap: anywhere;
+}
+
+.nameSub {
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+
+.bar {
+  display: block;
+  flex: 1;
+  min-width: 24px;
+  height: 8px;
+}
+
+.fill {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--fc, var(--c0));
+  transform-origin: 0 50%;
+  animation: grow 700ms cubic-bezier(0.23, 1, 0.32, 1) calc(var(--k, 0) * 40ms) both;
+}
+
+.change {
+  font-style: normal;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.changeQuiet {
+  color: var(--t2);
+}
+
+.changeNew {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--hover);
+}
+
+.more {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 36px;
+  margin: 12px auto 0;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: var(--fs14);
+  color: var(--t2);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.more:hover {
+  background: var(--hover);
+  color: var(--t1);
+}
+
+.more:focus-visible,
+.check:has(.input:focus-visible),
+.groupHead:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 20px 0 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.statLabel {
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+}
+
+.statValue {
+  font-size: var(--fs16);
+  line-height: var(--lh16);
+  font-weight: 500;
+}
+
+.pending {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 32px 20px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--raised);
+}
+
+.pendingText {
+  max-width: 560px;
+  margin: 0;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  color: var(--t2);
+  text-wrap: pretty;
+}
+
+.empty {
+  padding: 48px 12px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--raised);
+  text-align: center;
+}
+
+.emptyText {
+  margin: 0 0 16px;
+  font-size: var(--fs16);
+  line-height: var(--lh16);
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+}
+
+.foot {
+  composes: pageFoot from "./shared.module.css";
+}
+
+.footText {
+  margin: 0;
+}
+
+.group {
+  padding: 4px 0 12px;
+}
+
+.group + .group {
+  box-shadow: inset 0 var(--bw) 0 var(--line);
+  padding-top: 12px;
+}
+
+.groupHead {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: var(--fs14);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.groupHead:hover {
+  background: var(--hover);
+}
+
+.groupCount {
+  font-weight: 400;
+  font-size: var(--fs12);
+  color: var(--t2);
+}
+
+.chevron {
+  transition: transform 200ms ease-out;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.check {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: var(--fs14);
+  cursor: pointer;
+}
+
+.check:hover {
+  background: var(--hover);
+}
+
+.checkZero {
+  color: var(--t2);
+}
+
+.box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--ctl-line);
+  color: var(--page);
+}
+
+.boxOn {
+  background: var(--t1);
+  box-shadow: none;
+}
+
+.checkLabel {
+  flex: 1;
+  min-width: 0;
+}
+
+.checkCount {
+  font-style: normal;
+  font-size: var(--fs12);
+  color: var(--t2);
+  font-variant-numeric: tabular-nums;
+}
+
+.filters {
+  margin: 16px 0 0;
+  padding: 2px 8px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--raised);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (width < 1100px) {
+  .sided {
+    display: block;
+  }
+
+  .side {
+    display: none;
+  }
+
+  .near {
+    display: block;
+  }
+}
+
+@media (width < 640px) {
+  .head,
+  .sectionHead {
+    display: block;
+  }
+
+  .actions,
+  .sectionHead > .actions {
+    margin-top: 12px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .check,
+  .groupHead,
+  .more {
+    min-height: 44px;
+  }
+}
+
+.uptime {
+  display: inline-flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.days {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 8px;
+}
+
+.day {
+  width: 4px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--accentSoft);
+}
+
+.dayBad {
+  background: var(--t2);
+}
+
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}

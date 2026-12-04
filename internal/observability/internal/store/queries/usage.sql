@@ -87,7 +87,8 @@ WITH batch AS (
     SELECT b.at, b.site_id, b.endpoint_id, b.error_kind, b.latency_ms, b.first_token_ms, b.currency, b.plugins,
         b.attempt_count > 1 AND EXISTS (SELECT 1 FROM observability.call_attempt a
             WHERE a.request_id = b.request_id AND a.at = b.at AND a.endpoint_id <> b.endpoint_id) AS switched,
-        observability.call_tokens(b.usage, b.physical_input) AS tokens
+        observability.call_tokens(b.usage, b.physical_input) AS tokens,
+        b.request_id, b.model, b.usage, b.physical_input, b.billing_pending, b.attempt_count
     FROM batch b
     WHERE b.request_id IS NOT NULL
 ), bucketed AS (
@@ -141,8 +142,124 @@ WITH batch AS (
         ms=p.ms+excluded.ms, timed=p.timed+excluded.timed, price=p.price+excluded.price,
         unpriced=p.unpriced+excluded.unpriced
     RETURNING 1
+), counted_attempts AS (
+    -- The models pages' rollups (docs/domains/model-pages.md「汇总表」), keyed by the line's endpoint, which names
+    -- the model it served; a call no line answered keeps the name the client wrote instead. An attempt counts for its
+    -- line when it succeeded or failed on the supplier's side; a rate limit, a refused request or a client that left
+    -- says nothing of the line. The attempts were written in the call's own transaction.
+    SELECT c.request_id, c.site_id, c.at, a.endpoint_id, a.error_kind <> '' AS failed
+    FROM calls c JOIN observability.call_attempt a ON a.request_id = c.request_id AND a.at = c.at
+    WHERE c.at >= now() - interval '400 days'
+        AND ((a.outcome = 'committed' AND a.error_kind = '') OR a.error_kind IN ('upstream_error', 'timeout', 'transport'))
+), outputs AS (
+    -- A pending call's usage was never known: it counts as a call, with no tokens. A call the client left has no error
+    -- kind, but its attempt the leaving ended has `cancelled`: it neither succeeded nor failed, as the line's attempt.
+    SELECT c.request_id, c.site_id, c.at, c.endpoint_id, c.error_kind, c.latency_ms, c.first_token_ms, c.usage,
+        c.physical_input, c.billing_pending,
+        c.error_kind = '' AND NOT EXISTS (SELECT 1 FROM observability.call_attempt a
+            WHERE a.request_id = c.request_id AND a.at = c.at AND a.error_kind = 'cancelled') AS succeeded,
+        CASE WHEN c.endpoint_id = '00000000-0000-0000-0000-000000000000' THEN c.model ELSE '' END AS model,
+        (c.at AT TIME ZONE 'UTC')::date AS day,
+        date_trunc('hour', c.at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS hour,
+        CASE WHEN c.billing_pending THEN 0 ELSE c.tokens END AS counted_tokens,
+        CASE WHEN c.billing_pending THEN 0 ELSE
+            coalesce((c.usage->>'output')::numeric,0) + coalesce((c.usage->>'reasoning')::numeric,0)
+            + coalesce((c.usage->>'audio_out')::numeric,0) + coalesce((c.usage->>'image_out')::numeric,0) END AS output_tokens
+    FROM calls c
+    WHERE c.at >= now() - interval '400 days'
+), public_calls AS (
+    -- A reply is timed for its speed when it succeeded, streamed, and had at least 50 output tokens after its first, as
+    -- quality times an endpoint. The tokens are parted so the parts add up to them: the prompt is the tokens less the
+    -- output, its cache reads and then its cache writes are taken from it as far as it reaches (a reported cache can
+    -- overlap), and the rest is input.
+    SELECT o.*, o.succeeded AND NOT o.billing_pending AND o.first_token_ms > 0 AND o.latency_ms > o.first_token_ms
+            AND o.output_tokens >= 50 AS timed,
+        o.counted_tokens - o.output_tokens - r.cache_read - w.cache_write AS input_part, r.cache_read AS cache_read_part,
+        w.cache_write AS cache_write_part
+    FROM outputs o
+    CROSS JOIN LATERAL (SELECT least(CASE WHEN o.billing_pending THEN 0 ELSE coalesce((o.usage->>'cache_read')::numeric,0) END,
+        o.counted_tokens - o.output_tokens) AS cache_read) r
+    CROSS JOIN LATERAL (SELECT least(CASE WHEN o.billing_pending THEN 0 ELSE coalesce((o.usage->>'cache_write')::numeric,0)
+        + coalesce((o.usage->>'cache_write_1h')::numeric,0) END, o.counted_tokens - o.output_tokens - r.cache_read) AS cache_write) w
+), public_days AS (
+    -- One insert per row key: the call's own counts and its attempts' are summed before they are written.
+    INSERT INTO observability.public_daily AS d (site_id,day,model,endpoint_id,requests,successes,failures,tokens,input,
+        cache_read,cache_write,output,cache_rate_read,cache_rate_input,attempts,attempt_failures)
+    SELECT site_id, day, model, endpoint_id, sum(requests), sum(successes), sum(failures), sum(tokens), sum(input),
+        sum(cache_read), sum(cache_write), sum(output), sum(cache_rate_read), sum(cache_rate_input), sum(attempts),
+        sum(attempt_failures)
+    FROM (
+        SELECT site_id, day, model, endpoint_id, 1 AS requests, succeeded::int AS successes,
+            (error_kind IN ('upstream_error', 'timeout', 'no_endpoint'))::int AS failures, counted_tokens AS tokens,
+            input_part AS input, cache_read_part AS cache_read, cache_write_part AS cache_write, output_tokens AS output,
+            CASE WHEN usage ? 'cache_read' AND physical_input >= 0 AND NOT billing_pending
+                THEN (usage->>'cache_read')::numeric ELSE 0 END AS cache_rate_read,
+            CASE WHEN usage ? 'cache_read' AND physical_input >= 0 AND NOT billing_pending
+                THEN physical_input::numeric ELSE 0 END AS cache_rate_input,
+            0 AS attempts, 0 AS attempt_failures
+        FROM public_calls
+        UNION ALL
+        SELECT site_id, (at AT TIME ZONE 'UTC')::date, '', endpoint_id, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, failed::int
+        FROM counted_attempts
+    ) parts
+    GROUP BY 1, 2, 3, 4
+    ORDER BY 1, 2, 3, 4
+    ON CONFLICT (site_id,day,model,endpoint_id) DO UPDATE SET
+        requests=d.requests+excluded.requests, successes=d.successes+excluded.successes,
+        failures=d.failures+excluded.failures, tokens=d.tokens+excluded.tokens, input=d.input+excluded.input,
+        cache_read=d.cache_read+excluded.cache_read, cache_write=d.cache_write+excluded.cache_write,
+        output=d.output+excluded.output,
+        cache_rate_read=d.cache_rate_read+excluded.cache_rate_read,
+        cache_rate_input=d.cache_rate_input+excluded.cache_rate_input,
+        attempts=d.attempts+excluded.attempts, attempt_failures=d.attempt_failures+excluded.attempt_failures
+    RETURNING 1
+), public_speeds AS (
+    -- Every timed call had a line. Measure 2 is hundredths of a token a second, so the bins hold 0.1 to 10000 a second.
+    INSERT INTO observability.public_speed_hourly AS s (site_id,hour,endpoint_id,measure,bin,calls)
+    SELECT p.site_id, p.hour, p.endpoint_id, v.measure,
+        width_bucket(least(round(v.value), 2000000000)::int, @bounds::int[])::smallint, count(*)
+    FROM public_calls p CROSS JOIN LATERAL (VALUES
+        (1::smallint, p.first_token_ms::numeric, p.first_token_ms > 0),
+        (2::smallint, p.output_tokens * 100000 / nullif(p.latency_ms - p.first_token_ms, 0), p.timed),
+        (3::smallint, p.first_token_ms + 500 * (p.latency_ms - p.first_token_ms) / nullif(p.output_tokens, 0), p.timed),
+        (4::smallint, p.latency_ms::numeric, p.succeeded AND p.first_token_ms = 0)) AS v(measure, value, kept)
+    WHERE v.kept AND p.at >= now() - interval '31 days' AND p.endpoint_id <> '00000000-0000-0000-0000-000000000000'
+    GROUP BY 1, 2, 3, 4, 5
+    ORDER BY 1, 2, 3, 4, 5
+    ON CONFLICT (site_id,hour,endpoint_id,measure,bin) DO UPDATE SET calls=s.calls+excluded.calls
+    RETURNING 1
+), public_tokens AS (
+    INSERT INTO observability.public_tokens_hourly AS t (site_id,hour,endpoint_id,tokens)
+    SELECT site_id, hour, endpoint_id, sum(counted_tokens)
+    FROM public_calls
+    WHERE at >= now() - interval '48 hours' AND counted_tokens > 0
+        AND endpoint_id <> '00000000-0000-0000-0000-000000000000'
+    GROUP BY 1, 2, 3
+    ORDER BY 1, 2, 3
+    ON CONFLICT (site_id,hour,endpoint_id) DO UPDATE SET tokens=t.tokens+excluded.tokens
+    RETURNING 1
+), public_rescued AS (
+    INSERT INTO observability.public_rescues AS r (site_id,day,failed_endpoint,rescue_endpoint,calls)
+    SELECT p.site_id, p.day, a.endpoint_id, p.endpoint_id, count(DISTINCT p.request_id)
+    FROM public_calls p JOIN counted_attempts a ON a.request_id = p.request_id
+    WHERE p.succeeded AND a.failed AND a.endpoint_id <> p.endpoint_id AND p.at >= now() - interval '31 days'
+    GROUP BY 1, 2, 3, 4
+    ORDER BY 1, 2, 3, 4
+    ON CONFLICT (site_id,day,failed_endpoint,rescue_endpoint) DO UPDATE SET calls=r.calls+excluded.calls
+    RETURNING 1
 )
 SELECT count(*)::int FROM batch;
+
+-- name: PrunePublic :exec
+-- The models pages' rows older than each table's keep (migration 00058) answer no page.
+WITH days AS (
+    DELETE FROM observability.public_daily WHERE day < (now() AT TIME ZONE 'UTC')::date - 400
+), speeds AS (
+    DELETE FROM observability.public_speed_hourly WHERE hour < now() - interval '31 days'
+), tokens AS (
+    DELETE FROM observability.public_tokens_hourly WHERE hour < now() - interval '48 hours'
+)
+DELETE FROM observability.public_rescues WHERE day < (now() AT TIME ZONE 'UTC')::date - 31;
 
 -- name: PruneMonitor :exec
 -- The monitor's minute rows older than two hours and hour rows older than two days answer no window.
