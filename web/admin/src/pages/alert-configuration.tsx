@@ -11,7 +11,7 @@ import {
   Select,
   SettingRow,
   Stack,
-  Tag,
+  StatusDot,
   Text,
   TextArea,
   useFormat,
@@ -261,13 +261,13 @@ function Rules({ rules }: { rules: Rule[] }) {
             channel: rule.channel || t("alertConfig.noChannel"),
           })}
         >
-          <Tag
+          <StatusDot
             tone={
               rule.minimum_severity === "critical" ? "bad" : rule.minimum_severity === "warning" ? "warn" : "neutral"
             }
           >
             {t(`alertConfig.severity.${rule.minimum_severity ?? "info"}`)}
-          </Tag>
+          </StatusDot>
         </SettingRow>
       ))}
     </>
@@ -311,7 +311,8 @@ function Channels({ channels, edit }: { channels: Channel[]; edit: (value: Edit)
             title={channel.id}
             detail={
               <>
-                {kind ? <Tag>{t(`alertConfig.kind.${kind}`)}</Tag> : null} <Code>{destination}</Code>
+                {kind ? `${t(`alertConfig.kind.${kind}`)} ` : null}
+                <Code>{destination}</Code>
               </>
             }
           >

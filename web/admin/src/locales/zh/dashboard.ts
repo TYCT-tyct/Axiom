@@ -72,5 +72,11 @@ export default {
     mappingsSub: "关联之前，这些模型的请求不会被接受",
     prices_one: "{{n}} 个模型的新售价还没有发布",
     prices_other: "{{n}} 个模型的新售价还没有发布",
+    balance_one: "{{name}} 余额只够 {{count}} 天",
+    balance_other: "{{name}} 余额只够 {{count}} 天",
+    balanceSub: "用完之前充值，否则它的线路会停止接请求",
+    anomalies_one: "{{n}} 笔异常花费还没有核对",
+    anomalies_other: "{{n}} 笔异常花费还没有核对",
+    anomaliesSub: "核对账户，可疑的 Key 先停用",
   },
 };

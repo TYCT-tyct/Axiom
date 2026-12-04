@@ -87,10 +87,10 @@ test.describe("the dashboard", () => {
   test("reads the lines of the last hour and the balances that can be read", async ({ page }) => {
     await open(page, "");
     const lines = card(page, "ops:lines.title");
-    // A channel with two lines is named with its group, a channel with one by itself.
-    await expect(lines.getByRole("cell", { name: "Supplier 1", exact: true })).toBeVisible();
-    await expect(lines.getByRole("cell", { name: "Supplier 1/vip-2" })).toBeVisible();
-    await expect(lines.getByRole("cell", { name: "Example US" })).toBeVisible();
+    // A line is its upstream account's name with the group under it.
+    await expect(lines.getByText("Supplier 1", { exact: true }).first()).toBeVisible();
+    await expect(lines.getByText("vip-2", { exact: true })).toBeVisible();
+    await expect(lines.getByText("Example US", { exact: true }).first()).toBeVisible();
     await expect(lines.getByText("95.0%")).toBeVisible();
     const balances = card(page, "ops:balances.title");
     await expect(balances.getByText(zhText("ops:balances.enough_other").replace("{{count}}", "21"))).toBeVisible();
@@ -156,7 +156,8 @@ test.describe("the operations monitor", () => {
     await expect(card(page, "monitor:firstTokenChart.title").getByRole("group")).toBeVisible();
     const causes = card(page, "monitor:causes.title");
     await expect(causes.getByText(zhText("monitor:causes.kind.upstream_error"))).toBeVisible();
-    await expect(causes.getByText(zhText("monitor:causes.legend"))).toBeVisible();
+    await expect(causes.getByText(zhText("monitor:causes.upstream"), { exact: true })).toBeVisible();
+    await expect(causes.getByText(zhText("monitor:causes.own"), { exact: true })).toBeVisible();
     await expect(card(page, "monitor:spread.title").getByText(/1–2 秒/)).toBeVisible();
     await expect(
       card(page, "ops:lines.title").getByRole("columnheader", { name: zhText("ops:lines.busy") }),

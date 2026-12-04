@@ -30,6 +30,29 @@ export function failureSplit(monitor: Monitor) {
 export const switchRate = (monitor: Monitor) =>
   monitor.calls > 0 ? (monitor.switched_calls / monitor.calls) * 100 : undefined;
 
+type Bucket = Monitor["buckets"][number];
+
+// The last hour's minutes two at a time, for a screen too narrow for sixty bars: calls, failures and tokens add up, and a
+// time is the mean of the two that have one (the board's way). A lone last minute stays as it is.
+export function pairBuckets(buckets: readonly Bucket[]): Bucket[] {
+  const mean = (a: number | undefined, b: number | undefined) =>
+    a === undefined ? b : b === undefined ? a : Math.round((a + b) / 2);
+  return Array.from({ length: Math.ceil(buckets.length / 2) }, (_, index) => {
+    const first = buckets[2 * index] as Bucket;
+    const second = buckets[2 * index + 1];
+    return second === undefined
+      ? first
+      : {
+          at: first.at,
+          calls: first.calls + second.calls,
+          failures: first.failures + second.failures,
+          tokens: first.tokens + second.tokens,
+          first_token_ms_p50: mean(first.first_token_ms_p50, second.first_token_ms_p50),
+          first_token_ms_p95: mean(first.first_token_ms_p95, second.first_token_ms_p95),
+        };
+  });
+}
+
 export type Range = { from: number; to?: number; share: number };
 
 // The completion times' bins as ranges in seconds, each with its share of the completed calls in percent: bin `below_ms`

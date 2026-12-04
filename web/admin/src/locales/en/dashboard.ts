@@ -86,5 +86,11 @@ export default {
     mappingsSub: "Until they are, calls for these models are not accepted",
     prices_one: "{{n}} model with a new sale price not yet published",
     prices_other: "{{n}} models with a new sale price not yet published",
+    balance_one: "{{name}}'s balance lasts only {{count}} day",
+    balance_other: "{{name}}'s balance lasts only {{count}} days",
+    balanceSub: "Top it up before it runs out, or its lines stop taking requests",
+    anomalies_one: "{{n}} unusual spend not yet checked",
+    anomalies_other: "{{n}} unusual spends not yet checked",
+    anomaliesSub: "Check the account, and stop a key that looks stolen",
   },
 } satisfies Messages<typeof zh>;

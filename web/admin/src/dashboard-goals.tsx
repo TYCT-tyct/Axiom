@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Card, Cluster, Grid, Loading, PaceBar, placeholderText, Stack, Text, TextLink, useFormat } from "@axiom/ui";
+import { Card, Cluster, Loading, PaceBar, placeholderText, Stack, Text, TextLink, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
@@ -99,7 +99,7 @@ function GoalBars({ goals, pace }: { goals: Goal[]; pace: number }) {
     return <Text tone="faint">{t("none")}</Text>;
   }
   return (
-    <Grid columns={4} gap={24}>
+    <Stack gap={16}>
       {goals.map((goal) => (
         <Stack key={goal.key} gap={8}>
           <Cluster justify="between">
@@ -123,13 +123,14 @@ function GoalBars({ goals, pace }: { goals: Goal[]; pace: number }) {
           />
         </Stack>
       ))}
-    </Grid>
+    </Stack>
   );
 }
 
 // GoalsCard is the month's targets against the month so far (the board's 本月目标): a bar for each target the owner set.
 // The month is the visit's UTC month, the calendar the targets are kept in; the editor is the one that was always here,
-// for whichever month is picked. A node without targets leaves the card out.
+// for whichever month is picked. It sits under the upstream balances, beside the lines. A node without targets leaves the
+// card out.
 export function GoalsCard({ anchor }: { anchor: Date }) {
   const { t } = useTranslation("goals");
   const format = useFormat();

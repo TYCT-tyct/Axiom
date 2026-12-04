@@ -68,7 +68,8 @@ export default {
     count_one: "{{n}} 次",
     count_other: "{{n}} 次",
     none: "这段时间没有失败的请求。",
-    legend: "红色是上游的原因，灰色是请求自身的原因。",
+    upstream: "上游",
+    own: "请求本身",
     kind: { upstream_error: "上游出错", timeout: "超时", no_endpoint: "没有可用线路" },
   },
   spread: {

@@ -71,7 +71,8 @@ export default {
     count_one: "{{n}} call",
     count_other: "{{n}} calls",
     none: "No call failed in this period.",
-    legend: "Red is the upstream's fault, grey is the request's own.",
+    upstream: "Upstream",
+    own: "The request itself",
     kind: { upstream_error: "Upstream error", timeout: "Timed out", no_endpoint: "No line available" },
   },
   spread: {

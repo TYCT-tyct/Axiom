@@ -1,5 +1,16 @@
 import { expect, it } from "vitest";
-import { byUrgency, change, failureRate, margin, mixOf, shift, tokenParts, tokenTotal, trendOf } from "./dashboard";
+import {
+  byUrgency,
+  change,
+  failureRate,
+  margin,
+  mixOf,
+  shift,
+  splitAlerts,
+  tokenParts,
+  tokenTotal,
+  trendOf,
+} from "./dashboard";
 
 const usd = (amount: string) => ({ amount, currency: "USD" });
 
@@ -76,6 +87,19 @@ it("shares each measure among the listed models and the rest of the window", () 
   // With nothing beyond the listed models there is no "others", and with no total there is none to take from.
   expect(mixOf({ ...overview, calls: 80 }, "calls")).toHaveLength(2);
   expect(mixOf({ top_models: overview.top_models }, "calls")).toHaveLength(2);
+});
+
+// A resolved alert needs nothing; the spend anomalies are counted as one entry and are not also rows of their own.
+it("sets the open spend anomalies apart from the other open alerts", () => {
+  const alert = (id: string, kind: string, state: string) => ({ id, kind, state });
+  const { anomalies, others } = splitAlerts([
+    alert("a", "observability.spend_anomaly", "firing"),
+    alert("b", "observability.write_lag", "delivered"),
+    alert("c", "observability.spend_anomaly", "resolved"),
+    alert("d", "observability.spend_anomaly", "delivered"),
+  ]);
+  expect(anomalies.map((one) => one.id)).toEqual(["a", "d"]);
+  expect(others.map((one) => one.id)).toEqual(["b"]);
 });
 
 it("puts what is failing first and keeps the order of the equally pressing", () => {

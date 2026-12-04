@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { failureSplit, type Monitor, perMinute, ranges, switchRate } from "./monitor";
+import { failureSplit, type Monitor, pairBuckets, perMinute, ranges, switchRate } from "./monitor";
 
 const hour = (at: number, calls: number) => ({
   at: `2026-11-26T${String(at).padStart(2, "0")}:00:00Z`,
@@ -69,4 +69,37 @@ it("turns the bins into ranges of seconds with their share, the last one open", 
     { from: 5, to: undefined, share: 5 },
   ]);
   expect(ranges([{ below_ms: 1000, calls: 0 }])).toEqual([{ from: 0, to: 1, share: 0 }]);
+});
+
+// A phone draws the last hour a bar per two minutes (the board's 手机上近 1 小时): counts add up, and a time is the mean of
+// the two minutes that have one; a lone last minute stays as it is.
+it("pairs minute buckets into two-minute ones", () => {
+  const minute = (at: string, calls: number, failures: number, p50?: number, p95?: number) => ({
+    at: `2026-11-26T14:${at}:00Z`,
+    calls,
+    failures,
+    tokens: calls * 10,
+    first_token_ms_p50: p50,
+    first_token_ms_p95: p95,
+  });
+  expect(
+    pairBuckets([
+      minute("00", 4, 1, 100, 300),
+      minute("01", 6, 0, 200, 500),
+      minute("02", 0, 0),
+      minute("03", 2, 2, 400, 400),
+      minute("04", 5, 0, 50, 90),
+    ]),
+  ).toEqual([
+    {
+      at: "2026-11-26T14:00:00Z",
+      calls: 10,
+      failures: 1,
+      tokens: 100,
+      first_token_ms_p50: 150,
+      first_token_ms_p95: 400,
+    },
+    { at: "2026-11-26T14:02:00Z", calls: 2, failures: 2, tokens: 20, first_token_ms_p50: 400, first_token_ms_p95: 400 },
+    { at: "2026-11-26T14:04:00Z", calls: 5, failures: 0, tokens: 50, first_token_ms_p50: 50, first_token_ms_p95: 90 },
+  ]);
 });

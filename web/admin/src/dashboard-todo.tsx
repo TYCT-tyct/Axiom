@@ -5,8 +5,10 @@ import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { byUrgency, type Todo } from "./dashboard";
+import { useAllSuppliers } from "./all-suppliers";
+import { byUrgency, splitAlerts, type Todo } from "./dashboard";
 import { discrepanciesQuery } from "./finance-queries";
+import { shortBalances } from "./health";
 import { alertEventsQuery } from "./policy-queries";
 import { accountQuery, approvalsQuery, paymentRefundsQuery, pendingMappingsQuery, publicationsQuery } from "./queries";
 
@@ -17,8 +19,8 @@ type Item = RowItem & Todo;
 type Page<T> = { pages: { data?: T[] | null }[] } | undefined;
 const firstPage = <T,>(data: Page<T>) => data?.pages[0]?.data ?? [];
 
-// What waits for a person, read from the lists the pages behind it show: proposals to decide, alerts not resolved,
-// refunds waiting for a review, differences with the payment channel, upstream models not yet tied to the catalog, and
+// What waits for a person, read from the lists the pages behind it show: proposals to decide, alerts not resolved (the
+// spend anomalies counted as one), upstream balances that will not last 5 days, refunds waiting for a review, differences with the payment channel, upstream models not yet tied to the catalog, and
 // new sale prices not yet published. A list the session may not read, or that has not answered, adds nothing; each is
 // its first page only, as the sidebar's counts are.
 function useWaiting() {
@@ -27,13 +29,18 @@ function useWaiting() {
   const owner = useQuery({ ...accountQuery(session.account), enabled: manage });
   const site = owner.data?.site_id;
   const publications = useQuery({ ...publicationsQuery, enabled: can(session, "pricing.view") });
+  const { suppliers } = useAllSuppliers(can(session, "suppliers.view"));
+  const names = new Map(suppliers.map((one) => [one.id, one.name]));
+  const { anomalies, others } = splitAlerts(firstPage(useInfiniteQuery({ ...alertEventsQuery, enabled: manage }).data));
   return {
     approvals: firstPage(
       useInfiniteQuery({ ...approvalsQuery("pending"), enabled: can(session, "operations.approve") }).data,
     ),
-    alerts: firstPage(useInfiniteQuery({ ...alertEventsQuery, enabled: manage }).data).filter(
-      (event) => event.state !== "resolved",
-    ),
+    alerts: others,
+    anomalies,
+    balances: shortBalances(
+      suppliers.map((one) => ({ id: one.id, status: one.status, balanceDays: one.balance_days })),
+    ).map(({ id, days }) => ({ id, days, name: names.get(id) ?? "" })),
     refunds: firstPage(useInfiniteQuery({ ...paymentRefundsQuery(site ?? "", "frozen"), enabled: Boolean(site) }).data)
       .length,
     differences: firstPage(useInfiniteQuery({ ...discrepanciesQuery("open"), enabled: manage }).data).length,
@@ -46,7 +53,7 @@ function useWaiting() {
 }
 
 type Waiting = ReturnType<typeof useWaiting>;
-type Kind = "approvals" | "refunds" | "differences" | "mappings" | "prices";
+type Kind = "approvals" | "refunds" | "differences" | "mappings" | "prices" | "anomalies";
 type Words = { t: TFunction<"dashboard">; hour: (at: Date) => string; number: (n: number) => string };
 
 // The rows of what waits, most pressing first (adTodo). A kind with nothing waiting has no row.
@@ -60,6 +67,26 @@ function todoOf(waiting: Waiting, { t, hour, number }: Words): Item[] {
     sub: event.key,
     link: <Link to="/alert-events" search={{ event: event.id ?? "" }} />,
   }));
+  items.push(
+    ...waiting.balances.map((balance) => ({
+      key: `balance:${balance.id}`,
+      rank: 2 as const,
+      tone: "warn" as const,
+      title: t("todo.balance", { name: balance.name, count: balance.days }),
+      sub: t("todo.balanceSub"),
+      link: <Link to="/suppliers/$supplierId" params={{ supplierId: balance.id }} />,
+    })),
+  );
+  if (waiting.anomalies.length > 0) {
+    items.push({
+      key: "anomalies",
+      rank: 2,
+      tone: "warn",
+      title: counted("anomalies", waiting.anomalies.length),
+      sub: t("todo.anomaliesSub"),
+      link: <Link to="/alert-events" />,
+    });
+  }
   if (waiting.approvals.length > 0) {
     const first = Math.min(...waiting.approvals.map((approval) => Date.parse(approval.expires_at)));
     items.push({

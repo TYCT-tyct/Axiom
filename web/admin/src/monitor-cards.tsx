@@ -1,16 +1,38 @@
 import { can, useSession } from "@axiom/app";
-import { ActionButton, BarChart, BarRows, Card, LineChart, RowList, Text, useFormat } from "@axiom/ui";
+import {
+  ActionButton,
+  BarChart,
+  BarRows,
+  boardMedia,
+  Card,
+  Cluster,
+  LineChart,
+  RowList,
+  StatusDot,
+  Text,
+  useBoardMedia,
+  useFormat,
+} from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { type Monitor, ranges } from "./monitor";
+import { type Monitor, pairBuckets, ranges } from "./monitor";
 import { callsDrill } from "./overview";
 import { adminCallsQuery } from "./queries";
+
+const phone = boardMedia("(max-width: 599px)");
+
+// The buckets the two charts draw: the window's own, except the last hour on a phone, which has two minutes to a bar.
+function useBuckets(monitor: Monitor) {
+  const narrow = useBoardMedia(phone);
+  return narrow && monitor.window === "1h" ? pairBuckets(monitor.buckets) : monitor.buckets;
+}
 
 // RequestsCard is the calls of each minute or hour, the part that failed in red at the bottom (the board's 请求量).
 export function RequestsCard({ monitor }: { monitor: Monitor }) {
   const { t } = useTranslation("monitor");
   const label = t("requests.title");
+  const buckets = useBuckets(monitor);
   return (
     <Card title={label} lede={t(`requests.per.${monitor.window}`)}>
       <BarChart
@@ -20,7 +42,7 @@ export function RequestsCard({ monitor }: { monitor: Monitor }) {
           { key: "failed", label: t("requests.failed"), colour: "bad" },
           { key: "ok", label: t("requests.ok"), colour: "data" },
         ]}
-        points={monitor.buckets.map((bucket) => ({
+        points={buckets.map((bucket) => ({
           at: new Date(bucket.at),
           values: { failed: bucket.failures, ok: Math.max(0, bucket.calls - bucket.failures) },
         }))}
@@ -37,6 +59,7 @@ export function RequestsCard({ monitor }: { monitor: Monitor }) {
 export function FirstTokenCard({ monitor }: { monitor: Monitor }) {
   const { t } = useTranslation("monitor");
   const label = t("firstTokenChart.title");
+  const buckets = useBuckets(monitor);
   return (
     <Card title={label} lede={t("firstTokenChart.unit")}>
       <LineChart
@@ -46,7 +69,7 @@ export function FirstTokenCard({ monitor }: { monitor: Monitor }) {
           { key: "p95", label: t("firstTokenChart.p95"), colour: "data3" },
           { key: "p50", label: t("firstTokenChart.p50"), colour: "data" },
         ]}
-        points={monitor.buckets.map((bucket) => ({
+        points={buckets.map((bucket) => ({
           at: new Date(bucket.at),
           values: { p50: bucket.first_token_ms_p50 ?? 0, p95: bucket.first_token_ms_p95 ?? 0 },
         }))}
@@ -62,36 +85,43 @@ export function FirstTokenCard({ monitor }: { monitor: Monitor }) {
 const known = ["upstream_error", "timeout", "no_endpoint"] as const;
 const named = (kind: string): kind is (typeof known)[number] => (known as readonly string[]).includes(kind);
 
-// CausesCard is why calls failed, most first: the supplier's side in red, the request's own in grey (the board's 失败原因).
+// CausesCard is why calls failed, most first: the supplier's side in red, the request's own in grey, which the legend at
+// the card's top right says (the board's 失败原因).
 export function CausesCard({ monitor }: { monitor: Monitor }) {
   const { t } = useTranslation("monitor");
   const format = useFormat();
   return (
-    <Card title={t("causes.title")} lede={t("causes.total", { n: format.number(monitor.failures) })}>
+    <Card
+      title={t("causes.title")}
+      lede={t("causes.total", { n: format.number(monitor.failures) })}
+      actions={
+        monitor.failure_causes.length === 0 ? undefined : (
+          <Cluster gap={12}>
+            <StatusDot tone="bad">{t("causes.upstream")}</StatusDot>
+            <StatusDot tone="neutral">{t("causes.own")}</StatusDot>
+          </Cluster>
+        )
+      }
+    >
       {monitor.failure_causes.length === 0 ? (
         <Text tone="faint">{t("causes.none")}</Text>
       ) : (
-        <>
-          <BarRows
-            label={t("causes.title")}
-            rows={monitor.failure_causes.map((cause) => ({
-              key: cause.error_kind,
-              label: named(cause.error_kind) ? t(`causes.kind.${cause.error_kind}`) : cause.error_kind,
-              value: cause.calls,
-              end: t("causes.count", { count: cause.calls, n: format.number(cause.calls) }),
-              tone: cause.upstream ? "bad" : "muted",
-              link: (
-                <Link
-                  to="/calls"
-                  search={callsDrill({ since: monitor.since, until: monitor.until }, { status: "error" })}
-                />
-              ),
-            }))}
-          />
-          <Text size="sm" tone="faint">
-            {t("causes.legend")}
-          </Text>
-        </>
+        <BarRows
+          label={t("causes.title")}
+          rows={monitor.failure_causes.map((cause) => ({
+            key: cause.error_kind,
+            label: named(cause.error_kind) ? t(`causes.kind.${cause.error_kind}`) : cause.error_kind,
+            value: cause.calls,
+            end: t("causes.count", { count: cause.calls, n: format.number(cause.calls) }),
+            tone: cause.upstream ? "bad" : "muted",
+            link: (
+              <Link
+                to="/calls"
+                search={callsDrill({ since: monitor.since, until: monitor.until }, { status: "error" })}
+              />
+            ),
+          }))}
+        />
       )}
     </Card>
   );

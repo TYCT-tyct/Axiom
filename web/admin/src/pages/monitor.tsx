@@ -7,6 +7,7 @@ import {
   Grid,
   PageHead,
   SegmentedControl,
+  Stack,
   Text,
   useFormat,
 } from "@axiom/ui";
@@ -73,27 +74,27 @@ function Overview({ monitor }: { monitor: Monitor }) {
         <HealthCard monitor={monitor} />
         <Figures monitor={monitor} />
       </Grid>
-      <Grid columns="1:1">
+      <Grid columns="1:1:1">
         <RequestsCard monitor={monitor} />
         <FirstTokenCard monitor={monitor} />
+        <SpreadCard monitor={monitor} />
       </Grid>
       <Grid columns="2:1">
         <LinesCard monitor={monitor} detailed />
-        <CausesCard monitor={monitor} />
-      </Grid>
-      <Grid columns="1:1:1">
-        <FailedCard monitor={monitor} />
-        <SpreadCard monitor={monitor} />
-        <BalancesCard />
+        <Stack>
+          <CausesCard monitor={monitor} />
+          <FailedCard monitor={monitor} />
+          <BalancesCard />
+        </Stack>
       </Grid>
     </>
   );
 }
 
 // 运维监控, the overview tab: the platform's health as a score with the reasons it lost points, the six numbers of the
-// window, the calls and the first token over it, then the lines, why calls failed, the last that did not succeed, how long
-// the completed ones took and what the suppliers have left. The window is the last hour (a point a minute) or day (a
-// point an hour); the whole page is one request of the monitor, and a node that has none says so without an error.
+// window, the calls, the first token and how long the completed ones took in a row of three charts, then the lines beside
+// why calls failed, the last that did not succeed and what the suppliers have left. The window is the last hour (a point
+// a minute, two minutes on a phone) or day (a point an hour); the whole page is one request of the monitor, and a node that has none says so without an error.
 export default function MonitorPage() {
   const { t } = useTranslation("monitor");
   const { window } = useSearch({ from: "/app/monitor" });
