@@ -12,7 +12,6 @@ import (
 	"axiom/internal/catalog"
 	"axiom/internal/platform"
 	"axiom/internal/platform/jsonx"
-	"axiom/internal/protocol"
 	"axiom/internal/routing"
 )
 
@@ -261,15 +260,6 @@ func (l *openRouterListing) directOf(m catalog.Model, prices map[catalog.ModelID
 	e := orModel{model: m.ID, author: m.Author, search: strings.ToLower(id), sold: sold, served: served, serving: serving}
 	e.ID, e.Name, e.pageEndpoints, e.rerank = id, nameOf(id), publicEndpointsOf(endpoints), rerankOnly(endpoints)
 	return e, true
-}
-
-// rerankOnly reports whether a direct-only model's endpoints serve it as rerank and none as embeddings.
-func rerankOnly(endpoints []routing.Endpoint) bool {
-	var served routing.FormatSet
-	for _, ep := range endpoints {
-		served |= ep.Served
-	}
-	return served.Has(protocol.Rerank) && !served.Has(protocol.Embeddings)
 }
 
 // publicID is the name the model is served and fetched under: its standard ID, the slug without the internal version

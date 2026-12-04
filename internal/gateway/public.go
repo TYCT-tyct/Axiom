@@ -7,6 +7,7 @@ import (
 
 	"axiom/internal/billing"
 	"axiom/internal/catalog"
+	"axiom/internal/protocol"
 	"axiom/internal/quality"
 	"axiom/internal/routing"
 )
@@ -114,8 +115,7 @@ func publicModelOf(entry *orModel, a billing.Audience) (PublicModel, bool) {
 		Abilities:     abilities,
 		Pricing:       price.View(),
 		Endpoints:     publicEndpointsOfSold(entry, sold, abilities),
-		Catalog:       entry.model, SupportedParameters: slices.Clone(entry.SupportedParameters),
-		Rerank:        entry.rerank,
+		Catalog:       entry.model, SupportedParameters: slices.Clone(entry.SupportedParameters), Rerank: entry.rerank,
 	}, true
 }
 
@@ -139,6 +139,15 @@ func publicEndpointsOfSold(entry *orModel, sold billing.Sold, abilities []string
 		})
 	}
 	return endpoints
+}
+
+// rerankOnly reports whether a direct-only model's endpoints serve it as rerank and none as embeddings.
+func rerankOnly(endpoints []routing.Endpoint) bool {
+	var served routing.FormatSet
+	for _, ep := range endpoints {
+		served |= ep.Served
+	}
+	return served.Has(protocol.Rerank) && !served.Has(protocol.Embeddings)
 }
 
 // publicEndpointsOf keeps the audience-independent attributes of a model's served endpoints for the public page. The

@@ -61,7 +61,9 @@ export function UsageSection({ data }: { data: DetailData }) {
     key: one.key,
     label: label(one.key),
     colour:
-      by === "line" || measure === "requests" ? Math.max(0, data.entry.lines.indexOf(one.key)) : ([0, 4, 3, 1][at] ?? at),
+      by === "line" || measure === "requests"
+        ? Math.max(0, data.entry.lines.indexOf(one.key))
+        : ([0, 4, 3, 1][at] ?? at),
     values: one.values,
   }));
   const write = (v: number) => (measure === "tokens" ? format.tokens(v) : format.number(v));

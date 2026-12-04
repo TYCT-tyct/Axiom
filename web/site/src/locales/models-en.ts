@@ -8,7 +8,15 @@ export default {
   new: "New",
   pending: "Pending",
   unit: { mtok: "M tokens", piece: "image", second: "s", character: "char", use: "call" },
-  type: { all: "All", text: "Text", image: "Image", video: "Video", audio: "Speech", embedding: "Embedding", rerank: "Rerank" },
+  type: {
+    all: "All",
+    text: "Text",
+    image: "Image",
+    video: "Video",
+    audio: "Speech",
+    embedding: "Embedding",
+    rerank: "Rerank",
+  },
   input: { text: "text", image: "images", file: "files", audio: "audio", video: "video" },
   output: { text: "text", image: "images", video: "video", embedding: "embeddings" },
   feature: {
