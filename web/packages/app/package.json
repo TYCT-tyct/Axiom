@@ -2,6 +2,9 @@
   "name": "@axiom/app",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./tanstack": "./src/tanstack.tsx"

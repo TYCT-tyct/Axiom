@@ -90,10 +90,12 @@ export function axisLabels(hours: LiveHour[], t: TFunction, now = new Date()) {
 }
 
 // midStyle moves the board's middle label under the midnight bar. The board centres it with a margin of 22%; for a
-// label of about a tenth of the line between two others, a left edge at share p takes a margin of 200p - 90 percent.
+// label of about a tenth of the line between two others, a left edge at share p takes a margin of 200p - 90 percent. The
+// margin stops 14em short of the line's end, the room of the three labels, so that late in the line the row is not
+// squeezed into one character per line.
 export function midStyle(share: number): string {
   if (share < 0.45) {
     return "visibility: hidden;";
   }
-  return `margin-left: ${Math.max(0, Math.round(200 * share - 90))}%;`;
+  return `margin-left: min(${Math.max(0, Math.round(200 * share - 90))}%, calc(100% - 14em));`;
 }

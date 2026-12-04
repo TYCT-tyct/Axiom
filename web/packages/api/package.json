@@ -2,6 +2,9 @@
   "name": "@axiom/api",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./auth": "./src/auth.ts"
