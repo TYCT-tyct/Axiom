@@ -3098,8 +3098,8 @@ paths:
       description: >-
         Needs the password again and a code from the new secret. Stores the secret, makes the 10 recovery codes
         (shown only in this response) and replaces the user's sessions as described by `FactorChange`. Only for a user
-        who has not enabled it: once on, it stays on and cannot be replaced from the console (409); the person
-        who runs the deployment can reset it from the command line.
+        who has not enabled it: once on, it stays on (409) and `replaceTotp` replaces it; the person who runs the
+        deployment can reset it from the command line.
 
 
         Limits: failed codes count against the user's 10 an hour.
@@ -3116,6 +3116,45 @@ paths:
       responses:
         "200":
           description: Enabled.
+          headers:
+            Set-Cookie: {$ref: "#/components/headers/SetCookie"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/FactorChange"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/admin/v1/auth/totp/replace:
+    post:
+      operationId: replaceTotp
+      tags: [Session]
+      summary: Replace two-step verification's secret
+      description: >-
+        Needs a session that passed two-step verification and proof of the factor being replaced: a current TOTP
+        code or an unused recovery code in `current_code`. It also needs a code from the new secret, taken from
+        `beginTotpSetup`, which stores nothing until this call. The old secret and every unused recovery code stop
+        working, the user's other sessions end, and this device gets a new `mfa` session as `FactorChange` describes,
+        all in one transaction with the audit entry. A factor that is not on is a 409; a user who lost both the
+        authenticator and the recovery codes is reset from the command line.
+
+
+        Limits: failed current or new codes count against the user's 10 an hour, like sign-in's second factor.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: mfa
+      x-axiom-permission: none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/TotpReplaceRequest"}
+      responses:
+        "200":
+          description: Replaced.
           headers:
             Set-Cookie: {$ref: "#/components/headers/SetCookie"}
           content:
@@ -3878,7 +3917,10 @@ paths:
       operationId: setUserSignIn
       tags: [Users]
       summary: Disable or enable user sign-in
-      description: Idempotent state change with reason and transactional audit. Restoring grants requires a historical grant and a subset of the operator's held permissions.
+      description: >-
+        Idempotent state change with reason and transactional audit. Disabling ends the user's sessions. An operator's
+        own sign-in is a 409 `self_change`, and disabling the last active administrator (a user who may sign in and
+        holds the built-in admin role) a 409 `last_admin`; a refusal changes and records nothing.
       security:
         - session: []
           csrf: []
@@ -3916,7 +3958,10 @@ paths:
       operationId: setPlatformGrant
       tags: [Users]
       summary: Revoke or restore a platform grant
-      description: Idempotent state change with reason and transactional audit. Restoring grants requires a historical grant and a subset of the operator's held permissions.
+      description: >-
+        Idempotent state change with reason and transactional audit. Restoring grants requires a historical grant and a
+        subset of the operator's held permissions. An operator's own grants are a 409 `self_change`, and revoking the
+        admin role of the last active administrator a 409 `last_admin`; a refusal changes and records nothing.
       security:
         - session: []
           csrf: []
@@ -9085,6 +9130,8 @@ components:
         - code_reused
         - email_unavailable
         - account_deactivated
+        - self_change
+        - last_admin
     OperationsOverview:
       type: object
       additionalProperties: false
@@ -9467,6 +9514,37 @@ components:
             When the newest announcement live on the account's site began, so the console can mark announcements it has
             not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an
             older node.
+        signed_in_at:
+          type: string
+          format: date-time
+          description: >-
+            When this session began: signing in, or the last change of the user's factors, which replaces the session.
+            Sent by the admin; absent on the console and on an older node.
+        max_expires_at:
+          type: string
+          format: date-time
+          description: >-
+            The latest the session lasts however much it is used, as the site's session settings cut it now. Sent by the
+            admin; absent on the console and on an older node.
+        idle_timeout_seconds:
+          type: integer
+          minimum: 1
+          description: >-
+            How long the session may go unused before it ends, as the site's session settings cut it now. Sent by the
+            admin; absent on the console and on an older node.
+        recovery_codes_left:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: >-
+            How many of the user's recovery codes still work; never the codes. Sent by the admin while the user has a
+            TOTP factor; absent without one, on the console and on an older node.
+        platform_roles:
+          type: array
+          description: >-
+            The names of the platform roles the user holds, for showing; the permissions decide what the session may
+            do. Sent by the admin; absent on the console and on an older node.
+          items: {type: string}
     SessionConsent:
       type: object
       description: >-
@@ -9501,6 +9579,19 @@ components:
       properties:
         secret: {type: string, maxLength: 128}
         password: {type: string, maxLength: 256, description: "The user's password, asked again."}
+        code: {type: string, pattern: '^[0-9]{6}$', description: "A code from the new secret."}
+    TotpReplaceRequest:
+      type: object
+      required: [secret, current_code, code]
+      properties:
+        secret: {type: string, maxLength: 128, description: "The new TOTP secret in base32, from `beginTotpSetup`."}
+        current_code:
+          type: string
+          minLength: 6
+          maxLength: 19
+          description: >-
+            Proof of the factor being replaced: a current TOTP code (6 digits) or an unused recovery code
+            (xxxx-xxxx-xxxx-xxxx, case and hyphens ignored). The server tells them apart by shape.
         code: {type: string, pattern: '^[0-9]{6}$', description: "A code from the new secret."}
     RecoveryCodesRequest:
       type: object

@@ -195,13 +195,19 @@ SELECT role_id FROM accounts.platform_grants WHERE user_id = @user_id AND revoke
 -- What a page shows of the session it is in; the session ends at its absolute end or after the idle time from now,
 -- whichever comes first, both cut by the site's lifetimes now (ValidSession). calls_paused is the account's own switch
 -- that admission refuses calls by (ErrAccountSuspended); latest_announcement is when the newest live announcement of
--- the site began, for the console's unread mark, from the announcements_active index.
+-- the site began, for the console's unread mark, from the announcements_active index. max_expires_at is the absolute end
+-- alone and idle_seconds the idle time, as cut; recovery_codes_left counts the unused codes of the current factor
+-- version, the only ones that work.
 SELECT u.email, u.invite_code, (u.mfa_enabled_at IS NOT NULL)::boolean AS mfa, (a.status <> 'active')::boolean AS calls_paused,
     (SELECT max(n.starts_at) FROM accounts.announcements n WHERE n.site_id = s.site_id AND n.withdrawn_at IS NULL
         AND n.starts_at <= now() AND n.ends_at > now())::timestamptz AS latest_announcement,
     (SELECT count(*) FROM accounts.passkey_credentials p WHERE p.user_id = u.id)::bigint AS passkeys, s.csrf_token,
     least(s.expires_at, s.created_at + make_interval(secs => @max_age_seconds::bigint),
-    now() + least(s.idle_timeout, make_interval(secs => @idle_seconds::bigint)))::timestamptz AS expires_at
+    now() + least(s.idle_timeout, make_interval(secs => @idle_seconds::bigint)))::timestamptz AS expires_at,
+    s.created_at, least(s.expires_at, s.created_at + make_interval(secs => @max_age_seconds::bigint))::timestamptz AS max_expires_at,
+    extract(epoch FROM least(s.idle_timeout, make_interval(secs => @idle_seconds::bigint)))::bigint AS idle_seconds,
+    (SELECT count(*) FROM accounts.recovery_codes c WHERE c.user_id = u.id AND c.factor_version = u.factor_version
+        AND c.used_at IS NULL)::bigint AS recovery_codes_left
 FROM accounts.sessions s
 JOIN accounts.users u ON u.site_id = s.site_id AND u.account_id = s.account_id AND u.id = s.user_id
 JOIN accounts.accounts a ON a.site_id = s.site_id AND a.id = s.account_id

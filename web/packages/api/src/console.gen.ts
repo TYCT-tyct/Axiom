@@ -906,7 +906,7 @@ export interface paths {
         put?: never;
         /**
          * Finish enabling two-step verification
-         * @description Needs the password again and a code from the new secret. Stores the secret, makes the 10 recovery codes (shown only in this response) and replaces the user's sessions as described by `FactorChange`. Only for a user who has not enabled it: once on, it stays on and cannot be replaced from the console (409); the person who runs the deployment can reset it from the command line.
+         * @description Needs the password again and a code from the new secret. Stores the secret, makes the 10 recovery codes (shown only in this response) and replaces the user's sessions as described by `FactorChange`. Only for a user who has not enabled it: once on, it stays on (409) and `replaceTotp` replaces it; the person who runs the deployment can reset it from the command line.
          *
          *     Limits: failed codes count against the user's 10 an hour.
          */
@@ -2532,7 +2532,7 @@ export interface components {
          * @description The closed list of failure codes. A code is added in a contract change, so a client that translates every code fails to compile until it knows the new one.
          * @enum {string}
          */
-        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "invalid_email_code" | "email_code_expired" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable" | "account_deactivated";
+        ErrorCode: "invalid_request" | "unauthenticated" | "invalid_credentials" | "invalid_code" | "forbidden" | "mfa_required" | "consent_required" | "origin_rejected" | "not_found" | "conflict" | "login_domain_locked" | "login_domain_required" | "identity_taken" | "identity_already_linked" | "account_not_linked" | "email_taken" | "name_taken" | "too_many_keys" | "stale_revision" | "idempotency_key_reused" | "invalid_invite" | "invalid_email_code" | "email_code_expired" | "registration_closed" | "human_check_failed" | "email_domain_not_allowed" | "invalid_verification" | "weak_password" | "not_ready" | "unprocessable" | "cap_exceeded" | "redeem_code_invalid" | "redeem_code_expired" | "redeem_code_disabled" | "redeem_code_used" | "rate_limited" | "internal" | "not_implemented" | "unavailable" | "preset_not_selectable" | "preset_default_invalid" | "preset_in_use" | "preset_quota" | "presets_suspended" | "code_reused" | "email_unavailable" | "account_deactivated" | "self_change" | "last_admin";
         /**
          * @description An exact amount of credit in billionths of one unit of the site's currency, as text so a JSON number cannot round it.
          * @example 5000000000
@@ -2727,6 +2727,22 @@ export interface components {
              * @description When the newest announcement live on the account's site began, so the console can mark announcements it has not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an older node.
              */
             latest_announcement_at?: string;
+            /**
+             * Format: date-time
+             * @description When this session began: signing in, or the last change of the user's factors, which replaces the session. Sent by the admin; absent on the console and on an older node.
+             */
+            signed_in_at?: string;
+            /**
+             * Format: date-time
+             * @description The latest the session lasts however much it is used, as the site's session settings cut it now. Sent by the admin; absent on the console and on an older node.
+             */
+            max_expires_at?: string;
+            /** @description How long the session may go unused before it ends, as the site's session settings cut it now. Sent by the admin; absent on the console and on an older node. */
+            idle_timeout_seconds?: number;
+            /** @description How many of the user's recovery codes still work; never the codes. Sent by the admin while the user has a TOTP factor; absent without one, on the console and on an older node. */
+            recovery_codes_left?: number;
+            /** @description The names of the platform roles the user holds, for showing; the permissions decide what the session may do. Sent by the admin; absent on the console and on an older node. */
+            platform_roles?: string[];
         };
         SessionList: {
             /** @description Newest first, at most 100. A page that gets no `sessions` shows the list as unavailable. */

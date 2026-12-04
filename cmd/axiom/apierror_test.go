@@ -26,6 +26,7 @@ func TestErrorCodesAreTheContractsCodes(t *testing.T) {
 		codeNotImplemented, codeUnavailable, codeLoginDomainLocked, codeLoginDomainRequired, codeIdentityTaken,
 		codeIdentityAlreadyLinked, codeAccountNotLinked, codePresetNotSelectable, codePresetDefaultInvalid, codePresetInUse,
 		codePresetQuota, codePresetsSuspended, codeCodeReused, codeEmailUnavailable, codeAccountDeactivated,
+		codeSelfChange, codeLastAdmin,
 	} {
 		ours = append(ours, string(c))
 	}

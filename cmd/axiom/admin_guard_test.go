@@ -255,6 +255,7 @@ var adminSessionOperations = []adminOperation{
 	{"beginTotpSetup", http.MethodPost, "/auth/totp/setup", "", "", false},
 	{"confirmTotpSetup", http.MethodPost, "/auth/totp/confirm", `{"secret":"JBSWY3DPEHPK3PXP","password":"p","code":"123456"}`, "", false},
 	{"regenerateRecoveryCodes", http.MethodPost, "/auth/recovery-codes", `{"code":"123456"}`, "", false},
+	{"replaceTotp", http.MethodPost, "/auth/totp/replace", `{"secret":"JBSWY3DPEHPK3PXP","current_code":"123456","code":"123456"}`, "", false},
 }
 
 func loadedAdminContract(t testing.TB) *contract {

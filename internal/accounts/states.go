@@ -90,9 +90,45 @@ func (*Service) SetAccountTier(ctx context.Context, tx pg.Tx, actor audit.Actor,
 	return audit.Record(ctx, tx, audit.Event{Actor: actor, Action: "account.tier_change", Reason: reason, Target: audit.Target{Module: "accounts", Kind: "account", ID: id.TypeID(), Site: site, Account: uuid.UUID(id)}, Detail: map[string]any{"before": before, "after": after}})
 }
 
+var (
+	// ErrSelfChange is an administrator changing their own sign-in or platform roles: another administrator does it, so
+	// no one locks themselves out or grants themselves back what was taken.
+	ErrSelfChange = errors.New("accounts: administrators cannot change their own sign-in or platform roles")
+	// ErrLastAdmin is a change that would leave the platform without an active administrator, whom only the command
+	// line could then bring back.
+	ErrLastAdmin = errors.New("accounts: the platform would have no active administrator left")
+)
+
+// platformAdmin is the built-in role the platform always keeps at least one active holder of.
+const platformAdmin = "admin"
+
+// keepAnAdmin refuses with ErrLastAdmin a change that takes user out of the platform's active administrators (an
+// unrevoked grant of the built-in admin role, and sign-in not disabled) when no other one is left. It first takes the
+// lock every such change queues on, so two administrators removing each other at once cannot both still see the other:
+// the second reads, in a statement after the lock, what the first committed.
+func keepAnAdmin(ctx context.Context, tx pg.Tx, user uuid.UUID) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('accounts.platform_admins'))`); err != nil {
+		return fmt.Errorf("queue the administrators' change: %w", err)
+	}
+	var admin, others bool
+	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_or(u.id = $1), false), coalesce(bool_or(u.id <> $1), false)
+		FROM accounts.platform_grants g JOIN accounts.roles r ON r.id = g.role_id JOIN accounts.users u ON u.id = g.user_id
+		WHERE r.name = $2 AND r.builtin AND g.revoked_at IS NULL AND u.status = 'active'`, user, platformAdmin).Scan(&admin, &others); err != nil {
+		return fmt.Errorf("count the active administrators: %w", err)
+	}
+	if admin && !others {
+		return ErrLastAdmin
+	}
+	return nil
+}
+
 // SetUserSignInDisabled revokes all sessions under the same user lock as session issuance.
 // Restoring sign-in preserves factors and never restores a revoked session; a deactivated user's cannot be restored.
+// An administrator's own sign-in is ErrSelfChange, and disabling the last active administrator ErrLastAdmin.
 func (*Service) SetUserSignInDisabled(ctx context.Context, tx pg.Tx, actor audit.Actor, id UserID, disabled bool, reason string) error {
+	if self, ok := actor.UserID(); ok && self == uuid.UUID(id) {
+		return ErrSelfChange
+	}
 	var site, account uuid.UUID
 	var before string
 	var deactivated bool
@@ -112,15 +148,31 @@ func (*Service) SetUserSignInDisabled(ctx context.Context, tx pg.Tx, actor audit
 	if before == after {
 		return nil
 	}
-	if _, err := tx.Exec(ctx, `UPDATE accounts.users SET status=$2 WHERE id=$1`, uuid.UUID(id), after); err != nil {
-		return fmt.Errorf("set user status: %w", err)
-	}
-	if disabled {
-		if _, err := tx.Exec(ctx, `UPDATE accounts.sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL`, uuid.UUID(id)); err != nil {
-			return fmt.Errorf("revoke disabled user's sessions: %w", err)
-		}
+	if err := writeSignIn(ctx, tx, uuid.UUID(id), after); err != nil {
+		return err
 	}
 	return audit.Record(ctx, tx, audit.Event{Actor: actor, Action: "user.sign_in_change", Reason: reason, Target: userTarget(site, account, uuid.UUID(id)), Detail: map[string]any{"before": before, "after": after}})
+}
+
+// writeSignIn stores a changed sign-in state of the locked user. Disabling first keeps an administrator, counting the
+// user while still active, and afterwards ends the user's sessions.
+func writeSignIn(ctx context.Context, tx pg.Tx, user uuid.UUID, after string) error {
+	disabled := after == "disabled"
+	if disabled {
+		if err := keepAnAdmin(ctx, tx, user); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE accounts.users SET status=$2 WHERE id=$1`, user, after); err != nil {
+		return fmt.Errorf("set user status: %w", err)
+	}
+	if !disabled {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `UPDATE accounts.sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL`, user); err != nil {
+		return fmt.Errorf("revoke disabled user's sessions: %w", err)
+	}
+	return nil
 }
 
 // PlatformGrant is the most recent grant of a role, including its revocation state.
@@ -155,8 +207,12 @@ func (*Service) UserPlatformGrants(ctx context.Context, tx pg.Tx, id UserID) ([]
 }
 
 // SetPlatformGrantRevoked revokes a held grant, or restores a historical one by inserting
-// a new row. Restoration cannot grant permissions that the operator does not hold.
+// a new row. Restoration cannot grant permissions that the operator does not hold. The operator's own grants are
+// ErrSelfChange, and revoking the last active administrator's admin role ErrLastAdmin.
 func (*Service) SetPlatformGrantRevoked(ctx context.Context, tx pg.Tx, p Principal, id UserID, role string, revoked bool, reason string) error {
+	if p.user == id {
+		return ErrSelfChange
+	}
 	var site, account uuid.UUID
 	if err := tx.QueryRow(ctx, `SELECT site_id,account_id FROM accounts.users WHERE id=$1 FOR UPDATE`, uuid.UUID(id)).Scan(&site, &account); err != nil {
 		if errors.Is(err, pg.ErrNoRows) {
@@ -176,13 +232,26 @@ func (*Service) SetPlatformGrantRevoked(ctx context.Context, tx pg.Tx, p Princip
 		return nil
 	}
 	if revoked {
-		if _, err := tx.Exec(ctx, `UPDATE accounts.platform_grants SET revoked_at=now() WHERE id=$1`, grant); err != nil {
-			return fmt.Errorf("revoke platform grant: %w", err)
+		if err := revokePlatformGrant(ctx, tx, uuid.UUID(id), grant, role); err != nil {
+			return err
 		}
 	} else if restored, err := restorePlatformGrant(ctx, tx, p, id, roleID, site, account); err != nil || !restored {
 		return err
 	}
 	return audit.Record(ctx, tx, audit.Event{Actor: audit.User(uuid.UUID(p.user)), Action: "platform_grant.status_change", Reason: reason, Target: userTarget(site, account, uuid.UUID(id)), Detail: map[string]any{"role": role, "before_revoked": before, "after_revoked": revoked}})
+}
+
+// revokePlatformGrant ends the held grant of role to the locked user; the admin role's keeps an administrator first.
+func revokePlatformGrant(ctx context.Context, tx pg.Tx, user, grant uuid.UUID, role string) error {
+	if role == platformAdmin {
+		if err := keepAnAdmin(ctx, tx, user); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE accounts.platform_grants SET revoked_at=now() WHERE id=$1`, grant); err != nil {
+		return fmt.Errorf("revoke platform grant: %w", err)
+	}
+	return nil
 }
 
 // restorePlatformGrant inserts a new row for a revoked grant. It reports false when a concurrent restore already did.

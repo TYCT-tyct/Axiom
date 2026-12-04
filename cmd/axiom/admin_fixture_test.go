@@ -255,6 +255,13 @@ func (f adminFixture) signIn(email string) session {
 // what every operation of the admin needs.
 func (f adminFixture) verified(email string) session {
 	f.t.Helper()
+	s, _ := f.enrolled(email)
+	return s
+}
+
+// enrolled is verified with the TOTP secret the user turned on, for the tests that need its codes again.
+func (f adminFixture) enrolled(email string) (session, string) {
+	f.t.Helper()
 	s := f.signIn(email)
 	rec := f.do(http.MethodPost, "/auth/totp/setup", "", as(s))
 	expectAdmin(f.t, "beginTotpSetup", rec, http.StatusOK, "")
@@ -265,7 +272,7 @@ func (f adminFixture) verified(email string) session {
 	expectAdmin(f.t, "confirmTotpSetup", rec, http.StatusOK, "")
 	var changed adminapi.FactorChange
 	decode(f.t, rec, &changed)
-	return session{rec.Result().Cookies()[0], changed.CsrfToken}
+	return session{rec.Result().Cookies()[0], changed.CsrfToken}, setup.Secret
 }
 
 // owner is the owner, who holds the admin role, with a session that passed two-step verification.

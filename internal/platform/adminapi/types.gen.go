@@ -1114,6 +1114,7 @@ const (
 	ErrorCodeInvalidInvite         ErrorCode = "invalid_invite"
 	ErrorCodeInvalidRequest        ErrorCode = "invalid_request"
 	ErrorCodeInvalidVerification   ErrorCode = "invalid_verification"
+	ErrorCodeLastAdmin             ErrorCode = "last_admin"
 	ErrorCodeLoginDomainLocked     ErrorCode = "login_domain_locked"
 	ErrorCodeLoginDomainRequired   ErrorCode = "login_domain_required"
 	ErrorCodeMfaRequired           ErrorCode = "mfa_required"
@@ -1133,6 +1134,7 @@ const (
 	ErrorCodeRedeemCodeInvalid     ErrorCode = "redeem_code_invalid"
 	ErrorCodeRedeemCodeUsed        ErrorCode = "redeem_code_used"
 	ErrorCodeRegistrationClosed    ErrorCode = "registration_closed"
+	ErrorCodeSelfChange            ErrorCode = "self_change"
 	ErrorCodeStaleRevision         ErrorCode = "stale_revision"
 	ErrorCodeTooManyKeys           ErrorCode = "too_many_keys"
 	ErrorCodeUnauthenticated       ErrorCode = "unauthenticated"
@@ -1188,6 +1190,8 @@ func (e ErrorCode) Valid() bool {
 		return true
 	case ErrorCodeInvalidVerification:
 		return true
+	case ErrorCodeLastAdmin:
+		return true
 	case ErrorCodeLoginDomainLocked:
 		return true
 	case ErrorCodeLoginDomainRequired:
@@ -1225,6 +1229,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeRedeemCodeUsed:
 		return true
 	case ErrorCodeRegistrationClosed:
+		return true
+	case ErrorCodeSelfChange:
 		return true
 	case ErrorCodeStaleRevision:
 		return true
@@ -7670,11 +7676,17 @@ type Session struct {
 	// ExpiresAt When the session ends if it is not used again; the idle timeout moves it.
 	ExpiresAt time.Time `json:"expires_at"`
 
+	// IdleTimeoutSeconds How long the session may go unused before it ends, as the site's session settings cut it now. Sent by the admin; absent on the console and on an older node.
+	IdleTimeoutSeconds *int `json:"idle_timeout_seconds,omitempty"`
+
 	// LatestAnnouncementAt When the newest announcement live on the account's site began, so the console can mark announcements it has not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an older node.
 	LatestAnnouncementAt *time.Time `json:"latest_announcement_at,omitempty"`
 
 	// Level What the session has proved: only the password, or two-step verification too (`mfa`). `pending_mfa` is a sign-in that waits for its second factor.
 	Level SessionLevel `json:"level"`
+
+	// MaxExpiresAt The latest the session lasts however much it is used, as the site's session settings cut it now. Sent by the admin; absent on the console and on an older node.
+	MaxExpiresAt *time.Time `json:"max_expires_at,omitempty"`
 
 	// MfaEnabled Whether the user has a second factor this surface accepts: on the console a TOTP factor or a passkey, on the admin a TOTP factor.
 	MfaEnabled bool `json:"mfa_enabled"`
@@ -7682,8 +7694,17 @@ type Session struct {
 	// Permissions The permission names the session holds on its own scope (the user's account on the console, the platform on the admin), for showing or hiding what the user cannot do. The server decides again on every request.
 	Permissions []string `json:"permissions"`
 
+	// PlatformRoles The names of the platform roles the user holds, for showing; the permissions decide what the session may do. Sent by the admin; absent on the console and on an older node.
+	PlatformRoles *[]string `json:"platform_roles,omitempty"`
+
 	// ReasonRequired Whether the platform requires a reason on every admin operation (`getAdminActionSettings`), so a form can say "required" or "optional" before it is sent. Absent on an older node, which a page reads as optional; the server decides again on every request.
 	ReasonRequired *bool `json:"reason_required,omitempty"`
+
+	// RecoveryCodesLeft How many of the user's recovery codes still work; never the codes. Sent by the admin while the user has a TOTP factor; absent without one, on the console and on an older node.
+	RecoveryCodesLeft *int `json:"recovery_codes_left,omitempty"`
+
+	// SignedInAt When this session began: signing in, or the last change of the user's factors, which replaces the session. Sent by the admin; absent on the console and on an older node.
+	SignedInAt *time.Time `json:"signed_in_at,omitempty"`
 
 	// TotpEnabled Whether the user has a TOTP factor. Absent from a server older than this field; a page then reads mfa_enabled as before.
 	TotpEnabled *bool `json:"totp_enabled,omitempty"`
@@ -9039,6 +9060,18 @@ type TotpConfirmRequest struct {
 	// Password The user's password, asked again.
 	Password string `json:"password"`
 	Secret   string `json:"secret"`
+}
+
+// TotpReplaceRequest defines model for TotpReplaceRequest.
+type TotpReplaceRequest struct {
+	// Code A code from the new secret.
+	Code string `json:"code"`
+
+	// CurrentCode Proof of the factor being replaced: a current TOTP code (6 digits) or an unused recovery code (xxxx-xxxx-xxxx-xxxx, case and hyphens ignored). The server tells them apart by shape.
+	CurrentCode string `json:"current_code"`
+
+	// Secret The new TOTP secret in base32, from `beginTotpSetup`.
+	Secret string `json:"secret"`
 }
 
 // TotpSetup defines model for TotpSetup.
@@ -10451,6 +10484,9 @@ type SignInJSONRequestBody = SignInRequest
 
 // ConfirmTotpSetupJSONRequestBody defines body for ConfirmTotpSetup for application/json ContentType.
 type ConfirmTotpSetupJSONRequestBody = TotpConfirmRequest
+
+// ReplaceTotpJSONRequestBody defines body for ReplaceTotp for application/json ContentType.
+type ReplaceTotpJSONRequestBody = TotpReplaceRequest
 
 // SaveAuthorJSONRequestBody defines body for SaveAuthor for application/json ContentType.
 type SaveAuthorJSONRequestBody = AuthorSave

@@ -57,6 +57,8 @@ var accountsRefusals = []refusal{
 	{accounts.ErrEmailTaken, http.StatusConflict, codeEmailTaken, "the email is already registered"},
 	{accounts.ErrTOTPOn, http.StatusConflict, codeConflict, "two-step verification is already on"},
 	{accounts.ErrTOTPOff, http.StatusConflict, codeConflict, "two-step verification is not on"},
+	{accounts.ErrSelfChange, http.StatusConflict, codeSelfChange, "another administrator changes your own sign-in and platform roles"},
+	{accounts.ErrLastAdmin, http.StatusConflict, codeLastAdmin, "the platform would have no active administrator left"},
 	{accounts.ErrTooManyKeys, http.StatusConflict, codeTooManyKeys, "the account may not make another key"},
 	{accounts.ErrWorkspaceNotFound, http.StatusBadRequest, codeInvalidRequest, "workspace_id is not a workspace of the account"},
 	{accounts.ErrWorkspaceDisabled, http.StatusConflict, codeConflict, "the workspace is disabled; enable it or choose another"},

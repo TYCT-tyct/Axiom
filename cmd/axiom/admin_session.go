@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"time"
 
 	"axiom/internal/accounts"
 	"axiom/internal/platform/adminapi"
@@ -66,7 +67,25 @@ func (c adminAPI) GetSession(ctx context.Context, _ adminapi.GetSessionRequestOb
 		session.ConsoleUrl = &base
 	}
 	session.User.Id, session.User.Email, session.User.InviteCode = info.User.TypeID(), info.Email, info.InviteCode
+	idle := int(info.IdleTimeout / time.Second)
+	session.SignedInAt, session.MaxExpiresAt, session.IdleTimeoutSeconds = &info.SignedInAt, &info.MaxExpiresAt, &idle
+	session.PlatformRoles = &info.PlatformRoles
+	if info.TOTP { // without TOTP there are no recovery codes to count, which is not the same as none left
+		session.RecoveryCodesLeft = &info.RecoveryCodesLeft
+	}
 	return adminapi.GetSession200JSONResponse(session), nil
+}
+
+// ReplaceTotp replaces the second factor after the current one is proved; the old secret, the old recovery codes and
+// the user's other sessions end.
+func (c adminAPI) ReplaceTotp(ctx context.Context, request adminapi.ReplaceTotpRequestObject) (adminapi.ReplaceTotpResponseObject, error) {
+	f, err := c.sessions().replaceTOTP(ctx, callOf(ctx), request.Body.Secret, request.Body.CurrentCode, request.Body.Code)
+	if err != nil {
+		return nil, err
+	}
+	return adminapi.ReplaceTotp200JSONResponse{
+		Body: adminapi.FactorChange{CsrfToken: f.csrf, RecoveryCodes: f.codes}, Headers: adminapi.ReplaceTotp200ResponseHeaders{SetCookie: f.cookie},
+	}, nil
 }
 
 // BeginTotpSetup makes a TOTP secret; nothing is kept until it is confirmed.

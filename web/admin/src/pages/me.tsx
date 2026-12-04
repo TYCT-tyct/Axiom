@@ -1,5 +1,13 @@
-import { RecoveryDialog, SignOutError, useSession, useSignOut } from "@axiom/app";
-import { ActionButton, Card, Id, PageHead, SettingRow, Tag, useFormat } from "@axiom/ui";
+import {
+  RecoveryDialog,
+  ReplaceTotpDialog,
+  SignOutError,
+  useBeginTotp,
+  useErrors,
+  useSession,
+  useSignOut,
+} from "@axiom/app";
+import { ActionButton, Card, Cluster, FormError, PageHead, SettingRow, StatusDot, Text, useFormat } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import en from "../locales/en/me";
@@ -8,29 +16,39 @@ import { PageBody } from "../parts";
 
 export const messages = { zh: { me: zh }, en: { me: en } };
 
-// The person's own sign-in (adPg_me in admin_pages_c.js), reached from the avatar's menu: this session, signing out of
-// it, and the two-step verification the admin always asks for. The session is the one the shell already holds. The
-// recovery codes a regeneration makes are shown once, above everything, by the host every page sits under, which keeps
-// them until they are saved; two-step verification has no off switch here or anywhere.
+// Fewer recovery codes than this are marked, so the person makes new ones before they run out (adPg_me's M.codes < 4).
+const fewCodes = 4;
+
+// The person's own sign-in (adPg_me in admin_pages_c.js), reached from the avatar's menu: who they are, this session
+// with signing out of it, and the two-step verification the admin always asks for, with replacing the authenticator
+// and making new recovery codes. The session is the one the shell already holds. The recovery codes either change
+// makes are shown once, above everything, by the host every page sits under, which keeps them until they are saved;
+// two-step verification has no off switch here or anywhere.
 export default function Me() {
   const { t } = useTranslation();
+  const errors = useErrors();
   const format = useFormat();
   const session = useSession();
   const signOut = useSignOut();
+  const beginReplace = useBeginTotp();
   const [regenerating, setRegenerating] = useState(false);
   const email = session.user.email;
+  const roles = session.platform_roles ?? [];
+  const totp = session.totp_enabled ?? session.mfa_enabled;
+  const left = session.recovery_codes_left;
   return (
     <>
       <PageBody>
-        <PageHead title={t("shell.myLogin")} lede={t("me.description")} />
+        <PageHead title={t("shell.myLogin")} />
         <Card title={t("me.account.title")} layout="rows">
           <SettingRow title={email.split("@")[0] ?? email} detail={email}>
-            <Id value={session.account} />
+            <Text as="span" tone="muted">
+              {roles.length
+                ? roles.map((role) => t(`users.roles.names.${role}`, { defaultValue: role })).join(t("me.account.and"))
+                : t("me.account.noRole")}
+            </Text>
           </SettingRow>
-          <SettingRow
-            title={t("me.session.title")}
-            detail={t("me.session.detail", { at: format.dateTime(new Date(session.expires_at)) })}
-          >
+          <SettingRow title={t("me.session.title")} detail={sessionDetail()}>
             <ActionButton disabled={signOut.isPending} onClick={() => signOut.mutate()}>
               {t("me.session.signOut")}
             </ActionButton>
@@ -39,16 +57,54 @@ export default function Me() {
         </Card>
         <Card title={t("me.twoStep.title")} lede={t("me.twoStep.lede")} layout="rows">
           <SettingRow title={t("me.twoStep.verifier")} detail={t("me.twoStep.verifierDetail")}>
-            <Tag tone={session.mfa_enabled ? "ok" : "warn"} dot>
-              {t(session.mfa_enabled ? "me.twoStep.bound" : "me.twoStep.unbound")}
-            </Tag>
+            <Cluster gap={12}>
+              <StatusDot tone={totp ? "ok" : "warn"}>{t(totp ? "me.twoStep.bound" : "me.twoStep.unbound")}</StatusDot>
+              {totp ? (
+                <ActionButton disabled={beginReplace.isPending} onClick={() => beginReplace.mutate()}>
+                  {t("me.twoStep.replace")}
+                </ActionButton>
+              ) : null}
+            </Cluster>
           </SettingRow>
-          <SettingRow title={t("me.twoStep.codes")} detail={t("me.twoStep.codesDetail")}>
+          {beginReplace.isError ? <FormError>{errors.message(beginReplace.error)}</FormError> : null}
+          <SettingRow
+            title={t("me.twoStep.codes")}
+            detail={
+              left === undefined ? (
+                t("me.twoStep.codesDetail")
+              ) : (
+                <>
+                  {t("me.twoStep.codesUse")}
+                  {left < fewCodes ? (
+                    <Text as="span" tone="warn">
+                      {t("me.twoStep.codesFew", { count: left })}
+                    </Text>
+                  ) : (
+                    t("me.twoStep.codesLeft", { count: left })
+                  )}
+                </>
+              )
+            }
+          >
             <ActionButton onClick={() => setRegenerating(true)}>{t("me.twoStep.regenerate")}</ActionButton>
           </SettingRow>
         </Card>
       </PageBody>
       {regenerating ? <RecoveryDialog onClose={() => setRegenerating(false)} /> : null}
+      {beginReplace.data ? <ReplaceTotpDialog setup={beginReplace.data} onClose={() => beginReplace.reset()} /> : null}
     </>
   );
+
+  // When this session began and when it ends; a node older than those fields only says when it ends if left idle.
+  function sessionDetail() {
+    const { signed_in_at, idle_timeout_seconds, max_expires_at } = session;
+    if (!signed_in_at || !idle_timeout_seconds || !max_expires_at) {
+      return t("me.session.detail", { at: format.dateTime(new Date(session.expires_at)) });
+    }
+    return t("me.session.since", {
+      at: format.dateTime(new Date(signed_in_at)),
+      minutes: Math.round(idle_timeout_seconds / 60),
+      until: format.dateTime(new Date(max_expires_at)),
+    });
+  }
 }

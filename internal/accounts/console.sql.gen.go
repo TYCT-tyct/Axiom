@@ -758,7 +758,11 @@ SELECT u.email, u.invite_code, (u.mfa_enabled_at IS NOT NULL)::boolean AS mfa, (
         AND n.starts_at <= now() AND n.ends_at > now())::timestamptz AS latest_announcement,
     (SELECT count(*) FROM accounts.passkey_credentials p WHERE p.user_id = u.id)::bigint AS passkeys, s.csrf_token,
     least(s.expires_at, s.created_at + make_interval(secs => $1::bigint),
-    now() + least(s.idle_timeout, make_interval(secs => $2::bigint)))::timestamptz AS expires_at
+    now() + least(s.idle_timeout, make_interval(secs => $2::bigint)))::timestamptz AS expires_at,
+    s.created_at, least(s.expires_at, s.created_at + make_interval(secs => $1::bigint))::timestamptz AS max_expires_at,
+    extract(epoch FROM least(s.idle_timeout, make_interval(secs => $2::bigint)))::bigint AS idle_seconds,
+    (SELECT count(*) FROM accounts.recovery_codes c WHERE c.user_id = u.id AND c.factor_version = u.factor_version
+        AND c.used_at IS NULL)::bigint AS recovery_codes_left
 FROM accounts.sessions s
 JOIN accounts.users u ON u.site_id = s.site_id AND u.account_id = s.account_id AND u.id = s.user_id
 JOIN accounts.accounts a ON a.site_id = s.site_id AND a.id = s.account_id
@@ -780,12 +784,18 @@ type SessionInfoRow struct {
 	Passkeys           int64
 	CsrfToken          string
 	ExpiresAt          pgtype.Timestamptz
+	CreatedAt          pgtype.Timestamptz
+	MaxExpiresAt       pgtype.Timestamptz
+	IdleSeconds        int64
+	RecoveryCodesLeft  int64
 }
 
 // What a page shows of the session it is in; the session ends at its absolute end or after the idle time from now,
 // whichever comes first, both cut by the site's lifetimes now (ValidSession). calls_paused is the account's own switch
 // that admission refuses calls by (ErrAccountSuspended); latest_announcement is when the newest live announcement of
-// the site began, for the console's unread mark, from the announcements_active index.
+// the site began, for the console's unread mark, from the announcements_active index. max_expires_at is the absolute end
+// alone and idle_seconds the idle time, as cut; recovery_codes_left counts the unused codes of the current factor
+// version, the only ones that work.
 func (q *Queries) SessionInfo(ctx context.Context, db DBTX, arg SessionInfoParams) ([]SessionInfoRow, error) {
 	rows, err := db.Query(ctx, sessionInfo, arg.MaxAgeSeconds, arg.IdleSeconds, arg.ID)
 	if err != nil {
@@ -804,6 +814,10 @@ func (q *Queries) SessionInfo(ctx context.Context, db DBTX, arg SessionInfoParam
 			&i.Passkeys,
 			&i.CsrfToken,
 			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.MaxExpiresAt,
+			&i.IdleSeconds,
+			&i.RecoveryCodesLeft,
 		); err != nil {
 			return nil, err
 		}
