@@ -113,7 +113,7 @@
 }
 
 .more {
-  all: unset;
+  composes: moreButton from "./shared.module.css";
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -123,14 +123,6 @@
   margin: 0 12px 8px;
   border-radius: 8px;
   font-size: var(--fs12);
-  color: var(--t2);
-  cursor: pointer;
-  transition: var(--tx-colour);
-}
-
-.more:hover {
-  background: var(--hover);
-  color: var(--t1);
 }
 
 .more:focus-visible {

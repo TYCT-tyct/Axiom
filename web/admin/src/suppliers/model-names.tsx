@@ -127,21 +127,19 @@ export function ModelNames({ detail, rights }: { detail: SupplierView; rights: N
   );
 }
 
-type Open = { kind: "route"; endpoint: Endpoint } | { kind: "list"; row: Row } | { kind: "map"; unmatched: Unmatched };
-
-function NameTable({
-  detail,
-  rows,
-  rights,
-  selection,
-  endpoints,
-}: {
+// What the names table and its bar are given: the account, the names listed, what the session may do, what is picked,
+// and the account's endpoints by ID.
+type NamesProps = {
   detail: SupplierView;
   rows: Row[];
   rights: NameRights;
   selection: ReturnType<typeof useSelection>;
   endpoints: ReadonlyMap<string, Endpoint>;
-}) {
+};
+
+type Open = { kind: "route"; endpoint: Endpoint } | { kind: "list"; row: Row } | { kind: "map"; unmatched: Unmatched };
+
+function NameTable({ detail, rows, rights, selection, endpoints }: NamesProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open | null>(null);
@@ -293,19 +291,7 @@ function actionOf(t: T, row: Row, context: Context, open: (open: Open) => void) 
 // The bar while names are picked: 加进路由 switches on the endpoints of the picked names on sale but not in routing,
 // and 上架 puts the models of the picked names not on sale on sale, each once and at most listingCap at a time; each
 // button only for a session that may do it.
-function NamesPicked({
-  detail,
-  rows,
-  rights,
-  selection,
-  endpoints,
-}: {
-  detail: SupplierView;
-  rows: Row[];
-  rights: NameRights;
-  selection: ReturnType<typeof useSelection>;
-  endpoints: ReadonlyMap<string, Endpoint>;
-}) {
+function NamesPicked({ detail, rows, rights, selection, endpoints }: NamesProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<"route" | "list" | null>(null);
   const picked = rows.filter((row) => selection.keys.has(nameKey(row)));

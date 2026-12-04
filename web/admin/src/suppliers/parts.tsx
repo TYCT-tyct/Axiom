@@ -149,6 +149,13 @@ export function ModeFilter({
   );
 }
 
+// What a bar's change leaves picked once done: only the items the server turned down, to be looked at again.
+export const keepPicked =
+  (selection: { clear: () => void; set: (keys: readonly string[], on: boolean) => void }) => (refused: string[]) => {
+    selection.clear();
+    selection.set(refused, true);
+  };
+
 // The steps of a drawer over a list (PanelSteps): the row before or after the open one, by its ID.
 export function stepsOf<Row extends { id: string }>(
   t: (key: "drawerSteps.previous" | "drawerSteps.next") => string,
