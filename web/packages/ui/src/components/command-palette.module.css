@@ -73,6 +73,10 @@
   color: var(--t3);
 }
 
+.field:hover {
+  --icon-hover: 1;
+}
+
 .input {
   flex: 1;
   min-width: 0;

@@ -148,7 +148,7 @@ function MainList({
       <i className={s.rule} />
       {entries.map((entry) => (
         <Link key={entry.href} href={entry.href} className={s.row} aria-current={entry.current ? "page" : undefined}>
-          <Glyph name={entry.icon} />
+          <Glyph name={entry.icon} selected={entry.current} />
           <span>{entry.label}</span>
         </Link>
       ))}

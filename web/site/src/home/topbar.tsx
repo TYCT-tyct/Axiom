@@ -9,6 +9,7 @@ import {
   menuStep,
   Popover,
   SeaIcon,
+  strokeFor24,
   switchLanguage,
   switchTheme,
   systemScheme,
@@ -226,7 +227,7 @@ function PhoneMenu({ nav, join }: { nav: { id: string; href: string; label: stri
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.5"
+              strokeWidth={strokeFor24(20)}
               aria-hidden="true"
             >
               <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />

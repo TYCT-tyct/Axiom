@@ -85,6 +85,10 @@
   outline: none;
 }
 
+.row:hover {
+  --icon-hover: 1;
+}
+
 .row > span {
   flex: 1;
   min-width: 0;

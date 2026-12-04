@@ -12,6 +12,10 @@
   transition: box-shadow var(--d-hover) var(--ease-in-water);
 }
 
+.search:hover {
+  --icon-hover: 1;
+}
+
 .search:focus-within {
   box-shadow: inset 0 0 0 1px var(--focus);
 }

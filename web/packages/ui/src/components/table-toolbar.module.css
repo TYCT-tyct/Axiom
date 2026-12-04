@@ -25,6 +25,10 @@
   transition: box-shadow var(--d-hover) var(--ease-in-water);
 }
 
+.search:hover {
+  --icon-hover: 1;
+}
+
 .search svg {
   flex: none;
   width: 16px;

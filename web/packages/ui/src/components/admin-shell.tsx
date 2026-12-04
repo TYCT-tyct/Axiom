@@ -434,7 +434,7 @@ function MainNav({ groups, settings, link: Link, rail, text }: AdminShellProps &
       {settings ? (
         <div className={s.foot}>
           <Link href={settings.entry.href} className={s.entry}>
-            <Glyph name={settings.entry.icon} size={20} />
+            <Glyph name={settings.entry.icon} size={20} selected={settings.entry.current} />
             <span className={s.label}>{settings.entry.label}</span>
             <span className={s.chevron}>
               <Icon name="right" />
