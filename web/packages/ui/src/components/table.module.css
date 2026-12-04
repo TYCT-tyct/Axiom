@@ -68,6 +68,7 @@
 /* A sortable header's button (the admin's .adsort and round five's accent arrow): the header's own words, an arrow
    that shows on hover and stays while the column sorts, a 44px target on a phone. */
 .sort {
+  composes: reach from "./shared.module.css";
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -126,6 +127,7 @@
 
 /* The first cell's button is the cell's own text: no box, the link colour, a 44px target on a phone (with .sort's). */
 .opener {
+  composes: reach from "./shared.module.css";
   position: relative;
   padding: 0;
   border: 0;
@@ -192,17 +194,6 @@
 @media (max-width: 767px) {
   .frommd {
     display: none;
-  }
-
-  .sort::before,
-  .opener::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: max(100%, 44px);
-    height: 44px;
-    transform: translate(-50%, -50%);
   }
 
   /* A phone's few columns share its width: the row's name (a call's time) wraps between its words, and a column that

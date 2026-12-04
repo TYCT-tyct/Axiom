@@ -1,0 +1,30 @@
+/* The line at the foot of every models page and the list's ask (models_page4.css .mdfoot, .mdlnk). */
+.foot {
+  composes: pageFoot from "@axiom/ui/shared.module.css";
+}
+
+.foot p {
+  margin: 0;
+}
+
+.link {
+  composes: reach from "@axiom/ui/shared.module.css";
+  all: unset;
+  position: relative;
+  margin-left: 4px;
+  color: var(--t2);
+  text-decoration: underline;
+  text-decoration-color: var(--line3);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: color var(--d-base) var(--ease-in-water);
+}
+
+.link:hover {
+  color: var(--t1);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

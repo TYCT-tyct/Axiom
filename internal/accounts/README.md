@@ -1,6 +1,6 @@
 # accounts
 
-站点、用户、账户、成员、工作区、API key、等级、登录与会话、授权，以及租户范围的构造。行为、阈值和决定的理由见[账户与租户](../../docs/domains/accounts.md)；这里只写公开接口和代码必须守住的不变量。
+站点、用户、账户、成员、工作区、API key、等级、登录与会话、授权，以及租户范围的构造。行为、阈值和决定的理由见[账户与租户](../../docs/domains/accounts.md)。
 
 ## 范围
 
@@ -122,7 +122,7 @@
 
 ## 管理接口
 
-管理处理器在 `cmd/axiom`，函数收调用方平台范围的事务，在目标行锁内读前值、写、同事务记审计，写后由组装层 `Refresh`：`SiteSettings`、`SiteLoginLimits`、`ReadSystemSettings`、`ReadSiteBrand`、`SiteKeyLimits`、`AccountKeyLimits`、`SiteWorkspaceLimit`、`AccountWorkspaceLimit`、`RateLimit`、`LegalDocumentHistory`（每页最多 200）、`CurrentSiteLogo`（各有对应的 `Set…`/`Publish…`），`SetAccountSuspended`、`SetUserSignInDisabled`、`SetAccountTier`、`UserPlatformGrants`、`SetPlatformGrantRevoked`，以及只读的 `Site`、`MainSite`、`Tiers`、`Users`、`Accounts`（键集分页）、`WorkspacesOf`、`Account`、`SiteLogoByHash`、`ReadNewUsers`。越界是 `*SettingError`（带接口字段名），目标不存在是 `ErrNotFound`。`ParseLogo` 是 logo 唯一的解析入口。管理面会话的权限取自未撤销的平台授予。
+管理处理器在 `cmd/axiom`，函数收调用方平台范围的事务，在目标行锁内读前值、写、同事务记审计，写后由组装层 `Refresh`：`SiteSettings`、`SiteLoginLimits`、`ReadSystemSettings`、`ReadSiteBrand`、`SiteKeyLimits`、`AccountKeyLimits`、`SiteWorkspaceLimit`、`AccountWorkspaceLimit`、`RateLimit`、`LegalDocumentHistory`（每页最多 200）、`CurrentSiteLogo`（各有对应的 `Set…`/`Publish…`），`SetAccountSuspended`、`SetUserSignInDisabled`、`SetAccountTier`、`UserPlatformGrants`、`SetPlatformGrantRevoked`，以及只读的 `Site`、`MainSite`、`Tiers`、`Users`（新的在前，键集分页）、`Accounts`（键集分页）、`WorkspacesOf`、`Account`、`SiteLogoByHash`、`ReadNewUsers`。越界是 `*SettingError`（带接口字段名），目标不存在是 `ErrNotFound`。`ParseLogo` 是 logo 唯一的解析入口。管理面会话的权限取自未撤销的平台授予。
 
 内置角色（迁移写入，以后加权限也只用迁移改）：
 
@@ -139,7 +139,7 @@
 
 ## 公开接口
 
-签名见 godoc；`cmd/axiom` 的处理器只经这些函数，`Principal` 和范围都由本模块签发。
+`cmd/axiom` 的处理器只经这些函数，`Principal` 和范围都由本模块签发。
 
 - 启动与站点：`NewService`、`Load`、`Refresh`、`SiteForHost`、`Origin`、`GatesLookups`。
 - 调用路径：`AuthenticateKey`、`Admit`、`AdmitRead`、`AdmitBatch`、`Check`、`Admission.Scope`（同一调用后续事务的范围只能从这里取）。
@@ -148,6 +148,7 @@
 - 同意：`CurrentLegalDocuments`、`PendingLegalDocuments`、`AcceptLegalDocuments`、`PublishLegalDocument`。
 - key 与工作区：`CreateKey`、`GetKey`、`ListKeys`、`UpdateKey`、`SetKeyExpiry`、`SetKeyRate`、`DeleteKey`、`GetKeyInfo`、`ReadKeyMetadata`、`PresetKeys`、`AccountWorkspaces`、`Workspace`、`ListWorkspaces`、`GetWorkspace`、`CreateWorkspace`、`UpdateWorkspace`、`SetWorkspaceBudget`、`WithKeyManager`。
 - 账户：`Authorize`、`AccountTier`、`BillingPreference`、`UpdateBillingPreference`、`Invitations`。
+- 反馈（[模型页](../../docs/domains/model-pages.md)）：`SendFeedback`、`ListFeedback`。
 - 提醒：`RecordSpendAnomalyNotices`、`RecordSitePaymentNotice`、`RecordBalanceNotices`、`MaintainUserNotices`、`DispatchUserNotices`；信箱：`Inbox*`、`Mark*Read`
 - 错误：`ErrUnknownKey`（401）、`ErrAccountSuspended`（403）、`ErrForbidden`、`ErrNotFound`、`ErrConsentRequired`（403 `consent_required`）、`ErrBadEmail`、`ErrInvalidInvite`、`Err…EmailCode…`（422）、`ErrEmailTaken`（409）、`ErrAccountNotLinked`、`ErrPasskeyFailed`、`ErrMFAExhausted`、`ErrTOTPOn`、`ErrTOTPOff`、`*TooManyKeys`（`ErrTooManyKeys`，409 或带 `RetryAfter` 的 429）、`*TooManyAttempts`（`ErrTooManyAttempts`，429）、`ErrBusy`（503）、`ErrUnknownHost`、`ErrStale`（503）、`*SettingError`。
 - 审计动作：`api_key.*`、`workspace.*`、`user.password_set`、`user.totp_enable`、`user.totp_replace`、`user.recovery_codes_regenerate`、`user.passkey_*`、`user.identity_*`、`user.email_changed`、`user.name_changed`、`user.billing_preference`、`session.revoke`、`session.revoke_others`、`account.status_change`、`account.tier_change`、`site_*.update`、`site_legal_document.publish`、`registration_code.*`、`operations_credential.revoke`、`operations_agent.stop`、`security.*`。

@@ -1,0 +1,99 @@
+/* The type tabs and the chosen conditions (models_page.css .mdtabs .mdtab .mdchips .mdchip .mdclr). */
+.tabs {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  composes: tab14 reach from "@axiom/ui/shared.module.css";
+  position: relative;
+  padding: 0 12px;
+  color: var(--t2);
+}
+
+.tab em {
+  font-style: normal;
+  font-size: var(--fs12);
+  color: var(--t2);
+  font-variant-numeric: tabular-nums;
+}
+
+.tab:hover {
+  color: var(--t1);
+}
+
+.tab.on {
+  background: var(--hover);
+  color: var(--t1);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.chip {
+  composes: chip12 reach from "@axiom/ui/shared.module.css";
+  color: var(--t1);
+}
+
+.chip:hover {
+  background: var(--hover);
+}
+
+.chip svg {
+  width: 14px;
+  height: 14px;
+  color: var(--t2);
+}
+
+.clear {
+  composes: reach from "@axiom/ui/shared.module.css";
+  all: unset;
+  position: relative;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--r8);
+  font-size: var(--fs12);
+  line-height: 28px;
+  color: var(--t2);
+  cursor: pointer;
+}
+
+.clear:hover {
+  color: var(--t1);
+}
+
+.tab:focus-visible,
+.chip:focus-visible,
+.clear:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (width < 640px) {
+  .tabs {
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+
+  .tab {
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  .tab em {
+    display: none;
+  }
+
+  .chip,
+  .clear {
+    height: 32px;
+  }
+}

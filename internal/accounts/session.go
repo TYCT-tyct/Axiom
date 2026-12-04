@@ -272,10 +272,23 @@ func (s *Service) AuthenticateAny(ctx context.Context, r *http.Request, ip netip
 	return s.authenticate(ctx, r, ip, true)
 }
 
-func (s *Service) authenticate(ctx context.Context, r *http.Request, ip netip.Addr, pendingToo bool) (out Principal, err error) {
+func (s *Service) authenticate(ctx context.Context, r *http.Request, ip netip.Addr, pendingToo bool) (Principal, error) {
+	p, d, csrf, err := s.session(ctx, r, ip, pendingToo)
+	if err != nil {
+		return Principal{}, err
+	}
+	if err := checkCSRF(r, d, csrf); err != nil {
+		return Principal{}, err
+	}
+	return p, nil
+}
+
+// session is the valid session the request's cookie names, with its domain and CSRF token; a pending session counts
+// only with pendingToo.
+func (s *Service) session(ctx context.Context, r *http.Request, ip netip.Addr, pendingToo bool) (Principal, domain, string, error) {
 	found, _, d, err := s.sessionOf(ctx, r)
 	if err != nil {
-		return Principal{}, s.failedSession(ctx, r, d, ip, err)
+		return Principal{}, d, "", s.failedSession(ctx, r, d, ip, err)
 	}
 	var valid []ValidSessionRow
 	life := s.snapshot.Load().sites[d.site].sessions[d.surface]
@@ -286,19 +299,16 @@ func (s *Service) authenticate(ctx context.Context, r *http.Request, ip netip.Ad
 		}
 		return s.queries.TouchSession(ctx, tx, found.SessionID)
 	}); err != nil {
-		return Principal{}, fmt.Errorf("authenticate: %w", err)
+		return Principal{}, d, "", fmt.Errorf("authenticate: %w", err)
 	}
 	if len(valid) == 0 || valid[0].Level == levelPending && !pendingToo {
-		return Principal{}, ErrNoSession
-	}
-	if err := checkCSRF(r, d, valid[0].CsrfToken); err != nil {
-		return Principal{}, err
+		return Principal{}, d, "", ErrNoSession
 	}
 	return Principal{
 		user: UserID(found.UserID), account: AccountID(found.AccountID), site: d.site, surface: d.surface,
 		session: SessionID(found.SessionID), level: valid[0].Level, factorVersion: valid[0].FactorVersion,
 		consentPending: valid[0].ConsentPending,
-	}, nil
+	}, d, valid[0].CsrfToken, nil
 }
 
 // sessionOf finds the session the request's cookie names, on its Host's site and surface, with no scope, and returns

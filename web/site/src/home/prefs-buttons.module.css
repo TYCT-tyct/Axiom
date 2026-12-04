@@ -1,0 +1,97 @@
+/* A guest's language and theme on the website's bar (topbar design .tblang, .tbthm, .tbtip): the globe with the
+   language's name, the sea icon, and the hint under it when a press follows the system again. */
+.globe,
+.icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r8);
+  background: transparent;
+  font: inherit;
+  color: var(--t2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: var(--tx-colour);
+}
+
+.icon {
+  width: 44px;
+  padding: 0;
+}
+
+.globe:hover,
+.icon:hover,
+.globe[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--t1);
+}
+
+.globe:hover {
+  --icon-hover: 1;
+}
+
+.globe:focus-visible,
+.icon:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.hint {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  z-index: 7;
+  padding: 4px 10px;
+  border-radius: var(--rPill);
+  background: var(--pop);
+  box-shadow: 0 0 0 var(--bw) var(--line2);
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity var(--d-base) var(--ease-in-water);
+}
+
+/* in the phone's menu sheet the bar's last line is at the bottom, so the hint goes above the icon */
+.hint[data-up] {
+  top: auto;
+  bottom: 48px;
+}
+
+.hint[data-on] {
+  opacity: 1;
+}
+
+.panel {
+  width: 288px;
+}
+
+@media (width >= 640px) {
+  .globe,
+  .icon {
+    height: 36px;
+    min-width: 36px;
+  }
+
+  .icon {
+    width: 36px;
+  }
+
+  .hint {
+    top: 44px;
+  }
+}

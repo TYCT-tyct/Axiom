@@ -160,6 +160,9 @@ type openRouterListing struct {
 	built  time.Time                    // when the build began; the snapshot of the same build carries it too
 	models []orModel                    // in the snapshot's order
 	index  map[catalog.ModelID]int      // where each model is in models
+	// direct are the models served only in a direct format (embeddings, rerank): OpenRouter's object cannot describe
+	// them, so they are on the models pages (ModelList.Public) and not in this list.
+	direct []orModel
 }
 
 // shows says whether the model is in this list for this key: the build had a route for it and the key may call it. The
@@ -187,6 +190,8 @@ func newOpenRouterListing(snap *catalog.Snapshot, prices map[catalog.ModelID]bil
 		if ok {
 			l.index[m.ID] = len(l.models)
 			l.models = append(l.models, e)
+		} else if e, ok := l.directOf(m, prices, byModel[m.ID]); ok {
+			l.direct = append(l.direct, e)
 		}
 	}
 	return l, nil
@@ -235,6 +240,28 @@ func (l *openRouterListing) modelOf(m catalog.Model, prices map[catalog.ModelID]
 	return e, true, nil
 }
 
+// directOf is the pages' entry for a model the build serves only in a direct format, ok false when it also serves
+// another format, the build has no route for it, no rule prices it or its public name resolves elsewhere.
+func (l *openRouterListing) directOf(m catalog.Model, prices map[catalog.ModelID]billing.Sold, endpoints []routing.Endpoint) (orModel, bool) {
+	_, serves := m.Serving()
+	serving, direct := m.ServingDirect()
+	sold, priced := prices[m.ID]
+	if _, routed := l.served[m.ID]; serves || !direct || !routed || !priced {
+		return orModel{}, false
+	}
+	id, ok := l.publicID(m)
+	if !ok {
+		return orModel{}, false
+	}
+	served := make([]uuid.UUID, len(endpoints))
+	for i, ep := range endpoints {
+		served[i] = uuid.UUID(ep.ID)
+	}
+	e := orModel{model: m.ID, author: m.Author, search: strings.ToLower(id), sold: sold, served: served, serving: serving}
+	e.ID, e.Name, e.pageEndpoints, e.rerank = id, nameOf(id), publicEndpointsOf(endpoints), rerankOnly(endpoints)
+	return e, true
+}
+
 // publicID is the name the model is served and fetched under: its standard ID, the slug without the internal version
 // suffix ("acme/claude@20250929" is listed and called as "acme/claude"). The catalog lists a model only when that name
 // resolves to it (catalog's requireListable), and a name that does not is left out of the list: a client could neither
@@ -269,6 +296,7 @@ type orModel struct {
 	served        []uuid.UUID
 	serving       catalog.Serving
 	pageEndpoints []publicEndpoint
+	rerank        bool // served only as rerank (rerankOnly)
 }
 
 // orEntry is one model as OpenRouter's model object has it (spec `Model`): the members the catalog's spec and the price

@@ -217,11 +217,7 @@ function ChartTable({
       <thead>
         <tr>
           <th scope="col">{t("chart.time")}</th>
-          {series.map((one) => (
-            <th key={one.key} scope="col">
-              {one.label}
-            </th>
-          ))}
+          <SeriesHeads series={series} />
         </tr>
       </thead>
       <tbody>
@@ -398,6 +394,15 @@ function Chart({ kind, ...props }: ChartProps & { kind: "bar" | "line" }) {
 }
 
 // BarChart stacks its series in each slot.
+// The column heads of a chart's table for a screen reader: one per series.
+export function SeriesHeads({ series }: { series: readonly { key: string; label: string }[] }) {
+  return series.map((one) => (
+    <th key={one.key} scope="col">
+      {one.label}
+    </th>
+  ));
+}
+
 export function BarChart(props: ChartProps) {
   return <Chart kind="bar" {...props} />;
 }

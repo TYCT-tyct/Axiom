@@ -15,7 +15,7 @@ async function openModels(page: Page) {
   // the sign-in pages' code is asked for once the models are drawn; the press waits for it to have come
   const pages = page.waitForResponse(/\/assets\/register-[\w-]+\.js$/);
   await page.goto(models);
-  await expect(page.getByRole("heading", { level: 1, name: "模型与价格" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "模型", exact: true })).toBeVisible();
   await pages;
   await page.evaluate(() => Object.assign(window, { sameDocument: true }));
 }

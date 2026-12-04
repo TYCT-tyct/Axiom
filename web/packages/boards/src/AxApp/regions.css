@@ -208,7 +208,6 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov :is(.ni,.ib,.gsw,.icc,.pmi,.kit,.btn):hover .ic-byok .a1{transform:translateY(1px)}
 .ov :is(.ni,.ib,.gsw,.icc,.pmi,.kit,.btn):hover .ic-budget .gn{transform:rotate(calc(var(--g,0deg) + 24deg))}
 .ov :is(.ni,.ib,.gsw,.icc,.pmi,.kit,.btn):hover .ic-security .a2{transform:translateY(-1.5px)}
-.ov :is(.ni,.ib,.gsw,.icc,.pmi,.kit,.btn):hover .ic-docs .a1{transform:translateY(-1px)}
 .ov :is(.ni,.ib,.gsw,.icc,.pmi,.kit,.btn):hover .ic-status .a1{transform:scaleY(1.18)}
 .ov :is(.ni,.ib,.gsw,.icc,.pmi,.kit,.btn):hover .ic-collapse .a2{transform:translateX(-1.5px)}
 .ov.mred .abody,.ov.mred .sbar{transition:none}

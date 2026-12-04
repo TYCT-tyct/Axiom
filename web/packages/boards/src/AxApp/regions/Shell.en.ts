@@ -19,8 +19,6 @@ export default {
   "ma57cfcb842": "Help",
   "me0b97e179f": "Report a problem",
   "mc044f887b3": "Contact us",
-  "m2687ccdbb1": "Docs",
-  "m83db2e5d84": "Models and pricing",
   "me8a4f7c09d": "Service status",
   "mfea405f9b0": "Overview",
   "m42723e8b49": "Usage",

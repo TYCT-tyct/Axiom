@@ -55,6 +55,8 @@ func TestPublicModelsAreTheServedCatalogAtTheAudiencePrice(t *testing.T) {
 			{Name: "alpha-1", ContextLength: 1_000_000, MaxOutput: 1000, Streams: true, Abilities: []string{}, Verified: true, Pricing: wantPricing, SourceClass: "official"},
 			{Name: "alpha-2", ContextLength: 1_000_000, MaxOutput: 1000, Streams: true, Abilities: []string{}, Verified: true, Pricing: wantPricing, SourceClass: "official"},
 		},
+		// The catalog's model, for the page's catalog facts, and the parameters GET /api/v1/models lists for it.
+		Catalog: r.alpha, SupportedParameters: []string{"temperature", "top_p", "max_tokens", "max_completion_tokens", "stop"},
 	}
 	if diff := cmp.Diff(want, got[0], comparePrices); diff != "" {
 		t.Errorf("alpha (-want +got):\n%s", diff)

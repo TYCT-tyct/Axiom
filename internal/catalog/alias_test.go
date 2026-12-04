@@ -244,3 +244,32 @@ func TestFreeEntryListingGate(t *testing.T) {
 		return err
 	}(), "must have a zero price")
 }
+
+// TestAliasOf: a model is named by the aliases that point at it now, the first in byte order, and a model an alias was
+// moved away from by none.
+func TestAliasOf(t *testing.T) {
+	t.Parallel()
+	s := newStore(t)
+	alpha, _ := s.seed("acme/alpha", basicSpec, basic)
+	beta, _ := s.seed("acme/beta", basicSpec, basic)
+	s.list(alpha)
+	s.list(beta)
+	for _, a := range []struct {
+		name  string
+		model catalog.ModelID
+	}{{"~acme/zeta-latest", beta}, {"~acme/family-latest", alpha}, {"~acme/family-latest", beta}} {
+		if err := s.saveAlias(a.name, a.model); err != nil {
+			t.Fatal(err)
+		}
+	}
+	snap, err := s.c.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name, ok := snap.AliasOf(beta); name != "~acme/family-latest" || !ok {
+		t.Errorf("beta's alias is %q, %v; want ~acme/family-latest", name, ok)
+	}
+	if name, ok := snap.AliasOf(alpha); ok {
+		t.Errorf("alpha keeps the alias %q that moved away", name)
+	}
+}

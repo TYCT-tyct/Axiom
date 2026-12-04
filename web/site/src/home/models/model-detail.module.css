@@ -1,0 +1,365 @@
+/* A model's page (models_page.css .mdd .mdback .mddh .mddt .mddid .mddm .mdda .mddd .mdfacts .mdsec .mds,
+   models_page3.css .mdcols .mdrail .mdstk). */
+.page {
+  width: 100%;
+}
+
+.detail {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding-top: 4px;
+}
+
+.detail.desk {
+  max-width: 1200px;
+}
+
+.back {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  margin-left: -6px;
+  padding: 0 10px 0 4px;
+  border-radius: var(--r8);
+  font-size: var(--fs14);
+  color: var(--t2);
+  text-decoration: none;
+  transition: var(--tx-colour);
+}
+
+.back:hover {
+  background: var(--hover);
+  color: var(--t1);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.titles h1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--fs24);
+  line-height: var(--lh24);
+  font-weight: 500;
+  color: var(--t1);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  color: var(--t2);
+}
+
+.id code {
+  font-family: var(--family-mono);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  composes: soft14 from "@axiom/ui/shared.module.css";
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+  row-gap: 2px;
+  margin: 6px 0 0;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.description {
+  max-width: 720px;
+  margin: 20px 0 0;
+  font-size: var(--fs16);
+  line-height: 26px;
+  color: var(--t1);
+  text-wrap: pretty;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  margin: 28px 0 0;
+  border-radius: var(--r12);
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--cardBg);
+}
+
+.facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 16px 20px;
+}
+
+.facts > div + div {
+  box-shadow: inset var(--bw) 0 0 var(--line);
+}
+
+.facts dt,
+.facts .note {
+  margin: 0;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.facts dd {
+  order: 0;
+  margin: 0;
+  font-size: var(--fs24);
+  line-height: var(--lh24);
+  font-weight: 500;
+  color: var(--t1);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  column-gap: 48px;
+  margin-top: 40px;
+  align-items: start;
+}
+
+.contents {
+  position: sticky;
+  top: 56px;
+  z-index: 4;
+  display: flex;
+  gap: 2px;
+  margin: 32px -8px 0;
+  padding: 8px;
+  background: var(--page);
+  box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.contents a {
+  position: relative;
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r8);
+  font-size: var(--fs14);
+  line-height: 32px;
+  color: var(--t2);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: var(--tx-colour);
+}
+
+.contents a:hover {
+  color: var(--t1);
+}
+
+.contents a.on {
+  background: var(--hover);
+  color: var(--t1);
+}
+
+.contents.rail {
+  top: 132px;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.contents.rail a {
+  height: 34px;
+  line-height: 34px;
+}
+
+.sections {
+  min-width: 0;
+}
+
+.section {
+  padding-top: 40px;
+  scroll-margin-top: 128px;
+}
+
+.columns .section:first-child {
+  padding-top: 0;
+}
+
+.section h2 {
+  margin: 0;
+  font-size: var(--fs16);
+  line-height: var(--lh16);
+  font-weight: 500;
+  color: var(--t1);
+  text-wrap: balance;
+}
+
+/* the slim title bar under the site's bar, once the header has gone */
+.slim {
+  position: sticky;
+  top: 56px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 60px;
+  margin-bottom: -60px;
+  background: var(--page);
+  box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--line);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  pointer-events: none;
+  transition:
+    opacity var(--d-base) var(--ease-in-water),
+    transform var(--d-base) var(--ease-in-water),
+    visibility 0s var(--ease-in-water) var(--d-base);
+}
+
+.slim.shown {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity var(--d-base) var(--ease-in-water),
+    transform var(--d-base) var(--ease-in-water),
+    visibility 0s;
+}
+
+.slim b {
+  font-size: var(--fs16);
+  font-weight: 500;
+  color: var(--t1);
+  white-space: nowrap;
+}
+
+.slim code {
+  font-family: var(--family-mono);
+  font-size: var(--fs12);
+  color: var(--t2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gap {
+  flex: 1;
+}
+
+.back:focus-visible,
+.contents a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (width < 1100px) {
+  .facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .facts > div:nth-child(4n + 1) {
+    box-shadow: inset 0 var(--bw) 0 var(--line);
+  }
+
+  .facts > div:nth-child(n + 5) {
+    box-shadow:
+      inset var(--bw) 0 0 var(--line),
+      inset 0 var(--bw) 0 var(--line);
+  }
+
+  .facts > div:first-child {
+    box-shadow: none;
+  }
+
+  .facts > div:nth-child(5) {
+    box-shadow: inset 0 var(--bw) 0 var(--line);
+  }
+}
+
+@media (width < 640px) {
+  .header {
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .description {
+    margin-top: 16px;
+  }
+
+  .actions {
+    margin-top: 16px;
+  }
+
+  .actions > * {
+    flex: 1;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 20px;
+  }
+
+  .facts > div {
+    padding: 14px 16px;
+  }
+
+  .facts > div,
+  .facts > div:nth-child(n + 5) {
+    box-shadow: inset 0 var(--bw) 0 var(--line);
+  }
+
+  .facts > div:nth-child(even) {
+    box-shadow:
+      inset var(--bw) 0 0 var(--line),
+      inset 0 var(--bw) 0 var(--line);
+  }
+
+  .facts > div:nth-child(2) {
+    box-shadow: inset var(--bw) 0 0 var(--line);
+  }
+
+  .contents {
+    margin: 24px -16px 0;
+    padding: 8px 12px;
+  }
+
+  .contents a {
+    height: 36px;
+    line-height: 36px;
+  }
+
+  .section {
+    padding-top: 32px;
+  }
+}

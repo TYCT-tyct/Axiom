@@ -1,0 +1,155 @@
+/* 评测 and 能力 (models_page2.css .mdbench .mdbr .mdbb, models_page.css .mdcap .mdparams). */
+.pending {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  color: var(--t2);
+}
+
+.scores {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  border-radius: var(--r12);
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--cardBg);
+}
+
+.score {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 32px;
+  align-items: center;
+  column-gap: 16px;
+  min-height: 32px;
+  font-size: var(--fs14);
+  color: var(--t1);
+}
+
+.score > span:first-child {
+  color: var(--t2);
+}
+
+.score b {
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--hover);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--c0);
+  transform: scaleX(var(--w));
+  transform-origin: left;
+}
+
+.rank {
+  margin: 8px 0 0;
+  font-size: var(--fs12);
+  color: var(--t2);
+}
+
+.blocks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.block,
+.params {
+  padding: 16px 20px;
+  border-radius: var(--r12);
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  background: var(--cardBg);
+}
+
+.block h3,
+.params h3 {
+  margin: 0 0 8px;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  font-weight: 500;
+  color: var(--t2);
+}
+
+.block ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.block li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: var(--fs14);
+  color: var(--t2);
+}
+
+.block li.on {
+  color: var(--t1);
+}
+
+.block li svg,
+.block li i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.block li i {
+  position: relative;
+}
+
+.block li i::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 7.75px;
+  height: 0.5px;
+  background: var(--line3);
+}
+
+.params {
+  margin-top: 16px;
+}
+
+.params div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.params code {
+  padding: 2px 8px;
+  line-height: var(--lh12);
+  color: var(--t1);
+}
+
+.params p {
+  margin: 0;
+  font-size: var(--fs14);
+  color: var(--t2);
+}
+
+@media (width < 640px) {
+  .blocks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

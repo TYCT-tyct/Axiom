@@ -34,10 +34,30 @@
     },
     "site/home": {
       "common": ["brand", "preferences", "newVersion"],
-      "site": [""],
+      "site": [
+        "home",
+        "navigation",
+        "models",
+        "signIn",
+        "topbar",
+        "search",
+        "feedback",
+        "board",
+        "language",
+        "sections",
+        "theme",
+        "script",
+        "eggs",
+        "reserved",
+        "footer"
+      ],
       "site-regions": [""]
     },
     "site/models": {
+      "common": ["brand", "preferences", "newVersion", "publicModels", "state"],
+      "site": [""]
+    },
+    "site/model-pages": {
       "common": ["brand", "preferences", "newVersion", "publicModels", "state"],
       "site": [""]
     },
@@ -51,7 +71,8 @@
     "admin": "admin/src/main.tsx"
   },
   "entries": {
-    "site/models": "site/src/models.tsx"
+    "site/models": "site/src/models.tsx",
+    "site/model-pages": "site/src/model-pages/routes.tsx"
   },
   "faces": [
     {
@@ -65,7 +86,7 @@
       "descriptors": {
         "size-adjust": "105%"
       },
-      "pages": ["console", "admin", "site/home", "site/models"],
+      "pages": ["console", "admin", "site/home", "site/models", "site/model-pages"],
       "text": {
         "script": "latin"
       }
@@ -77,7 +98,7 @@
       "axes": {
         "wght": 400
       },
-      "pages": ["console", "admin", "site/home", "site/models"],
+      "pages": ["console", "admin", "site/home", "site/models", "site/model-pages"],
       "text": {
         "script": "latin"
       }
@@ -110,7 +131,6 @@
       "split": true,
       "pages": [
         "site/home",
-        "site/models",
         "site/first",
         "console/auth/login-frame",
         "console/auth/sign-in",
@@ -123,6 +143,19 @@
         "script": "han"
       },
       "preload": ["site/first"]
+    },
+    {
+      "family": "Axiom CJK Models",
+      "source": "cjk-body",
+      "weight": "400",
+      "axes": {
+        "wght": 330
+      },
+      "split": true,
+      "pages": ["site/models", "site/model-pages"],
+      "text": {
+        "script": "han"
+      }
     },
     {
       "family": "Axiom CJK Console",
@@ -158,6 +191,7 @@
       "pages": [
         "site/home",
         "site/models",
+        "site/model-pages",
         "console/auth/sign-in",
         "console/auth/mfa",
         "console/auth/consent",
@@ -213,6 +247,7 @@
       "pages": [
         "site/home",
         "site/models",
+        "site/model-pages",
         "console/auth/sign-in",
         "console/auth/mfa",
         "console/auth/consent",

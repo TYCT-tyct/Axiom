@@ -1267,6 +1267,27 @@ func (e ErrorCode) Valid() bool {
 	}
 }
 
+// Defines values for FeedbackKind.
+const (
+	FeedbackData     FeedbackKind = "data"
+	FeedbackLanguage FeedbackKind = "language"
+	FeedbackModel    FeedbackKind = "model"
+)
+
+// Valid indicates whether the value is a known member of the FeedbackKind enum.
+func (e FeedbackKind) Valid() bool {
+	switch e {
+	case FeedbackData:
+		return true
+	case FeedbackLanguage:
+		return true
+	case FeedbackModel:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GroupConnectionKeySource.
 const (
 	Make  GroupConnectionKeySource = "make"
@@ -1339,6 +1360,27 @@ func (e LegalDocumentLocale) Valid() bool {
 	case En:
 		return true
 	case Zh:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LineTraining.
+const (
+	LineTrainsNo      LineTraining = "no"
+	LineTrainsUnknown LineTraining = "unknown"
+	LineTrainsYes     LineTraining = "yes"
+)
+
+// Valid indicates whether the value is a known member of the LineTraining enum.
+func (e LineTraining) Valid() bool {
+	switch e {
+	case LineTrainsNo:
+		return true
+	case LineTrainsUnknown:
+		return true
+	case LineTrainsYes:
 		return true
 	default:
 		return false
@@ -4868,6 +4910,32 @@ type FactorChange struct {
 	RecoveryCodes []string `json:"recovery_codes"`
 }
 
+// Feedback defines model for Feedback.
+type Feedback struct {
+	// AccountId An account's ID (TypeID).
+	AccountId *AccountId `json:"account_id,omitempty"`
+	At        time.Time  `json:"at"`
+
+	// Id An ID of a supplier, group, model, price row or rule, in the usual lower-case UUID text.
+	Id      Uuid         `json:"id"`
+	Kind    FeedbackKind `json:"kind"`
+	ModelId *string      `json:"model_id,omitempty"`
+	Page    *string      `json:"page,omitempty"`
+
+	// SiteId A site's ID (TypeID).
+	SiteId SiteId `json:"site_id"`
+	Text   string `json:"text"`
+}
+
+// FeedbackKind defines model for FeedbackKind.
+type FeedbackKind string
+
+// FeedbackList defines model for FeedbackList.
+type FeedbackList struct {
+	Data       []Feedback `json:"data"`
+	NextCursor *string    `json:"next_cursor,omitempty"`
+}
+
 // FileParserConfigTest defines model for FileParserConfigTest.
 type FileParserConfigTest struct {
 	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
@@ -5088,6 +5156,45 @@ type LegalDocumentVersion struct {
 	Locale  *LegalDocumentLocale `json:"locale,omitempty"`
 	Version int                  `json:"version"`
 }
+
+// LineProfile defines model for LineProfile.
+type LineProfile struct {
+	Codename string `json:"codename"`
+
+	// Name The public name; absent while the line is shown by its codename.
+	Name          *string `json:"name,omitempty"`
+	Region        *string `json:"region,omitempty"`
+	RetentionDays *int    `json:"retention_days,omitempty"`
+
+	// TrainsOnRequests Whether the line's terms let it train on requests; `unknown` until an operator records them.
+	TrainsOnRequests LineTraining `json:"trains_on_requests"`
+}
+
+// LineProfileList defines model for LineProfileList.
+type LineProfileList struct {
+	Data []LineProfile `json:"data"`
+}
+
+// LineProfileRequest defines model for LineProfileRequest.
+type LineProfileRequest struct {
+	// Name Absent to show the codename.
+	Name *string `json:"name,omitempty"`
+
+	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
+	Reason Reason `json:"reason,omitempty"`
+
+	// Region Absent when not recorded.
+	Region *string `json:"region,omitempty"`
+
+	// RetentionDays Absent when the terms do not say; 0 is not kept.
+	RetentionDays *int `json:"retention_days,omitempty"`
+
+	// TrainsOnRequests Whether the line's terms let it train on requests; `unknown` until an operator records them.
+	TrainsOnRequests LineTraining `json:"trains_on_requests"`
+}
+
+// LineTraining Whether the line's terms let it train on requests; `unknown` until an operator records them.
+type LineTraining string
 
 // LoginField defines model for LoginField.
 type LoginField string
@@ -9574,6 +9681,24 @@ type RemoveEgressProxyParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// ListFeedbackParams defines parameters for ListFeedback.
+type ListFeedbackParams struct {
+	SiteId *SiteId       `form:"site_id,omitempty" json:"site_id,omitempty"`
+	Kind   *FeedbackKind `form:"kind,omitempty" json:"kind,omitempty"`
+
+	// Cursor Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit How many items a page holds at most.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// SetLineProfileParams defines parameters for SetLineProfile.
+type SetLineProfileParams struct {
+	// IdempotencyKey A UUID the caller chooses for one intended change. Sending the request again with the same key, after a lost response, returns the first result instead of doing it twice.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // ListModelsParams defines parameters for ListModels.
 type ListModelsParams struct {
 	Status     *ModelStatus `form:"status,omitempty" json:"status,omitempty"`
@@ -10608,6 +10733,9 @@ type UpdateEgressProxyJSONRequestBody = EgressProxyUpdate
 
 // RemoveEgressProxyJSONRequestBody defines body for RemoveEgressProxy for application/json ContentType.
 type RemoveEgressProxyJSONRequestBody = ReasonRequest
+
+// SetLineProfileJSONRequestBody defines body for SetLineProfile for application/json ContentType.
+type SetLineProfileJSONRequestBody = LineProfileRequest
 
 // CreateModelJSONRequestBody defines body for CreateModel for application/json ContentType.
 type CreateModelJSONRequestBody = ModelCreate

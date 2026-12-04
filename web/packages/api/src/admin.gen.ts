@@ -3800,6 +3800,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feedback visitors sent from the models pages
+         * @description What `sendFeedback` stored, newest first, of one site or all, optionally of one kind: a missing model, a missing language, or a page that is wrong or unclear. The account is present when the sender was signed in.
+         */
+        get: operations["listFeedback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The public profile of every line
+         * @description Every selected supplier group of the platform and of the sites (never an account's own provider key), by its codename, with what the public lines page shows of it: the name and region the operators gave it and the data policy its terms state. A group nobody recorded anything for shows its codename and `unknown`.
+         */
+        get: operations["listLineProfiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/lines/{codename}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set what the public pages say of a line
+         * @description Replaces the line's public name, region and data policy. The name is ours, never the supplier's or its upstream's: it is what visitors see in place of the codename. `trains_on_requests` and `retention_days` are filled from the supplier's terms; `unknown` and an absent `retention_days` are what the page shows when the terms say nothing. The change shows on the public pages within a minute and is audited. A codename no selectable group has is a 404.
+         */
+        put: operations["setLineProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8047,6 +8107,49 @@ export interface components {
             data: components["schemas"]["AdminAnnouncement"][];
             /** @description Null on the last page. */
             next_cursor: string | null;
+        };
+        /** @enum {string} */
+        FeedbackKind: "model" | "language" | "data";
+        FeedbackList: {
+            data: components["schemas"]["Feedback"][];
+            next_cursor?: string;
+        };
+        Feedback: {
+            id: components["schemas"]["Uuid"];
+            /** Format: date-time */
+            at: string;
+            site_id: components["schemas"]["SiteId"];
+            account_id?: components["schemas"]["AccountId"];
+            kind: components["schemas"]["FeedbackKind"];
+            text: string;
+            page?: string;
+            model_id?: string;
+        };
+        /**
+         * @description Whether the line's terms let it train on requests; `unknown` until an operator records them.
+         * @enum {string}
+         */
+        LineTraining: "yes" | "no" | "unknown";
+        LineProfileList: {
+            data: components["schemas"]["LineProfile"][];
+        };
+        LineProfile: {
+            codename: string;
+            /** @description The public name; absent while the line is shown by its codename. */
+            name?: string;
+            region?: string;
+            trains_on_requests: components["schemas"]["LineTraining"];
+            retention_days?: number;
+        };
+        LineProfileRequest: {
+            /** @description Absent to show the codename. */
+            name?: string;
+            /** @description Absent when not recorded. */
+            region?: string;
+            trains_on_requests: components["schemas"]["LineTraining"];
+            /** @description Absent when the terms do not say; 0 is not kept. */
+            retention_days?: number;
+            reason?: components["schemas"]["Reason"];
         };
     };
     responses: {
@@ -15393,6 +15496,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OperationsApproval"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listFeedback: {
+        parameters: {
+            query?: {
+                site_id?: components["schemas"]["SiteId"];
+                kind?: components["schemas"]["FeedbackKind"];
+                /** @description Where the next page starts: the `next_cursor` of the previous page, unchanged. It is opaque, only valid for the same filters, and a malformed one is a 400. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description How many items a page holds at most. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of feedback. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    listLineProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lines. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineProfileList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    setLineProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the caller chooses for one intended change. Sending the request again with the same key, after a lost response, returns the first result instead of doing it twice. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                codename: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LineProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description The line as changed. */
+            200: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineProfile"];
                 };
             };
             400: components["responses"]["BadRequest"];

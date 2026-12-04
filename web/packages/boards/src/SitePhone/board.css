@@ -2135,4 +2135,35 @@ body{margin:0}
 .tr .lens.wh-under{--lv:color-mix(in srgb,var(--bg) 18%,transparent)}
 .tr .lens.wh-under::before{backdrop-filter:blur(2px);}
 
+/* ---- the shared top bar (2026-12): search, 模型 ▾, 排行榜 ▾, 文档; the chevron says it opens and turns while open */
+.site .ho .hnt{gap:4px}
+.site .ho .hch{flex:none;width:12px;height:12px;margin:1px -4px 0 0;color:var(--text2);transition:transform var(--d-base) var(--ease-tide)}
+.site .ho .hnt[aria-expanded="true"]{background:var(--hover);color:var(--text1)}
+.site .ho .hnt[aria-expanded="true"] .hch{transform:rotate(180deg)}
+.site .ho .hsr{gap:8px;width:208px;justify-content:flex-start;margin-right:8px;padding:0 8px 0 12px;box-shadow:inset 0 0 0 var(--bw) var(--lineStrong)}
+.site .ho .hsr:hover{box-shadow:inset 0 0 0 var(--bw) var(--text2)}
+.site .ho .hsr > span{flex:1;text-align:left}
+.site .ho .hsr svg{flex:none}
+.site .ho :is(.hsr,.hsp) kbd{font-family:'Axiom Mono','Axiom CJK',monospace;font-size:12px;line-height:18px;padding:0 5px;border-radius:4px;box-shadow:inset 0 0 0 var(--bw) var(--line);color:var(--text2)}
+.site.d .ho .hsrb{display:none}
+.site .ho .bar .ghost.icon.hsrb{margin-right:0}
+.site .ho :is(.hnt,.hsr,.hsrb):focus-visible,.site .ho :is(.hnr,.hspr,.hchip,.hspa,.hspx):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.site .isl .hnt{height:36px}
+
+/* the phone menu: 模型 and 排行榜 fold open in place */
+.site .sheet{overflow-y:auto}
+.site .shl .hsx{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer}
+.site .shl .hsx .hch{width:20px;height:20px;color:var(--text2);transition:transform var(--d-base) var(--ease-tide)}
+.site .shl .hsx.on .hch{transform:rotate(180deg)}
+.site .shl .hsxb{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--d-base) var(--ease-tide)}
+.site .shl .hsxb.on{grid-template-rows:1fr}
+.site .shl .hsxc{min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s var(--d-hover)}
+.site .shl .hsxb.on .hsxc{visibility:visible;transition:visibility 0s}
+.site .shl .hsr2{display:flex;align-items:center;gap:12px;height:48px;padding:0 4px;font-size:16px;line-height:24px;color:var(--text1);text-decoration:none}
+.site .shl .hsr2:first-child{margin-top:4px}
+.site .shl .hsr2:last-child{margin-bottom:8px}
+.site .shl .hsr2 svg{flex:none;color:var(--text2)}
+.site .shl .hsr2 em{margin-left:auto;font-style:normal;font-size:12px;color:var(--text2)}
+
+
 /* jscpd:ignore-end */

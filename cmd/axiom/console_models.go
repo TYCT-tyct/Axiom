@@ -6,6 +6,9 @@ import (
 	"slices"
 	"strings"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	"axiom/internal/accounts"
 	"axiom/internal/billing"
 	"axiom/internal/catalog"
 	"axiom/internal/gateway"
@@ -22,31 +25,46 @@ type modelProjection interface {
 // a key (gateway.PublicAudience). A site may keep its prices to signed-in members; the models, their limits and
 // endpoints stay public, only the prices are left out.
 func (c consoleAPI) ListPublicModels(ctx context.Context, request consoleapi.ListPublicModelsRequestObject) (consoleapi.ListPublicModelsResponseObject, error) {
-	audience, prices := gateway.PublicAudience(callOf(ctx).site)
-	return consoleapi.ListPublicModels200JSONResponse(c.publicModels(request.Params, audience, prices)), nil
+	site := callOf(ctx).site
+	audience, prices := gateway.PublicAudience(site)
+	return consoleapi.ListPublicModels200JSONResponse(c.publicModels(request.Params, c.siteModels(site, audience), prices)), nil
 }
+
+// siteModels is what site publishes to audience on its public pages. A node builds one projection, from the main
+// site's published prices (salePrices), so it is the main site's alone: another site's pages list none of its models
+// or lines rather than the main site's.
+func (c consoleAPI) siteModels(site accounts.Site, audience billing.Audience) []gateway.PublicModel {
+	if !c.publishes(site) {
+		return nil
+	}
+	return c.models.Public(audience)
+}
+
+// publishes says whether site's pages and accounts are shown the node's projection: only the main site's are.
+func (c consoleAPI) publishes(site accounts.Site) bool { return c.models != nil && site.Main }
 
 // ListAccountModels answers the console's models and prices page at the signed-in account's current tier. The account
 // row is read in the session's own scope; a tier change shows on the next request. Prices are always part of this
-// answer, whether or not the site publishes them to visitors: the caller is a member of the site.
+// answer, whether or not the site publishes them to visitors: the caller is a member of the site. An account of a site
+// the projection is not published on is offered none of it, as that site's public pages are not (siteModels).
 func (c consoleAPI) ListAccountModels(ctx context.Context, request consoleapi.ListAccountModelsRequestObject) (consoleapi.ListAccountModelsResponseObject, error) {
-	principal := callOf(ctx).principal
-	tier, err := c.accounts.AccountTier(ctx, principal)
-	if err != nil {
-		return nil, err
+	cl := callOf(ctx)
+	var models []gateway.PublicModel
+	if c.publishes(cl.site) {
+		tier, err := c.accounts.AccountTier(ctx, cl.principal)
+		if err != nil {
+			return nil, err
+		}
+		models = c.siteModels(cl.site, billing.Audience{Account: cl.principal.AccountID(), Tier: tier})
 	}
-	audience := billing.Audience{Account: principal.AccountID(), Tier: tier}
-	return consoleapi.ListAccountModels200JSONResponse(c.publicModels(consoleapi.ListPublicModelsParams(request.Params), audience, true)), nil
+	return consoleapi.ListAccountModels200JSONResponse(c.publicModels(consoleapi.ListPublicModelsParams(request.Params), models, true)), nil
 }
 
-// publicModels filters the projection and writes it in the contract's shape. Filtering here, not in the gateway, keeps
-// the pages' three query parameters together with the shape they narrow. prices says whether this caller may see the
-// sale prices; when it is false, a model's and an endpoint's pricing is left out rather than sent as zero.
-func (c consoleAPI) publicModels(params consoleapi.ListPublicModelsParams, audience billing.Audience, prices bool) consoleapi.PublicModelList {
-	var models []gateway.PublicModel
-	if c.models != nil {
-		models = c.models.Public(audience)
-	}
+// publicModels filters the projected models and writes them in the contract's shape. Filtering here, not in the
+// gateway, keeps the pages' three query parameters together with the shape they narrow. prices says whether this caller
+// may see the sale prices; when it is false, a model's and an endpoint's pricing is left out rather than sent as zero.
+func (c consoleAPI) publicModels(params consoleapi.ListPublicModelsParams, models []gateway.PublicModel, prices bool) consoleapi.PublicModelList {
+	snap := c.catalogNow() // nil when stale: the catalog's facts are left out, as an older node does
 	list := consoleapi.PublicModelList{Data: make([]consoleapi.PublicModel, 0, len(models))}
 	classes := map[string]consoleapi.SourceClassName{}
 	if c.classes != nil {
@@ -64,7 +82,9 @@ func (c consoleAPI) publicModels(params consoleapi.ListPublicModelsParams, audie
 		if params.Ability != nil && !slices.Contains(m.Abilities, string(*params.Ability)) {
 			continue
 		}
-		list.Data = append(list.Data, publicModelBody(m, c.search, prices, classes))
+		body := publicModelBody(m, c.search, prices, classes)
+		catalogFacts(&body, m, snap)
+		list.Data = append(list.Data, body)
 	}
 	return list
 }
@@ -96,7 +116,7 @@ func publicModelBody(m gateway.PublicModel, engines []websearch.Engine, prices b
 	endpoints := make([]consoleapi.PublicEndpoint, len(m.Endpoints))
 	for i, e := range m.Endpoints {
 		endpoints[i] = consoleapi.PublicEndpoint{
-			Name: e.Name, ContextLength: e.ContextLength, MaxOutput: e.MaxOutput, Streams: e.Streams,
+			Name: e.Name, ContextLength: e.ContextLength, MaxOutput: positive(e.MaxOutput), Streams: e.Streams,
 			Abilities: modelAbilities(e.Abilities), Verified: e.Verified,
 		}
 		if prices {
@@ -111,7 +131,7 @@ func publicModelBody(m gateway.PublicModel, engines []websearch.Engine, prices b
 	}
 	return consoleapi.PublicModel{
 		Id: m.ID, Name: m.Name, Author: m.Author,
-		ContextLength: m.ContextLength, MaxOutput: m.MaxOutput, Streams: m.Streams,
+		ContextLength: m.ContextLength, MaxOutput: positive(m.MaxOutput), Streams: m.Streams,
 		Abilities: abilities,
 		Pricing:   pricing,
 		Endpoints: &endpoints,
@@ -191,4 +211,88 @@ func publicPricing(pricing catalog.ScheduleView) consoleapi.ModelPricing {
 		Basis:    basis,
 		Rates:    rates,
 	}
+}
+
+// catalogFacts adds what the catalog says of m besides its sale: the author's name, its profile, family and alias, its
+// modalities and type, the parameters it honours and the vendor's US-dollar price (docs/domains/catalog.md「公开读取」).
+// Without a snapshot, or for a model the snapshot lacks, they are left out, as an older node leaves them.
+func catalogFacts(body *consoleapi.PublicModel, m gateway.PublicModel, snap *catalog.Snapshot) {
+	if m.SupportedParameters != nil {
+		params := slices.Clone(m.SupportedParameters)
+		body.SupportedParameters = &params
+	}
+	if snap == nil {
+		return
+	}
+	cm, ok := snap.Model(m.Catalog)
+	if !ok {
+		return
+	}
+	body.AuthorName = &cm.AuthorName
+	profile := cm.Profile()
+	body.Description, body.DescriptionZh = nonEmpty(profile.Description), nonEmpty(profile.DescriptionZh)
+	body.OpenWeights = profile.OpenWeights
+	if !profile.Released.IsZero() {
+		body.Released = &openapi_types.Date{Time: profile.Released}
+	}
+	body.Family = nonEmpty(cm.Family)
+	if alias, ok := snap.AliasOf(m.Catalog); ok {
+		body.Alias = &alias
+	}
+	inputs, outputs, kind := modalities(cm, m.Rerank)
+	body.InputModalities, body.OutputModalities, body.Type = &inputs, &outputs, &kind
+	if price, ok := snap.ReferencePrice(m.Catalog, "USD"); ok {
+		pricing := publicPricing(price.Schedule.View())
+		body.ReferencePricing = &pricing
+	}
+}
+
+// positive is n, or nil when it is not a positive number: a limit not declared is left out, never sent as 0.
+func positive(n int64) *int64 {
+	if n <= 0 {
+		return nil
+	}
+	return &n
+}
+
+func nonEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+// modalities are cm's modalities in the contract's shape and the type the pages file it under: rerank for a model
+// served only as rerank (gateway.PublicModel.Rerank), which reads text and answers with a ranking in text; otherwise the
+// last of image and audio it outputs, embedding for vectors, else text.
+func modalities(cm catalog.Model, rerank bool) (inputs []consoleapi.PublicModelInputModalities, outputs []consoleapi.PublicModelOutputModalities, kind consoleapi.PublicModelType) {
+	if rerank {
+		return []consoleapi.PublicModelInputModalities{consoleapi.PublicModelInputModalitiesText},
+			[]consoleapi.PublicModelOutputModalities{consoleapi.PublicModelOutputModalitiesText}, consoleapi.PublicModelTypeRerank
+	}
+	in, out := cm.Modalities()
+	kind = consoleapi.PublicModelTypeText
+	for _, m := range in {
+		inputs = append(inputs, consoleapi.PublicModelInputModalities(m))
+	}
+	for _, m := range out {
+		outputs = append(outputs, consoleapi.PublicModelOutputModalities(m))
+		if m != "text" {
+			kind = consoleapi.PublicModelType(m)
+		}
+	}
+	return inputs, outputs, kind
+}
+
+// catalogNow is the catalog's current snapshot, or nil when there is none or it is stale: the public reads then leave
+// out what only the catalog knows rather than fail.
+func (c consoleAPI) catalogNow() *catalog.Snapshot {
+	if c.catalog == nil {
+		return nil
+	}
+	snap, err := c.catalog.Current()
+	if err != nil {
+		return nil
+	}
+	return snap
 }

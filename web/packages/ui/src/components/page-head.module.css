@@ -34,11 +34,9 @@
 }
 
 .lede {
+  composes: soft14 from "./shared.module.css";
   max-width: 720px;
   margin: 6px 0 0;
-  font-size: var(--fs14);
-  line-height: var(--lh14);
-  color: var(--t2);
 }
 
 .actions {

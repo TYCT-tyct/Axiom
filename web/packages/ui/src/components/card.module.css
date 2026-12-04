@@ -23,6 +23,7 @@
 
 /* The line under a card's table (.adtfoot in admin_style.css): a note and, at its end, its action. */
 .foot {
+  composes: fine from "./shared.module.css";
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -30,9 +31,6 @@
   min-height: 44px;
   padding: 0 24px;
   box-shadow: inset 0 var(--bw) 0 var(--line);
-  font-size: var(--fs12);
-  line-height: var(--lh12);
-  color: var(--t2);
 }
 
 @media (max-width: 599px) {

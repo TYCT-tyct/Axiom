@@ -93,14 +93,13 @@ const frame = (app: string) => ({
 const menus = {
   ".glogo": { set: { href: "{{to_site}}", "aria-label": "{{home}}" } },
   ".ghlp": { set: expanded("helpOpen") },
-  ".qhlp > [onclick*=soonM]": { tag: "link", set: { href: "{{to_models}}" } },
-  // The help entries the site configures (docs, status, contact) are links, left out while it sets none; reporting a
-  // problem is not built (#816): drawn, named 待定 by the page, and not pressable.
+  // The help entries the site configures (status, contact) are links, left out while it sets none; reporting a
+  // problem is not built (#816): drawn, named 待定 by the page, and not pressable. The models and the docs left the help
+  // menu for the bar's 模型 ▾, 排行榜 ▾ and 文档 (topbar design 「控制台顶栏」).
   ".qhlp > [onclick*=rpOpen]": { set: { "aria-disabled": "{{reportUnbuilt}}" } },
-  ".qhlp > [onclick*=soonD]": { tag: "link", set: { href: "{{to_docs}}", hidden: "{{hide_docs}}" } },
   ".qhlp > [onclick*=fnContact]": { tag: "link", set: { href: "{{to_contact}}", hidden: "{{hide_contact}}" } },
   ".qhlp > [onclick*=soonS]": { tag: "link", set: { href: "{{to_status}}", hidden: "{{hide_status}}" } },
-  ".qhlp > .pmd:nth-of-type(2)": { unless: "hide_status" },
+  ".qhlp > .pmd:nth-of-type(1)": { unless: "hide_status" },
   ".qgav": { set: expanded("meOpen") },
 };
 
@@ -166,34 +165,40 @@ const bell: NonNullable<Region["css"]> = {
 // (css/base.css); the website's bar gives its avatar the same name (site/src/home/topbar.module.css).
 const stays: NonNullable<Region["css"]> = { ".ov .qgav": "view-transition-name:ax-avatar" };
 
+// Besides the drawing's own omissions, what it hides in the personal space it shows: the team and workspace levels and
+// the space switch's menus (O1, #816), and the help menu's models and docs, which moved to the bar (menus above). Left
+// out, they cost the console nothing; the drawing is unchanged.
+const omitted = [
+  ".qhlp > .pmi:has(.ic-docs)",
+  ".qhlp > .pmi:has(.ic-models)",
+  ".qhlp > .pmd:nth-of-type(2)",
+  ".qdrs",
+  ".qdr",
+  ".kov",
+  ".tst",
+  ".pnS",
+  ".pnW",
+  ".gbar .qbc > .onW",
+  ".gbal .sxT",
+  ".bp > .sxT",
+  ".qswp",
+  ".qmore > .onW",
+  ".qmore > .onS2",
+  ".otabs.onS2",
+];
+
 const shell = (board: string): Region => ({
   board,
   name: "Shell",
   roots: [".board"],
-  // Besides the drawing's own omissions, what it hides in the personal space it shows: the team and workspace levels
-  // and the space switch's menus (O1, #816). Left out, they cost the console nothing; the drawing is unchanged.
-  omit: [
-    ".qdrs",
-    ".qdr",
-    ".kov",
-    ".tst",
-    ".pnS",
-    ".pnW",
-    ".gbar .qbc > .onW",
-    ".gbal .sxT",
-    ".bp > .sxT",
-    ".qswp",
-    ".qmore > .onW",
-    ".qmore > .onS2",
-    ".otabs.onS2",
-  ],
+  omit: omitted,
   children: ".qpages",
   // The inbox's bell, which the drawing leaves out: the page puts it in the bar, before the help entry; on the wide board
-  // the website's models and docs come before the balance (the topbar board's .tbql).
+  // the website's 模型 ▾, 排行榜 ▾ and 文档 come before the balance (the topbar board's .tbql).
   before: { bell: ".pw:has(> .ghlp)", ...(board === "AxApp" ? { quick: ".g11r > .pw:first-child" } : {}) },
   // The site's logo, or its initial where the board draws an A; the account menu, which the topbar board redrew and
-  // the website shares (AccountMenu in @axiom/ui).
-  slots: { mark: ".glogo .bm", menu: ".qme" },
+  // the website shares (AccountMenu in @axiom/ui); on a phone, the website's 模型 ▾, 排行榜 ▾ and 文档 at the end of 更多.
+  slots: { mark: ".glogo .bm", menu: ".qme", ...(board === "AxApp" ? {} : { siteNav: ".qmore .cfnx" }) },
   english: shellEnglish,
   text: {
     ...(board === "AxApp"

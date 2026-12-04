@@ -3,12 +3,14 @@ import Narrow from "@axiom/boards/SitePhone/regions/Shell";
 import { arrivedWhole, held, peekReturn, useEffectModule } from "@axiom/fx";
 import type { Sea } from "@axiom/fx/sea";
 import { motion } from "@axiom/ui";
+import type { TFunction } from "i18next";
 import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDeparture, useFrameBehaviour } from "./behaviour";
 import { BrandPlaces } from "./brand";
 import { FloorContext, useClawd } from "./clawd";
 import { Eggs } from "./eggs";
+import { useHomeNav } from "./home-nav";
 import { links } from "./links";
 import { useScheme } from "./scheme";
 import { WhaleContext } from "./screens";
@@ -34,20 +36,17 @@ const depthText = (depth: number) => (depth === 0 ? "0 m" : `−${depth.toLocale
 // The frame's words the switches' engine rewrites, in the language the page opened in, where its links go, and the
 // site's name for the island's mark.
 const frameText = (word: (key: BoardKey) => string, language: string, name: string) => ({
+  search: word(words.search),
   models: word(words.models),
-  pricing: word(words.pricing),
+  rank: word(words.rank),
   language,
   signIn: word(words.signIn),
   signUp: word(words.signUp),
   home: links.home,
   islandLabel: name,
-  modelsHref: links.models,
-  pricingHref: links.pricing,
   docsHref: links.docs,
   signInHref: links.signIn,
   signUpHref: links.signUp,
-  menuModelsHref: links.models,
-  menuPricingHref: links.pricing,
   menuDocsHref: links.docs,
   menuSignInHref: links.signIn,
   menuSignUpHref: links.signUp,
@@ -115,6 +114,30 @@ function useWholeWithSea(sea: Sea | null, returning: boolean) {
   }, [sea, returning]);
 }
 
+// The holes of the frame the page fills as it scrolls: the header turning solid, the island (open while pointed at, or
+// while a menu opened from it is open), the menu sheet and the section the reader is in.
+function frameValues(
+  scheme: "light" | "dark",
+  setCanvas: (canvas: Element | null) => void,
+  scroll: ReturnType<typeof useFrameBehaviour>["scroll"],
+  island: boolean,
+  menu: boolean,
+  t: TFunction<"site">,
+) {
+  return {
+    modeCls: scheme,
+    vars: frameVars,
+    setCanvas,
+    barCls: scroll.solid ? "away" : "",
+    islCls: scroll.solid ? (scroll.bottom ? "on hide" : `on${island ? " open" : ""}`) : "",
+    secTxt: t(`sections.${sections[scroll.sec]?.name ?? "surface"}`),
+    depthTxt: depthText(scroll.depth),
+    sheetCls: menu ? "on" : "",
+    sheetHide: !menu,
+    ...Object.fromEntries(sections.map((_, i) => [`t${i}`, i === scroll.sec ? "on" : ""])),
+  };
+}
+
 // SiteFrame is the home page's frame as the board draws it: the sea, the header with the language and theme switches,
 // and the island, around the scroller children go in. The board's behaviours run on it (behaviour.ts), and
 // its engines through packages/fx: the sea and Clawd (clawd.ts) after the first content, the switches when first used
@@ -162,6 +185,7 @@ export function SiteFrame({
   const whale = useWhale(root, sea, met, { narrow: !wide, dark: scheme === "dark" });
   const floor = useClawd(root, sea, { narrow: !wide, dark: scheme === "dark" });
   const { scroll, island, menu } = useFrameBehaviour(root, wide);
+  const nav = useHomeNav(root);
   useFrameLayout(root, wide);
   const { brand, name, join } = useSite();
   const language = i18n.language === "en" ? "en" : "zh-CN";
@@ -169,29 +193,24 @@ export function SiteFrame({
 
   useRegistration(root, join);
   const board = (key: BoardKey) => t(`board.${key}`);
-  const values = {
-    modeCls: scheme,
-    vars: frameVars,
-    setCanvas,
-    barCls: scroll.solid ? "away" : "",
-    islCls: scroll.solid ? (scroll.bottom ? "on hide" : `on${island ? " open" : ""}`) : "",
-    secTxt: t(`sections.${sections[scroll.sec]?.name ?? "surface"}`),
-    depthTxt: depthText(scroll.depth),
-    sheetCls: menu ? "on" : "",
-    sheetHide: !menu,
-    ...Object.fromEntries(sections.map((_, i) => [`t${i}`, i === scroll.sec ? "on" : ""])),
-  };
+  const values = frameValues(scheme, setCanvas, scroll, island || nav.heldIsland, menu, t);
   const text = frameText((key) => opened(`board.${key}`), opened("language"), name);
-  const Shell = wide ? Wide : Narrow;
   return (
     <>
       <WhaleContext value={whale.meet}>
         <FloorContext value={floor}>
-          <Shell t={board} values={values} text={text}>
-            {children}
-          </Shell>
+          {wide ? (
+            <Wide t={board} values={values} text={text}>
+              {children}
+            </Wide>
+          ) : (
+            <Narrow t={board} values={{ ...values, ...nav.values }} text={{ ...text, ...nav.text }}>
+              {children}
+            </Narrow>
+          )}
         </FloorContext>
       </WhaleContext>
+      {nav.element}
       <BrandPlaces root={root} logoUrl={brand?.logo_url} name={name} />
       <Eggs root={root} sea={seaUp} whale={whale.call} />
       {signIn.element}

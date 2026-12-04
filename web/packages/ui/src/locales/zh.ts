@@ -76,7 +76,22 @@ export default {
     toLight: "切换到浅色",
     followingSystem: "跟随系统",
   },
-  account: { menu: "我的账号", console: "控制台", signOut: "退出登录", models: "模型", docs: "文档" },
+  siteNav: {
+    label: "网站导航",
+    models: "模型",
+    rankings: "排行榜",
+    docs: "文档",
+    pages: {
+      models: "全部模型",
+      lines: "线路",
+      discover: "发现",
+      compare: "对比",
+      rankings: "模型排行",
+      speed: "速度排行",
+      evals: "评测",
+    },
+  },
+  account: { menu: "我的账号", console: "控制台", signOut: "退出登录" },
   shell: {
     navigation: "主导航",
     skipToContent: "跳到正文",

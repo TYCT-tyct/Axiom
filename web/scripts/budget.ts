@@ -17,6 +17,9 @@ const kB = 1000;
 // deferred caps what the first screen loads later, all together (port design §8.3). The site's is sized for every
 // effect the final home boards carry (sea, entrance, whale, Clawd, the sea's moments and terminal), which together
 // measured about 156 kB; the rest is headroom for the boards' remaining effects, not for unrelated code.
+// routes names the pages other addresses open (the models pages, the docs): each is a document of its own, a first screen
+// reached by a full page load, never something the home page loads after its own. They are left out of deferred and
+// budgeted one by one beside the other lazy parts (perPage), with what only they reach.
 // apart is a part loaded later that has a budget of its own, counted outside deferred: what its entries reach. The
 // website holds the console's sign-in pages (site/src/home/sign-in.tsx): the host with the console's session and
 // requests, the tiles transition, the solid on the sea and every sign-in step, all loaded once the first screen is
@@ -25,12 +28,17 @@ const kB = 1000;
 type Apart = { what: string; entries: string[]; budget: number };
 const budgets: Record<
   string,
-  { firstScreen: number; perPage?: number; firstPage?: string; deferred?: number; apart?: Apart }
+  { firstScreen: number; perPage?: number; firstPage?: string; deferred?: number; routes?: string[]; apart?: Apart }
 > = {
   site: {
     firstScreen: 150 * kB,
     perPage: 50 * kB,
     deferred: 170 * kB,
+    routes: [
+      "src/models.tsx",
+      "src/home/reserved.tsx",
+      ...["lines", "discover", "compare", "rankings", "speed", "evals"].map((page) => `src/model-pages/${page}.tsx`),
+    ],
     apart: {
       what: "the sign-in pages",
       entries: ["src/home/sign-in-host.tsx", "../packages/fx/src/tiles.ts", "../packages/fx/src/login.ts"],
@@ -71,10 +79,13 @@ export function closure(manifest: Record<string, Chunk>, key: string, seen = new
 
 // deferred returns what an app can load after its first screen: every chunk a dynamic import reaches from it, with
 // what those chunks import, statically or dynamically, less what the first screen has; and the files those chunks
-// emit (an image, a drawing), less fonts, which have a budget of their own.
-export function deferred(manifest: Record<string, Chunk>, firstScreen: Set<string>) {
+// emit (an image, a drawing), less fonts, which have a budget of their own. Pages in routes are not loaded by the first
+// screen, so neither they nor what only they reach count.
+export function deferred(manifest: Record<string, Chunk>, firstScreen: Set<string>, routes = new Set<string>()) {
   const chunks = new Set<string>();
-  const queue = [...firstScreen].flatMap((key) => manifest[key]?.dynamicImports ?? []);
+  const queue = [...firstScreen]
+    .flatMap((key) => manifest[key]?.dynamicImports ?? [])
+    .filter((key) => !routes.has(key));
   for (let key = queue.pop(); key !== undefined; key = queue.pop()) {
     for (const reached of closure(manifest, key)) {
       if (!firstScreen.has(reached) && !chunks.has(reached)) {
@@ -151,7 +162,10 @@ if (import.meta.main) {
       loaded = new Set([...firstScreen, ...own]);
     }
     if (budget.deferred) {
-      const later = deferred(manifest, loaded);
+      const routes = budget.routes ?? [];
+      const missing = routes.filter((key) => !manifest[key]);
+      if (missing.length) failures.push(`${app}: ${missing.join(", ")} not in the build; update its routes`);
+      const later = deferred(manifest, loaded, new Set(routes));
       measure(`${app}: after the first screen`, size([...files(later.chunks), ...later.assets]), budget.deferred);
     }
 

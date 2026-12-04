@@ -4,7 +4,6 @@ import { mockConsole } from "./console-api.ts";
 import type { MockData } from "./mock.ts";
 import { pageHeading } from "./page-heading.ts";
 import type { Scene, Suite } from "./scene.ts";
-import { words } from "./words.ts";
 
 // The screens of the website. Its first screen asks the API for nothing; the console's mocks answer what else it might.
 const home: Scene = {
@@ -21,7 +20,8 @@ const models: Scene = {
   signedIn: false,
   open: async (page) => {
     await page.goto(`${apps[0].url}models`);
-    await page.getByRole("table", { name: words("publicModels.title") }).waitFor();
+    // the loaded list: a model's own link inside the page's main region (the loading state has only the title)
+    await page.getByRole("main").locator('a[href^="/models/"]').first().waitFor();
   },
 };
 

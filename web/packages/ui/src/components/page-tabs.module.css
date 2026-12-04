@@ -10,19 +10,10 @@
 }
 
 .tab {
-  all: unset;
-  box-sizing: border-box;
-  display: inline-flex;
+  composes: tab14 from "./shared.module.css";
   flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
   padding: 0 10px;
-  border-radius: var(--r8);
-  font-size: var(--fs14);
   color: var(--t2);
-  white-space: nowrap;
-  cursor: pointer;
   transition: var(--tx-colour);
 }
 

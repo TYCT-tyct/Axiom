@@ -1,0 +1,113 @@
+/* The compare bar at the foot of the list (models_page2.css .mdtray): it slides up 300ms when the first model is picked. */
+.bar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r12);
+  background: var(--pop);
+  color: var(--t1);
+  box-shadow: var(--shPop);
+  transform: translateX(-50%);
+  animation: rise var(--d-slow) var(--ease-in-water) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+}
+
+.label {
+  margin-right: 4px;
+  font-size: var(--fs14);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.count {
+  margin-right: auto;
+  font-size: var(--fs14);
+  white-space: nowrap;
+}
+
+.chip {
+  composes: chip12 from "@axiom/ui/shared.module.css";
+  max-width: 160px;
+}
+
+.chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--t2);
+}
+
+.chip:hover {
+  background: var(--hover);
+}
+
+.room {
+  margin: 0 4px;
+  font-size: var(--fs12);
+  color: var(--t2);
+  white-space: nowrap;
+}
+
+.clear {
+  all: unset;
+  position: relative;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: var(--r8);
+  font-size: var(--fs12);
+  line-height: 36px;
+  color: var(--t2);
+  cursor: pointer;
+}
+
+.clear:hover {
+  color: var(--t1);
+}
+
+.chip:focus-visible,
+.clear:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (width < 640px) {
+  .bar {
+    left: 12px;
+    right: 12px;
+    bottom: 16px;
+    max-width: none;
+    transform: none;
+    animation-name: risePhone;
+  }
+
+  .clear {
+    height: 44px;
+    line-height: 44px;
+  }
+}
+
+@keyframes risePhone {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}

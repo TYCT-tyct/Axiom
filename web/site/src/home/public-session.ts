@@ -10,6 +10,17 @@ export type Visitor =
   | { status: "guest" }
   | { status: "member"; session: Schemas["Session"]; signOut: () => void };
 
+// takeCsrfToken reads the session once for its CSRF token, for a write from a page that did not read the session (the
+// home page's search): a request that carries the session's cookie without the token is refused. A guest has no
+// session, so there is nothing to take and the write goes without one.
+export async function takeCsrfToken(): Promise<void> {
+  try {
+    setCsrfToken((await consoleAuth.session(new AbortController().signal)).csrf_token);
+  } catch {
+    // no session: the write is the guest's
+  }
+}
+
 export function useVisitor(): Visitor {
   const [session, setSession] = useState<Schemas["Session"] | null | undefined>(undefined);
   useEffect(() => {

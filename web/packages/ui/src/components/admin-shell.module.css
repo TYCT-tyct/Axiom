@@ -85,11 +85,8 @@
 }
 
 .kbd {
+  composes: code from "./shared.module.css";
   padding: 0 6px;
-  border-radius: var(--r6);
-  background: var(--hover);
-  font-family: var(--family-mono);
-  font-size: var(--fs12);
   line-height: 20px;
   color: var(--t2);
 }
