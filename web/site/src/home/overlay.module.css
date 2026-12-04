@@ -54,6 +54,10 @@
   animation: rise var(--d-slow) var(--ease-in-water);
 }
 
+.overlay[data-look="search"]::backdrop {
+  background: var(--scrim-search);
+}
+
 @media (width < 640px) {
   .overlay[data-look="search"] {
     inset: 12px 0 0;

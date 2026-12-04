@@ -27,8 +27,14 @@
   }
 }
 
-/* after .page's padding, so its sides stay and its top and bottom go */
+/* Among the account pages' board cards, whose frame is 16px at the sides and 40px from 820px (the console's wide
+   layout, boardPageStyle), with no top or bottom: after .page, so it wins at every width. */
 .page.between {
-  padding-top: 0;
-  padding-bottom: 0;
+  padding: 0 16px;
+}
+
+@media (min-width: 820px) {
+  .page.between {
+    padding: 0 40px;
+  }
 }

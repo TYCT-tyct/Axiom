@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startI18n } from "../../../packages/ui/src/i18n";
 import en from "../locales/en";
 import zh from "../locales/zh";
-import { bubbleDelay, LanguageBubble } from "./language-bubble";
+import { bubbleDelay, HomeLanguageBubble, LanguageBubble } from "./language-bubble";
 
 const switchLanguage = vi.hoisted(() => vi.fn());
 vi.mock("@axiom/ui", async (load) => ({ ...(await load<typeof import("@axiom/ui")>()), switchLanguage }));
@@ -114,5 +114,57 @@ describe("the browser's language bubble", () => {
     await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
     await wait(200);
     expect(bubble()).toBeNull();
+  });
+});
+
+describe("the home page's bubble", () => {
+  // the board's bar with its language button, as wide as the button the layout draws (0 when it keeps it in the menu)
+  function frame(width: number) {
+    const page = document.body.appendChild(document.createElement("div"));
+    const bar = page.appendChild(document.createElement("header"));
+    bar.className = "bar";
+    const button = bar.appendChild(document.createElement("button"));
+    button.className = "lang";
+    bar.getBoundingClientRect = () => new DOMRect(0, 0, 1440, 64);
+    button.getBoundingClientRect = () => new DOMRect(1200, 14, width, 36);
+    return page;
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+  });
+
+  it.each([
+    { name: "hangs under the bar's language button, and switches through the page's engine", width: 80, shown: true },
+    { name: "has no button to stand under in the narrow layout, and says nothing", width: 0, shown: false },
+  ])("$name", async ({ width, shown }) => {
+    browser("en");
+    const page = frame(width);
+    const onSwitch = vi.fn();
+    await act(async () =>
+      root.render(
+        <I18nextProvider i18n={i18next}>
+          <HomeLanguageBubble root={{ current: page }} onSwitch={onSwitch} />
+        </I18nextProvider>,
+      ),
+    );
+    await wait(bubbleDelay);
+    const placed = page.querySelector<HTMLElement>('.bar [role="status"]');
+    expect(placed !== null).toBe(shown);
+    if (placed) {
+      expect((placed.parentElement as HTMLElement).style.getPropertyValue("--left")).toBe("1200px");
+      await act(async () => placed.querySelector("button")?.click());
+      expect(onSwitch).toHaveBeenCalledWith("en", "zh");
+      expect(switchLanguage).not.toHaveBeenCalled();
+    }
+    act(() => root.unmount());
+    root = createRoot(host);
+    page.remove();
   });
 });

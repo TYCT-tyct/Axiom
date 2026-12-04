@@ -1,6 +1,7 @@
 /* The browser's language bubble under the language button (topbar design .tbbub): it comes in 200ms on the arriving
    curve and leaves in 120ms on the leaving one. */
 .bubble {
+  composes: floating from "@axiom/ui/shared.module.css";
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
@@ -9,12 +10,6 @@
   width: max-content;
   max-width: 280px;
   padding: 12px 14px 14px;
-  border-radius: var(--r12);
-  background: var(--pop);
-  box-shadow:
-    0 0 0 var(--bw) var(--line2),
-    var(--floatSh);
-  color: var(--t1);
   white-space: normal;
   animation: in var(--d-base) var(--ease-in-water) both;
 }
@@ -66,4 +61,18 @@
     opacity: 0;
     transform: translateY(-4px);
   }
+}
+
+/* the home page's language button's box in its bar, which the bubble hangs under */
+.anchor {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  width: var(--width);
+  height: var(--height);
+  pointer-events: none;
+}
+
+.anchor > .bubble {
+  pointer-events: auto;
 }

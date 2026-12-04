@@ -1,8 +1,8 @@
 import type { Prefs } from "@axiom/fx/prefs";
 import type { Sea } from "@axiom/fx/sea";
-import { chooseLanguage, chooseTheme, currentTheme, writeStored } from "@axiom/ui";
+import { chooseLanguage, chooseTheme, currentTheme, type Language, writeStored } from "@axiom/ui";
 import i18next from "i18next";
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useCallback, useEffect, useRef } from "react";
 import { systemScheme } from "./scheme";
 
 const loadPrefs = () => import("@axiom/fx/prefs");
@@ -57,6 +57,7 @@ function without(press: Press) {
 // the choices under its own keys, so it is handed the page's own first, and every choice it lands is kept as the
 // page's. Without its engine the page still switches: the theme at once, the language by opening the page in it.
 export function useSwitches(root: RefObject<HTMLElement | null>, sea: RefObject<Sea | null>) {
+  const choose = useRef<(to: Language) => void>(() => {});
   useEffect(() => {
     const frame = root.current;
     if (!frame) return;
@@ -76,13 +77,7 @@ export function useSwitches(root: RefObject<HTMLElement | null>, sea: RefObject<
         if (!live) prefs.destroy();
         return prefs;
       }));
-    const onClick = (e: MouseEvent) => {
-      const press = pressOf(e);
-      // once the engine is there it listens on the header's buttons itself; the footer's choices are the page's
-      if (!press) return;
-      sea.current?.settle?.();
-      if (prefs && !press.footer) return;
-      e.preventDefault();
+    const run = (press: Press) =>
       start().then(
         (started) => hand(started, press),
         () => {
@@ -90,6 +85,19 @@ export function useSwitches(root: RefObject<HTMLElement | null>, sea: RefObject<
           without(press);
         },
       );
+    const onClick = (e: MouseEvent) => {
+      const press = pressOf(e);
+      // once the engine is there it listens on the header's buttons itself; the footer's choices are the page's
+      if (!press) return;
+      sea.current?.settle?.();
+      if (prefs && !press.footer) return;
+      e.preventDefault();
+      run(press);
+    };
+    // a language chosen elsewhere on the page (the browser's language bubble) goes as a footer choice does
+    choose.current = (to) => {
+      sea.current?.settle?.();
+      run({ control: frame, pick: to });
     };
     const system = matchMedia("(prefers-color-scheme: dark)");
     const onSystem = () => prefs?.setSystem(systemScheme());
@@ -102,4 +110,5 @@ export function useSwitches(root: RefObject<HTMLElement | null>, sea: RefObject<
       prefs?.destroy();
     };
   }, [root, sea]);
+  return useCallback((to: Language) => choose.current(to), []);
 }

@@ -33,7 +33,7 @@
 }
 
 .root::backdrop {
-  background: var(--scrim);
+  background: var(--scrim-search);
   animation: fade var(--d-base) var(--ease-in-water);
 }
 

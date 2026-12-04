@@ -75,6 +75,7 @@
 }
 
 .panel {
+  composes: floating from "./shared.module.css";
   position: absolute;
   top: var(--top, 0);
   left: var(--left, 0);
@@ -83,12 +84,6 @@
   width: var(--width, 236px);
   height: var(--height, auto);
   padding: 6px;
-  border-radius: var(--r12);
-  background: var(--pop);
-  box-shadow:
-    0 0 0 var(--bw) var(--line2),
-    var(--floatSh);
-  color: var(--t1);
   overflow: hidden;
   opacity: 0;
   visibility: hidden;
