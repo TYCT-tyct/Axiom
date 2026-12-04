@@ -218,6 +218,12 @@
   color: var(--t2);
 }
 
+/* a maker's name has no break to wrap at */
+.meta span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 @media (width < 640px) {
   .card {
     padding: 14px 16px;
