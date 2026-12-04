@@ -35,6 +35,7 @@ export {
   type PaletteItem,
   type PaletteSection,
   paletteText,
+  usePaletteHotkey,
   useRecentPages,
 } from "./components/command-palette";
 export { CopyButton } from "./components/copy-button";

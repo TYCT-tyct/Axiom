@@ -10,6 +10,8 @@ import {
   type ShellGroup,
   type ShellLink,
   searchKeys,
+  usePaletteHotkey,
+  useRecentPages,
 } from "@axiom/ui";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
@@ -160,6 +162,16 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
   const text = useShellText();
   const [searching, setSearching] = useState(false);
   const [searched, setSearched] = useState(false);
+  const openPalette = (open: boolean) => {
+    setSearching(open);
+    if (open) setSearched(true);
+  };
+  usePaletteHotkey(searching, openPalette);
+  const current = [
+    ...nav.main.flatMap((group) => group.entries),
+    ...(nav.settings?.groups.flatMap((g) => g.entries) ?? []),
+  ];
+  const recent = useRecentPages(current.find((entry) => entry.current)?.href);
   const home = nav.main[0]?.entries[0]?.href ?? "/";
   const inSettings = Boolean(nav.settings?.groups.some((group) => group.entries.some((entry) => entry.current)));
   const back = useBack(nav.pathname, inSettings, home);
@@ -186,10 +198,7 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
         { keys: "↵", label: t("shell.keys.open") },
         { keys: "esc", label: t("shell.keys.close") },
       ]}
-      onSearch={() => {
-        setSearching(true);
-        setSearched(true);
-      }}
+      onSearch={() => openPalette(true)}
       onReport={() => report(null)}
       onSignOut={signOut}
       link={RouterLink}
@@ -198,7 +207,7 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
       {children}
       {searched ? (
         <Suspense fallback={null}>
-          <PaletteHost open={searching} onOpenChange={setSearching} nav={nav} signOut={signOut} />
+          <PaletteHost open={searching} onOpenChange={setSearching} nav={nav} signOut={signOut} recent={recent} />
         </Suspense>
       ) : null}
     </AdminShell>
