@@ -14,7 +14,7 @@ const springFile = "packages/ui/src/components/action-button.module.css";
 
 // Scripts (stylesheets are all read) whose motion is the choreography of one piece of art, hand-timed and mostly 600ms
 // or more: the sea, the story, the tiles between pages, the language switch. Each entry has the reason it stays out.
-export const allowed: Record<string, string> = {
+const allowed: Record<string, string> = {
   "packages/boards/src/":
     "the boards' design engines and demo scripts are the designer's JavaScript, which cannot read the tokens; their sea, story, login and egg timing stays as designed",
   "packages/fx/src/crossing.ts": "the flight of the shared parts between two pages, hand-timed",
