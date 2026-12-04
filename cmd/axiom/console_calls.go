@@ -47,7 +47,7 @@ func (c consoleAPI) GetBalance(ctx context.Context, _ consoleapi.GetBalanceReque
 		if err != nil {
 			return err
 		}
-		if view, err = billing.ReadBalance(ctx, tx, account, ids); err != nil {
+		if view, err = billing.ReadBalance(ctx, tx, billing.AccountAt{Site: uuid.UUID(cl.site.ID), Account: account}, ids, time.Now()); err != nil {
 			return err
 		}
 		batches, ready, err = billing.ReadCreditBatches(ctx, tx, account, advanced)

@@ -114,6 +114,41 @@ func TestListUsersMoneyAndActivity(t *testing.T) {
 	}
 }
 
+// TestListMoneyStaysInItsSite: a balance or spending row tagged with another site than its account's is not that
+// account's money, in either list or in the account's own read, which agree.
+func TestListMoneyStaysInItsSite(t *testing.T) {
+	t.Parallel()
+	f, s := moneyUsers(t)
+	child := f.childSite()
+	f.run(fmt.Sprintf(`INSERT INTO billing.spend (subject, window_start, site_id, account_id, spent)
+			SELECT %s, %s + interval '1 hour', '%s', u.account_id, 400 FROM accounts.users u WHERE u.email = 'alice@example.com'`,
+		workspaceOf("alice@example.com"), monthStart, child),
+		fmt.Sprintf(`UPDATE billing.balances SET site_id = '%s', balance = 77 WHERE account_id = (SELECT account_id FROM accounts.users WHERE email = 'bob@example.com')`, child))
+	users, _ := f.users(s, "")
+	accts, _ := f.accountPages(s, "")
+	spent, balance := map[string]string{}, map[string]string{}
+	for _, u := range users {
+		spent[u.Email], balance[u.Email] = u.SpentThisMonth.Amount, u.Balance.Amount
+	}
+	for _, a := range accts {
+		spent[a.Name], balance[a.Name] = a.SpentThisMonth.Amount, a.Balance.Amount
+	}
+	rec := f.do(http.MethodGet, "/accounts/"+f.accountOf("alice@example.com"), "", as(s))
+	expectAdmin(t, "getAccount", rec, http.StatusOK, "")
+	var detail adminapi.AccountDetail
+	decode(t, rec, &detail)
+	spent["detail"] = detail.Balance.SpentThisMonth.Amount
+	want := map[string]string{"alice@example.com": "700", "Alice Liddell": "700", "detail": "700"}
+	for key, amount := range want {
+		if spent[key] != amount {
+			t.Errorf("%s spent %s this month, want %s", key, spent[key], amount)
+		}
+	}
+	if balance["bob@example.com"] != "0" || balance["Zed"] != "0" {
+		t.Errorf("bob's balance, whose row is another site's: %s and %s, want 0", balance["bob@example.com"], balance["Zed"])
+	}
+}
+
 // TestListUsersSearch: the search is the start of the email or of the name, without regard to case, and literal.
 func TestListUsersSearch(t *testing.T) {
 	t.Parallel()

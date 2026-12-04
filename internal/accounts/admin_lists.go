@@ -161,16 +161,26 @@ type SiteAccount struct {
 	Account AccountID
 }
 
-// WorkspacesOf are the IDs of all the workspaces of the accounts, deleted ones included, which billing sums the
-// accounts' spending over, as AccountWorkspaces gives them for one. An account is looked for only in its own site.
-func (s *Service) WorkspacesOf(ctx context.Context, tx pg.Tx, accounts []SiteAccount) ([]uuid.UUID, error) {
+// SiteWorkspace is a workspace with the account, and its site, that owns it.
+type SiteWorkspace struct {
+	SiteAccount
+	ID WorkspaceID
+}
+
+// WorkspacesOf are all the workspaces of the accounts, deleted ones included, which billing sums the accounts' spending
+// over, as AccountWorkspaces gives them for one, each with its owner. An account is looked for only in its own site.
+func (s *Service) WorkspacesOf(ctx context.Context, tx pg.Tx, accounts []SiteAccount) ([]SiteWorkspace, error) {
 	params := ListWorkspacesOfParams{Sites: make([]uuid.UUID, len(accounts)), Accounts: make([]uuid.UUID, len(accounts))}
 	for i, a := range accounts {
 		params.Sites[i], params.Accounts[i] = uuid.UUID(a.Site), uuid.UUID(a.Account)
 	}
-	ids, err := s.queries.ListWorkspacesOf(ctx, tx, params)
+	rows, err := s.queries.ListWorkspacesOf(ctx, tx, params)
 	if err != nil {
 		return nil, fmt.Errorf("list the workspaces of accounts: %w", err)
 	}
-	return ids, nil
+	workspaces := make([]SiteWorkspace, len(rows))
+	for i, r := range rows {
+		workspaces[i] = SiteWorkspace{SiteAccount{SiteID(r.SiteID), AccountID(r.AccountID)}, WorkspaceID(r.ID)}
+	}
+	return workspaces, nil
 }

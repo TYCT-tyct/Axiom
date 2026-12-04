@@ -5,23 +5,31 @@
 SELECT balance, floor, reserved, frozen FROM billing.balances WHERE account_id = @account_id;
 
 -- name: SpentThisMonth :one
--- What the subjects, the account's workspaces, have been charged since the first of the month (UTC, by the database's
--- clock). Every charge is counted on its workspace once, and on its key, which is why keys are not summed too.
+-- What the subjects, the account's workspaces, have been charged since the month's first instant, which the caller
+-- computes once (MonthStart). Every charge is counted on its workspace once, and on its key, which is why keys are not
+-- summed too. A row counts only for the site and account the workspaces belong to, as AccountsMoney counts it.
 SELECT coalesce(sum(spent), 0)::bigint FROM billing.spend
-WHERE subject = ANY (@subjects::uuid[]) AND window_start >= date_trunc('month', clock_timestamp(), 'UTC');
+WHERE subject = ANY (@subjects::uuid[]) AND site_id = @site_id AND account_id = @account_id AND window_start >= @since;
 
 -- name: AccountsMoney :many
 -- Each account's balance and month's spending, as ReadBalance and SpentThisMonth read one account's, for a page of an
--- admin list: the subjects are all the accounts' workspaces, and a workspace's rows carry its account. An account with
--- no balance row has nothing.
-SELECT a.id::uuid AS account_id, coalesce(b.balance, 0)::bigint AS balance, coalesce(s.spent, 0)::bigint AS spent
-FROM unnest(@accounts::uuid[]) AS a(id)
-LEFT JOIN billing.balances b ON b.account_id = a.id
+-- admin list. Accounts and workspaces come as parallel arrays of (site, account) and (site, account, workspace): a
+-- balance or spending row counts only for the site and account that own it. An account with no balance row has nothing.
+WITH a AS (SELECT unnest(@sites::uuid[]) AS site_id, unnest(@accounts::uuid[]) AS account_id),
+w AS (
+    SELECT unnest(@workspace_sites::uuid[]) AS site_id, unnest(@workspace_accounts::uuid[]) AS account_id,
+        unnest(@workspaces::uuid[]) AS subject
+)
+SELECT a.site_id::uuid AS site_id, a.account_id::uuid AS account_id, coalesce(b.balance, 0)::bigint AS balance,
+    coalesce(s.spent, 0)::bigint AS spent
+FROM a
+LEFT JOIN billing.balances b ON b.account_id = a.account_id AND b.site_id = a.site_id
 LEFT JOIN (
-    SELECT account_id, sum(spent) AS spent FROM billing.spend
-    WHERE subject = ANY (@subjects::uuid[]) AND window_start >= date_trunc('month', clock_timestamp(), 'UTC')
-    GROUP BY account_id
-) s ON s.account_id = a.id;
+    SELECT w.site_id, w.account_id, sum(sp.spent) AS spent
+    FROM w JOIN billing.spend sp ON sp.subject = w.subject AND sp.site_id = w.site_id AND sp.account_id = w.account_id
+    WHERE sp.window_start >= @since
+    GROUP BY w.site_id, w.account_id
+) s ON s.site_id = a.site_id AND s.account_id = a.account_id;
 
 -- name: ReadKeysUsed :many
 -- What each key has spent and holds reserved in the window of its own reset that holds the database's today, as

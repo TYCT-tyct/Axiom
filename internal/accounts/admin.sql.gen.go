@@ -277,7 +277,7 @@ func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) (
 }
 
 const listWorkspacesOf = `-- name: ListWorkspacesOf :many
-SELECT w.id FROM accounts.workspaces w
+SELECT w.site_id, w.account_id, w.id FROM accounts.workspaces w
 WHERE (w.site_id, w.account_id) IN (SELECT unnest($1::uuid[]), unnest($2::uuid[]))
 `
 
@@ -286,21 +286,28 @@ type ListWorkspacesOfParams struct {
 	Accounts []uuid.UUID
 }
 
+type ListWorkspacesOfRow struct {
+	SiteID    uuid.UUID
+	AccountID uuid.UUID
+	ID        uuid.UUID
+}
+
 // Every workspace of each (site, account) pair, deleted ones included, through the (site_id, account_id, id) key: what
-// billing sums the accounts' spending over, as ListAccountWorkspaces gives it for one.
-func (q *Queries) ListWorkspacesOf(ctx context.Context, db DBTX, arg ListWorkspacesOfParams) ([]uuid.UUID, error) {
+// billing sums the accounts' spending over, as ListAccountWorkspaces gives it for one, each with the site and account
+// that own it.
+func (q *Queries) ListWorkspacesOf(ctx context.Context, db DBTX, arg ListWorkspacesOfParams) ([]ListWorkspacesOfRow, error) {
 	rows, err := db.Query(ctx, listWorkspacesOf, arg.Sites, arg.Accounts)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []uuid.UUID
+	var items []ListWorkspacesOfRow
 	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
+		var i ListWorkspacesOfRow
+		if err := rows.Scan(&i.SiteID, &i.AccountID, &i.ID); err != nil {
 			return nil, err
 		}
-		items = append(items, id)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

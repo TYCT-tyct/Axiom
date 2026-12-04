@@ -37,7 +37,7 @@ func (a adminAPI) ListUsers(ctx context.Context, request adminapi.ListUsersReque
 		if err != nil {
 			return nil, err
 		}
-		list.Data[i] = userBody(u, money[uuid.UUID(u.Account)], currency)
+		list.Data[i] = userBody(u, money[ownerOf(accounts.SiteAccount{Site: u.Site, Account: u.Account})], currency)
 	}
 	if more {
 		next := users[len(users)-1].ID.TypeID()
@@ -85,25 +85,34 @@ func userBody(u accounts.UserSummary, m billing.AccountMoney, currency platform.
 	}
 }
 
+// ownerOf is an account and its site as billing counts money for them.
+func ownerOf(a accounts.SiteAccount) billing.AccountAt {
+	return billing.AccountAt{Site: uuid.UUID(a.Site), Account: uuid.UUID(a.Account)}
+}
+
 // pageWithMoney reads a page of a list and, in the same transaction, the balance and month's spending of the account
 // each row is of, so the figures are the ones getAccount gives for each, read in a fixed number of statements.
 func pageWithMoney[T any](ctx context.Context, a adminAPI, list func(pg.Tx) ([]T, bool, error), of func(T) accounts.SiteAccount) (
-	rows []T, more bool, money map[uuid.UUID]billing.AccountMoney, err error,
+	rows []T, more bool, money map[billing.AccountAt]billing.AccountMoney, err error,
 ) {
 	err = a.db.ReadTx(ctx, callOf(ctx).scope, func(tx pg.Tx) error {
 		if rows, more, err = list(tx); err != nil {
 			return err
 		}
-		page, ids := make([]accounts.SiteAccount, len(rows)), make([]uuid.UUID, len(rows))
+		page, owners := make([]accounts.SiteAccount, len(rows)), make([]billing.AccountAt, len(rows))
 		for i, r := range rows {
 			page[i] = of(r)
-			ids[i] = uuid.UUID(page[i].Account)
+			owners[i] = ownerOf(page[i])
 		}
-		var workspaces []uuid.UUID
-		if workspaces, err = a.accounts.WorkspacesOf(ctx, tx, page); err != nil {
+		var found []accounts.SiteWorkspace
+		if found, err = a.accounts.WorkspacesOf(ctx, tx, page); err != nil {
 			return err
 		}
-		money, err = billing.ReadAccountsMoney(ctx, tx, ids, workspaces)
+		workspaces := make([]billing.WorkspaceAt, len(found))
+		for i, w := range found {
+			workspaces[i] = billing.WorkspaceAt{AccountAt: ownerOf(w.SiteAccount), Workspace: uuid.UUID(w.ID)}
+		}
+		money, err = billing.ReadAccountsMoney(ctx, tx, owners, workspaces, time.Now())
 		return err
 	})
 	return rows, more, money, err
@@ -130,7 +139,7 @@ func (a adminAPI) ListAccounts(ctx context.Context, request adminapi.ListAccount
 		if err != nil {
 			return nil, err
 		}
-		m := money[uuid.UUID(acct.ID)]
+		m := money[ownerOf(accounts.SiteAccount{Site: acct.Site, Account: acct.ID})]
 		body.Data[i] = adminapi.AccountSummary{
 			Id: acct.ID.TypeID(), SiteId: acct.Site.TypeID(), Name: acct.Name, Kind: adminapi.AccountSummaryKind(acct.Kind),
 			CallsSuspended: acct.CallsSuspended, Tier: tierRef(acct.Tier), Balance: adminMoney(m.Balance, currency),
@@ -190,12 +199,12 @@ func balanceBody(v billing.BalanceView, currency platform.Currency) adminapi.Bal
 }
 
 // readBalance is the account's money, in tx, which holds a scope that sees the account.
-func (a adminAPI) readBalance(ctx context.Context, tx pg.Tx, account accounts.AccountID) (billing.BalanceView, error) {
-	ids, err := a.accounts.AccountWorkspaces(ctx, tx, account)
+func (a adminAPI) readBalance(ctx context.Context, tx pg.Tx, account accounts.SiteAccount) (billing.BalanceView, error) {
+	ids, err := a.accounts.AccountWorkspaces(ctx, tx, account.Account)
 	if err != nil {
 		return billing.BalanceView{}, err
 	}
-	return billing.ReadBalance(ctx, tx, uuid.UUID(account), ids)
+	return billing.ReadBalance(ctx, tx, ownerOf(account), ids, time.Now())
 }
 
 // accountID reads an account's ID from a path. A malformed ID and an unknown one are the same 404.
@@ -238,7 +247,7 @@ func (a adminAPI) GetAccount(ctx context.Context, request adminapi.GetAccountReq
 		if workspaces, err = a.accounts.AccountWorkspaceLimit(ctx, tx, id); err != nil {
 			return err
 		}
-		balance, err = a.readBalance(ctx, tx, id)
+		balance, err = a.readBalance(ctx, tx, accounts.SiteAccount{Site: account.Site, Account: id})
 		return err
 	}); err != nil {
 		return nil, err
@@ -369,7 +378,7 @@ func (a adminAPI) GrantCredit(ctx context.Context, request adminapi.GrantCreditR
 			if err != nil {
 				return adminapi.CreditGrant{}, err
 			}
-			return a.granted(ctx, tx, id, batch, made, currency)
+			return a.granted(ctx, tx, accounts.SiteAccount{Site: account.Site, Account: id}, batch, made, currency)
 		})
 	if err != nil {
 		return nil, err
@@ -416,7 +425,7 @@ func creditOffline(ctx context.Context, tx pg.Tx, p billing.PaidCredit) (*admina
 }
 
 // granted is what a grant answers: made, with the batch as it was written and the balance after it.
-func (a adminAPI) granted(ctx context.Context, tx pg.Tx, account accounts.AccountID, id uuid.UUID, made adminapi.CreditGrant,
+func (a adminAPI) granted(ctx context.Context, tx pg.Tx, account accounts.SiteAccount, id uuid.UUID, made adminapi.CreditGrant,
 	currency platform.Currency,
 ) (adminapi.CreditGrant, error) {
 	batch, _, err := billing.ReadCredit(ctx, tx, id)

@@ -13,32 +13,51 @@ import (
 )
 
 const accountsMoney = `-- name: AccountsMoney :many
-SELECT a.id::uuid AS account_id, coalesce(b.balance, 0)::bigint AS balance, coalesce(s.spent, 0)::bigint AS spent
-FROM unnest($1::uuid[]) AS a(id)
-LEFT JOIN billing.balances b ON b.account_id = a.id
+WITH a AS (SELECT unnest($2::uuid[]) AS site_id, unnest($3::uuid[]) AS account_id),
+w AS (
+    SELECT unnest($4::uuid[]) AS site_id, unnest($5::uuid[]) AS account_id,
+        unnest($6::uuid[]) AS subject
+)
+SELECT a.site_id::uuid AS site_id, a.account_id::uuid AS account_id, coalesce(b.balance, 0)::bigint AS balance,
+    coalesce(s.spent, 0)::bigint AS spent
+FROM a
+LEFT JOIN billing.balances b ON b.account_id = a.account_id AND b.site_id = a.site_id
 LEFT JOIN (
-    SELECT account_id, sum(spent) AS spent FROM billing.spend
-    WHERE subject = ANY ($2::uuid[]) AND window_start >= date_trunc('month', clock_timestamp(), 'UTC')
-    GROUP BY account_id
-) s ON s.account_id = a.id
+    SELECT w.site_id, w.account_id, sum(sp.spent) AS spent
+    FROM w JOIN billing.spend sp ON sp.subject = w.subject AND sp.site_id = w.site_id AND sp.account_id = w.account_id
+    WHERE sp.window_start >= $1
+    GROUP BY w.site_id, w.account_id
+) s ON s.site_id = a.site_id AND s.account_id = a.account_id
 `
 
 type AccountsMoneyParams struct {
-	Accounts []uuid.UUID
-	Subjects []uuid.UUID
+	Since             time.Time
+	Sites             []uuid.UUID
+	Accounts          []uuid.UUID
+	WorkspaceSites    []uuid.UUID
+	WorkspaceAccounts []uuid.UUID
+	Workspaces        []uuid.UUID
 }
 
 type AccountsMoneyRow struct {
+	SiteID    uuid.UUID
 	AccountID uuid.UUID
 	Balance   int64
 	Spent     int64
 }
 
 // Each account's balance and month's spending, as ReadBalance and SpentThisMonth read one account's, for a page of an
-// admin list: the subjects are all the accounts' workspaces, and a workspace's rows carry its account. An account with
-// no balance row has nothing.
+// admin list. Accounts and workspaces come as parallel arrays of (site, account) and (site, account, workspace): a
+// balance or spending row counts only for the site and account that own it. An account with no balance row has nothing.
 func (q *Queries) AccountsMoney(ctx context.Context, db DBTX, arg AccountsMoneyParams) ([]AccountsMoneyRow, error) {
-	rows, err := db.Query(ctx, accountsMoney, arg.Accounts, arg.Subjects)
+	rows, err := db.Query(ctx, accountsMoney,
+		arg.Since,
+		arg.Sites,
+		arg.Accounts,
+		arg.WorkspaceSites,
+		arg.WorkspaceAccounts,
+		arg.Workspaces,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +65,12 @@ func (q *Queries) AccountsMoney(ctx context.Context, db DBTX, arg AccountsMoneyP
 	var items []AccountsMoneyRow
 	for rows.Next() {
 		var i AccountsMoneyRow
-		if err := rows.Scan(&i.AccountID, &i.Balance, &i.Spent); err != nil {
+		if err := rows.Scan(
+			&i.SiteID,
+			&i.AccountID,
+			&i.Balance,
+			&i.Spent,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -250,13 +274,26 @@ func (q *Queries) ReadKeysUsed(ctx context.Context, db DBTX, arg ReadKeysUsedPar
 
 const spentThisMonth = `-- name: SpentThisMonth :one
 SELECT coalesce(sum(spent), 0)::bigint FROM billing.spend
-WHERE subject = ANY ($1::uuid[]) AND window_start >= date_trunc('month', clock_timestamp(), 'UTC')
+WHERE subject = ANY ($1::uuid[]) AND site_id = $2 AND account_id = $3 AND window_start >= $4
 `
 
-// What the subjects, the account's workspaces, have been charged since the first of the month (UTC, by the database's
-// clock). Every charge is counted on its workspace once, and on its key, which is why keys are not summed too.
-func (q *Queries) SpentThisMonth(ctx context.Context, db DBTX, subjects []uuid.UUID) (int64, error) {
-	row := db.QueryRow(ctx, spentThisMonth, subjects)
+type SpentThisMonthParams struct {
+	Subjects  []uuid.UUID
+	SiteID    uuid.UUID
+	AccountID uuid.UUID
+	Since     time.Time
+}
+
+// What the subjects, the account's workspaces, have been charged since the month's first instant, which the caller
+// computes once (MonthStart). Every charge is counted on its workspace once, and on its key, which is why keys are not
+// summed too. A row counts only for the site and account the workspaces belong to, as AccountsMoney counts it.
+func (q *Queries) SpentThisMonth(ctx context.Context, db DBTX, arg SpentThisMonthParams) (int64, error) {
+	row := db.QueryRow(ctx, spentThisMonth,
+		arg.Subjects,
+		arg.SiteID,
+		arg.AccountID,
+		arg.Since,
+	)
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err

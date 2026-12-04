@@ -121,8 +121,9 @@ LIMIT @page_size::int;
 
 -- name: ListWorkspacesOf :many
 -- Every workspace of each (site, account) pair, deleted ones included, through the (site_id, account_id, id) key: what
--- billing sums the accounts' spending over, as ListAccountWorkspaces gives it for one.
-SELECT w.id FROM accounts.workspaces w
+-- billing sums the accounts' spending over, as ListAccountWorkspaces gives it for one, each with the site and account
+-- that own it.
+SELECT w.site_id, w.account_id, w.id FROM accounts.workspaces w
 WHERE (w.site_id, w.account_id) IN (SELECT unnest(@sites::uuid[]), unnest(@accounts::uuid[]));
 
 -- name: ReadAccount :many
