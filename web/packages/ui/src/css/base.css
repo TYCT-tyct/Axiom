@@ -237,6 +237,30 @@
   }
 }
 
+/* 换页 in the console's board (POLISH.md): the sidebar's selection is one sliding block (selection-block.ts), so the
+   open page's entry keeps no background of its own; a page only fades in, 200ms 入水, without the board's 6px rise.
+   Unlayered, these outrank the board's layer. */
+.ov .qsl > .qpn {
+  isolation: isolate;
+}
+.ov .qsl > .qpn[data-selection] .ni.on {
+  background: transparent;
+}
+.ov .qpg {
+  animation: ax-page-in var(--d-base) var(--ease-in-water) backwards;
+}
+@keyframes ax-page-in {
+  from {
+    opacity: 0;
+  }
+}
+/* The board also raises a page's children 8px, 40 and 80ms apart (fxIn on .qpg > *). An unlayered @keyframes outranks
+   the board layer's of the same name, so this empty one takes the rise and the stagger away from exactly the elements
+   that play it, while a child's own entrance (a component's module) is left alone (scripts/page-change.test.ts). */
+/* biome-ignore lint/suspicious/noEmptyBlock: the empty keyframes are the point */
+@keyframes fxIn {
+}
+
 /* Going from one of the apps' pages to another is never a blank page between them: the page left stays on screen until
    the page come to is whole, then the two cross-fade (packages/fx crossing.ts). */
 @view-transition {
@@ -245,15 +269,15 @@
 
 /* The website's bar and the console's change in place (the topbar board): the mark and the avatar stay where they are,
    the rest of the page cross-fades, and only the console's sidebar moves, in from the left as the console opens and
-   out to it as the console is left. About 300 ms. */
+   out to it as the console is left. 320 ms in, 200 ms out. */
 ::view-transition-group(root) {
-  animation-duration: 300ms;
+  animation-duration: var(--d-slow);
 }
 ::view-transition-new(ax-side):only-child {
-  animation: ax-side-in 300ms cubic-bezier(0.23, 1, 0.32, 1);
+  animation: ax-side-in var(--d-slow) var(--ease-in-water);
 }
 ::view-transition-old(ax-side):only-child {
-  animation: ax-side-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: ax-side-out var(--d-base) var(--ease-out-water) forwards;
 }
 @keyframes ax-side-in {
   from {

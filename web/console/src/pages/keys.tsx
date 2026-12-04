@@ -8,6 +8,7 @@ import {
   DataState,
   EmptyState,
   FormError,
+  Glyph,
   Icon,
   Note,
   Notice,
@@ -166,7 +167,7 @@ function Actions({ manage, onFilter, onCreate }: { manage: boolean; onFilter: ()
   return (
     <>
       <Button size="md" onClick={onFilter}>
-        <Icon name="search" />
+        <Glyph name="search" />
         {t("keys.board.filter")}
       </Button>
       {manage ? (

@@ -23,8 +23,6 @@ export default {
     createdBy: "Created by",
     once: "A code is shown once, the moment it is made, and is not shown here. If it is lost, disable this one and make a new one.",
   },
-  description:
-    "Codes worth credit, made in batches. A code is a secret: it is shown once, when its batch is made, and never again.",
   codes: "Redeem codes",
   generate: "Generate codes",
   generateTitle: "Generate redeem codes",

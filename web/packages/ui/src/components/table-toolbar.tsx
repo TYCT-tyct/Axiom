@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { board } from "../board-classes";
 import { classes } from "../classes";
-import { Icon } from "./icon";
+import { Glyph } from "./glyph";
 import { ListCount } from "./list-count";
 import { SegmentedControl } from "./segmented-control";
 import s from "./table-toolbar.module.css";
@@ -21,23 +21,22 @@ const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
 // TableToolbar is the row above a table (the admin's adtool): a search box, one filter, and how many rows the table
-// lists, as "3 / 10 条" while a filter or the search hides some (given the count of every row, total). `/` jumps to the
+// lists, as "3 / 10 条" while a filter or the search hides some (given the count of every row, total); a list not yet
+// read has no count, which is left out rather than said as 0. `/` jumps to the
 // search box when focus is not in a field, and Escape in the box clears it, as the board's keyboard help says. A filter
 // of few options is a segmented control, of more a select. children sit at the end, for a button or a switch.
 export function TableToolbar<V extends string>({
   label,
   search,
   filter,
-  shown,
-  total,
+  count,
   unit,
   children,
 }: {
   label: string;
   search: { label: string; value: string; onChange: (value: string) => void };
   filter?: FilterProps<V>;
-  shown: number;
-  total: number;
+  count?: { shown: number; total: number };
   unit: string;
   children?: ReactNode;
 }) {
@@ -55,7 +54,7 @@ export function TableToolbar<V extends string>({
   return (
     <search aria-label={label} className={s.root}>
       <label className={s.search}>
-        <Icon name="search" />
+        <Glyph name="search" />
         <input
           ref={input}
           type="search"
@@ -76,7 +75,7 @@ export function TableToolbar<V extends string>({
         <kbd>{"/"}</kbd>
       </label>
       {filter ? <Filter {...filter} /> : null}
-      <ListCount shown={shown} total={total} unit={unit} />
+      {count ? <ListCount {...count} unit={unit} /> : null}
       {children}
     </search>
   );

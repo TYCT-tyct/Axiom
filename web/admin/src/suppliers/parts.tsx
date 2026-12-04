@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { DataState, FilterBar, type PanelSteps, Stack, StatusDot, Tag, Text, useFormat } from "@axiom/ui";
+import { DataState, FilterBar, type PanelSteps, Stack, StatusDot, successTone, Tag, Text, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,7 +8,7 @@ import { monitorQuery, notBuilt } from "../monitor-queries";
 import { State } from "../parts";
 import { type Mode, modes, trafficOf } from "./upstream";
 
-// How a supplier is reached, as a quiet tag: 中转站, 直连接口, 云平台.
+// How a supplier is reached, as a quiet tag: 中转站, 自定义接口, 云厂商.
 export function ModeTag({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
   return <Tag>{t(`upstream.mode.${mode}`)}</Tag>;
@@ -101,16 +101,16 @@ export function UnitValue({ supplier }: { supplier: AdminSchemas["Supplier"] }) 
   );
 }
 
-// A share of calls that did not fail, as the board writes it beside its dot; under 99% is one to watch.
+// A share of calls that did not fail, as the board writes it beside its dot in the colour of every rate (successTone).
 export function Rate({ rate }: { rate: number | undefined }) {
   if (rate === undefined) return <>{"—"}</>;
-  return <StatusDot tone={rate < 0.99 ? "warn" : "ok"}>{`${(rate * 100).toFixed(2)}%`}</StatusDot>;
+  return <StatusDot tone={successTone(rate)}>{`${(rate * 100).toFixed(2)}%`}</StatusDot>;
 }
 
 export type ModeFilters = { q: string; mode: "all" | Mode };
 
-// The row above a list of channels or keys: a search box, the ways in to narrow it to (中转站, 直连接口, 云平台), and how
-// many of the list's rows (total) they leave.
+// The row above a list of upstream accounts or keys: a search box, the ways in to narrow it to (中转站, 自定义接口,
+// 云厂商), and how many of the list's rows (total) they leave.
 export function ModeFilter({
   search,
   values,

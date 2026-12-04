@@ -10,6 +10,21 @@
   --icon-hover: 1;
 }
 
+/* The one spring of the product (docs/frontend.md「动效」): pressed, the button goes to .975 in 60ms; let go, it comes
+   back in 450ms with a 5% overshoot. The colours keep the hover's 120ms. These rules sit outside the board's layer, so
+   they replace its .btn transition and its scale(.97) press. */
+.root {
+  transition-property: background-color, color, box-shadow, opacity, transform;
+  transition-duration: var(--d-hover), var(--d-hover), var(--d-hover), var(--d-hover), var(--d-release);
+  transition-timing-function:
+    var(--ease-in-water), var(--ease-in-water), var(--ease-in-water), var(--ease-in-water), var(--ease-spring);
+}
+
+.root:active:not(:disabled) {
+  transform: scale(0.975);
+  transition-duration: var(--d-press);
+}
+
 .root:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;

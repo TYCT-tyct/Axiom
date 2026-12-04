@@ -22,12 +22,12 @@
 .icon [data-p] {
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform var(--dur) var(--easeB);
+  transition: transform var(--d-base) var(--ease-in-water);
 }
 
 .o,
 .f {
-  transition: opacity var(--dur) var(--ease);
+  transition: opacity var(--d-base) var(--ease-in-water);
 }
 
 .f {
@@ -199,6 +199,49 @@
 
 .updown [data-p~="a1"] {
   transform: scaleY(calc(1 + var(--icon-go) * 0.12));
+}
+
+/* These parts turn about the middle of the 20 × 20 grid, not of each part's own box. */
+.subs [data-p~="a1"],
+.subs [data-p~="a2"],
+.ticket [data-p~="a1"],
+.ticket [data-p~="a2"],
+.speak [data-p~="a1"],
+.speak [data-p~="a2"],
+.help [data-p~="a2"],
+.help [data-p~="a3"] {
+  transform-box: view-box;
+  transform-origin: 10px 10px;
+}
+
+.subs [data-p~="a1"],
+.subs [data-p~="a2"] {
+  transform: rotate(calc(var(--icon-go) * 45deg));
+}
+
+.ticket [data-p~="a1"],
+.ticket [data-p~="a2"],
+.speak [data-p~="a1"],
+.speak [data-p~="a2"] {
+  transform: rotate(calc(var(--icon-go) * -8deg));
+}
+
+.plugin [data-p~="a2"] {
+  transform: scale(calc(1 + var(--icon-go) * 0.2));
+}
+
+.mail [data-p~="a2"] {
+  transform: translateY(calc(var(--icon-go) * 1px));
+}
+
+.report [data-p~="a2"],
+.report [data-p~="a3"] {
+  transform: translateY(calc(var(--icon-go) * -1px));
+}
+
+.help [data-p~="a2"],
+.help [data-p~="a3"] {
+  transform: rotate(calc(var(--icon-go) * -14deg));
 }
 
 /* The route's outline line is dashed and runs along itself on hover; the filled one is solid. */

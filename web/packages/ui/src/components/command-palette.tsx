@@ -16,8 +16,10 @@ export type PaletteItem = {
 };
 
 // A source of items. With an empty query the palette lists the sources marked idle, in order, under their labels (the
-// board's 最近看过, then the common actions, then the pages); a query searches every source.
-export type PaletteSection = { label: string; items: readonly PaletteItem[]; idle?: boolean };
+// board's 最近看过, then the common actions, then the pages); a query searches every source. A found source has
+// already looked the query up itself (the users, orders and requests a server finds), so its items are listed as they
+// are, after the ones the query matches here.
+export type PaletteSection = { label: string; items: readonly PaletteItem[]; idle?: boolean; found?: boolean };
 
 export type CommandPaletteText = {
   label: string;
@@ -95,6 +97,7 @@ function search(sections: readonly PaletteSection[], query: string): Row[] {
   }
   const seen = new Set<string>();
   const hits = sections
+    .filter((section) => !section.found)
     .flatMap((section) => section.items)
     .filter((item) => {
       const words = `${item.label} ${item.meta ?? ""} ${item.keywords ?? ""}`.toLowerCase();
@@ -103,7 +106,8 @@ function search(sections: readonly PaletteSection[], query: string): Row[] {
       return true;
     });
   const starts = (item: PaletteItem) => item.label.toLowerCase().startsWith(q);
-  return [...hits.filter(starts), ...hits.filter((item) => !starts(item))]
+  const found = sections.filter((section) => section.found).flatMap((section) => section.items);
+  return [...hits.filter(starts), ...hits.filter((item) => !starts(item)), ...found]
     .slice(0, 24)
     .map((item) => ({ ...item, row: item.key }));
 }
@@ -139,19 +143,32 @@ function useHotkey(open: boolean, onOpenChange: (open: boolean) => void) {
 // CommandPalette is the board's ⌘K search (adPal* in admin_core.js) as a native modal dialog: focus stays in the
 // query, the arrow keys, Home and End move the active option, Enter opens it, Escape or a press outside closes the
 // palette and gives focus back. The app gives it the items by source, so a later source joins without a change here.
+// onQuery hears the query as it is typed, and an empty one when the palette closes, for the sources that look it up.
 export function CommandPalette({
   open,
   onOpenChange,
   sections,
   text,
+  onQuery,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   sections: readonly PaletteSection[];
   text: CommandPaletteText;
+  onQuery?: (query: string) => void;
 }) {
   useHotkey(open, onOpenChange);
-  return open ? <Palette sections={sections} text={text} onClose={() => onOpenChange(false)} /> : null;
+  return open ? (
+    <Palette
+      sections={sections}
+      text={text}
+      onQuery={onQuery}
+      onClose={() => {
+        onQuery?.("");
+        onOpenChange(false);
+      }}
+    />
+  ) : null;
 }
 
 // The query field's keys: the arrows, Home and End move the active option, Enter opens it (not while an input method
@@ -172,10 +189,12 @@ function listKeys(rows: Row[], active: number, setAt: (at: number) => void, choo
 function Palette({
   sections,
   text,
+  onQuery,
   onClose,
 }: {
   sections: readonly PaletteSection[];
   text: CommandPaletteText;
+  onQuery?: (query: string) => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -217,6 +236,7 @@ function Palette({
           onQuery={(next) => {
             setQuery(next);
             setAt(0);
+            onQuery?.(next);
           }}
           onKeyDown={listKeys(rows, active, setAt, choose)}
         />

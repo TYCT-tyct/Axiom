@@ -92,7 +92,7 @@ import { boardHTML, boardCSS } from "../dom.ts";
     showFloor() {
       const el = this.floorEl; if (!el) return;
       el.style.pointerEvents = 'auto'; el.style.visibility = 'visible'; // hidden links must not take keyboard focus
-      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: 'ease-out', fill: 'forwards' });
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' });
       el.onclick = (e) => { e.preventDefault(); this.surface(); };
     }
     surface() {
@@ -101,7 +101,7 @@ import { boardHTML, boardCSS } from "../dom.ts";
       const from = pg.scrollTop, s = this.now(), ms = 1600;
       const step = (now) => { const p = Math.min(1, (now - s) / ms), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; pg.scrollTop = from * (1 - e); if (p < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
-      if (this.floorEl) this.floorEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: 'ease-out', fill: 'forwards' }).onfinish = () => { this.floorEl.style.pointerEvents = 'none'; this.floorEl.style.visibility = 'hidden'; this.done.delete('floor'); };
+      if (this.floorEl) this.floorEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' }).onfinish = () => { this.floorEl.style.pointerEvents = 'none'; this.floorEl.style.visibility = 'hidden'; this.done.delete('floor'); };
     }
     feedAt(el) {
       if (this.opts.reduce || this.done.has('feed')) return;
@@ -211,13 +211,13 @@ import { boardHTML, boardCSS } from "../dom.ts";
     show() {
       if (!this.box || this.open) return; this.open = true;
       this.box.style.display = 'block';
-      this.box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: 'ease-out' });
+      this.box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.16,1,.3,1)' });
       if (!this.out.childElementCount) this.print(['海底终端，输入 help 看看能做什么，Esc 关闭']);
       this.input.focus();
     }
     hide() {
       if (!this.open) return; this.open = false;
-      this.box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: 'ease-out' }).onfinish = () => { this.box.style.display = 'none'; };
+      this.box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.16,1,.3,1)' }).onfinish = () => { this.box.style.display = 'none'; };
     }
     echo(v) { this.print([`<span class="tp">$</span> ${v.replace(/[<>&]/g, '')}`], true); }
     print(lines, raw, step = 0) {

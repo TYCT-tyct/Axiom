@@ -3,7 +3,6 @@ import type zh from "../zh/subscriptions";
 
 export default {
   tabs: { label: "Subscription tabs", subs: "Subscriptions", plans: "Plans" },
-  plansLede: "Monthly plans. A purchase gives a quota for each window; past it, the account's charge order decides.",
   search: "Search an account or plan",
   unit: "subscriptions",
   filter: { label: "Filter by state", all: "All", active: "Active", expired: "Ended" },

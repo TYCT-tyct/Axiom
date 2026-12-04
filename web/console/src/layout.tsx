@@ -18,6 +18,7 @@ import {
   followSystem,
   type GlyphName,
   LanguageToast,
+  LoadingSlot,
   Notice,
   paletteText,
   pressBoardButton,
@@ -26,6 +27,7 @@ import {
   useFormat,
   useKeptPage,
   usePreferences,
+  watchSelection,
 } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkProps, Outlet, useLocation, useMatchRoute, useNavigate } from "@tanstack/react-router";
@@ -92,6 +94,17 @@ const frame = {
   press: pressBoardButton,
 };
 const frameStyle = "overflow: clip; min-height: 100dvh";
+
+// Each of the sidebar's panels draws its selection as one block that slides to the entry the board marks .on
+// (POLISH.md「换页」, the board's axSelRun); the phone's board has no sidebar.
+function watchSidebar(root: Element | null) {
+  const stops = [...(root?.querySelectorAll<HTMLElement>(".qsl > .qpn") ?? [])].map((panel) =>
+    watchSelection(panel, ".ni.on"),
+  );
+  return () => {
+    for (const stop of stops) stop();
+  };
+}
 
 // The router's link where the board draws an <a>: it marks the current page with aria-current and loads the page's
 // chunk when pointed at.
@@ -205,7 +218,9 @@ export function Layout() {
           logoUrl={site.data?.logo_url}
           signOut={() => signOut.isPending || signOut.mutate()}
         >
-          <Outlet />
+          <LoadingSlot>
+            <Outlet />
+          </LoadingSlot>
         </ConsoleShell>
       </BoardShell>
     </Gate>
@@ -505,6 +520,7 @@ function ConsoleShell({
     ...bar.values,
     ...shellWords(t, name, signOut),
     oK: () => setSearching(true),
+    rootRef: watchSidebar,
     rootC: `${level} ${drawn}${dark ? " thD" : ""}`,
   };
   const english = i18n.language === "en";

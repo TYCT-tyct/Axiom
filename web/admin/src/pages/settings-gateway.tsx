@@ -6,7 +6,7 @@ import { PageBody } from "../parts";
 import { logRetentionQuery } from "../policy-queries";
 import { probeSettingsQuery, segmentSettingsQuery } from "../queries";
 import { type NumberSpec, numberOf, numberPatch, numberText, numberValid } from "../setting-fields";
-import { NumberSetting, OptionalView, SettingsCard } from "../setting-rows";
+import { NumberSetting, OptionalView, PageScope, SettingsCard, usePageScope } from "../setting-rows";
 import type { TimeUnit } from "../setting-units";
 import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
 
@@ -35,25 +35,28 @@ type Key = SegmentKey | ProbeKey | "gateway.hotDays";
 
 export default function GatewaySettings() {
   const { t } = useTranslation();
+  const reach = usePageScope("platform");
   const segmentView = useQuery(segmentSettingsQuery);
   const probeView = useQuery(probeSettingsQuery);
   const retentionView = useQuery(logRetentionQuery);
   return (
     <PageBody>
-      <PageHead title={t("shell.nav.gateway")} lede={t("settings.pages.gateway.lede")} />
-      <OptionalView query={segmentView}>
-        {(segmentsLoaded) => (
-          <OptionalView query={probeView}>
-            {(probesLoaded) => (
-              <OptionalView query={retentionView}>
-                {(retentionLoaded) => (
-                  <Rows segments={segmentsLoaded} probes={probesLoaded} days={retentionLoaded?.hot_days} />
-                )}
-              </OptionalView>
-            )}
-          </OptionalView>
-        )}
-      </OptionalView>
+      <PageHead title={t("shell.nav.gateway")} scope={reach} />
+      <PageScope.Provider value="platform">
+        <OptionalView query={segmentView}>
+          {(segmentsLoaded) => (
+            <OptionalView query={probeView}>
+              {(probesLoaded) => (
+                <OptionalView query={retentionView}>
+                  {(retentionLoaded) => (
+                    <Rows segments={segmentsLoaded} probes={probesLoaded} days={retentionLoaded?.hot_days} />
+                  )}
+                </OptionalView>
+              )}
+            </OptionalView>
+          )}
+        </OptionalView>
+      </PageScope.Provider>
     </PageBody>
   );
 }

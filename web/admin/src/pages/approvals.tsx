@@ -9,6 +9,7 @@ import {
   EmptyState,
   List,
   ListItem,
+  motion,
   PageHead,
   ProposalCard,
   SegmentedControl,
@@ -31,8 +32,8 @@ import { approvalsQuery } from "../queries";
 
 type Approval = AdminSchemas["OperationsApproval"];
 
-// How long a decided card takes to fold away before the page lets go of it (the board's 260ms).
-const foldMs = 260;
+// How long a decided card takes to fold away before the page lets go of it: the removed row's collapse.
+const foldMs = motion.ms.collapse;
 
 // 审批, the board's approvals: each change the operations agent asked for that waits for a decision is a card with its
 // reason, its grounds, what it changes and how far its limits allow, so it can be decided without opening anything. A
@@ -49,7 +50,6 @@ export default function Approvals() {
     <PageBody>
       <PageHead
         title={t("shell.nav.approvals")}
-        lede={t("approvals.board.lede")}
         actions={
           <ActionButton asChild size="sm">
             <Link to="/operations-credentials">{t("approvals.board.agent")}</Link>

@@ -6,6 +6,7 @@ import { useFormat } from "../format";
 import { ActionButton } from "./action-button";
 import { Icon, type IconName } from "./icon";
 import { usePageTitle } from "./page-title";
+import { Loading } from "./skeleton";
 import s from "./states.module.css";
 import { TextLink } from "./text-link";
 
@@ -54,21 +55,13 @@ function StateFrame({
 
 type Placement = { compact?: boolean; page?: boolean };
 
-const skeletonWidths = ["w92", "w80", "w67", "w50"] as const;
-
-export function LoadingState({ page }: Placement = {}) {
-  const { t } = useTranslation("common");
-  const label = t("state.loading");
+// LoadingState stands in for a view that has nothing to draw itself with yet (a code-split part, a read not handed to
+// DataState): nothing in the first moments, then lines of text in the loading look (Loading).
+export function LoadingState({ page = false }: Placement = {}) {
   return (
-    <div className={s.loading}>
-      {page ? <h1 className={s.srOnly}>{label}</h1> : null}
-      <div role="status" className={s.bars}>
-        <span className={s.srOnly}>{label}</span>
-        {skeletonWidths.map((width) => (
-          <div key={width} className={classes(s.bar, s[width])} />
-        ))}
-      </div>
-    </div>
+    <Loading pending page={page}>
+      {() => null}
+    </Loading>
   );
 }
 
@@ -180,21 +173,34 @@ type QueryLike<T> = {
   refetch: () => unknown;
 };
 
+// While the query is pending DataState shows skeleton, the view's own components drawn with placeholder data, in the
+// loading look and at the loading look's moments (Loading); a view that gives none gets lines of text.
 export function DataState<T>({
   query,
   isEmpty,
   empty,
+  skeleton,
   children,
   ...placement
 }: {
   query: QueryLike<T>;
   isEmpty?: (data: T) => boolean;
   empty?: ReactNode;
+  skeleton?: ReactNode;
   children: (data: T) => ReactNode;
 } & Placement) {
-  if (query.status === "pending") {
-    return <LoadingState page={placement.page} />;
-  }
+  return (
+    <Loading pending={query.status === "pending"} skeleton={skeleton} page={placement.page}>
+      {() => settled(query, { isEmpty, empty, children }, placement)}
+    </Loading>
+  );
+}
+
+function settled<T>(
+  query: QueryLike<T>,
+  { isEmpty, empty, children }: { isEmpty?: (data: T) => boolean; empty?: ReactNode; children: (data: T) => ReactNode },
+  placement: Placement,
+) {
   if (query.status === "error" || query.data === undefined) {
     const status = isFailure(query.error) ? query.error.status : undefined;
     if (status === 403) {

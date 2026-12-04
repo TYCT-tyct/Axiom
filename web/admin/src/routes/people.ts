@@ -3,11 +3,16 @@ import { loadTranslatedPage } from "../locales/load-page";
 import { paymentOrderState } from "../orders/states";
 import { cashView } from "../overview";
 import { redeemState } from "../redeem";
+import { userFilterOf } from "../users/user-list";
 import { movedPage, shellPage, text } from "./shell";
 
 // 用户与收入: users and their accounts, subscriptions, orders and refunds, and redeem codes.
 const users = () => loadTranslatedPage(import("../pages/users"));
-const usersSearch = (search: Record<string, unknown>) => ({ q: text(search.q), selected: text(search.selected) });
+const usersSearch = (search: Record<string, unknown>) => ({
+  q: text(search.q),
+  status: userFilterOf(search.status) === "all" ? undefined : userFilterOf(search.status),
+  selected: text(search.selected),
+});
 const subscriptions = () => loadTranslatedPage(import("../pages/subscriptions"));
 const orders = () => loadTranslatedPage(import("../pages/orders"));
 const ordersWindow = (search: Record<string, unknown>) => ({

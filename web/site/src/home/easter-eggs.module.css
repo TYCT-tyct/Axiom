@@ -86,15 +86,15 @@
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 250ms ease-out,
-    visibility 0s 250ms;
+    opacity var(--d-hover) var(--ease-out-water),
+    visibility 0s var(--d-hover);
 }
 
 /* hidden, it is out of the keyboard's way too */
 .floor[data-on] {
   opacity: 1;
   visibility: visible;
-  transition: opacity 250ms ease-out;
+  transition: opacity var(--d-base) var(--ease-in-water);
 }
 
 /* the board's small lens: a blurred veil that reaches 10 px above and below and 14 px to the sides, fading out at its

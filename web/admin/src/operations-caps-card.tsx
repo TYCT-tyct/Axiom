@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CapPolicyDialog, RepairCapDialog } from "./operations-cap-dialogs";
 import { Head, State, SubLine } from "./parts";
+import { useCardScope } from "./setting-rows";
 
 type CapPolicy = AdminSchemas["OperationsCapPolicy"];
 
@@ -23,6 +24,7 @@ export function CapPoliciesCard({
   currency: string;
 }) {
   const { t } = useTranslation();
+  const cardScope = useCardScope("platform");
   const [open, setOpen] = useState<CapOpen>(null);
   const list = query.data?.data ?? [];
   const chosen = open && open.kind !== "create" ? list.find((p) => capKey(p) === open.key) : undefined;
@@ -40,7 +42,7 @@ export function CapPoliciesCard({
         title={t("operations.limits.cap.title")}
         lede={t("operations.limits.cap.description")}
         layout="flush"
-        scope={{ label: t("scope.platform"), tip: t("scope.platformTip") }}
+        scope={cardScope}
         actions={
           <ActionButton size="sm" icon="plus" onClick={() => setOpen({ kind: "create" })}>
             {t("operations.limits.cap.new")}

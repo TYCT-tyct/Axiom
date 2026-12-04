@@ -26,6 +26,7 @@ import {
 } from "./operations-credential-dialogs";
 import { operationsCredentialsQuery } from "./operations-queries";
 import { Code, Head, State, SubLine } from "./parts";
+import { useCardScope } from "./setting-rows";
 
 type Credential = AdminSchemas["OperationsCredential"];
 type Open =
@@ -44,6 +45,7 @@ function statusOf(credential: Credential): "active" | "revoked" | "expired" {
 // A secret is shown once, when it is made or rotated, and has no undo.
 export function CredentialsCard() {
   const { t } = useTranslation();
+  const cardScope = useCardScope("platform");
   const query = useInfiniteQuery(operationsCredentialsQuery);
   const [open, setOpen] = useState<Open>(null);
   const rows = query.data?.pages.flatMap((page) => page.data) ?? [];
@@ -62,7 +64,7 @@ export function CredentialsCard() {
         layout="flush"
         title={t("operations.credentials.listTitle")}
         lede={t("operations.credentials.cardLede")}
-        scope={{ label: t("scope.platform"), tip: t("scope.platformTip") }}
+        scope={cardScope}
         actions={
           <ActionButton size="sm" icon="plus" onClick={() => setOpen({ kind: "create" })}>
             {t("operations.credentials.new")}

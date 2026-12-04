@@ -1,7 +1,6 @@
-import { isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { DataState, EmptyState, LoadingState, StateActionsProvider } from "./states";
+import { DataState, StateActionsProvider } from "./states";
 
 const loaded = (data: string[]) => ({
   status: "success" as const,
@@ -20,22 +19,31 @@ const pending = () => ({
 const show = (data: string[]) => `${data.length} rows`;
 const isEmpty = (data: string[]) => data.length === 0;
 
+// While the first moments pass nothing is drawn, but a page keeps its level-one heading, so it is never a page without one.
 it.each([
-  { case: "a page-level view keeps a level-one heading while loading", page: true },
-  { case: "a section view leaves the heading to its page", page: false },
-])("$case", ({ page }) => {
-  const shown: ReactNode = DataState({ query: pending(), page, children: show });
-  expect(isValidElement(shown) && shown.type === LoadingState).toBe(true);
-  expect(isValidElement(shown) ? (shown.props as { page?: boolean }).page : undefined).toBe(page);
+  { case: "a page-level view keeps a level-one heading while loading", page: true, heading: true },
+  { case: "a section view leaves the heading to its page", page: false, heading: false },
+])("$case", ({ page, heading }) => {
+  const html = renderToStaticMarkup(
+    <DataState query={pending()} page={page}>
+      {show}
+    </DataState>,
+  );
+  expect(html.includes("<h1")).toBe(heading);
+  expect(html).not.toContain("rows");
 });
 
 it.each([
-  { case: "empty data, default empty state", data: [], empty: undefined, want: "EmptyState" },
+  { case: "empty data, default empty state", data: [], empty: undefined, want: "state.emptyTitle" },
   { case: "empty data, custom empty state", data: [], empty: "nothing yet", want: "nothing yet" },
   { case: "data", data: ["a"], empty: "nothing yet", want: "1 rows" },
 ])("$case", ({ data, empty, want }) => {
-  const shown: ReactNode = DataState({ query: loaded(data), isEmpty, empty, children: show });
-  expect(isValidElement(shown) && shown.type === EmptyState ? "EmptyState" : shown).toBe(want);
+  const html = renderToStaticMarkup(
+    <DataState query={loaded(data)} isEmpty={isEmpty} empty={empty}>
+      {show}
+    </DataState>,
+  );
+  expect(html).toContain(want);
 });
 
 // An app's actions show under the shared states: the permission request under a refusal, the report under a failure

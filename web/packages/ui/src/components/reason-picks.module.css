@@ -24,9 +24,7 @@
   line-height: 24px;
   color: var(--t2);
   cursor: pointer;
-  transition:
-    background-color 250ms ease-out,
-    color 250ms ease-out;
+  transition: var(--tx-colour);
 }
 
 .pick:hover {

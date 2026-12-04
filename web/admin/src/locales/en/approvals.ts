@@ -3,7 +3,6 @@ export default {
   description:
     "What the operations agent asked you to decide. An approval runs it at once as the agent's; one left undecided expires after 30 minutes, at the latest when the UTC day it was asked on ends.",
   board: {
-    lede: "Changes the operations agent asked for. Changes to money, sale prices and routing run once approved; one left undecided expires after 30 minutes.",
     agent: "Operations agent credentials",
     viewLabel: "Which approvals",
     waiting_one: "Waiting {{count}}",

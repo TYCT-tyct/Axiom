@@ -5,7 +5,7 @@ import {
   DataState,
   DataTable,
   EmptyState,
-  LoadingState,
+  Loading,
   MetricStrip,
   type StripItem,
   Text,
@@ -38,30 +38,35 @@ export default function ChannelsTab() {
   const count = { shown: shown.length, total: rows.length };
   // The strip and the table are drawn from the list and the traffic, so the tab waits for both whole: a strip arriving
   // above the filter, or a figure joining it, would push the rows down (docs/frontend.md「工程要求」).
-  if (suppliers.isPending || pending) return <LoadingState />;
   return (
-    <>
-      {rows.length > 0 ? <Strip suppliers={rows} lines={lines.all} traffic={traffic} /> : null}
-      <ModeFilter search={t("upstream.channels.search")} values={filters} onChange={setFilters} count={count} />
-      <Card layout="flush">
-        <DataState
-          query={suppliers}
-          isEmpty={() => shown.length === 0}
-          empty={
-            rows.length === 0 ? (
-              <EmptyState title={t("upstream.channels.empty.title")}>{t("upstream.channels.empty.body")}</EmptyState>
-            ) : (
-              <EmptyState title={t("upstream.channels.noMatch.title")}>
-                {t("upstream.channels.noMatch.body")}
-              </EmptyState>
-            )
-          }
-        >
-          {() => <ChannelTable rows={shown} lines={lines.all} traffic={traffic} />}
-        </DataState>
-        <LoadMore list={suppliers} />
-      </Card>
-    </>
+    <Loading pending={suppliers.isPending || pending}>
+      {() => (
+        <>
+          {rows.length > 0 ? <Strip suppliers={rows} lines={lines.all} traffic={traffic} /> : null}
+          <ModeFilter search={t("upstream.channels.search")} values={filters} onChange={setFilters} count={count} />
+          <Card layout="flush">
+            <DataState
+              query={suppliers}
+              isEmpty={() => shown.length === 0}
+              empty={
+                rows.length === 0 ? (
+                  <EmptyState title={t("upstream.channels.empty.title")}>
+                    {t("upstream.channels.empty.body")}
+                  </EmptyState>
+                ) : (
+                  <EmptyState title={t("upstream.channels.noMatch.title")}>
+                    {t("upstream.channels.noMatch.body")}
+                  </EmptyState>
+                )
+              }
+            >
+              {() => <ChannelTable rows={shown} lines={lines.all} traffic={traffic} />}
+            </DataState>
+            <LoadMore list={suppliers} />
+          </Card>
+        </>
+      )}
+    </Loading>
   );
 }
 

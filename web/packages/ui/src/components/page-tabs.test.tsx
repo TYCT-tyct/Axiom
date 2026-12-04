@@ -5,6 +5,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PageTabs } from "./page-tabs";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// jsdom has no layout; the selection block's own tests (selection-block.test.ts) fake one.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
 
 let root: Root;
 let host: HTMLElement;
@@ -69,4 +75,30 @@ it("routes a plain click through onSelect and leaves a modified click to the bro
   expect(modified.defaultPrevented).toBe(false);
   act(() => tabs()[2]?.click());
   expect(routed.mock.calls).toEqual([["users"], ["roles"]]);
+});
+
+// The body after the row fades in on a change of tab, each change under the other of two names so the fade restarts,
+// and not when the row first appears.
+it("names a new fade for what follows the row at each change of tab", () => {
+  const row = () => host.querySelector('[role="tablist"]');
+  const open = (current: number) =>
+    act(() =>
+      root.render(
+        <PageTabs
+          label="sections"
+          items={["users", "accounts", "roles"].map((label, k) => ({
+            label,
+            current: k === current,
+            onSelect: () => {},
+          }))}
+        />,
+      ),
+    );
+  expect(row()?.getAttribute("data-turn")).toBeNull();
+  open(1);
+  expect(row()?.getAttribute("data-turn")).toBeNull();
+  open(2);
+  expect(row()?.getAttribute("data-turn")).toBe("a");
+  open(0);
+  expect(row()?.getAttribute("data-turn")).toBe("b");
 });

@@ -164,7 +164,7 @@ export default function Calls() {
   return (
     <>
       <PageBody>
-        <PageHead title={t("shell.nav.calls")} lede={t("calls.description")} />
+        <PageHead title={t("shell.nav.calls")} />
         <Strip />
         <Filters filters={filters} />
         {filters.site_id ? (

@@ -15,7 +15,7 @@ import { WithCallActions } from "./calls-actions";
 import { computeTimeline, modelDotColor } from "./calls-data";
 import { buildChargeCells, buildDetailSteps, buildIdCells, buildSpeedMetrics } from "./calls-detail-rows";
 import { type HeaderItem, type ListRowItem, statusLabelAndClass } from "./calls-rows";
-import { CallBoardLink, CallsAlertBanner, CallsQueryState } from "./calls-states";
+import { CallBoardLink, CallsAlertBanner, CallsLoaded } from "./calls-states";
 import "../locales/lazy/calls";
 
 function detailHeaderFields(
@@ -100,21 +100,33 @@ export function StandaloneCallDetail({
   t: TFunction;
 }) {
   const format = useFormat();
-  if (query.isPending || query.isError) {
-    if (query.error instanceof ApiError && query.error.status === 404) {
-      return (
-        <CallsAlertBanner
-          lead={t("callsBoard.states.notFoundTitle")}
-          body={t("callsBoard.states.notFoundBody")}
-          role="status"
-        />
-      );
-    }
+  if (query.error instanceof ApiError && query.error.status === 404) {
     return (
-      <CallsQueryState t={t} error={query.error} isPending={query.isPending} onRetry={() => void query.refetch()} />
+      <CallsAlertBanner
+        lead={t("callsBoard.states.notFoundTitle")}
+        body={t("callsBoard.states.notFoundBody")}
+        role="status"
+      />
     );
   }
-  const call = query.data;
+  return (
+    <CallsLoaded t={t} query={query}>
+      {() => query.data && <CallDetailShown call={query.data} keyNames={keyNames} t={t} format={format} />}
+    </CallsLoaded>
+  );
+}
+
+function CallDetailShown({
+  call,
+  keyNames,
+  t,
+  format,
+}: {
+  call: Schemas["Call"];
+  keyNames: Map<string, string>;
+  t: TFunction;
+  format: ReturnType<typeof useFormat>;
+}) {
   const content = detailContent(call, keyNames, t, format);
   return (
     <WithCallActions call={call} t={t}>

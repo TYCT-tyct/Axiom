@@ -45,11 +45,18 @@ export function ListTable<T, V extends string = string>({
   const { t } = useTranslation();
   return (
     <>
-      <TableToolbar<V> label={label} search={search} filter={filter} shown={rows.length} total={loaded} unit={unit} />
+      <TableToolbar<V>
+        label={label}
+        search={search}
+        filter={filter}
+        count={query.status === "success" ? { shown: rows.length, total: loaded } : undefined}
+        unit={unit}
+      />
       <Card layout="flush">
         <DataState
           query={query}
           isEmpty={() => rows.length === 0}
+          skeleton={<DataTable label={label} columns={columns} rows={[]} rowKey={rowKey} loading={8} />}
           empty={
             narrowed ? (
               <EmptyState title={t("list.noMatch.title")}>{t("list.noMatch.body")}</EmptyState>

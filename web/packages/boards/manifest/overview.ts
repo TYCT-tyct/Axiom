@@ -144,6 +144,8 @@ function overviewRegion(board: string): Region {
       ...(year
         ? {
             ".yrR": { unless: "hideYearRequests" },
+            // Flat, the cells' three faces would all be empty: they exist only while the grid is rising or risen.
+            ".yrsv > g[data-i] > polygon": { unless: "hideYearFaces" },
             ".yrC": { unless: "hideYearSpend" },
             ".yrtip": { set: { class: "qtip yrtip {{yearTipCls}}", style: "{{yearTipStyle}}" } },
           }

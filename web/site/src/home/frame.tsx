@@ -2,6 +2,7 @@ import Wide from "@axiom/boards/Site/regions/Shell";
 import Narrow from "@axiom/boards/SitePhone/regions/Shell";
 import { arrivedWhole, held, peekReturn, useEffectModule } from "@axiom/fx";
 import type { Sea } from "@axiom/fx/sea";
+import { motion } from "@axiom/ui";
 import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDeparture, useFrameBehaviour } from "./behaviour";
@@ -107,7 +108,8 @@ function useFrameAttrs(
 function useWholeWithSea(sea: Sea | null, returning: boolean) {
   useEffect(() => {
     if (!sea) return;
-    if (returning && !held()) sea.engine.canvas.animate({ opacity: [0, 1] }, { duration: 360, easing: "ease-out" });
+    if (returning && !held())
+      sea.engine.canvas.animate({ opacity: [0, 1] }, { duration: motion.ms.slow, easing: motion.ease.inWater });
     const frame = requestAnimationFrame(() => arrivedWhole());
     return () => cancelAnimationFrame(frame);
   }, [sea, returning]);
