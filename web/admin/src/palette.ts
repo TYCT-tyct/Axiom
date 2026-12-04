@@ -7,7 +7,7 @@ import i18next from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { groups, permissionsForPage, settingsGroups, settingsRoutes } from "./nav";
-import { foundTargets, lookups } from "./palette-found";
+import { foundTargets, lookups, pagedOrder } from "./palette-found";
 import { accountQuery, adminCallsQuery, paymentOrdersQuery, usersQuery } from "./queries";
 
 type Navigation = { main: ShellGroup[]; settings?: { entry: ShellEntry; groups: ShellGroup[] } };
@@ -109,11 +109,18 @@ function useFound(query: string): PaletteSection {
   };
   const asked = lookups(useResting(query), allowed);
   const users = useInfiniteQuery({ ...usersQuery({ email_prefix: asked.email }), enabled: Boolean(asked.email) });
-  const site = useQuery({ ...accountQuery(session.account), enabled: Boolean(asked.order) }).data?.site_id;
-  const orders = useInfiniteQuery({
+  const site = useQuery({ ...accountQuery(session.account), enabled: Boolean(asked.recent) }).data?.site_id;
+  // The orders tab's own first page (the same query), for fragments of a number.
+  const recent = useInfiniteQuery({ ...paymentOrdersQuery(site ?? "", {}), enabled: Boolean(asked.recent && site) });
+  const minute = useInfiniteQuery({
     ...paymentOrdersQuery(site ?? "", { since: asked.order?.since, until: asked.order?.until }),
     enabled: Boolean(asked.order && site),
   });
+  const sought = pagedOrder(minute.data?.pages ?? [], asked.order?.id ?? "", minute.hasNextPage);
+  const { fetchNextPage, isFetchingNextPage } = minute;
+  useEffect(() => {
+    if (sought.more && !isFetchingNextPage) void fetchNextPage();
+  }, [sought.more, isFetchingNextPage, fetchNextPage]);
   const calls = useInfiniteQuery({
     ...adminCallsQuery({ request_id: asked.request, since: asked.since }),
     enabled: Boolean(asked.request),
@@ -122,7 +129,8 @@ function useFound(query: string): PaletteSection {
     query,
     {
       users: users.data?.pages[0]?.data.slice(0, 5) ?? [],
-      order: orders.data?.pages[0]?.data?.find((order) => order.id === asked.order?.id),
+      recent: recent.data?.pages[0]?.data ?? [],
+      order: sought.order,
       call: calls.data?.pages[0]?.data?.[0],
     },
     allowed,

@@ -1,11 +1,12 @@
 // What ⌘K finds beyond the pages and settings (the design's 能搜页面、用户、订单、请求 ID), each looked up on the
-// server: users by the start of their email; an order by its whole number, in the minute around when the number was
+// server: users by the start of their email; a fragment of an order's number or of the payment channel's number among
+// the site's newest orders; an order by its whole number, in the minute around when the number was
 // made (an order's ID is a UUIDv7 TypeID, made with the order), as there is no read of one order; and a request by its
 // whole ID over the usage records' longest window. A result is listed only once the server has found it, and each
 // leads to the page that opens it with nothing else in the address, so a filter left on that page cannot hide it.
 
 export type FoundUser = { id: string; email: string };
-export type FoundOrder = { id?: string };
+export type FoundOrder = { id?: string; trade_no?: string };
 export type FoundCall = { id?: string; at?: string };
 type Allowed = { users: boolean; orders: boolean; calls: boolean };
 
@@ -48,8 +49,10 @@ export function lookups(query: string, allowed: Allowed, now = Date.now()) {
     order?: { id: string; since: string; until: string };
     request?: string;
     since?: string;
+    recent?: true;
   } = {};
   if (allowed.users && q.length >= foundFrom) asked.email = q;
+  if (allowed.orders && q.length >= foundFrom) asked.recent = true;
   if (allowed.orders && made) asked.order = { id: q, ...around(made) };
   if (allowed.calls && requestId.test(q)) {
     asked.request = q;
@@ -59,9 +62,19 @@ export function lookups(query: string, allowed: Allowed, now = Date.now()) {
   return asked;
 }
 
+// The most pages of one minute's orders read while looking for one order by its number: a minute with more than ten
+// pages (500 orders) is not a minute this node sees, and an order past them is not offered rather than read forever.
+const orderPages = 10;
+
+// The order sought among the pages of its minute read so far, and whether to read the next page for it.
+export function pagedOrder(pages: readonly { data?: readonly FoundOrder[] | null }[], id: string, hasNext: boolean) {
+  const order = pages.flatMap((page) => page.data ?? []).find((candidate) => candidate.id === id);
+  return { order, more: !order && hasNext && pages.length < orderPages };
+}
+
 export function foundTargets(
   query: string,
-  found: { users: readonly FoundUser[]; order?: FoundOrder; call?: FoundCall },
+  found: { users: readonly FoundUser[]; recent?: readonly FoundOrder[]; order?: FoundOrder; call?: FoundCall },
   allowed: Allowed,
 ): FoundTarget[] {
   const asked = lookups(query, allowed);
@@ -78,9 +91,26 @@ export function foundTargets(
           search: { q: user.email, selected: user.id },
         }))
     : [];
+  const q = query.trim().toLowerCase();
+  // A fragment of an order's number or of the channel's number, among the newest orders, which the tab opens on.
+  const recent = asked.recent
+    ? (found.recent ?? []).flatMap((candidate) =>
+        candidate.id && [candidate.id, candidate.trade_no].some((value) => value?.toLowerCase().includes(q))
+          ? [
+              {
+                key: `order:${candidate.id}`,
+                kind: "order" as const,
+                label: candidate.id,
+                to: "/orders" as const,
+                search: { selected: candidate.id },
+              },
+            ]
+          : [],
+      )
+    : [];
   const order = asked.order;
   const orders =
-    order && found.order?.id === order.id
+    order && found.order?.id === order.id && !recent.some((target) => target.label === order.id)
       ? [
           {
             key: `order:${order.id}`,
@@ -104,5 +134,5 @@ export function foundTargets(
           },
         ]
       : [];
-  return [...users, ...orders, ...requests];
+  return [...users, ...recent, ...orders, ...requests];
 }

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { foundTargets, idTime, lookups } from "./palette-found";
+import { foundTargets, idTime, lookups, pagedOrder } from "./palette-found";
 
 const user = { id: "user_01jabcdefghjkmnpqrstvwxyz0", email: "lin@example.com" };
 // The TypeID specification's example: 01h455vb4pex5vsknk084sn02q is the UUIDv7 01890a5d-ac96-774b-bcce-b302099a8057,
@@ -84,4 +84,45 @@ it("sends each to the page that opens it, with only what opens it", () => {
     since: "2026-11-30T08:14:30.000Z",
     until: "2026-11-30T08:16:30.000Z",
   });
+});
+
+// Fragments of an order's number or of the payment channel's number are matched among the site's newest orders, the
+// orders tab's first page, which opens them.
+const recent = [
+  { id: "ord_01jabcdefghjkmnpqrstvwxyz0", trade_no: "EP20261204001" },
+  { id: "ord_01jzzzzzzzzzzzzzzzzzzzzzzz", trade_no: "EP20261204777" },
+];
+
+it.each([
+  { name: "part of an order's number", query: "ord_01jab", want: [`order:${recent[0]?.id}`] },
+  { name: "the channel's number", query: "ep20261204777", want: [`order:${recent[1]?.id}`] },
+  { name: "nothing an order does not hold", query: "ep999", want: [] },
+])("finds among the newest orders $name", ({ query, want }) => {
+  expect(lookups(query, may).recent).toBe(true);
+  const targets = foundTargets(query, { ...none, recent }, may);
+  expect(targets.map((target) => `${target.kind}:${target.label}`)).toEqual(want);
+  if (want.length) expect(targets[0]?.search).toEqual({ selected: targets[0]?.label });
+});
+
+// An order asked for by its whole number is looked for page by page through the orders of its minute, ten at most.
+const page = (from: number, size = 50) => ({
+  data: Array.from({ length: size }, (_, i) => ({
+    id: `ord_00000000000000000000${String(from + i).padStart(6, "0")}`,
+  })),
+});
+
+it.each([
+  { name: "found on the first page", pages: [{ data: [order] }], next: true, want: { found: true, more: false } },
+  { name: "not among the first 50 of 51", pages: [page(0)], next: true, want: { found: false, more: true } },
+  { name: "found as the 51st", pages: [page(0), { data: [order] }], next: false, want: { found: true, more: false } },
+  { name: "the minute runs out", pages: [page(0), page(50, 1)], next: false, want: { found: false, more: false } },
+  {
+    name: "ten pages read without it",
+    pages: Array.from({ length: 10 }, (_, i) => page(i * 50)),
+    next: true,
+    want: { found: false, more: false },
+  },
+])("pages through the minute's orders: $name", ({ pages, next, want }) => {
+  const sought = pagedOrder(pages, orderId, next);
+  expect({ found: sought.order?.id === orderId, more: sought.more }).toEqual(want);
 });
