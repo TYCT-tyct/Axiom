@@ -45,9 +45,7 @@ export default {
   },
   gateway: {
     reserve: "额度预留",
-    reserveLede: "请求还没结束时，先冻结一部分额度，防止余额被用穿",
     probes: "质量检测",
-    probesLede: "定期用真实请求检查每个端点，确认模型没有被换、没有被降级",
     log: "使用记录",
   },
   agent: {

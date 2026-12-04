@@ -157,7 +157,6 @@ function Rows(props: RowsProps) {
           drafts={drafts}
           scope="platform"
           title={t("settings.pages.gateway.reserve")}
-          lede={t("settings.pages.gateway.reserveLede")}
           defaults={defaults}
         >
           <NumberSetting drafts={drafts} setting="gateway.outputTokens" unit={t("unit.tokens")} />
@@ -170,7 +169,6 @@ function Rows(props: RowsProps) {
           drafts={drafts}
           scope="platform"
           title={t("settings.pages.gateway.probes")}
-          lede={t("settings.pages.gateway.probesLede")}
           defaults={defaults}
         >
           {(Object.keys(probes) as ProbeKey[]).map((key) => (

@@ -36,6 +36,9 @@ type Preset = {
   names: readonly string[];
   loose: readonly SettingValue[];
   strict: readonly SettingValue[];
+  // False where no sentence short enough to read is also true of what the code does with the values (the reserve and the
+  // quality checks): the group then shows its rows with their labels and units, and says nothing under its levels.
+  said?: false;
 };
 
 export const presets = {
@@ -70,6 +73,7 @@ export const presets = {
     names: ["tokens", "overshoot"],
     loose: ["16384", "60"],
     strict: ["1024", "10"],
+    said: false,
   },
   gatewayProbe: {
     keys: [
@@ -83,6 +87,7 @@ export const presets = {
     names: ["budget", "concurrency", "every", "maxAge", "retry", "base"],
     loose: ["150", "4", "180", "48", "30", "30"],
     strict: ["1200", "16", "20", "6", "5", "15"],
+    said: false,
   },
   spendDetection: {
     keys: [
@@ -119,6 +124,8 @@ export function sameValue(a: SettingValue, b: SettingValue): boolean {
   }
   return a === b;
 }
+
+export const hasSentence = (id: PresetId) => !("said" in presets[id]);
 
 // recommendedOf is the group's 推荐: the rows' defaults, when the API has one for every row; otherwise there is none.
 export function recommendedOf(
@@ -194,11 +201,6 @@ export function factsOf(id: PresetId, values: readonly SettingValue[], t: TFunct
   const facts = Object.fromEntries(presets[id].names.map((name, at) => [name, String(values[at])]));
   if (id === "registrationBot") {
     facts.proof = t(values[0] === true ? "presets.proofOn" : "presets.proofOff", { bits: String(values[1]) });
-  }
-  if (id === "gatewayProbe") {
-    const every = Number(values[2]);
-    facts.every = every === 60 ? t("presets.hourly") : t("presets.every", { duration: duration(t, every) });
-    facts.retry = duration(t, Number(values[4]));
   }
   if (id === "spendDetection") facts.window = duration(t, Number(values[0]));
   return facts;

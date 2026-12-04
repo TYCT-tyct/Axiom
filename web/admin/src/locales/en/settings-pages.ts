@@ -47,9 +47,7 @@ export default {
   },
   gateway: {
     reserve: "Credit reserve",
-    reserveLede: "Before a request ends, part of the credit is frozen so a balance is not overspent",
     probes: "Quality checks",
-    probesLede: "Real requests check every endpoint now and then, so a swapped or downgraded model is found",
     log: "Usage log",
   },
   agent: {

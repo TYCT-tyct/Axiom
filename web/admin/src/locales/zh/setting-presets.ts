@@ -16,8 +16,6 @@ export default {
     recommended: "推荐 {{value}}",
     useRecommended: "用推荐值",
     incomplete: "有一项填得不对，改好后这里会跟着更新。",
-    hourly: "每小时",
-    every: "每 {{duration}}",
     proofOn: "注册前浏览器要先算一道 {{bits}} 位的题，每多 1 位，计算量翻一倍",
     proofOff: "注册时不做人机验证",
     sessionKeep: {
@@ -33,14 +31,6 @@ export default {
     },
     accountLimits: {
       sum: "每个账户最多 {{maxKeys}} 个 Key，每小时最多新建 {{perHour}} 个；每个团队最多 {{maxWorkspaces}} 个工作区。",
-    },
-    gatewayHold: {
-      // billing/quote.go: Segments.Allowance (overshoot x the fastest output speed, in tokens); gateway/meter.go: attempt.extend asks for the next segment as output is used
-      sum: "没有写输出上限的请求按段预留：每段冻结 {{tokens}} token 的额度，另加 {{overshoot}} 秒按该模型最快输出速度折算的余量，用完一段再追加下一段。",
-    },
-    gatewayProbe: {
-      // quality/breaker.go: Monitor.delay (the first recovery probe waits probe_base, then doubles); quality/verify_loop.go (the fingerprint check: verify_every, verify_retry, verify_max_age)
-      sum: "恢复探测每小时最多 {{budget}} 次、同时 {{concurrency}} 个，出问题的端点第一次隔 {{base}} 秒再探，之后越隔越久；指纹检查{{every}}一次，没通过的 {{retry}}后再查，结果 {{maxAge}} 小时后过期。",
     },
     spendDetection: {
       // observability/spend.go: spendAnomalyFor (the floor and the ratio, only for an account with calls in the baseline), addNewValues (a region or model with none in the baseline)

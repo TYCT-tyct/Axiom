@@ -16,8 +16,6 @@ export default {
     recommended: "Recommended {{value}}",
     useRecommended: "Use recommended",
     incomplete: "One of the values is not right; this updates once it is fixed.",
-    hourly: "Every hour",
-    every: "Every {{duration}}",
     proofOn: "Before signing up the browser solves a {{bits}}-bit puzzle, and every extra bit doubles the work",
     proofOff: "No human check at sign-up",
     sessionKeep: {
@@ -33,14 +31,6 @@ export default {
     },
     accountLimits: {
       sum: "Each account may have {{maxKeys}} keys and create {{perHour}} an hour; each team may have {{maxWorkspaces}} workspaces.",
-    },
-    gatewayHold: {
-      // billing/quote.go: Segments.Allowance (overshoot x the fastest output speed, in tokens); gateway/meter.go: attempt.extend asks for the next segment as output is used
-      sum: "A request with no output limit is reserved in segments: each freezes {{tokens}} tokens of credit, plus {{overshoot}} seconds of output at the model's fastest speed as margin, and the next segment is asked for when one is used up.",
-    },
-    gatewayProbe: {
-      // quality/breaker.go: Monitor.delay (the first recovery probe waits probe_base, then doubles); quality/verify_loop.go (the fingerprint check: verify_every, verify_retry, verify_max_age)
-      sum: "Recovery probes: at most {{budget}} an hour, {{concurrency}} at a time, the first {{base}} seconds after an endpoint fails and further apart each time. Fingerprint check: {{every}}, a failed one again after {{retry}}, a result expires after {{maxAge}} hours.",
     },
     spendDetection: {
       // observability/spend.go: spendAnomalyFor (the floor and the ratio, only for an account with calls in the baseline), addNewValues (a region or model with none in the baseline)

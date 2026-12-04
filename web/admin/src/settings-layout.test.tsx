@@ -54,17 +54,45 @@ function Page({ given, saved }: { given: Partial<Record<keyof typeof stored, str
   );
 }
 
+// A group whose sentence is true of what the code does (the account limits), beside the gateway's, which has none.
+const held = { "limits.maxKeys": "100", "limits.perHour": "10", "limits.maxWorkspaces": "5" };
+
+function LimitsPage() {
+  const drafts = useSettingDrafts<keyof typeof held>({
+    scope: "settings:test-limits",
+    saved: held,
+    check: (_, value) => /^\d+$/.test(String(value)),
+    writes: {
+      updateSiteKeyLimits: vi.fn(),
+      updateSiteWorkspaceLimit: vi.fn(),
+    },
+  });
+  return (
+    <SettingsLayout drafts={drafts} page="limits">
+      <PresetCard id="accountLimits" drafts={drafts} scope="site" title="Limits" defaults={{}}>
+        <NumberSetting drafts={drafts} setting="limits.maxKeys" unit="n" />
+        <NumberSetting drafts={drafts} setting="limits.perHour" unit="n" />
+        <NumberSetting drafts={drafts} setting="limits.maxWorkspaces" unit="n" />
+      </PresetCard>
+    </SettingsLayout>
+  );
+}
+
 const mounted: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const unmount of mounted.splice(0)) await unmount();
   audit.mockReset();
 });
 
-async function open(given: Partial<Record<keyof typeof stored, string>>, saved = stored) {
+async function open(given: Partial<Record<keyof typeof stored, string>>, saved = stored, limits = false) {
   const root = createRootRoute({ component: Outlet });
   const router = createRouter({
     routeTree: root.addChildren([
-      createRoute({ getParentRoute: () => root, path: "/", component: () => <Page given={given} saved={saved} /> }),
+      createRoute({
+        getParentRoute: () => root,
+        path: "/",
+        component: () => (limits ? <LimitsPage /> : <Page given={given} saved={saved} />),
+      }),
     ]),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   });
@@ -87,13 +115,12 @@ const choose = (name: string) =>
 const numbers = () => [...document.querySelectorAll<HTMLInputElement>("input:not([type=radio])")].map((i) => i.value);
 const text = () => document.body.textContent ?? "";
 
-it("a level fills the rows as drafts, which the column and the sentence follow", async () => {
+it("a level fills the rows as drafts, which the column follows", async () => {
   audit.mockImplementation(() => answers([]));
   await open(defaults);
   expect(numbers()).toEqual(["2048", "30"]);
   await choose("Loose");
   expect(numbers()).toEqual(["16384", "60"]);
-  expect(text()).toContain("each freezes 16384 tokens");
   expect(text()).toContain("2 changes not submitted");
   expect(text()).toContain("2048");
   await choose("Recommended");
@@ -105,10 +132,22 @@ it("a level fills the rows as drafts, which the column and the sentence follow",
 // A value that is not a number is never read into the sentence, and a wrong row is said in the column.
 it("says so where a row is wrong, rather than read a value that is not one", async () => {
   audit.mockImplementation(() => answers([]));
-  await open(defaults);
+  await open({}, stored, true);
+  await choose("Loose");
+  expect(text()).toContain("Each account may have 500 keys and create 50 an hour");
   await typeInto(document.querySelector("input:not([type=radio])") as HTMLInputElement, "abc");
   expect(text()).toContain("One of the values is not right");
-  expect(text()).not.toContain("reserves abc");
+  expect(text()).not.toContain("have abc keys");
+  expect(text()).toContain("1 value is not valid; fix it to submit");
+});
+
+// The reserve and the quality checks are shown by their values and labels: nothing is said of what they do.
+it("a group that no short sentence is true of says nothing under its levels", async () => {
+  audit.mockImplementation(() => answers([]));
+  await open(defaults);
+  await typeInto(document.querySelector("input:not([type=radio])") as HTMLInputElement, "abc");
+  expect(text()).not.toContain("One of the values is not right");
+  expect(text()).not.toContain("freezes");
   expect(text()).toContain("1 value is not valid; fix it to submit");
 });
 

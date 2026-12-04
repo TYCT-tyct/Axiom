@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   factsOf,
+  hasSentence,
   levelOf,
   offeredLevels,
   type PresetId,
@@ -86,6 +87,11 @@ describe("offeredLevels", () => {
   });
 });
 
+// The reserve and the quality checks have no sentence: none short enough is true of what the code does with them.
+it.each(presetIds)("%s: says something under its levels unless it is the reserve or the quality checks", (id) => {
+  expect(hasSentence(id)).toBe(id !== "gatewayHold" && id !== "gatewayProbe");
+});
+
 describe("factsOf", () => {
   const t = ((key: string, options?: Record<string, string>) =>
     options ? `${key}:${Object.values(options).join(",")}` : key) as never;
@@ -94,11 +100,9 @@ describe("factsOf", () => {
   });
 
   it.each([
-    { every: "60", said: "presets.hourly" },
-    { every: "180", said: "presets.every:3 unit.hour" },
-    { every: "45", said: "presets.every:45 unit.minute" },
-  ])("reads $every minutes as $said", ({ every, said }) => {
-    const facts = factsOf("gatewayProbe", ["400", "8", every, "24", "15", "20"], t);
-    expect(facts.every).toBe(said);
+    { window: "120", said: "2 unit.hour" },
+    { window: "45", said: "45 unit.minute" },
+  ])("reads a window of $window minutes as $said", ({ window, said }) => {
+    expect(factsOf("spendDetection", [window, "72", "10", "50", "100"], t).window).toBe(said);
   });
 });

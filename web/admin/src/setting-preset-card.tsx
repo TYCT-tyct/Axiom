@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   factsOf,
+  hasSentence,
   type Level,
   levelOf,
   levelValues,
@@ -84,9 +85,11 @@ export function PresetCard<K extends SettingKey>({
             options={offered.map((value) => ({ value, label: t(`presets.level.${value}`) }))}
             onChange={choose}
           />
-          <p className={s.sentence}>
-            <Sentence id={id} drafts={drafts} params={params} />
-          </p>
+          {hasSentence(id) ? (
+            <p className={s.sentence}>
+              <Sentence id={id} drafts={drafts} params={params} />
+            </p>
+          ) : null}
         </div>
         <Fold id={id} drafts={drafts} recommended={recommended} open={open} onToggle={() => setOpen(!open)}>
           <PresetRowsContext.Provider
