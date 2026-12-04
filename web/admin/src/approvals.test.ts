@@ -232,6 +232,8 @@ describe("how risky an approval is", () => {
     // A grant or a day-to-day change is low only when the one thing it waited for is that its class always waits.
     [asked("gift", "always"), "low"],
     [asked("routine", "always"), "low"],
+    // A class a later server added is never low, though the one thing it waited for is "always".
+    [asked("new_class" as Approval["risk"], "always"), "medium"],
     [asked("gift", "always", "cap_single"), "medium"],
     [asked("gift", "cap_daily"), "medium"],
     [asked("gift", "later_code"), "medium"],

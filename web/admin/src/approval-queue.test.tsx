@@ -184,8 +184,73 @@ it("approves the ticked proposals one by one, each with its own key, and names t
   expect(new Set(sent.map(([, , key]) => key)).size).toBe(2);
   const result = document.querySelector("dialog[open]")?.textContent ?? "";
   expect(result).toContain("1 proposal approved");
-  expect(result).toContain("Account g1: The credit was given as the agent");
-  expect(result).toContain("Account g2: This approval was decided, withdrawn or expired already");
+  expect(result).toContain("Account g1 (ID g1): The credit was given as the agent");
+  expect(result).toContain("Account g2 (ID g2): This approval was decided, withdrawn or expired already");
+});
+
+it("counts what was approved from the answers, and tells two grants of one amount to one account apart by their IDs", async () => {
+  const same = { summary: { account: "Northwind" } };
+  api.list.data = [approval("aaaa1111", same), approval("bbbb2222", same)];
+  api.POST.mockImplementation((_: string, { params }: { params: { path: { approval_id: string } } }) =>
+    Promise.resolve({
+      // The credential that asked is gone: the answer is a 200, and the grant was canceled, not approved.
+      data: approval(params.path.approval_id, {
+        state: params.path.approval_id === "aaaa1111" ? "canceled" : "approved",
+        operation_state: params.path.approval_id === "aaaa1111" ? "canceled" : "succeeded",
+      }),
+      response: new Response(),
+    }),
+  );
+  const root = await open();
+  await press(ticks(root)[0] as HTMLElement);
+  await press(button(document.body, "Approve together"));
+  const dialog = document.querySelector("dialog[open]") as HTMLDialogElement;
+  expect(dialog.textContent).toContain("(ID aaaa1111)");
+  expect(dialog.textContent).toContain("(ID bbbb2222)");
+  await press(dialog.querySelector("button[type=submit]") as HTMLElement);
+  await settle();
+  const result = document.querySelector("dialog[open]")?.textContent ?? "";
+  expect(result).toContain("1 proposal approved");
+  expect(result).not.toContain("2 proposals approved");
+  expect(result).toContain("(ID aaaa1111): The operations credential that asked");
+  expect(result).toContain("(ID bbbb2222): The credit was given");
+});
+
+it("tells a run that a lost session stopped: what was done, who was refused, what was not sent, and sends only the rest again", async () => {
+  api.list.data = [approval("g1"), approval("g2"), approval("g3")];
+  let denied = true;
+  api.POST.mockImplementation((_: string, { params }: { params: { path: { approval_id: string } } }) =>
+    Promise.resolve(
+      params.path.approval_id === "g2" && denied
+        ? { error: { error: { code: "forbidden", message: "x" } }, response: new Response(null, { status: 403 }) }
+        : {
+            data: approval(params.path.approval_id, { state: "approved", operation_state: "succeeded" }),
+            response: new Response(),
+          },
+    ),
+  );
+  const root = await open();
+  await press(ticks(root)[0] as HTMLElement);
+  await press(button(document.body, "Approve together"));
+  const dialog = document.querySelector("dialog[open]") as HTMLDialogElement;
+  await press(dialog.querySelector("button[type=submit]") as HTMLElement);
+  await settle();
+  const said = document.querySelector("dialog[open]")?.textContent ?? "";
+  expect(said).toContain("Done: Account g1");
+  expect(said).toContain("Account g2");
+  expect(said).toContain("Not sent: Account g3");
+  const first = api.POST.mock.calls.map(([, init]) => [
+    init.params.path.approval_id,
+    init.params.header["Idempotency-Key"],
+  ]);
+  denied = false;
+  await press(document.querySelector("dialog[open] button[type=submit]") as HTMLElement);
+  await settle();
+  const again = api.POST.mock.calls
+    .slice(first.length)
+    .map(([, init]) => [init.params.path.approval_id, init.params.header["Idempotency-Key"]]);
+  expect(again.map(([id]) => id)).toEqual(["g2", "g3"]);
+  expect(again[0]).toEqual(first[1]);
 });
 
 it("refuses to approve together what is ticked across two kinds, and says why", async () => {

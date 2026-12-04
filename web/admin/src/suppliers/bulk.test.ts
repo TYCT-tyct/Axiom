@@ -1,6 +1,5 @@
-import { type AdminSchemas, ApiError } from "@axiom/api";
+import type { AdminSchemas } from "@axiom/api";
 import { describe, expect, it } from "vitest";
-import { planOf, runPlan } from "./bulk";
 import {
   bulkActions,
   halfOrMore,
@@ -14,29 +13,6 @@ import {
 
 type Status = AdminSchemas["SupplierStatus"];
 type Mode = AdminSchemas["SupplierMode"];
-
-const refusal = (status: number) =>
-  new ApiError(status, null, { body: { error: { code: status === 409 ? "conflict" : "forbidden", message: "no" } } });
-
-// What a plan of upstream accounts keeps of the shared run (../bulk-run.ts): its keys are made with the plan, and a plan
-// sent again sends only the accounts not yet answered, under the same keys.
-it("sends a plan again with the keys it was made with, and only the accounts not answered", async () => {
-  const plan = planOf(["a", "b"]);
-  const sent: string[] = [];
-  let fail = true;
-  const send = async (id: string, key: string) => {
-    sent.push(`${id}:${key}`);
-    if (id === "b" && fail) throw refusal(403);
-    return { data: id, replayed: false };
-  };
-  await expect(runPlan(plan, (id) => id, send)).rejects.toMatchObject({ status: 403 });
-  expect([...plan.answers.keys()]).toEqual(["a"]);
-  fail = false;
-  await runPlan(plan, (id) => id, send);
-  const [a, b] = plan.steps;
-  expect(sent).toEqual([`a:${a?.key}`, `b:${b?.key}`, `b:${b?.key}`]);
-  expect(new Set(plan.steps.map((step) => step.key)).size).toBe(2);
-});
 
 describe("what each action can be done to", () => {
   const statuses: Status[] = [

@@ -45,6 +45,7 @@ export default {
         "这 {{count}} 个都是低风险的「{{kind}}」。一笔一笔批准，其中一笔被拒绝不影响别的；批准后立即以 agent 的名义执行。",
       done_one: "已批准 {{count}} 个提案",
       done_other: "已批准 {{count}} 个提案",
+      named: "{{name}}（编号 {{id}}）",
       doneItem: "{{name}}：{{outcome}}",
       failed: "这些没有批准：",
       failedItem: "{{name}}：{{message}}",

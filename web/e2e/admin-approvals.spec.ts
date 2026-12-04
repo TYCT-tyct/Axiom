@@ -116,11 +116,11 @@ test.describe("operations approvals", () => {
     await expect(dialog(page)).toContainText(zhText("approvals.done.gift"));
     expect(approved.toSorted()).toEqual([uuid(17, 1), uuid(17, 9)].toSorted());
     // Nothing else waiting was touched.
-    expect(approvalsOf(state).filter((one) => one.state === "pending").map((one) => one.id)).toEqual([
-      uuid(17, 2),
-      uuid(17, 3),
-      uuid(17, 4),
-    ]);
+    expect(
+      approvalsOf(state)
+        .filter((one) => one.state === "pending")
+        .map((one) => one.id),
+    ).toEqual([uuid(17, 2), uuid(17, 3), uuid(17, 4)]);
   });
 
   test("on a narrow window a proposal opens in a drawer with the same buttons", async ({ page }) => {

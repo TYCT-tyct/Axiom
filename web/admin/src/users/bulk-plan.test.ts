@@ -1,5 +1,6 @@
 import { ApiError } from "@axiom/api";
 import { expect, it } from "vitest";
+import { planOf, type StoppedRun } from "../bulk-run";
 import { applyBulk, planBulk } from "./bulk-plan";
 import type { User } from "./user-list";
 
@@ -54,33 +55,33 @@ it.each([
 
 const refusal = (code: string) => new ApiError(409, "req", { body: { error: { code } } });
 
-// A bulk change is one write per user: each has a key of its own made from the dialog's, so sending it again after a lost
-// answer replays every write instead of doing any twice. A refusal says nothing was done for that user and the rest go
-// on; an answer that is lost stops the run, for the whole to be sent again with the same keys.
+// A bulk change is one write per user, from a plan made once for the dialog (../bulk-run.ts). A refusal says nothing was
+// done for that user and the rest go on; a stop is thrown with the progress and a send again does only the rest.
 it("keeps each refusal with its user and goes on with the rest", async () => {
-  const key = "11111111-2222-4333-8444-555555555555";
-  const sent: string[] = [];
-  const users = [user("a"), user("b"), user("c")];
-  const outcome = await applyBulk(users, key, async (u, itemKey) => {
-    sent.push(itemKey);
+  const plan = planOf<User>([user("a"), user("b"), user("c")]);
+  const outcome = await applyBulk(plan, async (u) => {
     if (u.id === "b") throw refusal("last_admin");
   });
   expect(ids(outcome.done)).toEqual(["a", "c"]);
   expect(outcome.failed.map((f) => [f.user.id, f.error.code])).toEqual([["b", "last_admin"]]);
-  expect(new Set(sent).size).toBe(3);
-  expect(sent.every((item) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(item) && item !== key)).toBe(true);
-  const again: string[] = [];
-  await applyBulk(users, key, async (_, itemKey) => void again.push(itemKey));
-  expect(again).toEqual(sent);
 });
 
-it("stops at an answer that never came, leaving what was done to the server", async () => {
+it("stops at an answer that never came, naming what was done and what was not sent, and sends the rest under the same keys", async () => {
   const lost = new ApiError(0, null);
+  const plan = planOf<User>([user("a"), user("b"), user("c")]);
   const sent: string[] = [];
-  const run = applyBulk([user("a"), user("b"), user("c")], "11111111-2222-4333-8444-555555555555", async (u) => {
-    sent.push(u.id);
-    if (u.id === "b") throw lost;
-  });
-  await expect(run).rejects.toBe(lost);
-  expect(sent).toEqual(["a", "b"]);
+  let fail = true;
+  const write = async (u: User, key: string) => {
+    sent.push(`${u.id}:${key}`);
+    if (u.id === "b" && fail) throw lost;
+  };
+  const stopped = await applyBulk(plan, write).catch((error: unknown) => error);
+  expect(stopped).toMatchObject({ status: 0 });
+  expect(ids((stopped as StoppedRun<User>).done)).toEqual(["a"]);
+  expect(ids((stopped as StoppedRun<User>).unsent)).toEqual(["c"]);
+  fail = false;
+  const outcome = await applyBulk(plan, write);
+  expect(ids(outcome.done)).toEqual(["a", "b", "c"]);
+  const [a, b, c] = plan.steps.map((step) => step.key);
+  expect(sent).toEqual([`a:${a}`, `b:${b}`, `b:${b}`, `c:${c}`]);
 });

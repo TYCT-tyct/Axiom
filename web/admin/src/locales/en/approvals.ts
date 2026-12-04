@@ -46,6 +46,7 @@ export default {
         'All {{count}} are low-risk "{{kind}}" proposals. They are approved one by one, and one that is refused does not stop the others; each runs at once as the agent\'s.',
       done_one: "{{count}} proposal approved",
       done_other: "{{count}} proposals approved",
+      named: "{{name}} (ID {{id}})",
       doneItem: "{{name}}: {{outcome}}",
       failed: "These were not approved:",
       failedItem: "{{name}}: {{message}}",

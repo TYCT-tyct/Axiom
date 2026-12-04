@@ -1,16 +1,16 @@
-import { runKeyed } from "../bulk-run";
+import { outcomeOf, type Plan, runPlan } from "../bulk-run";
 import type { User } from "./user-list";
 
 export type Direction = "off" | "on";
 
-// applyBulk makes the change user by user (bulk-run.ts): the server's refusal of one (the last administrator) leaves the
-// others done and is kept with its user; an answer that is lost stops it, for the whole to be sent again with the same keys.
-export async function applyBulk(
-  targets: readonly User[],
-  key: string,
-  write: (user: User, key: string) => Promise<unknown>,
-) {
-  const { done, failed } = await runKeyed(targets, key, (user) => user.id, write);
+const idOf = (user: User) => user.id;
+
+// applyBulk makes the change user by user from a plan made once for its dialog (bulk-run.ts): the server's refusal of one
+// (the last administrator) leaves the others done and is kept with its user; a stop is thrown with the progress, for the
+// whole to be sent again under the same keys.
+export async function applyBulk(plan: Plan<User, unknown>, write: (user: User, key: string) => Promise<unknown>) {
+  await runPlan(plan, idOf, (user, key) => write(user, key).then(() => ({ data: undefined, replayed: false })));
+  const { done, failed } = outcomeOf(plan, idOf);
   return { done: done.map(({ item }) => item), failed: failed.map(({ item, error }) => ({ user: item, error })) };
 }
 

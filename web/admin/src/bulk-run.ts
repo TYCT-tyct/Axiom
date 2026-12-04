@@ -1,77 +1,109 @@
 import { ApiError } from "@axiom/api";
 import { refused } from "@axiom/app";
+import type { TFunction } from "i18next";
 
 // A change made to several things at once (upstream accounts, users, approvals) is one request per item, as the API has no
 // batch for them. The invariants, kept here once for every page that does it:
-// - each item's request has its own Idempotency-Key, fixed before anything is sent (stepsOf), so the same plan sent
-//   again after a lost answer sends the same requests and nothing is done twice;
+// - the plan is made once, when its dialog opens (a page keeps it in the dialog's state and gives it as the dialog's read):
+//   each item has its own Idempotency-Key fixed in it, so the plan sent again, after a lost answer or a refusal that
+//   stopped it, sends the same requests under the same keys, and only for the items not yet answered;
 // - an item the server refuses on its own (a 4xx with a code: it is no longer in a state for this, it was removed, a
 //   limit) is kept with its error and the rest go on, as one item moving under the page must not stop the others;
 // - a refusal of the session (401, 403) or an answer that is not a refusal (no answer, a server failure) stops the run
-//   and is thrown, which ChangeDialog then settles as it does any change; what was done stays done on the server.
-export type Step<T> = { item: T; key: string };
+//   with a StoppedRun: the error ChangeDialog classifies as it would the cause, which also says what was done, where it
+//   stopped and what was not sent. What was done stays done on the server.
+type Step<T> = { item: T; key: string };
 
 // What a run has answered so far, by the item's ID, and what the server refused with its error.
-export type Run<A> = { answers: Map<string, A>; refused: Map<string, ApiError> };
+type Run<A> = { answers: Map<string, A>; refused: Map<string, ApiError> };
+export type Plan<T, A> = Run<A> & { steps: Step<T>[] };
 
-export const newRun = <A>(): Run<A> => ({ answers: new Map(), refused: new Map() });
+export const planOf = <T, A = unknown>(items: readonly T[]): Plan<T, A> => ({
+  steps: items.map((item) => ({ item, key: crypto.randomUUID() })),
+  answers: new Map(),
+  refused: new Map(),
+});
 
-export const stepsOf = <T>(items: readonly T[], keyAt: (index: number) => string): Step<T>[] =>
-  items.map((item, index) => ({ item, key: keyAt(index) }));
-
-// The key of the item at an index made from the dialog's: its last twelve digits are the index, so one dialog's keys
-// differ from each other and are the same each time the same change is sent again.
-export const derivedKey = (key: string, index: number) => `${key.slice(0, 24)}${index.toString(16).padStart(12, "0")}`;
+// StoppedRun is the cause of a stop with the progress at that moment: it is an ApiError of the same status and code, so
+// whatever treats the cause treats this the same way.
+export class StoppedRun<T> extends ApiError {
+  constructor(
+    cause: ApiError,
+    readonly done: T[],
+    readonly stoppedAt: T,
+    readonly unsent: T[],
+  ) {
+    super(cause.status, cause.requestId, {
+      cause,
+      body: { error: { code: cause.code, message: cause.message, fields: cause.fields } },
+    });
+  }
+}
 
 const ownRefusal = (error: unknown): error is ApiError =>
   refused(error) && error instanceof ApiError && error.status !== 401 && error.status !== 403;
 
-// runSteps sends the steps the run has not answered, one after another, and keeps each answer, and each refusal with its
-// error, in the run. replayed is true when every request done was the stored answer of an earlier try.
-export async function runSteps<T, A, R extends Run<A>>(
-  steps: readonly Step<T>[],
+// runPlan sends the steps the plan has not answered, one after another, and keeps each answer, and each refusal with its
+// error, in the plan. replayed is true when every request done was the stored answer of an earlier try.
+export async function runPlan<T, A>(
+  plan: Plan<T, A>,
   idOf: (item: T) => string,
   send: (item: T, key: string) => Promise<{ data: A; replayed: boolean }>,
-  run: R,
 ) {
   let replayed = true;
-  for (const { item, key } of steps) {
+  for (const [at, { item, key }] of plan.steps.entries()) {
     const id = idOf(item);
-    if (run.answers.has(id)) continue;
+    if (plan.answers.has(id)) continue;
     try {
       const sent = await send(item, key);
       replayed &&= sent.replayed;
-      run.refused.delete(id);
-      run.answers.set(id, sent.data);
+      plan.refused.delete(id);
+      plan.answers.set(id, sent.data);
     } catch (error) {
-      if (!ownRefusal(error)) throw error;
-      run.refused.set(id, error);
+      if (ownRefusal(error)) {
+        plan.refused.set(id, error);
+      } else if (error instanceof ApiError) {
+        const rest = plan.steps.slice(at + 1).map((step) => step.item);
+        throw new StoppedRun(
+          error,
+          plan.steps.map((step) => step.item).filter((one) => plan.answers.has(idOf(one))),
+          item,
+          rest.filter((one) => !plan.answers.has(idOf(one)) && !plan.refused.has(idOf(one))),
+        );
+      } else {
+        throw error;
+      }
     }
   }
-  return { data: run, replayed: replayed && run.answers.size > 0 };
+  return { data: plan, replayed: replayed && plan.answers.size > 0 };
 }
 
-// runKeyed is a run for a dialog that makes its plan when it is sent: the keys come from the dialog's, so the whole is sent
-// again with the same keys after a lost answer and the writes made are replayed, not repeated. Items come back in the
-// order given, split into those done with their answer and those refused with their error.
-export async function runKeyed<T, A>(
-  items: readonly T[],
-  dialogKey: string,
-  idOf: (item: T) => string,
-  write: (item: T, key: string) => Promise<A>,
-) {
-  const { data } = await runSteps(
-    stepsOf(items, (index) => derivedKey(dialogKey, index)),
-    idOf,
-    (item, key) => write(item, key).then((answer) => ({ data: answer, replayed: false })),
-    newRun<A>(),
-  );
+// outcomeOf is what a plan has come to, in the order of its items: those done with their answer, those refused with the
+// server's error.
+export function outcomeOf<T, A>(plan: Plan<T, A>, idOf: (item: T) => string) {
+  const items = plan.steps.map((step) => step.item);
   return {
     done: items
-      .filter((item) => data.answers.has(idOf(item)))
-      .map((item) => ({ item, answer: data.answers.get(idOf(item)) as A })),
+      .filter((item) => plan.answers.has(idOf(item)))
+      .map((item) => ({ item, answer: plan.answers.get(idOf(item)) as A })),
     failed: items
-      .filter((item) => data.refused.has(idOf(item)))
-      .map((item) => ({ item, error: data.refused.get(idOf(item)) as ApiError })),
+      .filter((item) => plan.refused.has(idOf(item)))
+      .map((item) => ({ item, error: plan.refused.get(idOf(item)) as ApiError })),
   };
+}
+
+// explainStopped is what a dialog says of a run that stopped: what was done, where it stopped and why, what was not sent,
+// and that sending again does only the rest. Nothing for an error that is not a stop, which keeps the dialog's own words.
+export function explainStopped<T>(t: TFunction, error: unknown, nameOf: (item: T) => string) {
+  if (!(error instanceof StoppedRun)) return undefined;
+  const stopped = error as StoppedRun<T>;
+  const names = (items: T[]) => items.map(nameOf).join(t("change.bulkStopped.join"));
+  const auth = error.status === 401 || error.status === 403;
+  return [
+    stopped.done.length > 0 ? t("change.bulkStopped.done", { names: names(stopped.done) }) : undefined,
+    t(auth ? "change.bulkStopped.auth" : "change.bulkStopped.unknown", { name: nameOf(stopped.stoppedAt) }),
+    stopped.unsent.length > 0 ? t("change.bulkStopped.unsent", { names: names(stopped.unsent) }) : undefined,
+  ]
+    .filter((line) => line !== undefined)
+    .join(t("change.bulkStopped.sep"));
 }

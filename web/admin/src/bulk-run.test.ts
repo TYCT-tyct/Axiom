@@ -1,12 +1,12 @@
 import { ApiError } from "@axiom/api";
 import { describe, expect, it } from "vitest";
-import { derivedKey, newRun, runKeyed, runSteps, stepsOf } from "./bulk-run";
+import { explainStopped, outcomeOf, planOf, runPlan, StoppedRun } from "./bulk-run";
 
 const refusal = (status: number) =>
   new ApiError(status, null, { body: { error: { code: status === 409 ? "conflict" : "forbidden", message: "no" } } });
 
-const dialogKey = "11111111-2222-4333-8444-555555555555";
 const id = (item: string) => item;
+const ok = async (item: string) => ({ data: item, replayed: false });
 
 describe("a change to several items", () => {
   it.each([
@@ -15,76 +15,97 @@ describe("a change to several items", () => {
     { case: "one removed, one over a limit", answers: [404, 429, "ok"], done: ["c"], refused: ["a", "b"] },
   ])("goes on past an item's own refusal: $case", async ({ answers, done, refused }) => {
     const items = ["a", "b", "c"];
-    const { data } = await runSteps(
-      stepsOf(items, (at) => `k${at}`),
-      id,
-      async (item) => {
-        const answer = answers[items.indexOf(item)];
-        if (typeof answer === "number") throw refusal(answer);
-        return { data: item, replayed: false };
-      },
-      newRun<string>(),
-    );
-    expect([...data.answers.keys()]).toEqual(done);
-    expect([...data.refused.keys()]).toEqual(refused);
+    const plan = planOf<string, string>(items);
+    await runPlan(plan, id, async (item) => {
+      const answer = answers[items.indexOf(item)];
+      if (typeof answer === "number") throw refusal(answer);
+      return { data: item, replayed: false };
+    });
+    expect([...plan.answers.keys()]).toEqual(done);
+    expect([...plan.refused.keys()]).toEqual(refused);
   });
 
-  it.each([
-    ["a lost session", refusal(401)],
-    ["a missing permission", refusal(403)],
-    ["no answer", new ApiError(0, null)],
-    ["a server failure", new ApiError(500, null, { body: { error: { code: "internal", message: "x" } } })],
-  ])("stops at %s, and sent again sends only the rest under the same keys", async (_, error) => {
-    const steps = stepsOf(["a", "b"], (at) => `key-${at}`);
-    const run = newRun<string>();
-    const sent: string[] = [];
-    let fail = true;
-    const send = async (item: string, key: string) => {
-      sent.push(`${item}:${key}`);
-      if (item === "b" && fail) throw error;
-      return { data: item, replayed: false };
-    };
-    await expect(runSteps(steps, id, send, run)).rejects.toBe(error);
-    expect([...run.answers.keys()]).toEqual(["a"]);
-    expect(run.refused.size).toBe(0);
-    fail = false;
-    await runSteps(steps, id, send, run);
-    expect(sent).toEqual(["a:key-0", "b:key-1", "b:key-1"]);
+  it("gives each item a key of its own, made with the plan", () => {
+    const plan = planOf(["a", "b", "c"]);
+    expect(new Set(plan.steps.map((step) => step.key)).size).toBe(3);
+    expect(plan.steps.every((step) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(step.key))).toBe(true);
   });
 
   it("is a replay only when every request done was one, and never when none was done", async () => {
-    const replays = [true, false];
     const run = (items: number[], replayed: (n: number) => boolean) =>
-      runSteps(stepsOf(items, String), String, async (n) => ({ data: n, replayed: replayed(n) }), newRun<number>());
-    expect((await run([0, 1], (n) => replays[n] ?? false)).replayed).toBe(false);
+      runPlan(planOf<number, number>(items), String, async (n) => ({ data: n, replayed: replayed(n) }));
+    expect((await run([0, 1], (n) => n === 0)).replayed).toBe(false);
     expect((await run([0], () => true)).replayed).toBe(true);
     expect((await run([], () => true)).replayed).toBe(false);
   });
-});
 
-describe("a change whose keys come from the dialog's", () => {
-  it("gives each item a key of its own in the shape of a key, the same each time it is sent again", async () => {
-    const sent: string[] = [];
-    await runKeyed(["a", "b", "c"], dialogKey, id, async (_, key) => void sent.push(key));
-    expect(new Set(sent).size).toBe(3);
-    expect(sent.every((key) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(key) && key !== dialogKey)).toBe(
-      true,
-    );
-    expect(sent[0]).toBe(derivedKey(dialogKey, 0));
-    const again: string[] = [];
-    await runKeyed(["a", "b", "c"], dialogKey, id, async (_, key) => void again.push(key));
-    expect(again).toEqual(sent);
-  });
-
-  it("returns the items in the order given, split into those done with their answer and those refused", async () => {
-    const out = await runKeyed(["a", "b", "c"], dialogKey, id, async (item) => {
+  it("says what each item came to, in the order of the plan", async () => {
+    const plan = planOf<string, string>(["a", "b", "c"]);
+    await runPlan(plan, id, async (item) => {
       if (item === "b") throw refusal(409);
-      return item.toUpperCase();
+      return { data: item.toUpperCase(), replayed: false };
     });
+    const out = outcomeOf(plan, id);
     expect(out.done).toEqual([
       { item: "a", answer: "A" },
       { item: "c", answer: "C" },
     ]);
     expect(out.failed.map(({ item, error }) => [item, error.code])).toEqual([["b", "conflict"]]);
+  });
+});
+
+describe("a run that stops", () => {
+  // A is done, B is refused by the session, C is never sent: what the result shows, and what a send again does.
+  it.each([
+    ["a lost session", refusal(401)],
+    ["a missing permission", refusal(403)],
+    ["no answer", new ApiError(0, null)],
+    ["a server failure", new ApiError(500, null, { body: { error: { code: "internal", message: "x" } } })],
+  ])(
+    "at %s throws what was done, where it stopped and what was not sent, and a send again does only the rest under the same keys",
+    async (_, error) => {
+      const plan = planOf<string, string>(["a", "b", "c"]);
+      const keys = plan.steps.map((step) => step.key);
+      const sent: string[] = [];
+      let fail = true;
+      const send = async (item: string, key: string) => {
+        sent.push(`${item}:${key}`);
+        if (item === "b" && fail) throw error;
+        return { data: item, replayed: false };
+      };
+      const stopped = await runPlan(plan, id, send).catch((caught: unknown) => caught);
+      expect(stopped).toBeInstanceOf(StoppedRun);
+      expect(stopped).toMatchObject({ status: error.status, done: ["a"], stoppedAt: "b", unsent: ["c"] });
+      expect((stopped as StoppedRun<string>).code).toBe(error.code);
+      expect(plan.refused.size).toBe(0);
+      fail = false;
+      await runPlan(plan, id, send);
+      expect(sent).toEqual([`a:${keys[0]}`, `b:${keys[1]}`, `b:${keys[1]}`, `c:${keys[2]}`]);
+      expect([...plan.answers.keys()]).toEqual(["a", "b", "c"]);
+    },
+  );
+
+  it("does not wrap an error that is not an answer of the server", async () => {
+    const lost = new TypeError("network");
+    await expect(
+      runPlan(planOf(["a"]), id, async () => {
+        throw lost;
+      }),
+    ).rejects.toBe(lost);
+  });
+
+  it("is told in words: what was done, who was refused or got no answer, and what was not sent", async () => {
+    const t = ((key: string, values?: Record<string, string>) =>
+      `${key}${values ? JSON.stringify(values) : ""}`) as unknown as Parameters<typeof explainStopped>[0];
+    const stop = (error: ApiError) =>
+      runPlan(planOf(["a", "b", "c"]), id, (item) => (item === "b" ? Promise.reject(error) : ok(item))).catch(
+        (caught: unknown) => caught,
+      );
+    const auth = explainStopped<string>(t, await stop(refusal(403)), (item) => item.toUpperCase());
+    expect(auth).toContain('change.bulkStopped.done{"names":"A"}');
+    expect(auth).toContain('change.bulkStopped.auth{"name":"B"}');
+    expect(auth).toContain('change.bulkStopped.unsent{"names":"C"}');
+    expect(explainStopped<string>(t, await stop(new ApiError(0, null)), id)).toContain("change.bulkStopped.unknown");
+    expect(explainStopped(t, new Error("x"), id)).toBeUndefined();
   });
 });

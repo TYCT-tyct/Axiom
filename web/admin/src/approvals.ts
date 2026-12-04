@@ -241,12 +241,14 @@ export type Level = "low" | "medium" | "high";
 // How risky an approval is, from the two things the server gives: its class and why it waited. A class that moves money
 // out or takes something away is high; a sale price is medium; a grant or a day-to-day change is low only when the one
 // thing it waited for is that its class always waits. Any other reason (a limit it went over, one a later server added),
-// or none given (an older node), is not low: what is not known to be small is not treated as small.
-const highClasses: ReadonlySet<Approval["risk"]> = new Set(["delisting", "top_up", "refund"]);
+// none given (an older node), or a class this page does not know is not low: what is not known to be small is not
+// treated as small.
+const highClasses: ReadonlySet<string> = new Set(["delisting", "top_up", "refund"]);
+const lowClasses: ReadonlySet<string> = new Set(["gift", "routine"]);
 
 export function levelOf(approval: Approval): Level {
   if (highClasses.has(approval.risk)) return "high";
-  if (approval.risk === "price") return "medium";
+  if (!lowClasses.has(approval.risk)) return "medium";
   const reasons = approval.reasons ?? [];
   return reasons.length > 0 && reasons.every(({ code }) => code === "always") ? "low" : "medium";
 }

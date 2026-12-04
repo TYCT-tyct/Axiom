@@ -7,7 +7,7 @@ import { outcomeText } from "./approval-decision";
 import { proposalTitle } from "./approval-detail";
 import { diffOf } from "./approval-diff";
 import { planBatch } from "./approvals";
-import { runKeyed } from "./bulk-run";
+import { explainStopped, outcomeOf, planOf, runPlan } from "./bulk-run";
 import { ChangeDialog } from "./change";
 
 type Approval = AdminSchemas["OperationsApproval"];
@@ -54,10 +54,22 @@ export function BulkApprove({ rows, selection }: { rows: readonly Approval[]; se
   );
 }
 
+// A proposal in the lines of the dialog: its title and the end of its ID, so two grants of one amount to one account are
+// told apart when one of them is refused.
+function useNamed() {
+  const { t } = useTranslation();
+  const format = useFormat();
+  return (approval: Approval) =>
+    t("approvals.board.bulk.named", { name: proposalTitle(t, format, approval), id: approval.id.slice(-8) });
+}
+
 function BulkDialog({ targets, onClose }: { targets: Approval[]; onClose: (changed: boolean) => void }) {
   const { t } = useTranslation();
   const format = useFormat();
   const changed = useRef(false);
+  const named = useNamed();
+  // The plan is made once, so a send again after a refusal that stopped it keeps its keys and does only the rest.
+  const [plan] = useState(() => planOf<Approval, Approval>(targets));
   const kind = t(`approvals.risk.${(targets[0] as Approval).risk}`);
   return (
     <ChangeDialog
@@ -72,7 +84,7 @@ function BulkDialog({ targets, onClose }: { targets: Approval[]; onClose: (chang
           <p>{t("approvals.board.bulk.intro", { count: targets.length, kind })}</p>
           {targets.map((one) => (
             <Stack key={one.id} gap={4}>
-              <Text medium>{proposalTitle(t, format, one)}</Text>
+              <Text medium>{named(one)}</Text>
               <DiffRows rows={diffOf(t, format, one)} />
             </Stack>
           ))}
@@ -81,19 +93,20 @@ function BulkDialog({ targets, onClose }: { targets: Approval[]; onClose: (chang
       action={t("approvals.approveAction")}
       verdict
       read={() => ({})}
-      send={async (_, { reason, key }) => {
-        const outcome = await runKeyed(
-          targets,
-          key,
+      explain={(error) => explainStopped<Approval>(t, error, named)}
+      send={async (_, { reason }) => {
+        await runPlan(
+          plan,
           (approval) => approval.id,
-          (approval, itemKey) =>
+          (approval, key) =>
             unwrapChange(
               adminApi.POST("/api/admin/v1/operations/approvals/{approval_id}/approve", {
-                params: { path: { approval_id: approval.id }, header: { "Idempotency-Key": itemKey } },
+                params: { path: { approval_id: approval.id }, header: { "Idempotency-Key": key } },
                 body: { reason },
               }),
-            ).then((sent) => sent.data),
+            ),
         );
+        const outcome = outcomeOf(plan, (approval) => approval.id);
         changed.current = outcome.done.length > 0;
         return { data: outcome, replayed: false };
       }}
@@ -105,24 +118,23 @@ function BulkDialog({ targets, onClose }: { targets: Approval[]; onClose: (chang
 
 // What the batch did, proposal by proposal: those approved with what became of each (an approval can be recorded while
 // its operation does not run), then those the server refused with its reason in plain words.
-function BulkResult({
-  outcome: { done, failed },
-}: {
-  outcome: Awaited<ReturnType<typeof runKeyed<Approval, Approval>>>;
-}) {
+function BulkResult({ outcome: { done, failed } }: { outcome: ReturnType<typeof outcomeOf<Approval, Approval>> }) {
   const { t } = useTranslation();
-  const format = useFormat();
+  const named = useNamed();
   const errors = useErrors();
+  // What was approved is counted from what the server answered: a proposal can come back canceled (the credential that
+  // asked is gone) or approved but not run, and is told on its own line, not counted as approved.
+  const approved = done.filter(({ answer }) => answer.state === "approved").length;
   return (
     <div role="status">
       {done.length > 0 ? (
         <>
-          <Text>{t("approvals.board.bulk.done", { count: done.length })}</Text>
+          {approved > 0 ? <Text>{t("approvals.board.bulk.done", { count: approved })}</Text> : null}
           <ul>
             {done.map(({ answer: one }) => (
               <li key={one.id}>
                 {t("approvals.board.bulk.doneItem", {
-                  name: proposalTitle(t, format, one),
+                  name: named(one),
                   outcome: outcomeText(t, one),
                 })}
               </li>
@@ -137,7 +149,7 @@ function BulkResult({
             {failed.map(({ item: approval, error }) => (
               <li key={approval.id}>
                 {t("approvals.board.bulk.failedItem", {
-                  name: proposalTitle(t, format, approval),
+                  name: named(approval),
                   message:
                     error instanceof ApiError && error.code === "conflict"
                       ? t("approvals.conflict")
