@@ -5,7 +5,6 @@ import {
   Button,
   FilterCheck,
   FilterGroup,
-  Loading,
   MarkedName,
   TextBox,
   Uptime,
@@ -27,15 +26,8 @@ export function Lines() {
   const [filter, setFilter] = useState<LineFilter>(noLineFilter);
   const all = query.data ?? [];
   const shown = filterLines(all, filter);
-  // the counts of the filters are the lines', so until they are read the filters are drawn as a skeleton, not as zeros
-  const filters = (
-    <Loading
-      pending={query.status === "pending"}
-      skeleton={<LineFilters lines={loadingLines} filter={noLineFilter} onChange={() => {}} />}
-    >
-      {() => <LineFilters lines={all} filter={filter} onChange={setFilter} />}
-    </Loading>
-  );
+  // the filters count the lines, so until the lines are read the page is drawn with the placeholders' counts, in its skeleton
+  const filters = <LineFilters lines={query.data ?? loadingLines} filter={filter} onChange={setFilter} />;
   return (
     <BoardFrame
       title={t("modelPages.line.title")}

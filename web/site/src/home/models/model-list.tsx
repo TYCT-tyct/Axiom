@@ -36,7 +36,7 @@ import {
 import { useFlip } from "./flip";
 import { useLayout } from "./layout";
 import { FilterChips, TypeTabs } from "./list-bar";
-import { loadingCatalog } from "./loading";
+import { loadingCatalog, Placeholder } from "./loading";
 import { ModelCard } from "./model-card";
 import s from "./model-list.module.css";
 import { ModelTable } from "./model-table";
@@ -66,7 +66,11 @@ export function ModelList() {
         <DataState
           query={query}
           page
-          skeleton={<Loaded catalog={loadingCatalog} filters={defaults} onChange={noop} loading />}
+          skeleton={
+            <Placeholder>
+              <Loaded catalog={loadingCatalog} filters={defaults} onChange={noop} loading />
+            </Placeholder>
+          }
         >
           {(data) => (
             <Loaded catalog={data.catalog} filters={filters} onChange={onChange} member={visitor.status === "member"} />

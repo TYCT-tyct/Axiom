@@ -17,7 +17,7 @@ import { UsageSection } from "./detail-usage";
 import { PageFoot } from "./feedback";
 import { usdText, useModelFormat } from "./format";
 import { useLayout } from "./layout";
-import { loadingCatalog } from "./loading";
+import { loadingCatalog, Placeholder } from "./loading";
 import { descriptionOf } from "./model-card";
 import s from "./model-detail.module.css";
 import { Badges, Mark } from "./parts";
@@ -57,12 +57,21 @@ export function ModelDetail({ id }: { id: string }) {
   const [now] = useState(() => new Date());
   return (
     <div className={s.page}>
-      <DataState query={catalog} page skeleton={<Page data={loadingData} loading />}>
+      <DataState
+        query={catalog}
+        page
+        skeleton={
+          <Placeholder>
+            <Page data={loadingData} loading />
+          </Placeholder>
+        }
+      >
         {(data) => {
           const entry = data.catalog.byId.get(id);
           if (!entry) {
             return (
               <EmptyState
+                page
                 title={t("modelList.detail.notFound")}
                 action={
                   <ActionButton asChild>

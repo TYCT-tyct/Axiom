@@ -138,6 +138,13 @@ async function open(page: ReactNode, path: string) {
 }
 const wait = (ms: number) => act(async () => vi.advanceTimersByTime(ms));
 const skeleton = () => host.querySelector<HTMLElement>("[data-loading]");
+// What a reader or a script that follows what is shown can reach: the page without the parts hidden from assistive technology.
+const shown = () => {
+  const copy = host.cloneNode(true) as HTMLElement;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return copy;
+};
+const headings = (level: "h1" | "h2") => [...shown().querySelectorAll(level)].map((one) => one.textContent);
 
 const pages: [string, string, ReactNode][] = [
   ["the models list", "/models", <Models key="list" />],
@@ -173,6 +180,63 @@ it.each(pages)("%s: a failed read is the error state, never a skeleton", async (
   await wait(1000);
   expect(skeleton()).toBeNull();
   expect(host.querySelector('[role="alert"]')).not.toBeNull();
+  // the error takes over the page: it is the one h1, and the page's own title, lede and actions are not drawn
+  expect(headings("h1")).toEqual(["没能加载"]);
+  expect(headings("h2")).not.toContain("没能加载");
+});
+
+it.each(pages)("%s: nothing in the skeleton links anywhere", async (_, path, page) => {
+  await open(page, path);
+  await wait(300);
+  expect(skeleton()?.querySelector("a[href]")).toBeNull();
+  expect(host.innerHTML).not.toMatch(/href="[^"]*\/m\d\/m\d/);
+});
+
+it("线路: the count and the filters are drawn only once the lines are read", async () => {
+  const counted = /共 \d+ 条线路|找到 \d+ 条线路/;
+  await open(<Lines />, "/models/lines");
+  expect(shown().textContent).not.toMatch(counted);
+  await wait(300);
+  expect(shown().textContent).not.toMatch(counted);
+  expect(shown().querySelector("aside")?.textContent ?? "").not.toMatch(/\d/);
+  await release();
+  await wait(400);
+  expect(shown().textContent).toContain("共 1 条线路");
+});
+
+it("线路: a failed read leaves no count and no filter", async () => {
+  mode = "failed";
+  await open(<Lines />, "/models/lines");
+  await wait(1000);
+  expect(shown().textContent).not.toMatch(/\d+ 条线路/);
+  expect(shown().querySelector("aside")).toBeNull();
+});
+
+it("对比: models can be added only once the catalogue is read, and never say none found before", async () => {
+  const add = () => [...shown().querySelectorAll("button")].filter((one) => one.textContent?.includes("加一个模型"));
+  await open(<Compare />, "/models/compare");
+  expect(add()).toHaveLength(0);
+  await wait(300);
+  expect(add()).toHaveLength(0);
+  expect(shown().textContent).not.toContain("没有找到");
+  await release();
+  await wait(400);
+  expect(add().length).toBeGreaterThan(0);
+});
+
+it("对比: a failed catalogue offers no model to add", async () => {
+  mode = "failed";
+  await open(<Compare />, "/models/compare");
+  await wait(1000);
+  expect([...shown().querySelectorAll("button")].some((one) => one.textContent?.includes("加一个模型"))).toBe(false);
+});
+
+it("a model's page: a model the site does not have is the page's h1", async () => {
+  await open(<Models />, "/models/acme/missing");
+  await wait(300);
+  await release();
+  await wait(400);
+  expect(headings("h1")).toEqual(["这个站点没有这个模型。"]);
 });
 
 it("the models list: what arrived replaces the skeleton, with the real count and no placeholder", async () => {

@@ -1,5 +1,6 @@
 import type { Schemas } from "@axiom/api";
 import { placeholderText } from "@axiom/ui";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { buildCatalog } from "./catalog";
 
 // What the models pages are drawn with while their data is on its way (POLISH.md「加载」): the page's own parts, filled
@@ -11,7 +12,9 @@ import { buildCatalog } from "./catalog";
 const count = 8;
 const makers = 4;
 const weeks = 12;
-const one = <T>(make: (n: number) => T) => Array.from({ length: count }, (_, n) => make(n));
+function one<T>(make: (n: number) => T) {
+  return Array.from({ length: count }, (_, n) => make(n));
+}
 
 const rate = (item: Schemas["ModelItem"]): Schemas["ModelRate"] => ({
   service_tier: "standard",
@@ -75,3 +78,21 @@ export const loadingLines: Schemas["Line"][] = one((n) => ({
 // The list's and a model's page's catalog, and the models pages' (models, their numbers, the day they run to).
 export const loadingCatalog = buildCatalog(loadingModels, loadingStats);
 export const loadingBoard = { models: loadingModels, stats: loadingStats, through: "2000-01-07" };
+
+// Placeholder is a skeleton's content: the page's own parts, drawn with the placeholders above, whose links go nowhere.
+// The parts build their links from the model's ID, so the placeholders' would be addresses on this site that are not
+// pages; the links lose their target as the skeleton is drawn, and the parts keep their size.
+export function Placeholder({ children }: { children: ReactNode }) {
+  const end = useRef<HTMLTemplateElement>(null);
+  useLayoutEffect(() => {
+    for (const link of end.current?.closest("[data-loading]")?.querySelectorAll("a[href]") ?? []) {
+      link.removeAttribute("href");
+    }
+  });
+  return (
+    <>
+      {children}
+      <template ref={end} />
+    </>
+  );
+}
