@@ -84,53 +84,6 @@ type Model struct {
 	profile        Profile
 }
 
-// Profile is what the public models pages say of a model besides its limits, from its spec (docs/domains/catalog.md
-// 「公开读取」). A member the spec leaves out is the zero value; OpenWeights is nil then, which is not false.
-type Profile struct {
-	Description   string
-	DescriptionZh string
-	Released      time.Time // a UTC day; zero when not known
-	OpenWeights   *bool
-}
-
-// Profile is the model's public profile.
-func (m Model) Profile() Profile { return m.profile }
-
-// Modalities are what a request to the model may carry (text, image, file, audio) and what it answers with (text,
-// audio, image; embedding for a model served only in a direct format such as embeddings or rerank), from its abilities
-// and the items its upstream may report. No item records video, so neither list names it until one does.
-func (m Model) Modalities() (inputs, outputs []string) {
-	if !m.serves && m.directServes {
-		return []string{"text"}, []string{"embedding"}
-	}
-	return m.inputs(), m.outputs()
-}
-
-func (m Model) inputs() []string {
-	items, inputs := m.reportable.Items, []string{"text"}
-	if m.serving.Abilities.Has(AbilityImages) || items.Has(ItemImageIn) || items.Has(ItemImageInPiece) {
-		inputs = append(inputs, "image")
-	}
-	if m.serving.Abilities.Has(AbilityDocuments) {
-		inputs = append(inputs, "file")
-	}
-	if items.Has(ItemAudioIn) || items.Has(ItemAudioInSecond) {
-		inputs = append(inputs, "audio")
-	}
-	return inputs
-}
-
-func (m Model) outputs() []string {
-	items, outputs := m.reportable.Items, []string{"text"}
-	if items.Has(ItemAudioOut) || items.Has(ItemAudioOutSecond) {
-		outputs = append(outputs, "audio")
-	}
-	if items.Has(ItemImageOut) || items.Has(ItemImageOutPiece) {
-		outputs = append(outputs, "image")
-	}
-	return outputs
-}
-
 // Spec is a copy of the baseline's JSON.
 func (m Model) Spec() []byte { return []byte(m.spec) }
 
@@ -478,17 +431,6 @@ func officialNameCandidate(e nameEntry, id ModelID, basis VersionBasis) bool {
 		return false
 	}
 	return basis != VersionDated || e.exact
-}
-
-// AliasOf is the alias that names the model now, the first in byte order when several do.
-func (s *Snapshot) AliasOf(id ModelID) (string, bool) {
-	best := ""
-	for name, target := range s.aliases {
-		if target == id && (best == "" || name < best) {
-			best = name
-		}
-	}
-	return best, best != ""
 }
 
 // Model returns a listed or retired model.

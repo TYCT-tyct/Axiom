@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"sync/atomic"
 	"time"
-	"unicode/utf8"
 
 	"axiom/internal/platform/jsonx"
 	"axiom/internal/platform/pg"
@@ -365,49 +364,6 @@ func parseSpec(raw []byte) (spec, error) {
 		alwaysSearches: w.AlwaysSearches != nil && *w.AlwaysSearches,
 		directServes:   w.Context != nil,
 	}, nil
-}
-
-// optional is the model data a spec may leave out (docs/domains/catalog.md「目录基线」): what a segmented reservation
-// needs of the stream, and what the public pages say of the model.
-type optional struct {
-	speed     int64
-	reasoning FormatSet
-	profile   Profile
-}
-
-func parseOptional(w specJSON) (optional, error) {
-	speed, reasoning, err := parseStream(w)
-	if err != nil {
-		return optional{}, err
-	}
-	profile, err := parseProfile(w)
-	return optional{speed: speed, reasoning: reasoning, profile: profile}, err
-}
-
-// parseProfile reads what the public pages say of the model: a sentence in each language of 1 to 300 characters, the
-// vendor's release day, and whether its weights are published. Each is optional, and absent is not false.
-func parseProfile(w specJSON) (Profile, error) {
-	p := Profile{OpenWeights: w.OpenWeights}
-	for _, d := range []struct {
-		key      string
-		from, to *string
-	}{{"description", w.Description, &p.Description}, {"description_zh", w.DescriptionZh, &p.DescriptionZh}} {
-		if d.from == nil {
-			continue
-		}
-		if n := utf8.RuneCountInString(*d.from); n == 0 || n > 300 {
-			return Profile{}, fmt.Errorf("spec %s must be 1 to 300 characters, not %d", d.key, n)
-		}
-		*d.to = *d.from
-	}
-	if w.Released != nil {
-		day, err := time.Parse(time.DateOnly, *w.Released)
-		if err != nil {
-			return Profile{}, fmt.Errorf("spec released must be a day written YYYY-MM-DD, not %q", *w.Released)
-		}
-		p.Released = day
-	}
-	return p, nil
 }
 
 // parseStream reads the model data a reservation made in segments needs: the fastest output, which sizes the overshoot

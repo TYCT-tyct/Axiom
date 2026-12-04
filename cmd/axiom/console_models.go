@@ -60,10 +60,7 @@ func (c consoleAPI) ListAccountModels(ctx context.Context, request consoleapi.Li
 // gateway, keeps the pages' three query parameters together with the shape they narrow. prices says whether this caller
 // may see the sale prices; when it is false, a model's and an endpoint's pricing is left out rather than sent as zero.
 func (c consoleAPI) publicModels(params consoleapi.ListPublicModelsParams, models []gateway.PublicModel, prices bool) consoleapi.PublicModelList {
-	var snap *catalog.Snapshot
-	if c.catalog != nil {
-		snap, _ = c.catalog.Current() //nolint:errcheck // a stale catalog leaves the catalog's facts out, as an older node does
-	}
+	snap := c.catalogNow() // nil when stale: the catalog's facts are left out, as an older node does
 	list := consoleapi.PublicModelList{Data: make([]consoleapi.PublicModel, 0, len(models))}
 	classes := map[string]consoleapi.SourceClassName{}
 	if c.classes != nil {
@@ -268,4 +265,17 @@ func modalities(cm catalog.Model) (inputs []consoleapi.PublicModelInputModalitie
 		}
 	}
 	return inputs, outputs, kind
+}
+
+// catalogNow is the catalog's current snapshot, or nil when there is none or it is stale: the public reads then leave
+// out what only the catalog knows rather than fail.
+func (c consoleAPI) catalogNow() *catalog.Snapshot {
+	if c.catalog == nil {
+		return nil
+	}
+	snap, err := c.catalog.Current()
+	if err != nil {
+		return nil
+	}
+	return snap
 }

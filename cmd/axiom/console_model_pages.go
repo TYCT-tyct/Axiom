@@ -87,9 +87,7 @@ func (c consoleAPI) pageView(ctx context.Context) pageView {
 		site: uuid.UUID(site.ID), models: c.siteModels(site, audience),
 		byID: map[string]int{}, byCatalog: map[catalog.ModelID]string{}, lines: map[string]map[string]bool{},
 	}
-	if c.catalog != nil {
-		v.snap, _ = c.catalog.Current() //nolint:errcheck // a stale catalog only leaves names unresolved
-	}
+	v.snap = c.catalogNow() // a stale catalog only leaves names unresolved
 	for i, m := range v.models {
 		v.byID[m.ID] = i
 		v.byCatalog[m.Catalog] = m.ID
