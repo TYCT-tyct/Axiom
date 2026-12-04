@@ -254,6 +254,12 @@
     opacity: 0;
   }
 }
+/* The board also raises a page's children 8px, 40 and 80ms apart (fxIn on .qpg > *). An unlayered @keyframes outranks
+   the board layer's of the same name, so this empty one takes the rise and the stagger away from exactly the elements
+   that play it, while a child's own entrance (a component's module) is left alone (scripts/page-change.test.ts). */
+/* biome-ignore lint/suspicious/noEmptyBlock: the empty keyframes are the point */
+@keyframes fxIn {
+}
 
 /* Going from one of the apps' pages to another is never a blank page between them: the page left stays on screen until
    the page come to is whole, then the two cross-fade (packages/fx crossing.ts). */
