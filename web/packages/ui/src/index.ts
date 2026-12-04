@@ -106,6 +106,7 @@ export { SecretField } from "./components/secret-field";
 export { SegmentedControl } from "./components/segmented-control";
 export { SelectBox } from "./components/select-box";
 export { SettingRow } from "./components/setting-row";
+export { Loading, placeholderText } from "./components/skeleton";
 export { Sparkline } from "./components/sparkline";
 export {
   DataState,

@@ -37,11 +37,29 @@ export default function Notifications() {
   usePageTitle(t("nav.notifications"));
 
   return (
-    <DataState query={preferences}>
+    <DataState
+      query={preferences}
+      skeleton={<NotificationsBoard preferences={loadingPreferences} currency={site.data?.currency} />}
+    >
       {(data) => <NotificationsBoard preferences={data} currency={site.data?.currency} />}
     </DataState>
   );
 }
+
+// What the page is drawn with in the loading look: every switch a node can have, and values of a usual length.
+const loadingPreferences: Schemas["NotificationPreferences"] = {
+  low_balance: true,
+  top_up: true,
+  factor_changed: true,
+  spend_anomaly: true,
+  new_location: true,
+  key_leak: true,
+  key_expiring: true,
+  inbox_off: [],
+  threshold: "10000000000",
+  webhook_url: "https://hooks.example.com/axiom",
+  language: "zh",
+};
 
 function useNotificationForm(preferences: Schemas["NotificationPreferences"]) {
   const client = useQueryClient();

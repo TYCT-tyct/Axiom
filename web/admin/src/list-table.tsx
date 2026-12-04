@@ -50,6 +50,7 @@ export function ListTable<T, V extends string = string>({
         <DataState
           query={query}
           isEmpty={() => rows.length === 0}
+          skeleton={<DataTable label={label} columns={columns} rows={[]} rowKey={rowKey} loading={8} />}
           empty={
             narrowed ? (
               <EmptyState title={t("list.noMatch.title")}>{t("list.noMatch.body")}</EmptyState>

@@ -4,6 +4,16 @@ import { zh } from "./locales/inbox";
 
 export type Notice = Schemas["InboxNotice"];
 
+// The notices a list is drawn with in the loading look, read so they draw no unread mark.
+export const loadingNotices: Notice[] = ["low_balance", "top_up", "factor_changed"].map((kind, at) => ({
+  id: `loading-${at}`,
+  source: "",
+  kind,
+  value: "10000000000",
+  at: "2026-01-01T00:00:00Z",
+  read_at: "2026-01-01T00:00:00Z",
+}));
+
 // Where a kind's notice leads: the page a person acts on it from, and the words of the link. A kind not listed has no
 // page, and is still shown.
 const leads = {

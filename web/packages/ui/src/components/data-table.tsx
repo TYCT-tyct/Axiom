@@ -1,5 +1,6 @@
 import { type Key, type ReactNode, useEffect, useState } from "react";
 import s from "./data-table.module.css";
+import { placeholderText } from "./skeleton";
 import { RowButton, type SortOrder, Table, Td, Th, Tr } from "./table";
 
 type Column<Row> = {
@@ -86,6 +87,7 @@ export function DataTable<Row>({
   selected,
   detail,
   expanded,
+  loading,
 }: {
   label: string;
   columns: readonly Column<Row>[];
@@ -97,6 +99,8 @@ export function DataTable<Row>({
   selected?: Key | null;
   detail?: (row: Row) => ReactNode;
   expanded?: Key;
+  // How many rows to stand in with placeholder values while the rows are read, for DataState's skeleton.
+  loading?: number;
 }) {
   const [sorting, setSorting] = useState<Sorting>(null);
   const [lit, setLit] = useState(flash);
@@ -124,6 +128,7 @@ export function DataTable<Row>({
         </tr>
       </thead>
       <tbody>
+        {loading ? <PlaceholderRows columns={columns} count={loading} /> : null}
         {shown.map((row) => (
           <BodyRow
             key={rowKey(row)}
@@ -141,6 +146,20 @@ export function DataTable<Row>({
       </tbody>
     </Table>
   );
+}
+
+// Rows of placeholder values under the real columns: a value about as long as the column's name, varied from row to row
+// so the bars do not line up like a grid, and a figure's eight characters in a column of numbers.
+function PlaceholderRows<Row>({ columns, count }: { columns: readonly Column<Row>[]; count: number }) {
+  return Array.from({ length: count }, (_, row) => (
+    <Tr key={row}>
+      {columns.map((column, at) => (
+        <Td key={column.key} align={column.align === "end" ? "end" : undefined} muted={column.muted} from={column.from}>
+          {placeholderText(column.align === "end" ? 8 : column.header.length + 4 + ((row * 3 + at) % 5))}
+        </Td>
+      ))}
+    </Tr>
+  ));
 }
 
 // A body row, and under it, when it is the one opened in place, its detail across the table.

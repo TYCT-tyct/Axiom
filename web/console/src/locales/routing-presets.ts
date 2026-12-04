@@ -37,7 +37,6 @@ export const zh = {
     clear: "不再作为新 key 的默认",
     clearAccount: "清除账户的默认",
     cleared: "已清除账户的默认。",
-    loading: "正在读取现在的默认…",
     reloaded: "别处刚改过默认，已载入最新的。要改的话再点一次。",
   },
   form: {
@@ -128,7 +127,6 @@ export const en: Messages<typeof zh> = {
     clear: "Stop being the default for new keys",
     clearAccount: "Clear the account’s default",
     cleared: "The account’s default is cleared.",
-    loading: "Reading the current default…",
     reloaded: "The default was just changed elsewhere, so the latest one is loaded. Press again to change it.",
   },
   form: {

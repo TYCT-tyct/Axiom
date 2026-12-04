@@ -6,7 +6,7 @@ import LogsEmpty from "@axiom/boards/AxApp/regions/LogsEmpty";
 import emptyZh from "@axiom/boards/AxApp/regions/LogsEmpty.zh";
 import LogsFail from "@axiom/boards/AxApp/regions/LogsFail";
 import failZh from "@axiom/boards/AxApp/regions/LogsFail.zh";
-import { CopyButton } from "@axiom/ui";
+import { CopyButton, LoadingState } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode, useEffect, useState } from "react";
 import "../locales/lazy/calls";
@@ -109,7 +109,7 @@ export function CallsQueryState({
 }) {
   const errors = useErrors();
   if (isPending) {
-    return <CallsCardNotice message={t("callsBoard.states.loading")} />;
+    return <LoadingState />;
   }
   if (error instanceof ApiError && error.status === 403) {
     return (

@@ -6,7 +6,6 @@ export default {
   title: "This month's targets",
   lede: "{{month}}. The line marks where an even spread over the days would have each bar today.",
   none: "No target is set for this month. Set one at the top right.",
-  loading: "Reading the targets…",
   failed: "The targets could not be read.",
   revenue: "Revenue",
   paid: "Paying accounts",

@@ -179,7 +179,6 @@ export default {
         "The new tier applies from the next call: its rate limit, available models, and pricing audience. The account’s current tier is kept if you choose it.",
       field: "Tier",
       choose: "Choose a tier other than the account’s current one.",
-      loading: "Reading the site’s tiers…",
       unavailable: "The tiers could not be read. Close this and try again.",
       done: "The tier of {{email}} was changed",
     },

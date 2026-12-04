@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Card, Cluster, Grid, PaceBar, Stack, Text, TextLink, useFormat } from "@axiom/ui";
+import { Card, Cluster, Grid, Loading, PaceBar, placeholderText, Stack, Text, TextLink, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
@@ -83,6 +83,16 @@ function goalsOf(overview: Overview, set: Targets, format: Format, window: Windo
   return goals;
 }
 
+// The four targets, half met, as the card is drawn in the loading look.
+const loadingGoals: Goal[] = (["revenue", "paid", "margin", "retention"] as const).map((key) => ({
+  key,
+  done: 0.5,
+  goal: 1,
+  value: placeholderText(6),
+  target: placeholderText(6),
+  paced: true,
+}));
+
 function GoalBars({ goals, pace }: { goals: Goal[]; pace: number }) {
   const { t } = useTranslation("goals");
   if (goals.length === 0) {
@@ -135,10 +145,15 @@ export function GoalsCard({ anchor }: { anchor: Date }) {
     <Card title={t("title")} lede={t("lede", { month: format.monthLabel(month) })}>
       <Stack gap={16}>
         {currency ? <TargetsAction anchor={anchor} currency={currency} /> : null}
-        {so.data && set.data ? (
-          <GoalBars goals={goalsOf(so.data, set.data, format, window)} pace={paceOf(anchor)} />
+        {so.isError || set.isError ? (
+          <Text tone="faint">{t("failed")}</Text>
         ) : (
-          <Text tone="faint">{t(so.isError || set.isError ? "failed" : "loading")}</Text>
+          <Loading pending={!(so.data && set.data)} skeleton={<GoalBars goals={loadingGoals} pace={0.5} />}>
+            {() =>
+              so.data &&
+              set.data && <GoalBars goals={goalsOf(so.data, set.data, format, window)} pace={paceOf(anchor)} />
+            }
+          </Loading>
         )}
       </Stack>
     </Card>
