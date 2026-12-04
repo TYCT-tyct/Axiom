@@ -4,6 +4,7 @@ import {
   Cluster,
   DataState,
   EmptyState,
+  LoadingSlot,
   LoadingState,
   Notice,
   PageHead,
@@ -139,9 +140,11 @@ function Dashboard() {
               previous={previous.data}
               trend={trend.data}
             />
-            <Suspense fallback={<LoadingState />}>
-              <Cards overview={data} trend={trend.data ?? data} range={range} anchor={anchor} />
-            </Suspense>
+            <LoadingSlot>
+              <Suspense fallback={<LoadingState />}>
+                <Cards overview={data} trend={trend.data ?? data} range={range} anchor={anchor} />
+              </Suspense>
+            </LoadingSlot>
           </>
         )}
       </DataState>

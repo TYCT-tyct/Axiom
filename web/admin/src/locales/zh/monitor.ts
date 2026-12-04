@@ -13,7 +13,7 @@ export default {
   empty: {
     title: "还没有请求",
     body: "这段时间没有请求。有了请求之后，这里会出现请求量、延迟和失败的情况。",
-    action: "查看渠道",
+    action: "查看上游账号",
   },
   notBuilt: {
     title: "运维汇总还不能用",

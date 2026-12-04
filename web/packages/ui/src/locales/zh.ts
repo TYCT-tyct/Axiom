@@ -141,6 +141,26 @@ export default {
     reload: "刷新",
   },
   copy: { copy: "复制", copied: "已复制", failed: "没能复制，请手动选中", id: "复制 ID" },
+  // A table's ticks and the bar of what they picked (the admin's adCk, adCkAll and adBulk): "3 个上游账号已选".
+  selection: {
+    all: "全选",
+    allIn: "全选{{section}}",
+    pick: "选择 {{name}}",
+    picked: "个{{unit}}已选",
+    region: "已选的{{unit}}",
+    clear: "清除",
+  },
+  // The few tags a name still carries, to remind of something (the design's 状态和标签); a state is a StatusDot.
+  reminder: {
+    disabled: "已停用",
+    lowBalance: "余额偏低",
+    new: "新出现",
+    unsaved: "没保存",
+    belowFloor: "低于底价",
+    aboveSale: "比售价高",
+    platformDefault: "平台默认",
+    default: "默认",
+  },
   presetRules,
   publicModels: {
     title: "模型与价格",

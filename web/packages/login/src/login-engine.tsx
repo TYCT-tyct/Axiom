@@ -1,5 +1,6 @@
 import { arrivedWhole, flyParts, held, useEffectModule } from "@axiom/fx";
 import type { Login } from "@axiom/fx/login";
+import { motion } from "@axiom/ui";
 import { type RefObject, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type LoginHost, LoginHostContext } from "./host";
 import type { Stage, Standing } from "./login-frame";
@@ -139,7 +140,7 @@ function useStageOnShow(login: RefObject<Login | null>, stage: Stage | undefined
 // most revealFor, and then come in together. The window goes from the page's ground, where the departure left it, to
 // the page, rather than through its parts one by one (an empty frame, the form, its button's colour, the sea).
 const revealFor = 1500;
-const revealIn = 240;
+const revealIn = motion.ms.base;
 export function useArrivalReveal(root: RefObject<HTMLElement | null>, arrived: boolean, ready: boolean) {
   const show = useRef(() => {});
   useLayoutEffect(() => {
@@ -157,7 +158,7 @@ export function useArrivalReveal(root: RefObject<HTMLElement | null>, arrived: b
       // its parts are shown at once; the mark slides over from the website's place
       const fade = !held();
       for (const part of parts) {
-        if (fade) part.style.transition = `opacity ${revealIn}ms ease-out`;
+        if (fade) part.style.transition = `opacity ${revealIn}ms ${motion.ease.inWater}`;
         part.style.removeProperty("opacity");
       }
       arrivedWhole();

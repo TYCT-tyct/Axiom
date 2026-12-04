@@ -23,7 +23,7 @@
   line-height: var(--lh14);
   color: var(--t3);
   cursor: pointer;
-  transition: color 150ms;
+  transition: color var(--d-hover) var(--ease-in-water);
 }
 
 .option:hover {

@@ -1,6 +1,6 @@
 // The admin shell's words: the navigation in the admin board's names (ADMIN_HOWTO「导航怎么分」), the top bar and ⌘K.
 export default {
-  groups: { run: "运行", people: "用户与收入", supply: "渠道与模型", records: "内容与记录" },
+  groups: { run: "运行", people: "用户与收入", supply: "上游与模型", records: "内容与记录" },
   settingsGroups: { site: "站点", access: "登录与注册", limits: "额度与限制", services: "服务", running: "运行" },
   nav: {
     overview: "仪表盘",
@@ -60,7 +60,7 @@ export default {
   settingsNavigation: "设置导航",
   home: "后台首页",
   search: "搜索",
-  searchHint: "搜索页面和设置",
+  searchHint: "搜索页面、用户、订单和请求 ID",
   alerts: "告警",
   alertsWithCount: "告警，{{count}} 条未解决",
   unresolved: "未解决的告警",
@@ -104,8 +104,8 @@ export default {
   },
   palette: {
     label: "搜索",
-    placeholder: "搜索页面、设置和操作",
-    empty: "没有找到「{{query}}」。可以搜页面名或设置项。",
+    placeholder: "搜索页面、用户、订单、请求 ID、设置项",
+    empty: "没有找到「{{query}}」。可以搜页面名、用户邮箱、订单号、请求 ID 或设置项。",
     move: "选择",
     open: "打开",
     close: "关闭",
@@ -118,5 +118,9 @@ export default {
     themeTo: "外观换成{{theme}}",
     language: "切换语言",
     tab: "{{page}}，{{tab}}",
+    found: "找到的",
+    user: "用户",
+    order: "订单",
+    request: "请求 ID",
   },
 };

@@ -3,7 +3,6 @@ export default {
   description:
     "运营 agent 提出、需要你决定的操作。批准后立即以 agent 的名义执行；不决定的 30 分钟后到期，最晚到提出当天 UTC 结束。",
   board: {
-    lede: "运营 agent 提出的变更。涉及资金、售价和路由的变更，批准之后才会执行；30 分钟内不决定就过期。",
     agent: "运营 agent 凭证",
     viewLabel: "审批的范围",
     waiting_one: "待审批 {{count}}",

@@ -30,9 +30,7 @@
   background: var(--accentSolid);
   opacity: 0;
   transform: scale(0.4);
-  transition:
-    opacity 250ms ease-out,
-    transform 250ms ease-out;
+  transition: var(--tx-appear);
 }
 
 .dirty .mark {
@@ -53,8 +51,8 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity 250ms ease-out,
-    color 250ms ease-out;
+    opacity var(--d-base) var(--ease-in-water),
+    color var(--d-hover) var(--ease-in-water);
 }
 
 .dirty .reset {
@@ -79,7 +77,7 @@
   inset: 0 -12px;
   border-radius: var(--r8);
   background: var(--accentWash);
-  animation: flash 1600ms ease-out both;
+  animation: flash 1600ms var(--ease-in-water) both;
   pointer-events: none;
 }
 

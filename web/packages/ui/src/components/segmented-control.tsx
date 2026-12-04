@@ -40,7 +40,7 @@ export function SegmentedControl<T extends string>({
             onChange={() => onChange(option.value)}
             className={s.input}
           />
-          {option.icon ? <Glyph name={option.icon} /> : null}
+          {option.icon ? <Glyph name={option.icon} selected={option.value === value} /> : null}
           <span className={option.icon ? s.hidden : undefined}>{option.label}</span>
         </label>
       ))}

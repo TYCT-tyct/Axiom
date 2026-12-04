@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { board } from "../board-classes";
 import { classes } from "../classes";
+import { motion } from "../motion";
 import s from "./toast.module.css";
 
 type ToastKind = "ok" | "bad" | "info";
 type ToastAction = { label: string; onClick: () => void };
 
-const exitMs = 260;
 const resumeMs = 1600;
 
 function ToastIcon({ kind }: { kind: ToastKind }) {
@@ -38,7 +38,7 @@ function useToastLifecycle(ms: number, onDismiss: () => void) {
     leaving.current = true;
     clearTimeout(hideTimer.current);
     setPhase("out");
-    exitTimer.current = setTimeout(() => dismissRef.current(), exitMs);
+    exitTimer.current = setTimeout(() => dismissRef.current(), motion.ms.hover);
   }, []);
 
   const pause = useCallback(() => clearTimeout(hideTimer.current), []);
@@ -117,7 +117,7 @@ export function Toast({
             >
               {action.label}
             </button>
-            <i aria-hidden="true" className={s.bar} style={{ "--ms": `${ms}ms` } as Record<`--${string}`, string>} />
+            <i aria-hidden="true" className={s.bar} style={{ "--life": `${ms}ms` } as Record<`--${string}`, string>} />
           </>
         ) : null}
       </div>

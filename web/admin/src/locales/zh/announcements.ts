@@ -1,5 +1,4 @@
 export default {
-  description: "显示在控制台顶部，到结束时间自动撤下。",
   listTitle: "发布过的公告",
   listLede: "开始得晚的在前；已结束和撤下的也在这里。",
   empty: { title: "还没有发布过公告", body: "线路故障、调价、维护窗口，都可以用公告提前告诉用户。" },

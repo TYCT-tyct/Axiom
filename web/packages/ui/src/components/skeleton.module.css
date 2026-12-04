@@ -1,0 +1,121 @@
+/* The loading look (POLISH.md 「加载」, the boards' 「动效与细节」 loading rules): the view keeps its boxes, so card frames
+   and table row lines stay; every line of text becomes a pale bar as wide as the text, thicker for bigger text; charts,
+   pictures, avatars and icons become pale blocks; a selected item's coloured outline becomes a plain line; the content of
+   each card breathes, the card does not. The board's cards (.qcard and its kin) are named by attribute, being the
+   board's global classes and not this module's. !important because the look must win over every component's own
+   colours and backgrounds, whatever their order and specificity. */
+/* biome-ignore-all lint/complexity/noImportantStyles: the loading look overrides every component it is drawn over. */
+.skeleton {
+  display: contents;
+}
+
+.skeleton *,
+.skeleton *::before,
+.skeleton *::after {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+  animation: none !important;
+  transition: none !important;
+}
+
+/* A card keeps its own ground, which the bars are mixed for; everything on it loses its fill. */
+.skeleton :not([class~="qcard"], [class~="qkpi"], [class~="qlivec"], [class~="qwk"], [class~="qpre"], [class~="qdst"]) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Inline elements take the bar of the block they stand in, so a line is one bar. */
+.skeleton :not(span, em, i, small, sub, sup, s, u, code, kbd, abbr, time, mark) {
+  text-decoration: line-through var(--skc) !important;
+  text-decoration-thickness: 0.62em !important;
+  text-decoration-skip-ink: none !important;
+}
+
+.skeleton *::before,
+.skeleton *::after {
+  visibility: hidden !important;
+}
+
+.skeleton ::placeholder {
+  color: transparent !important;
+}
+
+.skeleton :is(svg, img, canvas, [class~="qav"]) {
+  border-radius: 6px;
+  background-color: var(--skc) !important;
+}
+
+.skeleton :is(svg, [class~="qlvbars"], [class~="qlvd"]) * {
+  visibility: hidden !important;
+}
+
+.skeleton [class~="qlvbars"] {
+  border-radius: 8px;
+  background-color: var(--skc) !important;
+}
+
+.skeleton [class~="qlvd"] {
+  border-radius: 50%;
+  background-color: var(--skc) !important;
+}
+
+/* A figure set in parts of several sizes is one bar of the figure's size. */
+.skeleton [class~="qbig"] * {
+  font-size: inherit !important;
+  vertical-align: baseline !important;
+}
+
+/* A dot or a mark drawn as an empty element is a block. */
+.skeleton :is(i, s):empty {
+  background-color: var(--skc) !important;
+}
+
+.skeleton :is([class~="on"], [aria-selected="true"], [aria-checked="true"], [aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 var(--bw, 0.5px) var(--line2) !important;
+}
+
+/* What breathes is a card's content, or a part of the view that holds no card. */
+.skeleton
+  > :not(
+    [class~="qcard"],
+    [class~="qkpi"],
+    [class~="qlivec"],
+    [class~="qwk"],
+    [class~="qpre"],
+    [class~="qdst"],
+    :has([class~="qcard"], [class~="qkpi"], [class~="qlivec"], [class~="qwk"], [class~="qpre"], [class~="qdst"])
+  ),
+.skeleton
+  :is([class~="qcard"], [class~="qkpi"], [class~="qlivec"], [class~="qwk"], [class~="qpre"], [class~="qdst"])
+  > * {
+  animation: breathe 2.4s var(--ease-tide) infinite !important;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+}
+
+.lines p {
+  margin: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

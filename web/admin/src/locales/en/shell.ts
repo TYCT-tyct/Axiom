@@ -5,7 +5,7 @@ export default {
   groups: {
     run: "Operations",
     people: "Users and revenue",
-    supply: "Supply and models",
+    supply: "Upstreams and models",
     records: "Content and records",
   },
   settingsGroups: {
@@ -73,7 +73,7 @@ export default {
   settingsNavigation: "Settings navigation",
   home: "Admin home",
   search: "Search",
-  searchHint: "Search pages and settings",
+  searchHint: "Search pages, users, orders and request IDs",
   alerts: "Alerts",
   alertsWithCount: "Alerts, {{count}} unresolved",
   unresolved: "Unresolved alerts",
@@ -118,8 +118,8 @@ export default {
   },
   palette: {
     label: "Search",
-    placeholder: "Search pages, settings and actions",
-    empty: "Nothing matches “{{query}}”. Try a page or a setting’s name.",
+    placeholder: "Search pages, users, orders, request IDs and settings",
+    empty: "Nothing matches “{{query}}”. Try a page, a user’s email, an order number, a request ID or a setting.",
     move: "Choose",
     open: "Open",
     close: "Close",
@@ -132,5 +132,9 @@ export default {
     themeTo: "Switch appearance to {{theme}}",
     language: "Switch language",
     tab: "{{page}}: {{tab}}",
+    found: "Found",
+    user: "User",
+    order: "Order",
+    request: "Request ID",
   },
 } satisfies Messages<typeof zh>;

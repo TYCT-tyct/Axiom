@@ -1,6 +1,6 @@
 import { type AdminSchemas, adminApi, unwrapEmptyChange } from "@axiom/api";
 import { can, useErrors, useSession } from "@axiom/app";
-import { ActionButton, type DiffRow, Select, Text } from "@axiom/ui";
+import { ActionButton, type DiffRow, Loading, placeholderText, Select, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -222,24 +222,33 @@ function TierField({
 }) {
   const { t } = useTranslation();
   const errors = useErrors();
-  if (loading) {
-    return <Text tone="faint">{t("users.account.tierChange.loading")}</Text>;
-  }
-  if (tiers === undefined) {
+  if (!loading && tiers === undefined) {
     return <Text tone="faint">{t("users.account.tierChange.unavailable")}</Text>;
   }
+  // The field in the loading look has no name, so the form never sends its placeholder.
   return (
-    <Select
-      label={t("users.account.tierChange.field")}
-      name="tier_id"
-      defaultValue={current}
-      error={errors.field(error, "tier_id")}
+    <Loading
+      pending={loading}
+      skeleton={
+        <Select label={t("users.account.tierChange.field")} options={[{ value: "", label: placeholderText(12) }]} />
+      }
     >
-      {tiers.map((tier) => (
-        <option key={tier.id} value={tier.id}>
-          {tier.name}
-        </option>
-      ))}
-    </Select>
+      {() =>
+        tiers && (
+          <Select
+            label={t("users.account.tierChange.field")}
+            name="tier_id"
+            defaultValue={current}
+            error={errors.field(error, "tier_id")}
+          >
+            {tiers.map((tier) => (
+              <option key={tier.id} value={tier.id}>
+                {tier.name}
+              </option>
+            ))}
+          </Select>
+        )
+      }
+    </Loading>
   );
 }

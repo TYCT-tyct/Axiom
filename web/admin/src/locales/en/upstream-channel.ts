@@ -5,7 +5,7 @@ export default {
   detail: {
     back: "Upstreams",
     tabs: {
-      label: "The channel's tabs",
+      label: "The upstream account's tabs",
       groups: "Groups",
       lines: "Lines",
       models: "Models",
@@ -17,7 +17,7 @@ export default {
     resume: "Take traffic again",
     setup: "Setup",
     setupNote: "{{done}} of {{count}} steps done. It takes traffic once all are",
-    strip: "The channel at a glance",
+    strip: "The upstream account at a glance",
     rate: "Success, last 24 hours",
     noTraffic: "No traffic",
     share: "Share of traffic",
@@ -229,7 +229,7 @@ export default {
     credential: "Credential",
     credentialNote: "{{account}}, {{count}} regions",
     replace: "Replace the credential",
-    remove: "Remove the channel",
+    remove: "Remove the upstream account",
     removeNote: "Its lines, endpoints and upstream keys go with it, for good. Usage records and cost entries stay",
     removeAction: "Remove",
     facts: "About",
@@ -239,7 +239,7 @@ export default {
     body: "The new credential is checked in each region given and replaces the old one only if it works in at least one; regions where it fails are dropped.",
     action: "Check and replace",
     regionsHint: "One a line; empty keeps the regions there are.",
-    unknown: "This node no longer describes the channel's type, so its credential cannot be replaced here.",
+    unknown: "This node no longer describes the upstream account's type, so its credential cannot be replaced here.",
     done: "Credential replaced",
   },
   addKeys: {
@@ -297,10 +297,10 @@ export default {
     guess: "The closest name is {{slug}}. Once mapped it is quality-checked first, and takes traffic once it passes.",
     scope: "Scope",
     scopeGroup: "This group only",
-    scopeSupplier: "The whole channel",
+    scopeSupplier: "The whole upstream account",
     completions: "This model also serves the legacy completions API",
     completionsHint:
-      "Declares the completions format, which the channel's adapter cannot report. Leave it unchecked when the model does not take /v1/completions.",
+      "Declares the completions format, which the upstream account's adapter cannot report. Leave it unchecked when the model does not take /v1/completions.",
     modelMissing: "Choose a model the catalog has from the suggestions.",
     done: "Mapped “{{name}}”.",
     wait: "Its endpoint takes traffic once the authenticity check passes. A wrong mapping is corrected by a narrower one.",

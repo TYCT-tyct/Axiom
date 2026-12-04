@@ -1,5 +1,16 @@
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Avatar, Cluster, DrawerFacts, DrawerSection, Tag, Text, TextLink, useFormat } from "@axiom/ui";
+import {
+  ActionButton,
+  Avatar,
+  Cluster,
+  DrawerFacts,
+  DrawerSection,
+  Reminder,
+  StatusDot,
+  Text,
+  TextLink,
+  useFormat,
+} from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -9,7 +20,7 @@ import { SignInAction } from "../account-actions";
 import { GrantButton } from "../credit-dialog";
 import type { Columns, Format } from "../list-table";
 import { shortId } from "../orders/states";
-import { State, SubLine } from "../parts";
+import { SubLine } from "../parts";
 import { PlatformGrants } from "../platform-grants";
 import { accountQuery } from "../queries";
 import { RowDrawer } from "../row-drawer";
@@ -33,11 +44,7 @@ export function userColumns(t: TFunction, format: Format): Columns<User> {
           <div>
             <Cluster>
               {user.display_name || user.email}
-              {user.deactivated_at ? (
-                <Tag>{t("users.filter.deactivated")}</Tag>
-              ) : signInOff(user) ? (
-                <Tag>{t("users.signInOff")}</Tag>
-              ) : null}
+              {signInOff(user) ? <Reminder kind="disabled" /> : null}
             </Cluster>
             {user.display_name ? <SubLine>{user.email}</SubLine> : null}
           </div>
@@ -120,13 +127,15 @@ function UserStatus({ user }: { user: User }) {
   const format = useFormat();
   if (user.deactivated_at) {
     return (
-      <State tone="warn">{t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}</State>
+      <StatusDot tone="neutral">
+        {t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}
+      </StatusDot>
     );
   }
   return (
-    <State tone={user.status === "active" ? "good" : "warn"}>
+    <StatusDot tone={user.status === "active" ? "ok" : "neutral"}>
       {t(user.status === "active" ? "users.active" : "users.disabled")}
-    </State>
+    </StatusDot>
   );
 }
 
@@ -137,9 +146,9 @@ function SignInStatus({ user }: { user: User }) {
     return <>{t("users.account.unavailable")}</>;
   }
   return (
-    <State tone={user.sign_in_disabled ? "warn" : "good"}>
+    <StatusDot tone={user.sign_in_disabled ? "neutral" : "ok"}>
       {t(user.sign_in_disabled ? "users.account.signInDisabled" : "users.account.signInActive")}
-    </State>
+    </StatusDot>
   );
 }
 
@@ -164,9 +173,9 @@ function UserBody({ user }: { user: User }) {
           [t("users.col.tier"), user.tier.name],
           [
             t("users.col.mfa"),
-            <State key="mfa" tone={user.mfa_enabled ? "good" : "neutral"}>
+            <StatusDot key="mfa" tone={user.mfa_enabled ? "ok" : "neutral"}>
               {user.mfa_enabled ? t("users.mfaOn") : t("users.mfaOff")}
-            </State>,
+            </StatusDot>,
           ],
           [t("users.col.created"), format.dateTime(new Date(user.created_at))],
         ]}

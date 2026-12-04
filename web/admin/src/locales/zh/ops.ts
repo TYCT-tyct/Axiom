@@ -21,8 +21,8 @@ export default {
   balances: {
     title: "上游余额",
     lede: "按近 7 天日均花费估算",
-    none: "还没有接入任何渠道。",
-    noneReadable: "现在没有读得到余额的渠道。",
+    none: "还没有接入任何上游账号。",
+    noneReadable: "现在没有读得到余额的上游账号。",
     noSpend: "近 7 天没有花费，估不出能用几天",
     short_other: "只够 {{count}} 天",
     short_one: "只够 {{count}} 天",

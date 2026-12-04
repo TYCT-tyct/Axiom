@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { motion } from "../motion";
 import { Menu } from "./menu";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -41,6 +42,14 @@ const press = (key: string) =>
     document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
   });
 const open = () => act(() => trigger().click());
+// A closed menu stays for its leave (120ms) and goes after it, out of reach (inert) meanwhile.
+const menu = () => host.querySelector('[role="menu"]');
+const leave = () => {
+  expect(menu()?.hasAttribute("inert")).toBe(true);
+  act(() => vi.advanceTimersByTime(motion.ms.hover));
+};
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
 
 it("opens a named menu with the first item focused", () => {
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
@@ -75,7 +84,8 @@ it("closes on Esc and gives the focus back to the trigger", () => {
   open();
   press("ArrowDown");
   press("Escape");
-  expect(host.querySelector('[role="menu"]')).toBeNull();
+  leave();
+  expect(menu()).toBeNull();
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
   expect(document.activeElement).toBe(trigger());
   expect(chosen).not.toHaveBeenCalled();
@@ -86,7 +96,8 @@ it("acts on the chosen item, closes and gives the focus back", () => {
   press("ArrowDown");
   act(() => (document.activeElement as HTMLElement).click());
   expect(chosen).toHaveBeenCalledWith("two");
-  expect(host.querySelector('[role="menu"]')).toBeNull();
+  leave();
+  expect(menu()).toBeNull();
   expect(document.activeElement).toBe(trigger());
 });
 
@@ -95,5 +106,6 @@ it("closes on a press outside without taking the focus", () => {
   act(() => {
     document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
   });
-  expect(host.querySelector('[role="menu"]')).toBeNull();
+  leave();
+  expect(menu()).toBeNull();
 });

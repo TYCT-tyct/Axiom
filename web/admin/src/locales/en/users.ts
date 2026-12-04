@@ -60,8 +60,6 @@ export default {
     disabled: "Sign-in disabled",
     deactivated: "Deactivated",
   },
-  accountsLede:
-    "Accounts are found through their owner: search by the start of an email, and open the person to see their account.",
   drawer: {
     subtitle: "{{tier}} tier",
     openAccount: "Open account",
@@ -69,7 +67,6 @@ export default {
     openCalls: "See this account’s usage log",
   },
   roles: {
-    lede: "Platform roles decide who may enter the admin and what they may do; they are not the roles inside a team. Find a person by email and open them to see the roles they hold, and to revoke or restore one.",
     grantNote:
       "A new grant is made by the operator on the command line. Here a role that was held before can be revoked and restored.",
     drawerSubtitle: "Platform roles",
@@ -82,9 +79,9 @@ export default {
       users: "See users and accounts",
       calls: "Search the usage log",
       audit: "See the activity log",
-      supply: "See channels, models and prices",
+      supply: "See upstream accounts, models and prices",
       manageUsers: "Give credit, stop sign-in, change tiers",
-      manageSupply: "Change channels, models and prices",
+      manageSupply: "Change upstream accounts, models and prices",
       approve: "Approve the operations agent’s proposals",
       settings: "Change settings, grant platform roles",
     },
@@ -185,7 +182,6 @@ export default {
         "The new tier applies from the next call: its rate limit, available models, and pricing audience. The account’s current tier is kept if you choose it.",
       field: "Tier",
       choose: "Choose a tier other than the account’s current one.",
-      loading: "Reading the site’s tiers…",
       unavailable: "The tiers could not be read. Close this and try again.",
       done: "The tier of {{email}} was changed",
     },

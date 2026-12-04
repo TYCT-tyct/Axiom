@@ -4,6 +4,7 @@ import { boardEngines, boardNames, engineNames } from "../packages/boards/catalo
 import { regions } from "../packages/boards/regions.ts";
 import { boardProps, pinBoard, readBoard } from "../packages/boards/source.ts";
 import { csp, exportComponent } from "./boards/csp.ts";
+import { normalizeEngineMotion, normalizeMotion } from "./boards/motion.ts";
 import { sharedRegionCSS, uniqueSelectors } from "./boards/region-css.ts";
 import { collectMarkup, convertRegion, type SheetCollector } from "./boards/regions.ts";
 import { template } from "./boards/template.ts";
@@ -33,12 +34,14 @@ function parts(html: string) {
   const logic = html.match(/data-dc-script[^>]*>([\s\S]*?)<\/script>/)?.[1];
   const props = boardProps(html);
   if (helmet === undefined || markup === undefined || logic === undefined) throw new Error("missing board sections");
-  const css = [...helmet.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
-    .map((m) => m[1])
-    .join("\n")
-    .replace(/@font-face\s*\{[^}]*\}/g, "")
-    .replace(reducedMotion, "")
-    .replace(webkitBackdrop, "");
+  const css = normalizeMotion(
+    [...helmet.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
+      .map((m) => m[1])
+      .join("\n")
+      .replace(/@font-face\s*\{[^}]*\}/g, "")
+      .replace(reducedMotion, "")
+      .replace(webkitBackdrop, ""),
+  );
   return { css, markup, logic, props };
 }
 
@@ -152,7 +155,7 @@ async function outputs(input = inputRoot, names: readonly string[] = boardNames)
     const adapted = csp(raw);
     const imports = adapted === raw ? "" : 'import { boardHTML, boardCSS } from "../dom.ts";\n';
     result[`engines/${name}.js`] =
-      `${marker}\n/* jscpd:ignore-start */\n${imports}${adapted}\nexport {};\n/* jscpd:ignore-end */\n`;
+      `${marker}\n/* jscpd:ignore-start */\n${imports}${normalizeEngineMotion(adapted)}\nexport {};\n/* jscpd:ignore-end */\n`;
   }
   result["demo.ts"] = demoRoutes();
   return result;

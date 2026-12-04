@@ -1,5 +1,4 @@
 export default {
-  description: "注册和充值时要用户同意的条款。发布新版本后，老用户下次登录会被要求重新同意。",
   history: "发布记录",
   empty: "还没有发布法律文档",
   document: "{{kind}} · 第 {{version}} 版",

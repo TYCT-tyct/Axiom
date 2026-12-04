@@ -95,7 +95,7 @@ export { type PageTab, PageTabs } from "./components/page-tabs";
 export { usePageTitle } from "./components/page-title";
 export { Panel } from "./components/panel";
 export { Popover } from "./components/popover";
-export { Globe, SeaIcon } from "./components/pref-icons";
+export { Globe, SeaIcon, strokeFor24 } from "./components/pref-icons";
 export { ProposalCard } from "./components/proposal-card";
 export { QrMatrix } from "./components/qr-matrix";
 export { ReasonPicks } from "./components/reason-picks";
@@ -105,7 +105,9 @@ export { ScrollArea } from "./components/scroll-area";
 export { SecretField } from "./components/secret-field";
 export { SegmentedControl } from "./components/segmented-control";
 export { SelectBox } from "./components/select-box";
+export { watchSelection } from "./components/selection-block";
 export { SettingRow } from "./components/setting-row";
+export { Loading, placeholderText } from "./components/skeleton";
 export { Sparkline } from "./components/sparkline";
 export {
   DataState,
@@ -116,14 +118,14 @@ export {
   PageFailedState,
   StateActionsProvider,
 } from "./components/states";
-export { StatusDot } from "./components/status-dot";
+export { StatusDot, successTone } from "./components/status-dot";
 export { StepList } from "./components/step-list";
 export { Switch } from "./components/switch";
 export { SwitchLine } from "./components/switch-line";
 export { Table, Td, Th } from "./components/table";
 export { TableToolbar } from "./components/table-toolbar";
 // Badge is the name pages were written with for a Tag (#747).
-export { Tag as Badge, Tag } from "./components/tag";
+export { Reminder, Tag as Badge, Tag } from "./components/tag";
 export { Text } from "./components/text";
 export { TextBox } from "./components/text-box";
 export { TextLink } from "./components/text-link";
@@ -131,10 +133,12 @@ export { Timeline, type TimelineStep } from "./components/timeline";
 export { Toast } from "./components/toast";
 export { Tooltip } from "./components/tooltip";
 export { UnsavedBar } from "./components/unsaved-bar";
+export { LoadingSlot } from "./components/use-loading-timing";
 export { moneyInput, parseMoney, setViewerTimeZone, useFormat } from "./format";
 export { type CommonMessages, chooseLanguage, type Language, languageNames, type Messages } from "./i18n";
 export { type GuideClient, type GuideProtocol, keyGuide } from "./key-guide";
 export { switchLanguage } from "./language";
+export { motion } from "./motion";
 export {
   chooseTheme,
   currentTheme,

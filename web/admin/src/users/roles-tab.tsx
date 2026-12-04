@@ -29,7 +29,6 @@ export function RolesTab() {
       unit={t("users.unit")}
       keyOf={(user) => user.id}
       columns={roleColumns(t, format)}
-      lede={t("users.roles.lede")}
       after={<RoleMatrix />}
     >
       {({ open, keys, select }) =>

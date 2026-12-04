@@ -54,7 +54,7 @@ export default function Plugins() {
   const tab = tabs.find((item) => pathname.endsWith(item.to)) ?? tabs[0];
   return (
     <PageBody>
-      <PageHead title={t("shell.nav.plugins")} lede={t(`plugins.lede.${tab.key}`)} />
+      <PageHead title={t("shell.nav.plugins")} />
       <PageTabs
         label={t("plugins.tabsLabel")}
         items={tabs.map((item) => ({

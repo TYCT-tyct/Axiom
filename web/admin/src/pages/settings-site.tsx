@@ -31,7 +31,7 @@ const billings: readonly Billing[] = ["subscription_first", "wallet_first", "sub
 export default function SiteSettingsPage() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.site")} description={t("settings.pages.site.lede")}>
+    <SiteContentPage title={t("shell.nav.site")} scope="site">
       {(siteId) => <Views siteId={siteId} />}
     </SiteContentPage>
   );

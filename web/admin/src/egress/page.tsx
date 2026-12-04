@@ -36,7 +36,7 @@ export default function EgressProxies() {
   const session = useSession();
   return (
     <PageBody>
-      <PageHead title={t("egress.title")} lede={t("egress.lede")} />
+      <PageHead title={t("egress.title")} />
       {can(session, "suppliers.view") ? <Proxies manage={can(session, "suppliers.manage")} /> : <ForbiddenState />}
     </PageBody>
   );

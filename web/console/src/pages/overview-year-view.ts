@@ -168,6 +168,7 @@ export function useYear(
       yearTipStyle: tip ? `left: ${Math.max(0, tip.x + 14)}px; top: ${tip.y - 40}px;` : "",
       hideYearRequests: metric !== "requests",
       hideYearSpend: metric !== "spend",
+      hideYearFaces: !towers && mixed === 0,
     },
     tip: tipText,
     text: yearTexts(drawing?.viewBox, totals, currency, format, t),

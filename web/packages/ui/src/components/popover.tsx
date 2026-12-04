@@ -10,6 +10,8 @@ import {
 } from "react";
 import { board } from "../board-classes";
 import { classes } from "../classes";
+import { motion } from "../motion";
+import { usePresence } from "../presence";
 import s from "./popover.module.css";
 
 export type TriggerProps = {
@@ -45,15 +47,14 @@ export function Popover({
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
+  const panelState = usePresence(open, motion.ms.hover);
   const close = useCallback(() => {
     setOpen(false);
     button.current?.focus();
   }, []);
   useOutsidePress(open, root, () => setOpen(false));
   useEffect(() => {
-    if (open) {
-      panel.current?.querySelector<HTMLElement>(focusable)?.focus();
-    }
+    if (open) panel.current?.querySelector<HTMLElement>(focusable)?.focus();
   }, [open]);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the keys and focus are the trigger's and the panel's, caught here.
@@ -68,9 +69,7 @@ export function Popover({
         }
       }}
       onBlur={(event) => {
-        if (open && !root.current?.contains(event.relatedTarget as Node | null)) {
-          setOpen(false);
-        }
+        if (open && !root.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
       }}
     >
       {trigger({
@@ -81,7 +80,7 @@ export function Popover({
         "aria-expanded": open,
         "aria-controls": open ? `${id}-panel` : undefined,
       })}
-      {open ? (
+      {panelState.mounted ? (
         // biome-ignore lint/a11y/noStaticElementInteractions: the role is menu or dialog, both interactive.
         // biome-ignore lint/a11y/useAriaPropsSupportedByRole: menu and dialog both take a label.
         <div
@@ -89,7 +88,15 @@ export function Popover({
           id={`${id}-panel`}
           role={role}
           aria-label={label}
-          className={classes(board.pm, board.open, align === "end" && board.r, s.panel, align === "end" && s.end)}
+          className={classes(
+            board.pm,
+            board.open,
+            align === "end" && board.r,
+            s.panel,
+            align === "end" && s.end,
+            panelState.leaving && s.leaving,
+          )}
+          inert={panelState.leaving || undefined}
           onKeyDown={onPanelKeyDown}
         >
           {children(close)}
