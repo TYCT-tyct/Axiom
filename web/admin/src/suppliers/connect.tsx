@@ -1,4 +1,4 @@
-import { type AdminSchemas, ApiError, adminApi, unwrap, unwrapChange } from "@axiom/api";
+import { type AdminSchemas, adminApi, unwrap, unwrapChange } from "@axiom/api";
 import { readForm, useErrors } from "@axiom/app";
 import { ActionButton, Cluster, Dialog, Field, FormError, SegmentedControl, Stack, Text } from "@axiom/ui";
 import { useMutation } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { ChangeDialog, isProblem, type Problem } from "../change";
 import { Code } from "../parts";
 import { LoginFields, readLogin } from "./login-fields";
 import { RelayGroups } from "./relay-groups";
+import { detectRefusalOf } from "./wizard-input";
 
 type Detection = AdminSchemas["Detection"];
 type LoginPart = AdminSchemas["LoginField"];
@@ -51,7 +52,13 @@ function DetectDialog({
   const errors = useErrors();
   const [missing, setMissing] = useState(false);
   const detect = useMutation({
-    mutationFn: (origin: string) => unwrap(adminApi.POST("/api/admin/v1/suppliers/detections", { body: { origin } })),
+    mutationFn: async (origin: string) => {
+      const sent = await adminApi.POST("/api/admin/v1/suppliers/detections", { body: { origin } });
+      // A refused probe is told apart by the server's words, which are all its 422s carry (detectRefusalOf).
+      const refusal = sent.response.status === 422 ? detectRefusalOf(sent.error?.error?.message) : undefined;
+      if (refusal) throw new DetectRefusal(refusal);
+      return unwrap(Promise.resolve(sent));
+    },
     onSuccess: onDetected,
   });
   return (
@@ -74,8 +81,8 @@ function DetectDialog({
             <FormError>
               {missing
                 ? t("suppliers.connect.originInvalid")
-                : unsupported(detect.error)
-                  ? t("suppliers.connect.unsupported")
+                : detect.error instanceof DetectRefusal
+                  ? t(`suppliers.connect.refusals.${detect.error.kind}`)
                   : errors.message(detect.error)}
             </FormError>
           ) : null}
@@ -155,7 +162,7 @@ function CreateDialog({
               onChange={(key) => setMode(modes.find((one) => one.key === key))}
             />
           ) : null}
-          <CreateFields key={mode?.key} error={error} fields={fields} name={new URL(detection.origin).hostname} />
+          <CreateFields error={error} fields={fields} name={new URL(detection.origin).hostname} />
         </>
       )}
       read={read}
@@ -249,5 +256,10 @@ function loginModes(parts: readonly LoginPart[]) {
   ];
 }
 
-// A site the probe recognised in a release that cannot be connected (one-api, new-api before 1.0) answers 422.
-const unsupported = (error: unknown) => error instanceof ApiError && error.status === 422;
+// A probe the server refused for a reason the page words itself: the site did not answer, its address is refused, or
+// its system's release cannot be connected.
+class DetectRefusal extends Error {
+  constructor(readonly kind: NonNullable<ReturnType<typeof detectRefusalOf>>) {
+    super(kind);
+  }
+}

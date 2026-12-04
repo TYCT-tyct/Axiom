@@ -339,11 +339,25 @@ export default {
       read: "Recognise",
       found: "Found the address {{origin}} and {{count}} keys, filled in below",
       nothing: "Found no address or key: fill in the fields below",
+      ambiguous:
+        "Cannot tell which address to connect (more than one address, or more than one curl): nothing was filled in, so fill in the fields below",
     },
     groups: {
       reading: "Reading the site's groups: choose the ones to take in here once they are read",
       failed: "The account could not be read: choose its groups on its page later",
       none: "The site has no group to take in",
+      attention:
+        "The first read did not work: {{reason}}. Replace the login in the account's settings, then choose its groups",
+      rowIn: "Ratio {{ratio}}, {{count}} models, taken in by the sync",
+      tokenOf: "{{name}}'s token",
+      waiting: "{{count}} groups' tokens are still being made: they take traffic once made",
+      refused: "Not taken in: {{names}}",
+      lines: {
+        noToken: "Line {{line}} has no token",
+        unknown: "Line {{line}} names {{name}}, which is not a group set to a pasted token",
+        duplicate: "Line {{line}} names {{name}} again",
+        sameName: "Two groups are named {{name}}: a pasted token cannot tell them apart, so let the system make theirs",
+      },
       pick: "Tick one group at least",
       missing: "No token pasted for: {{names}}",
       row: "Ratio {{ratio}}, {{count}} models",
@@ -357,6 +371,8 @@ export default {
     checking: "It is in, and its quality check is running",
     open: "Open the account",
     toModels: "Put its models on sale",
+    toLogin: "Replace the login",
+    nonePassed: "No key or region passed its check, so nothing was added: {{checks}}. Fix them and send again",
   },
   addDialog: {
     lede: "Everything is checked before it takes traffic: only what works is added, and endpoints take requests once they pass the quality check.",

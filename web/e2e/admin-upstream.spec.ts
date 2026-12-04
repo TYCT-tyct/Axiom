@@ -87,7 +87,9 @@ test.describe("suppliers", () => {
       zhText("upstream.wizard.groups.action").replace("{{count}}", "1"),
     );
     await send(page, "take the vip group");
-    await expect(dialog(page).getByText(zhText("upstream.wizard.groups.done").replace("{{count}}", "1"))).toBeVisible();
+    await expect(
+      dialog(page).getByText(zhText("upstream.wizard.groups.waiting").replace("{{count}}", "1")),
+    ).toBeVisible();
     expect(state.suppliers[0]?.groups.map((group) => group.selected)).toEqual([false, true]);
     await dialog(page)
       .getByRole("link", { name: zhText("upstream.wizard.open") })

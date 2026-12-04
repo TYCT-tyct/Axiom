@@ -1,4 +1,4 @@
-import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
+import { type AdminSchemas, ApiError, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
 import {
   ActionButton,
@@ -16,11 +16,12 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "../all-suppliers";
 import { ChangeDialog, isProblem, type Problem } from "../change";
 import { ConnectDialog } from "./connect";
+import { checkText } from "./credential-dialogs";
 import { EgressSelect } from "./egress";
 import { Checks, LimitFields, readLimits } from "./key-fields";
 import { supplierTypesQuery } from "./queries";
@@ -181,8 +182,6 @@ function TypedDialog({
   });
   const choose = (next: Partial<Choice>) => setChoice((was) => ({ ...was, ...next }));
   const custom = wayOf(type) === "custom";
-  // What a recognised paste filled in, and how many times: the fields are drawn again with it as their start.
-  const [filled, setFilled] = useState<Filled>({ keys: [], times: 0 });
   return (
     <ChangeDialog
       operation={`supplier-type:${type.kind}`}
@@ -212,11 +211,9 @@ function TypedDialog({
               <option value="">{t("upstream.addDialog.newApi")}</option>
             </Select>
           ) : null}
-          {custom && choice.to === "" ? (
-            <ConnectionPaste onRead={(read) => setFilled((was) => ({ ...read, times: was.times + 1 }))} />
-          ) : null}
+          {custom && choice.to === "" ? <ConnectionPaste /> : null}
           {choice.to === "" ? (
-            <NewFields key={filled.times} type={type} choice={choice} onChoose={choose} error={error} filled={filled} />
+            <NewFields type={type} choice={choice} onChoose={choose} error={error} />
           ) : (
             <>
               <TypeFields fields={keysAndSettings(type)} error={error} />
@@ -227,6 +224,7 @@ function TypedDialog({
       )}
       read={(values) => readTyped(type, choice, values, t)}
       send={(input, { reason, key }) => sendTyped(type, input, reason, key, onMade)}
+      explain={(error) => (error instanceof NonePassed ? noneText(t, error.checks) : undefined)}
       done={(added) => <Result added={added} />}
       onClose={onClose}
     />
@@ -239,14 +237,11 @@ const keysAndSettings = (type: SupplierType) =>
 
 const askedOf = (type: SupplierType, form: string) => [...(formOf(type, form)?.fields ?? []), ...type.fields];
 
-type Filled = { origin?: string; keys: string[]; times: number };
-
 type ChoiceProps = {
   type: SupplierType;
   choice: Choice;
   onChoose: (next: Partial<Choice>) => void;
   error: unknown;
-  filled?: Filled;
 };
 
 // A new supplier's fields, in the descriptor's order: where it is connected, the credential's form and fields, the
@@ -266,12 +261,7 @@ function NewFields(props: ChoiceProps) {
           onChange={(form) => onChoose({ form })}
         />
       ) : null}
-      <TypeFields
-        key={choice.form}
-        fields={askedOf(type, choice.form)}
-        error={error}
-        keys={props.filled?.keys.join("\n")}
-      />
+      <TypeFields key={choice.form} fields={askedOf(type, choice.form)} error={error} />
       <LimitFields error={error} />
       <EgressSelect />
       <Field
@@ -298,7 +288,7 @@ function entryLabel(t: T, e: SupplierType["entries"][number]): string {
 
 // Where a new supplier is connected: a choice of price entry when the type has several, or, for a type without
 // entries, the address, the currency and (for a direct API) the family a person gives.
-function WhereFields({ type, choice, onChoose, error, filled }: ChoiceProps) {
+function WhereFields({ type, choice, onChoose, error }: ChoiceProps) {
   const { t } = useTranslation();
   const errors = useErrors();
   const entry = type.entries.find((e) => e.id === choice.entry);
@@ -324,7 +314,6 @@ function WhereFields({ type, choice, onChoose, error, filled }: ChoiceProps) {
             type="url"
             inputMode="url"
             placeholder="https://api.example.com"
-            defaultValue={filled?.origin}
             autoComplete="off"
             spellCheck={false}
             maxLength={255}
@@ -396,6 +385,7 @@ async function sendTyped(type: SupplierType, input: Typed, reason: string, key: 
         body: { ...input.body, reason },
       }),
     );
+    if (nonePassed(sent.data.data)) throw new NonePassed(sent.data.data);
     return { ...sent, data: { checks: sent.data.data, supplierId: input.to } };
   }
   const sent = await unwrapChange(
@@ -404,42 +394,71 @@ async function sendTyped(type: SupplierType, input: Typed, reason: string, key: 
       body: { ...input.body, reason },
     }),
   );
+  if (!sent.data.supplier && nonePassed(sent.data.checks)) throw new NonePassed(sent.data.checks);
   if (sent.data.supplier) onMade(sent.data.supplier.id);
   return { ...sent, data: { checks: sent.data.checks, supplierId: sent.data.supplier?.id } };
 }
 
-// 有现成的连接信息可以整段贴进来: an address, keys or a curl command, read on 识别 into the fields below (readConnection);
-// what it found is said, and what it did not is left for the person. The box itself is not sent: it has no name. A
-// relay reached with one token and no management login is added here, which its hint says.
-function ConnectionPaste({ onRead }: { onRead: (read: { origin?: string; keys: string[] }) => void }) {
+// A check of every key or region that kept none (HTTP 200 with every one failed): nothing was stored, so the dialog
+// treats it as a refusal, keeps what was typed and says what each came to, for the person to fix and send again.
+class NonePassed extends ApiError {
+  constructor(readonly checks: Check[]) {
+    super(422, null, { body: { error: { code: "unprocessable", message: "no key or region passed its check" } } });
+  }
+}
+const nonePassed = (checks: readonly Check[]) =>
+  checks.length > 0 && checks.every((check) => check.outcome !== "passed");
+const noneText = (t: T, checks: readonly Check[]) =>
+  t("upstream.wizard.nonePassed", { checks: checks.map((check) => checkText(t, check)).join("；") });
+
+// 有现成的连接信息可以整段贴进来: an address, keys or a curl command, read on 识别 (readConnection) and merged into the
+// fields below, as if typed there: what it found replaces those fields only, and every other field keeps what was typed.
+// A paste that is ambiguous (two targets, a header's address) fills nothing and says so. The box itself is not sent: it
+// has no name. A relay reached with one token and no management login is added here, which its hint says.
+function ConnectionPaste() {
   const { t } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState("");
   const [said, setSaid] = useState<string>();
   const recognise = () => {
     const read = readConnection(typed);
-    setSaid(
-      read.origin || read.keys.length > 0
-        ? t("upstream.wizard.paste.found", { origin: read.origin ?? "—", count: read.keys.length })
-        : t("upstream.wizard.paste.nothing"),
-    );
-    onRead(read);
+    if ("problem" in read) {
+      setSaid(t(`upstream.wizard.paste.${read.problem}`));
+      return;
+    }
+    const form = box.current?.closest("form");
+    if (read.origin) typeInto(form?.querySelector<HTMLInputElement>("input[name=origin]"), read.origin);
+    if (read.keys.length > 0)
+      typeInto(form?.querySelector<HTMLTextAreaElement>("textarea[name=keys]"), read.keys.join("\n"));
+    setSaid(t("upstream.wizard.paste.found", { origin: read.origin ?? "—", count: read.keys.length }));
   };
   return (
-    <Stack gap={8}>
-      <TextArea
-        label={t("upstream.wizard.paste.label")}
-        hint={said ?? t("upstream.wizard.paste.hint")}
-        rows={3}
-        value={typed}
-        onChange={(event) => setTyped(event.target.value)}
-        autoComplete="off"
-        spellCheck={false}
-      />
-      <Cluster>
-        <ActionButton size="sm" onClick={recognise} disabled={typed.trim() === ""}>
-          {t("upstream.wizard.paste.read")}
-        </ActionButton>
-      </Cluster>
-    </Stack>
+    <div ref={box}>
+      <Stack gap={8}>
+        <TextArea
+          label={t("upstream.wizard.paste.label")}
+          hint={said ?? t("upstream.wizard.paste.hint")}
+          rows={3}
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <Cluster>
+          <ActionButton size="sm" onClick={recognise} disabled={typed.trim() === ""}>
+            {t("upstream.wizard.paste.read")}
+          </ActionButton>
+        </Cluster>
+      </Stack>
+    </div>
   );
+}
+
+// A value put into a field as typing would: through the element's own setter and an input event, so a field React
+// controls (the keys box) takes it as typed and an uncontrolled one (the address) keeps it.
+function typeInto(field: HTMLInputElement | HTMLTextAreaElement | null | undefined, value: string) {
+  if (!field) return;
+  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set;
+  setter?.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
 }

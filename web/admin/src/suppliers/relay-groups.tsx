@@ -20,15 +20,19 @@ import { useTranslation } from "react-i18next";
 import { explainStopped, type Plan, planOf, runPlan } from "../bulk-run";
 import { ChangeDialog } from "../change";
 import { supplierQuery } from "../queries";
-import { pastedTokens } from "./wizard-input";
+import { pastedTokens, type TokenProblem } from "./wizard-input";
 
 type Group = AdminSchemas["SupplierGroup"];
 type Step = { group: Group; token?: string };
+type T = TFunction<"admin">;
+// What one group's request came to: 201 is a key stored, 202 a key still being made (SupplierGroup alone).
+type Answer = AdminSchemas["GroupConnected"] | Group;
+const stored = (answer: Answer) => "credential" in answer;
 
-// The relay way's last step (中转站的第三步): once the sync has read the site, its groups to take in, each with a token
-// the system makes at the site (the default) or one pasted, 「分组名 空格 令牌」 a line. 「接入 N 个分组」 follows the
-// ticks. Each group is one request; a group the server turns down is named with why, and the rest go on. A pasted
-// token goes only into its request's body: the toast and the result name groups, never a token.
+// The relay way's last step (中转站的第三步): once the sync has read the site, every group it lists, the ones the sync
+// took in already among them, each to be taken in with a token the system makes at the site or one pasted. The list is
+// kept as it was first read, so what the dialog shows, and its result, do not move when the account is read again. A
+// first read that ended needing a person says why and what to do; one that is still going says so.
 export function RelayGroups({
   supplierId,
   step,
@@ -40,29 +44,43 @@ export function RelayGroups({
 }) {
   const { t } = useTranslation();
   const detail = useQuery(supplierQuery(supplierId));
-  const groups = (detail.data?.groups ?? []).filter((group) => group.present && !group.selected);
-  const reading = !detail.data || detail.data.supplier.status === "connecting";
-  if (reading || groups.length === 0) {
-    return (
-      <Dialog title={t("upstream.add")} onClose={onClose}>
-        <Stack>
-          {step}
-          <Text tone="muted">
-            {detail.isError
-              ? t("upstream.wizard.groups.failed")
-              : reading
-                ? t("upstream.wizard.groups.reading")
-                : t("upstream.wizard.groups.none")}
-          </Text>
-          <Cluster justify="end">
-            <AccountLink supplierId={supplierId} />
-            <ActionButton onClick={onClose}>{t("upstream.wizard.later")}</ActionButton>
-          </Cluster>
-        </Stack>
-      </Dialog>
-    );
-  }
-  return <GroupsDialog supplierId={supplierId} groups={groups} step={step} onClose={onClose} />;
+  const [seen, setSeen] = useState<Group[]>();
+  const data = detail.data;
+  const listed = (data?.groups ?? []).filter((group) => group.present);
+  const settled = data && data.supplier.status !== "connecting" && data.supplier.status !== "needs_attention";
+  if (!seen && settled && listed.length > 0) setSeen(listed);
+  if (seen) return <GroupsDialog supplierId={supplierId} groups={seen} step={step} onClose={onClose} />;
+  const attention = data?.supplier.status === "needs_attention";
+  return (
+    <Dialog title={t("upstream.add")} onClose={onClose}>
+      <Stack>
+        {step}
+        <Text tone={attention || detail.isError ? "warn" : "muted"}>
+          {waitingWords(t, {
+            attention,
+            failed: detail.isError,
+            settled: Boolean(settled),
+            reason: data?.supplier.status_reason,
+          })}
+        </Text>
+        <Cluster justify="end">
+          <AccountLink supplierId={supplierId} tab={attention ? "settings" : undefined} />
+          <ActionButton onClick={onClose}>{t("upstream.wizard.later")}</ActionButton>
+        </Cluster>
+      </Stack>
+    </Dialog>
+  );
+}
+
+// Why there is no list of groups yet: the first read needs a person (with its reason), it could not be read, it read
+// none, or it is still going.
+function waitingWords(
+  t: T,
+  { attention, failed, settled, reason }: { attention: boolean; failed: boolean; settled: boolean; reason?: string },
+) {
+  if (attention) return t("upstream.wizard.groups.attention", { reason: reason ?? "—" });
+  if (failed) return t("upstream.wizard.groups.failed");
+  return settled ? t("upstream.wizard.groups.none") : t("upstream.wizard.groups.reading");
 }
 
 function GroupsDialog({
@@ -79,25 +97,24 @@ function GroupsDialog({
   const { t } = useTranslation();
   const errors = useErrors();
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const [source, setSource] = useState<"make" | "paste">("make");
+  const [pasting, setPasting] = useState<ReadonlySet<string>>(new Set());
   const [pasted, setPasted] = useState("");
   const chosen = groups.filter((group) => picked.has(group.id));
   const once = usePlanOnce();
-  const toggle = (id: string) =>
-    setPicked((was) => {
-      const next = new Set(was);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  const read = (): Plan<Step, unknown> | { problem: string } => {
+  const read = (): Plan<Step, Answer> | { problem: string } => {
     if (chosen.length === 0) return { problem: t("upstream.wizard.groups.pick") };
-    if (source === "make") return once(chosen.map((group) => ({ group })));
-    const { tokens, missing } = pastedTokens(
+    const asked = chosen.filter((group) => pasting.has(group.id));
+    if (asked.length === 0) return once(chosen.map((group) => ({ group })));
+    const { tokens, missing, problems } = pastedTokens(
       pasted,
-      chosen.map((group) => group.name),
+      asked.map((group) => group.name),
     );
+    if (problems.length > 0) return { problem: problemsOf(t, problems) };
     if (missing.length > 0) return { problem: t("upstream.wizard.groups.missing", { names: missing.join("、") }) };
-    return once(chosen.map((group) => ({ group, token: tokens.get(group.name) })));
+    const norm = (name: string) => name.trim().replace(/\s+/g, " ");
+    return once(
+      chosen.map((group) => ({ group, token: pasting.has(group.id) ? tokens.get(norm(group.name)) : undefined })),
+    );
   };
   return (
     <ChangeDialog
@@ -109,11 +126,11 @@ function GroupsDialog({
         <GroupFields
           groups={groups}
           picked={picked}
-          onToggle={toggle}
-          source={source}
-          onSource={setSource}
+          onPick={(id) => setPicked(toggled(id))}
+          pasting={pasting}
+          onPaste={(id, on) => setPasting((was) => (was.has(id) === on ? was : toggled(id)(was)))}
           pasted={pasted}
-          onPaste={setPasted}
+          onPasted={setPasted}
         />
       )}
       read={read}
@@ -125,43 +142,71 @@ function GroupsDialog({
         )
       }
       explain={(error) => explainStopped<Step>(t, error, (one) => one.group.name, errors.message)}
-      done={(plan) => (
-        <>
-          <Text>{saidOf(t, errors.message, chosen, plan)}</Text>
-          <Text tone="muted">{t("upstream.wizard.checking")}</Text>
-          <AccountLink supplierId={supplierId} />
-        </>
-      )}
+      done={(plan) => <GroupsResult supplierId={supplierId} chosen={chosen} plan={plan} />}
       onClose={onClose}
     />
   );
 }
 
+const toggled = (id: string) => (was: ReadonlySet<string>) => {
+  const next = new Set(was);
+  if (!next.delete(id)) next.add(id);
+  return next;
+};
+
+// What the pasted lines are wrong with, each by its line.
+function problemsOf(t: T, problems: readonly TokenProblem[]) {
+  return problems
+    .map((problem) =>
+      problem.kind === "sameName"
+        ? t("upstream.wizard.groups.lines.sameName", { name: problem.name })
+        : t(`upstream.wizard.groups.lines.${problem.kind}`, { line: problem.line, name: problem.name }),
+    )
+    .join(t("upstream.bulk.sep.account"));
+}
+
 // The plan of what was ticked and pasted, made once for it: a send again after a refusal that stopped it keeps its keys
 // and does only the rest (bulk-run.ts); a change of the ticks or the tokens is another plan.
 function usePlanOnce() {
-  const made = useRef<{ said: string; plan: Plan<Step, unknown> } | undefined>(undefined);
+  const made = useRef<{ said: string; plan: Plan<Step, Answer> } | undefined>(undefined);
   return (steps: Step[]) => {
     const said = JSON.stringify(steps.map((one) => [one.group.id, one.token ?? ""]));
-    if (made.current?.said !== said) made.current = { said, plan: planOf<Step>(steps) };
+    if (made.current?.said !== said) made.current = { said, plan: planOf<Step, Answer>(steps) };
     return made.current.plan;
   };
 }
 
-// How many groups were taken in, and the ones the server turned down, each with why; never a token.
-function saidOf(
-  t: TFunction<"admin">,
-  message: (error: unknown) => string,
-  chosen: readonly Group[],
-  plan: Plan<Step, unknown>,
-) {
-  const done = t("upstream.wizard.groups.done", { count: plan.answers.size });
+// The result, from the plan the dialog holds: groups whose key is stored, groups whose key is still being made (202,
+// which takes traffic once the sync has it), and the ones the server turned down, each with why; never a token. Only
+// when one at least is in does it say the quality check is running.
+function GroupsResult({
+  supplierId,
+  chosen,
+  plan,
+}: {
+  supplierId: string;
+  chosen: readonly Group[];
+  plan: Plan<Step, Answer>;
+}) {
+  const { t } = useTranslation();
+  const errors = useErrors();
+  const answers = [...plan.answers.values()];
+  const ready = answers.filter(stored).length;
+  const waiting = answers.length - ready;
   const refused = chosen
     .filter((group) => plan.refused.has(group.id))
-    .map((group) => t("upstream.bulk.why", { name: group.name, why: message(plan.refused.get(group.id)) }));
-  return refused.length === 0
-    ? done
-    : `${done}${t("upstream.bulk.sep.sentence")}${t("upstream.bulk.refused", { names: refused.join("、") })}`;
+    .map((group) => t("upstream.bulk.why", { name: group.name, why: errors.message(plan.refused.get(group.id)) }));
+  return (
+    <>
+      {ready > 0 ? <Text>{t("upstream.wizard.groups.done", { count: ready })}</Text> : null}
+      {waiting > 0 ? <Text>{t("upstream.wizard.groups.waiting", { count: waiting })}</Text> : null}
+      {refused.length > 0 ? (
+        <Text tone="warn">{t("upstream.wizard.groups.refused", { names: refused.join("、") })}</Text>
+      ) : null}
+      {answers.length > 0 ? <Text tone="muted">{t("upstream.wizard.checking")}</Text> : null}
+      <AccountLink supplierId={supplierId} />
+    </>
+  );
 }
 
 // One group taken in, with the token the system makes or the one pasted for it, which goes only into this body.
@@ -173,53 +218,62 @@ const connect = (supplierId: string, { group, token }: Step, reason: string, key
     }),
   );
 
-// The groups to tick, each with its ratio and models, and where their tokens come from.
+// The groups to tick, each with its ratio and models (and whether the sync took it in already), and, once ticked,
+// where its token comes from; one box takes the pasted tokens of every group set to paste.
 function GroupFields({
   groups,
   picked,
-  onToggle,
-  source,
-  onSource,
-  pasted,
+  onPick,
+  pasting,
   onPaste,
+  pasted,
+  onPasted,
 }: {
   groups: Group[];
   picked: ReadonlySet<string>;
-  onToggle: (id: string) => void;
-  source: "make" | "paste";
-  onSource: (source: "make" | "paste") => void;
+  onPick: (id: string) => void;
+  pasting: ReadonlySet<string>;
+  onPaste: (id: string, on: boolean) => void;
   pasted: string;
-  onPaste: (text: string) => void;
+  onPasted: (text: string) => void;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
+  const row = (group: Group) =>
+    t(group.selected ? "upstream.wizard.groups.rowIn" : "upstream.wizard.groups.row", {
+      ratio: format.decimal(group.ratio),
+      count: group.model_count ?? 0,
+    });
   return (
     <>
       {groups.map((group) => (
-        <CheckField
-          key={group.id}
-          label={group.name}
-          hint={t("upstream.wizard.groups.row", { ratio: format.decimal(group.ratio), count: group.model_count ?? 0 })}
-          checked={picked.has(group.id)}
-          onChange={() => onToggle(group.id)}
-        />
+        <Stack key={group.id} gap={4}>
+          <CheckField
+            label={group.name}
+            hint={row(group)}
+            checked={picked.has(group.id)}
+            onChange={() => onPick(group.id)}
+          />
+          {picked.has(group.id) ? (
+            <SegmentedControl
+              label={t("upstream.wizard.groups.tokenOf", { name: group.name })}
+              value={pasting.has(group.id) ? "paste" : "make"}
+              options={[
+                { value: "make", label: t("upstream.connectGroup.make") },
+                { value: "paste", label: t("upstream.connectGroup.paste") },
+              ]}
+              onChange={(source) => onPaste(group.id, source === "paste")}
+            />
+          ) : null}
+        </Stack>
       ))}
-      <SegmentedControl
-        label={t("upstream.connectGroup.token")}
-        value={source}
-        options={[
-          { value: "make", label: t("upstream.connectGroup.make") },
-          { value: "paste", label: t("upstream.connectGroup.paste") },
-        ]}
-        onChange={onSource}
-      />
-      {source === "paste" ? (
+      {[...pasting].some((id) => picked.has(id)) ? (
         <TextArea
           label={t("upstream.wizard.groups.tokens")}
           hint={t("upstream.wizard.groups.tokensHint")}
           rows={4}
           value={pasted}
-          onChange={(event) => onPaste(event.target.value)}
+          onChange={(event) => onPasted(event.target.value)}
           autoComplete="off"
           spellCheck={false}
         />
@@ -232,13 +286,19 @@ function GroupFields({
   );
 }
 
-// 看这个账号: the new account's page.
-export function AccountLink({ supplierId, tab }: { supplierId: string; tab?: "models" }) {
+// 看这个账号: the new account's page, or one of its tabs.
+export function AccountLink({ supplierId, tab }: { supplierId: string; tab?: "models" | "settings" }) {
   const { t } = useTranslation();
   return (
     <TextLink>
       <Link to="/suppliers/$supplierId" params={{ supplierId }} search={tab ? { tab } : {}}>
-        {t(tab ? "upstream.wizard.toModels" : "upstream.wizard.open")}
+        {t(
+          tab === "models"
+            ? "upstream.wizard.toModels"
+            : tab === "settings"
+              ? "upstream.wizard.toLogin"
+              : "upstream.wizard.open",
+        )}
       </Link>
     </TextLink>
   );

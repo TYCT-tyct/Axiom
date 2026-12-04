@@ -51,11 +51,17 @@ export default {
     },
   },
   connect: {
-    unsupported:
-      "This system or release cannot be connected yet (One API, for one). With a token of it, add it as a custom API",
+    refusals: {
+      unsupported:
+        "This system or release cannot be connected yet (One API, for one). With a token of it, add it as a custom API",
+      unreachable: "The site did not answer: check the address and that the site is up, then try again later",
+      refused:
+        "That address cannot be reached: private and reserved addresses are not connected, so give the site's public address",
+    },
     loginMode: "Sign in with",
     modes: {
-      token: "An access token (recommended, used only to read the balance, groups and models)",
+      token:
+        "An access token: the system reads the balance, groups and models with it and makes a key at the site for each group taken in (a New API token needs to read, write and reveal keys)",
       password: "The account's password (an account with two-step sign-in cannot)",
     },
     open: "Connect supplier",
