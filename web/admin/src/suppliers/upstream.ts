@@ -146,18 +146,3 @@ export const keylessLine = ({
 
 // A credential that routing can pick now.
 export const usableCredential = (credential: Pick<Credential, "status">) => credential.status === "active";
-
-// Names grouped by their model's family, largest first; the models are each family's, once each.
-export function byFamily(rows: readonly AdminSchemas["SupplierModel"][], none: string) {
-  const families = new Map<string, { names: string[]; models: Set<string> }>();
-  for (const row of rows) {
-    const family = row.family ?? none;
-    const into = families.get(family) ?? { names: [], models: new Set<string>() };
-    into.names.push(row.upstream_name);
-    if (row.model_id) into.models.add(row.model_id);
-    families.set(family, into);
-  }
-  return [...families]
-    .map(([family, { names, models }]) => ({ family, names, models: [...models] }))
-    .sort((a, b) => b.names.length - a.names.length);
-}
