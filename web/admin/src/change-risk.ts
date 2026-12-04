@@ -135,6 +135,8 @@ const kinds: Record<string, Kind> = {
   mapping: {},
   "group-connect": {},
   "group-pause": {},
+  "groups-on": {},
+  "groups-off": {},
   "supplier-sync": {},
   "suppliers-sync": {},
   "model-author": {},
