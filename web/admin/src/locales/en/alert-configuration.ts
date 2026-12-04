@@ -1,5 +1,4 @@
 export default {
-  description: "What raises an alert and where it is sent. Alerts that have fired are on the Alerts page.",
   seeEvents: "See alerts",
   ruleSummary: "Threshold {{threshold}}, lasting {{seconds}} s, sent to {{channel}}",
   noChannel: "no one",

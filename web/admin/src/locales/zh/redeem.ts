@@ -23,7 +23,6 @@ export default {
     createdBy: "创建人",
     once: "兑换码只在生成的那一刻显示一次，这里看不到。丢了的话，停用这一个再生成新的。",
   },
-  description: "可以兑换成余额的码，按批次生成。码是秘密：只在生成的那一次显示，之后不再出现。",
   codes: "兑换码",
   generate: "生成兑换码",
   generateTitle: "生成兑换码",

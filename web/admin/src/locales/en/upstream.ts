@@ -4,14 +4,6 @@ import type zh from "../zh/upstream";
 export default {
   title: "Upstreams",
   tabs: { label: "Views of the upstreams", channels: "All", models: "By model", inbox: "To do", keys: "All keys" },
-  lede: {
-    channels:
-      "The relays, custom APIs and cloud vendors connected. Open an upstream account to choose its groups, models and keys.",
-    models: "Which lines serve each model, their costs and success side by side. Open a row to see its lines.",
-    inbox:
-      "What wants your decision, from every upstream account. It updates after each sync; an item goes once it is dealt with or ends.",
-    keys: "What each line calls its upstream with: a relay's key, a key you pasted, or a cloud credential.",
-  },
   mode: { relay: "Relay", direct: "Custom API", cloud: "Cloud vendor" },
   all: "All",
   rows: "rows",

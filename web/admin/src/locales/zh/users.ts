@@ -51,7 +51,6 @@ export default {
     disabled: "已停用登录",
     deactivated: "已注销",
   },
-  accountsLede: "账户从所有者找起：按邮箱开头搜到用户，点开就是他的账户。",
   drawer: {
     subtitle: "{{tier}}等级",
     openAccount: "打开账户",
@@ -59,7 +58,6 @@ export default {
     openCalls: "查看这个账户的使用记录",
   },
   roles: {
-    lede: "平台角色决定谁能进管理后台、能做什么，和团队里的角色是两回事。按邮箱找到人，打开就能看到他持有的角色，撤销或恢复。",
     grantNote: "新的授予由运维在命令行里做，这里只能撤销和恢复已经有过的角色。",
     drawerSubtitle: "平台角色",
     matrixTitle: "每个角色能做什么",

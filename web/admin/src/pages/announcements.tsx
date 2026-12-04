@@ -36,9 +36,7 @@ const tones = { scheduled: "accent", showing: "ok", ended: "neutral", withdrawn:
 export default function Announcements() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.announcements")} description={t("announcements.description")}>
-      {(siteId) => <Current siteId={siteId} />}
-    </SiteContentPage>
+    <SiteContentPage title={t("shell.nav.announcements")}>{(siteId) => <Current siteId={siteId} />}</SiteContentPage>
   );
 }
 

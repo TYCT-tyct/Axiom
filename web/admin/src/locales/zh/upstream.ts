@@ -4,12 +4,6 @@ import type { AdminSchemas } from "@axiom/api";
 export default {
   title: "上游",
   tabs: { label: "上游的看法", channels: "全部", models: "按模型", inbox: "待处理", keys: "全部 Key" },
-  lede: {
-    channels: "接进来的中转站、自定义接口和云厂商。点进一个上游账号，选它的分组、模型和 Key。",
-    models: "同一个模型有哪几条线路在供，成本和成功率并排比。点开一行看它的线路。",
-    inbox: "所有上游账号里要你拿主意的事。每次同步之后更新，处理完或者情况消失就不再出现。",
-    keys: "每条线路拿什么去调上游：中转站的 Key、自己贴进来的 Key，或者云厂商的凭证。",
-  },
   mode: { relay: "中转站", direct: "自定义接口", cloud: "云厂商" } satisfies Record<
     AdminSchemas["SupplierMode"],
     string

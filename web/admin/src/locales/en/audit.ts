@@ -1,6 +1,4 @@
 export default {
-  description:
-    "Every change made in the admin is recorded here: who, when, what and why. It cannot be edited or deleted. Newest first, exact filters; the last 24 hours by default, at most 31 days.",
   filters: {
     since: "From",
     until: "Until",

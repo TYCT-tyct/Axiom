@@ -29,7 +29,7 @@ import { formatJSON, parseJSONLossless } from "../lossless";
 import { Code, PageBody } from "../parts";
 import { alertConfigurationQuery } from "../policy-queries";
 import { type NumberSpec, numberOf, numberText, numberValid } from "../setting-fields";
-import { NumberSetting, SettingsCard, SwitchSetting } from "../setting-rows";
+import { NumberSetting, PageScope, SettingsCard, SwitchSetting, usePageScope } from "../setting-rows";
 import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
 
 // The rows of the spend detection are settings, so the page carries their words too.
@@ -97,11 +97,12 @@ type Key =
 
 export default function AlertConfiguration() {
   const { t } = useTranslation();
+  const reach = usePageScope("platform");
   const query = useQuery(alertConfigurationQuery);
   if (query.data === undefined || query.data.rev === undefined) {
     return (
       <PageBody>
-        <PageHead title={t("shell.nav.alertRules")} lede={t("alertConfig.description")} />
+        <PageHead title={t("shell.nav.alertRules")} scope={reach} />
         <DataState
           query={query}
           isEmpty={(view) => view.rev === undefined}
@@ -188,16 +189,17 @@ function useSpendDrafts(view: Config) {
 
 function Configuration({ view }: { view: Config }) {
   const { t } = useTranslation();
+  const reach = usePageScope("platform");
   const [edit, setEdit] = useState<Edit>();
   const close = () => setEdit(undefined);
   const spend = view.spend_detection;
   const drafts = useSpendDrafts(view);
   return (
-    <>
+    <PageScope.Provider value="platform">
       <PageBody>
         <PageHead
           title={t("shell.nav.alertRules")}
-          lede={t("alertConfig.description")}
+          scope={reach}
           actions={
             <ActionButton asChild>
               <Link to="/alert-events">{t("alertConfig.seeEvents")}</Link>
@@ -239,7 +241,7 @@ function Configuration({ view }: { view: Config }) {
       {edit?.kind === "test" ? <TestChannel id={edit.id} onClose={close} /> : null}
       {edit?.kind === "add" ? <AddChannel live={view} onClose={close} /> : null}
       {edit?.kind === "secret" ? <Rotate channel={edit.channel} live={view} onClose={close} /> : null}
-    </>
+    </PageScope.Provider>
   );
 }
 

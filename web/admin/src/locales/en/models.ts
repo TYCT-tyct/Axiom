@@ -1,5 +1,4 @@
 export default {
-  description: "The models users can call. A model is callable once it is on sale and at least one line is serving it.",
   tabs: { label: "Model sections", catalog: "Catalog", authors: "Authors" },
   empty: { title: "No models in the catalog yet", body: "Add an author, then draft a model." },
   noMatch: { title: "No model matches", body: "Loosen the filters, or clear them." },

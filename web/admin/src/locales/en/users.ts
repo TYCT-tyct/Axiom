@@ -60,8 +60,6 @@ export default {
     disabled: "Sign-in disabled",
     deactivated: "Deactivated",
   },
-  accountsLede:
-    "Accounts are found through their owner: search by the start of an email, and open the person to see their account.",
   drawer: {
     subtitle: "{{tier}} tier",
     openAccount: "Open account",
@@ -69,7 +67,6 @@ export default {
     openCalls: "See this account’s usage log",
   },
   roles: {
-    lede: "Platform roles decide who may enter the admin and what they may do; they are not the roles inside a team. Find a person by email and open them to see the roles they hold, and to revoke or restore one.",
     grantNote:
       "A new grant is made by the operator on the command line. Here a role that was held before can be revoked and restored.",
     drawerSubtitle: "Platform roles",
