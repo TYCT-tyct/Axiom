@@ -11,9 +11,5 @@ export function Models() {
   const route = routeOf(window.location.pathname);
   // drawn, the page is whole: the page left for it cross-fades into it now (crossing.ts)
   useEffect(() => arrivedWhole(), []);
-  return (
-    <SiteShell page="models" footer={false}>
-      {route.page === "model" ? <ModelDetail id={route.id} /> : <ModelList />}
-    </SiteShell>
-  );
+  return <SiteShell footer={false}>{route.page === "model" ? <ModelDetail id={route.id} /> : <ModelList />}</SiteShell>;
 }

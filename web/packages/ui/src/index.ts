@@ -20,10 +20,10 @@ export { focusPage, PageHeader, routerDefaults } from "./components/app-shell";
 export { AuthPage } from "./components/auth-page";
 export { Avatar } from "./components/avatar";
 export { BarBell } from "./components/bar-bell";
-export { BarLinks } from "./components/bar-links";
 export { BarRows } from "./components/bar-rows";
 export { BoardDialog } from "./components/board-dialog";
 export { BoardMark, BoardShell, focusHeading, useKeptPage, usePreferences } from "./components/board-shell";
+export { BoardTable } from "./components/board-table";
 export { BrandSwatch } from "./components/brand-swatch";
 export { ButtonRow } from "./components/button-row";
 export { Card } from "./components/card";
@@ -38,12 +38,19 @@ export {
   paletteText,
   useRecentPages,
 } from "./components/command-palette";
+export {
+  CompareGrid,
+  type CompareRow,
+  CompareSets,
+  ModelPicker,
+} from "./components/compare-grid";
 export { CopyButton } from "./components/copy-button";
 export { DataTable } from "./components/data-table";
 export { Delta } from "./components/delta";
 export { Dialog, type PanelSteps, SidePanel } from "./components/dialog";
 export { type DiffRow, DiffRows } from "./components/diff-rows";
 export { Disclosure } from "./components/disclosure";
+export { DiscoverRow, DiscoverTop } from "./components/discover-board";
 export { DocumentText, type TextBlock } from "./components/document-text";
 export {
   DrawerFacts,
@@ -83,7 +90,25 @@ export {
   modelAbilities,
   type PublicModel,
 } from "./components/models";
+export {
+  BoardCard,
+  BoardEmpty,
+  BoardFoot,
+  BoardNote,
+  BoardSection,
+  BoardStats,
+  Change,
+  FilterCheck,
+  FilterGroup,
+  MarkedName,
+  MeterBar,
+  ModelsBoard,
+  MoreButton,
+  Pending,
+  Uptime,
+} from "./components/models-board";
 export { Mono } from "./components/mono";
+export { NavChevron, NavFold, NavIcon, NavMenus, NavPanel, NavRows, useNavMenu } from "./components/nav-menus";
 export { Note } from "./components/note";
 export { Notice } from "./components/notice";
 export { NoticeActions, NoticeList, NoticeNote, NoticeRow } from "./components/notice-row";
@@ -131,6 +156,7 @@ export { TextLink } from "./components/text-link";
 export { Timeline, type TimelineStep } from "./components/timeline";
 export { Toast } from "./components/toast";
 export { Tooltip } from "./components/tooltip";
+export { TrendChart } from "./components/trend-chart";
 export { UnsavedBar } from "./components/unsaved-bar";
 export { moneyInput, parseMoney, setViewerTimeZone, useFormat } from "./format";
 export { type CommonMessages, chooseLanguage, type Language, languageNames, type Messages } from "./i18n";
@@ -145,6 +171,7 @@ export {
   systemScheme,
   toggledTheme,
 } from "./preferences";
+export { type NavCounts, type NavGroup, type NavPage, type NavPlace, navGroups, navPath, navPlace } from "./site-nav";
 export { startApp } from "./start";
 export { readStored, writeStored } from "./storage";
 export { useUrlParams, useUrlSelection } from "./url-state";

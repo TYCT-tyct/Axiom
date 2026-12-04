@@ -1,0 +1,134 @@
+/* The website's menu sheet on a phone (topbar design .tbmsheet: .tbmsh, .tbmsb, .tbmsg, .tbmsd, .tbmsf). */
+.phoneOnly {
+  display: inline-flex;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r8);
+  background: transparent;
+  color: var(--t2);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--hover);
+  color: var(--t1);
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 4px 0 20px;
+  box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--line);
+  font-size: var(--fs16);
+  font-weight: 500;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 8px 8px;
+  overflow-y: auto;
+}
+
+.group {
+  padding: 14px 12px 4px;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+}
+
+.rule {
+  display: block;
+  height: var(--bw);
+  margin: 8px 12px;
+  background: var(--line);
+}
+
+.docs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: var(--r8);
+  font-size: var(--fs16);
+  line-height: var(--lh16);
+  color: var(--t1);
+}
+
+.docs svg {
+  color: var(--t2);
+}
+
+.docs:hover {
+  background: var(--hover);
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 12px 28px;
+  box-shadow: inset 0 var(--bw) 0 var(--line);
+}
+
+.language {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: var(--r8);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs16);
+  color: var(--t2);
+  cursor: pointer;
+}
+
+.language:hover {
+  background: var(--hover);
+  color: var(--t1);
+}
+
+.gap {
+  flex: 1;
+}
+
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r8);
+  box-shadow: inset 0 0 0 var(--bw) var(--line2);
+  font-weight: 500;
+  color: var(--t1);
+}
+
+.button:focus-visible,
+.docs:focus-visible,
+.language:focus-visible,
+.signIn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (width >= 640px) {
+  .phoneOnly {
+    display: none;
+  }
+}

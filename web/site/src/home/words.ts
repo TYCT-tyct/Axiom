@@ -8,8 +8,9 @@ export const words = {
   headline: "m2e2a3b1e5d",
   lede: "m0d0cee5072",
   signInForKey: "m980e5e70bd",
+  search: "m44ce7ae909",
   models: "mc98e118e0a",
-  pricing: "m0f4371a7a9",
+  rank: "m1ee95aa947",
   signIn: "m1e2df9c307",
   signUp: "mc4fb62202b",
 } as const satisfies Record<string, BoardKey>;

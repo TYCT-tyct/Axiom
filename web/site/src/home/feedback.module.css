@@ -1,0 +1,91 @@
+/* The feedback form in its dialog (overlay.module.css): a title, a box to write in, and the two buttons. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs16);
+  line-height: var(--lh16);
+  font-weight: 500;
+}
+
+.text {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--r8);
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--bw) var(--line2);
+  font: inherit;
+  font-size: var(--fs16);
+  line-height: var(--lh16);
+  color: var(--t1);
+  resize: vertical;
+}
+
+.text:focus-visible,
+.quiet:focus-visible,
+.primary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.error {
+  margin: 0;
+  font-size: var(--fs14);
+  line-height: 20px;
+  color: var(--badT);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.quiet,
+.primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r8);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs14);
+  color: var(--t1);
+  cursor: pointer;
+  transition: background-color 200ms ease-out;
+}
+
+.quiet:hover {
+  background: var(--hover);
+}
+
+.primary {
+  background: var(--priBg);
+  font-weight: 500;
+  color: var(--priFg);
+}
+
+.primary:hover {
+  background: var(--priHover);
+}
+
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (width < 640px) {
+  .quiet,
+  .primary {
+    min-height: 44px;
+  }
+}

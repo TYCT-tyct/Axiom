@@ -13,7 +13,15 @@ const siteEnglish: Record<string, string> = {
   m217cfe7db1: "Following system",
   m4ce4cafdd0: "Menu",
   mc98e118e0a: "Models",
-  m0f4371a7a9: "Pricing",
+  m44ce7ae909: "Search",
+  m1ee95aa947: "Rankings",
+  m0164f80178: "All models",
+  m223b24b821: "Routes",
+  m10493d06b9: "Discover",
+  mbc4b2dbbb7: "Compare",
+  m7913c8fe6a: "Model rankings",
+  m81f9dceef3: "Speed rankings",
+  m7ea2dbe244: "Evaluations",
   m1e2df9c307: "Log in",
   mc4fb62202b: "Sign up",
   mb90a8ac9c4: "Choose a language",
@@ -33,15 +41,34 @@ const siteEnglish: Record<string, string> = {
   m45a6d115fd: "FAQ",
   m8c0f8088c6: "Seabed",
 };
-const menuLinks = (anchors: string) =>
+// The docs and signing in again in the island (wide: after its two menu triggers) or in the menu sheet (narrow: after
+// the two folding groups, each a name and its rows).
+const menuLinks = (board: string) =>
   Object.fromEntries(
-    [
-      ["menuModelsHref", 1],
-      ["menuPricingHref", 2],
-      ["menuDocsHref", 3],
-      ["menuSignInHref", 4],
-    ].map(([name, nth]) => [name, { selector: `${anchors}:nth-child(${nth})`, attribute: "href" }]),
+    (board === "Site"
+      ? [
+          ["menuDocsHref", ".isl .ixi > :nth-child(3)"],
+          ["menuSignInHref", ".isl .ixi > :nth-child(4)"],
+        ]
+      : [
+          ["menuDocsHref", ".sheet .shl > :nth-child(5)"],
+          ["menuSignInHref", ".sheet .shl > :nth-child(6)"],
+        ]
+    ).map(([name, selector]) => [name, { selector, attribute: "href" }]),
   );
+// The phone's sheet folds the models and the rankings open in place (topbar design 「手机菜单」); the count of the
+// published models stands beside 全部模型.
+const folds = (board: string): Pick<Region, "classes" | "elements" | "text"> =>
+  board === "Site"
+    ? {}
+    : {
+        classes: { foldModels: ["on"], foldRankings: ["on"] },
+        elements: {
+          ".shl .hsx[data-fold=models]": { set: { "aria-expanded": "{{foldModelsOpen}}" } },
+          ".shl .hsx[data-fold=rankings]": { set: { "aria-expanded": "{{foldRankingsOpen}}" } },
+        },
+        text: { modelsCount: '.shl a[href="/models"] > em' },
+      };
 // The site's own logo and name go in the brand's places (docs/frontend.md「主题与自由度」): the page fills them, with the
 // board's mark (the Mark region) when the site has no logo or it fails to load.
 const brand = [".bar .brand > *", ".sheet .brand > *", ".isl .im > *"];
@@ -57,22 +84,21 @@ const siteRegions: Region[] = [
       omit: [".tr > .lg", ".tr > .fly", ".tr > canvas.ui", ".tr .tour", ...brand, ...otherLanguages],
       children: ".hs",
       text: {
-        models: ".bar .nav.mid a:nth-child(1) > span",
-        pricing: ".bar .nav.mid a:nth-child(2) > span",
+        search: ".bar .nav.mid .hsr > span",
+        models: ".bar .nav.mid [data-nav-group=models] > span",
+        rank: ".bar .nav.mid [data-nav-group=rankings] > span",
         language: ".bar .lang [data-i18n]",
         signIn: ".bar .login > span",
         signUp: ".bar .btn.primary > span",
+        ...folds(board).text,
       },
       attributes: {
         home: { selector: ".bar .brand", attribute: "href" },
         islandLabel: { selector: ".isl .im", attribute: "aria-label" },
-        modelsHref: { selector: ".bar .nav.mid a:nth-child(1)", attribute: "href" },
-        pricingHref: { selector: ".bar .nav.mid a:nth-child(2)", attribute: "href" },
-        docsHref: { selector: ".bar .nav.mid a:nth-child(3)", attribute: "href" },
+        docsHref: { selector: ".bar .nav.mid > a", attribute: "href" },
         signInHref: { selector: ".bar .login", attribute: "href" },
         signUpHref: { selector: ".bar .btn.primary", attribute: "href" },
-        // the same pages again in the island (wide) or in the menu sheet (narrow)
-        ...menuLinks(board === "Site" ? ".isl .ixi a" : ".sheet .shl a"),
+        ...menuLinks(board),
         menuSignUpHref: { selector: ".isl .btn", attribute: "href" },
         ...(board === "Site" ? {} : { sheetSignUpHref: { selector: ".sheet .shf a", attribute: "href" } }),
       },
@@ -81,7 +107,9 @@ const siteRegions: Region[] = [
         barCls: ["away"],
         islCls: ["on", "hide", "open"],
         sheetCls: ["on"],
+        ...folds(board).classes,
       },
+      elements: folds(board).elements,
       english: siteEnglish,
     }),
   ),
