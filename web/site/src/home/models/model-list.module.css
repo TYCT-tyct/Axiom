@@ -85,9 +85,11 @@
   flex: 1;
 }
 
+/* The sort beside the filter button on a narrow window: it shrinks to what the row leaves and scrolls inside, where a
+   box as wide as the whole row, beside the button, pushed the page wider than the window. */
 .scroll {
-  flex: none;
-  max-width: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
