@@ -7,11 +7,11 @@
 }
 
 /* A select without the browser's look draws its words at the top of its box, where a text field centres them: the
-   padding leaves the content box one line tall, the box's 36px less the line, half above and half below. */
+   padding leaves the content box one line tall, the box's height less the line, half above and half below. */
 .input {
   composes: input from "./number-field.module.css";
   box-sizing: border-box;
-  padding-block: calc((36px - var(--lh14)) / 2);
+  padding-block: calc((var(--field-height) - var(--lh14)) / 2);
   line-height: var(--lh14);
   font-variant-numeric: normal;
   text-align: left;

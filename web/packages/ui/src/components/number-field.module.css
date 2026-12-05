@@ -1,10 +1,12 @@
 /* A setting's number (.adinp in admin_style.css): 88px, or 104px with a unit longer than two characters. The box's edge
    is the 3:1 control line (--ctl-line), as every field's is, not the board's 0.5px --line2. */
 .root {
+  /* the box's height, which a select inside reads to centre its line (select-box.module.css) */
+  --field-height: 36px;
   display: flex;
   align-items: center;
   width: 88px;
-  height: 36px;
+  height: var(--field-height);
   border-radius: var(--r8);
   background: var(--cardBg);
   box-shadow: inset 0 0 0 1px var(--ctl-line);
@@ -68,7 +70,7 @@
   .root {
     flex: 1;
     width: auto;
-    height: 44px;
+    --field-height: 44px;
   }
 
   .input {
