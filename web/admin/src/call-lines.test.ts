@@ -1,7 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { expect, it } from "vitest";
 import { attemptLine } from "./call-lines";
-import { linesOf } from "./lines";
 
 type Supplier = AdminSchemas["Supplier"];
 
@@ -41,10 +40,15 @@ it("names the line an attempt went to by its supplier and group", () => {
     { supplier: supplier("North"), groups: [group("vip")], endpoints: [endpoint("e1", "vip")] },
     { supplier: supplier("Harbor"), groups: [group("a"), group("b")], endpoints: [endpoint("e2", "b")] },
   ];
-  const lines = linesOf(details);
-  const endpoints = details.flatMap((detail) => detail.endpoints);
-  expect(attemptLine(endpoints, lines, { endpoint_id: "e1" })).toBe("North / vip");
-  expect(attemptLine(endpoints, lines, { endpoint_id: "e2" })).toBe("Harbor / b");
-  expect(attemptLine(endpoints, lines, { endpoint_id: "gone" })).toBeUndefined();
-  expect(attemptLine(endpoints, lines, {})).toBeUndefined();
+  expect(attemptLine(details, { endpoint_id: "e1" })).toBe("North / vip");
+  expect(attemptLine(details, { endpoint_id: "e2" })).toBe("Harbor / b");
+  expect(attemptLine(details, { endpoint_id: "gone" })).toBeUndefined();
+  expect(attemptLine(details, {})).toBeUndefined();
+});
+
+// A call made before its group was taken out is still told by the group the supplier's detail gives the endpoint.
+it("names the group of an attempt even when the group is no longer taken in", () => {
+  const out = { ...group("old"), selected: false };
+  const details = [{ supplier: supplier("North"), groups: [out], endpoints: [endpoint("e1", "old")] }];
+  expect(attemptLine(details, { endpoint_id: "e1" })).toBe("North / old");
 });
