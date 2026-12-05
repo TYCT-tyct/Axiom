@@ -61,6 +61,17 @@ it.each([
   expect(shown).toBe(skeletonFor);
 });
 
+// A browser's timer can fire a millisecond before Date.now() reaches its due time. The look must still leave: nothing
+// else renders once the data has settled, so a timer that gave up would leave the skeleton up for good.
+it("takes the look away when the timer fires a millisecond early", () => {
+  const view = timeline(true);
+  wait(350);
+  view.set(false);
+  vi.setSystemTime(Date.now() - 1);
+  wait(1000);
+  expect(view.drawn).toEqual(["wait", "skeleton", "arrived"]);
+});
+
 it("draws an answer there from the start as it is, and waits again when the read goes pending again", () => {
   const view = timeline(false);
   view.set(true);

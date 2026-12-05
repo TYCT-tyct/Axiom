@@ -52,7 +52,7 @@ export function useLoadingTiming(pending: boolean): { phase: LoadingPhase; since
     phase: pending ? "wait" : "ready",
     since: 0,
   }));
-  const [, tick] = useState(0);
+  const [ticks, tick] = useState(0);
   const { phase, since } = state;
   const held = phase === "skeleton" && Date.now() - since < leastMs;
   // The phase follows pending in the same render (React's state adjusted while rendering), so a view never draws its
@@ -78,6 +78,8 @@ export function useLoadingTiming(pending: boolean): { phase: LoadingPhase; since
       const timer = setTimeout(() => tick((n) => n + 1), since + leastMs - Date.now());
       return () => clearTimeout(timer);
     }
-  }, [phase, held, since]);
+    // ticks re-arms the timer when it fires a millisecond before Date.now() reaches since + leastMs: held is then still
+    // true with nothing else changed, and without it nothing would render again to take the look away.
+  }, [phase, held, since, ticks]);
   return { phase: next, since };
 }
