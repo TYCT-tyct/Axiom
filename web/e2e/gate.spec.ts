@@ -56,6 +56,15 @@ const axe = (page: Page) =>
 // 9.1 minutes a full run took.
 test.describe.configure({ mode: "parallel" });
 
+// A scene is checked once its reads have answered and what they drew has faded in. A scene's open waits for its heading;
+// a part that reads more (a tab's four lists) arrives later and fades in from opacity 0, and axe reading it mid-fade
+// sees every word of it below 4.5:1. So the check waits for the network to go quiet first, then ends every animation.
+// A page that keeps a request open never goes quiet; the wait gives up after 5 s and the check goes on as it is.
+async function settle(page: Page) {
+  await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
+  await freeze(page);
+}
+
 async function setup(page: Page, scheme: (typeof schemes)[number], language: (typeof languages)[number]) {
   await page.emulateMedia({ colorScheme: scheme });
   await page.addInitScript((value) => localStorage.setItem("axiom.language", value), language);
@@ -72,7 +81,7 @@ for (const suite of suites) {
           await page.setViewportSize({ width: 1280, height: 800 });
           await scene.open(page);
           // every animation plays, so the page is checked as it ends up, not mid-fade
-          await freeze(page);
+          await settle(page);
           const result = await axe(page).analyze();
           expect(
             result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
@@ -90,12 +99,33 @@ for (const suite of suites) {
             await page.setViewportSize({ width: 1280, height: 800 });
             await scene.open(page);
             await applyBrand(page, color);
-            await freeze(page);
+            await settle(page);
             const result = await axe(page).withRules(["color-contrast"]).analyze();
             expect(result.violations.map((v) => v.nodes.map((n) => n.target.join(" ")).join(" | "))).toEqual([]);
           });
         }
       }
+    }
+
+    if (scene.name === "supplier-models" && suite.app === "admin") {
+      // One of the tab's lists answers after the scene's heading: the check waits for it and finds the tab whole.
+      test(`${name} is checked whole when one of its lists answers late`, async ({ page }) => {
+        await setup(page, "light", "zh");
+        await suite.prepare(page, scene);
+        await page.route(/\/models\?.*pile=outdated/, async (route) => {
+          await new Promise((done) => setTimeout(done, 1500));
+          await route.fallback();
+        });
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await scene.open(page);
+        await settle(page);
+        expect(await page.locator("tbody tr").count()).toBeGreaterThan(0);
+        expect(
+          await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length),
+        ).toBe(0);
+        const result = await axe(page).analyze();
+        expect(result.violations.map((v) => v.id)).toEqual([]);
+      });
     }
 
     for (const { width, scheme, language, title } of layouts) {
@@ -104,7 +134,7 @@ for (const suite of suites) {
         await suite.prepare(page, scene, "worst");
         await page.setViewportSize({ width, height: 900 });
         await scene.open(page);
-        await freeze(page);
+        await settle(page);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow).toBeLessThanOrEqual(0);
         // A table too wide for its box scrolls inside it, so a control in a middle column may wait off screen until the
