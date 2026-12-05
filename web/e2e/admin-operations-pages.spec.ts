@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { mockAdmin } from "./admin-api.ts";
+import { uuid } from "./admin-fixtures.ts";
 import { open } from "./admin-page.ts";
 import { apps } from "./apps.ts";
 import { signedInAs } from "./mock-auth.ts";
@@ -82,6 +83,35 @@ test.describe("the dashboard", () => {
       await todo.getByRole("button", { name: zhText("dashboard:todo.fewer") }).click();
       await expect(rows).toHaveCount(5);
     }
+  });
+
+  test("names an alert in words and the upstream account it is about, never by its code or ID", async ({ page }) => {
+    const state = await mockAdmin(page, "usual");
+    signedInAs(state, "mfa");
+    const supplier = uuid(2, 5);
+    const fired = "2026-11-01T08:00:00Z";
+    const low = { severity: "warning", state: "firing", fired_at: fired, kind: "suppliers.low_balance" };
+    await page.route("**/api/admin/v1/alerts/events*", (route) =>
+      route.fulfill({
+        json: {
+          data: [
+            { ...low, id: uuid(31, 7), key: supplier },
+            {
+              ...low,
+              id: uuid(31, 8),
+              key: `${supplier}/${uuid(9, 1)}`,
+              fields: { supplier: "Low On Funds", supplier_id: supplier, key_hint: "…9f3a" },
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto("/");
+    const todo = card(page, "dashboard:todo.title");
+    await expect(todo.getByText("Low On Funds 余额低于告警线")).toBeVisible();
+    await expect(todo.getByText("Low On Funds 的 Key …9f3a 余额低于告警线")).toBeVisible();
+    await expect(todo).not.toContainText("suppliers.low_balance");
+    await expect(todo).not.toContainText(supplier);
   });
 
   test("reads the lines of the last hour and the balances that can be read", async ({ page }) => {

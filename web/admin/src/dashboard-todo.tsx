@@ -67,6 +67,7 @@ function useWaiting() {
   ]);
   return {
     status,
+    names,
     approvals: firstPage(approvalList.data),
     alerts: others,
     anomalies,
@@ -84,17 +85,43 @@ function useWaiting() {
 
 type Waiting = ReturnType<typeof useWaiting>;
 type Kind = "approvals" | "refunds" | "differences" | "mappings" | "prices" | "anomalies";
-type Words = { t: TFunction<"dashboard">; hour: (at: Date) => string; number: (n: number) => string };
+type Words = {
+  t: TFunction<"dashboard">;
+  hour: (at: Date) => string;
+  number: (n: number) => string;
+  // whether the dashboard's words have a sentence at this key
+  has: (key: string) => boolean;
+};
+type AlertEvent = Waiting["alerts"][number];
+
+// An alert in words: its kind's sentence (todo.alerts, nested as the kind's dots are), naming the upstream account it is
+// about, by the name the signal carries or else the account whose ID leads its key; a kind without a sentence shows its
+// code. The low-balance alert of one key names the key by its last characters.
+export function alertTitle(event: AlertEvent, names: ReadonlyMap<string, string>, { t, has }: Words) {
+  const kind = event.kind ?? "";
+  const key = `todo.alerts.${kind}`;
+  if (!kind || !has(key)) {
+    return t("todo.alertUnknown", { kind });
+  }
+  const fields = event.fields ?? {};
+  const supplier = fields.supplier || names.get((event.key ?? "").split("/")[0] ?? "");
+  return t(key as "todo.alertUnknown", {
+    supplier: supplier || t("todo.someSupplier"),
+    key: fields.key_hint,
+    context: fields.key_hint ? "key" : undefined,
+  });
+}
 
 // The rows of what waits, most pressing first (adTodo). A kind with nothing waiting has no row.
-function todoOf(waiting: Waiting, { t, hour, number }: Words): Item[] {
+function todoOf(waiting: Waiting, words: Words): Item[] {
+  const { t, hour, number } = words;
   const counted = (kind: Kind, count: number) => t(`todo.${kind}`, { count, n: number(count) });
   const items: Item[] = waiting.alerts.map((event) => ({
     key: `alert:${event.id}`,
     rank: event.severity === "critical" ? 0 : 2,
     tone: event.severity === "critical" ? "bad" : "warn",
-    title: event.kind ?? "",
-    sub: event.key,
+    title: alertTitle(event, waiting.names, words),
+    sub: event.fired_at ? t("todo.alertSub", { time: hour(new Date(event.fired_at)) }) : undefined,
     link: <Link to="/alert-events" search={{ event: event.id ?? "" }} />,
   }));
   items.push(
@@ -178,11 +205,12 @@ function TodoRows({ items, complete }: { items: Item[]; complete: boolean }) {
 }
 
 export function TodoCard() {
-  const { t } = useTranslation("dashboard");
+  const { t, i18n } = useTranslation("dashboard");
   const format = useFormat();
   const waiting = useWaiting();
   const { state, complete } = waiting.status;
-  const items = todoOf(waiting, { t, hour: format.hour, number: format.number });
+  const has = (key: string) => i18n.exists(key, { ns: "dashboard" });
+  const items = todoOf(waiting, { t, hour: format.hour, number: format.number, has });
   return (
     <Card
       layout="flush"

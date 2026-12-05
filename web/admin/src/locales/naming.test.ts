@@ -8,6 +8,8 @@ const paymentOrNotice = [
   "alert-configuration.",
   "approvals.done.refund",
   "audit-events.alert_channel.",
+  "dashboard.todo.alerts.alert.",
+  "dashboard.todo.alerts.payments.",
   "orders.",
   "payment-discrepancies.",
   "setting-presets.rail.events.alert_channel.",
