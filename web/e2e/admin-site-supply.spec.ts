@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { mockAdmin } from "./admin-api.ts";
 import { uuid } from "./admin-data.ts";
-import { close, dialog, done, open, send } from "./admin-page.ts";
+import { close, dialog, done, open, reviewButton, send, unfold } from "./admin-page.ts";
 import { acct } from "./admin-scenes.ts";
 import { siteExtrasOf } from "./admin-site-api.ts";
 import { apps } from "./apps.ts";
@@ -13,6 +13,25 @@ test.use({ baseURL: apps[2].url, timezoneId: "Asia/Shanghai" });
 const press = (page: Page, key: string, nth = 0) => page.getByRole("button", { name: words(key) }).nth(nth);
 
 test.describe("site brand, workspace and login limits", () => {
+  // A select without the browser's look draws its words at the top of its content box, where a text field centres
+  // them: the box must be one line tall inside its padding, or the words sit against the top edge.
+  // The box is 36px tall, and 44px on a phone, so both are checked.
+  for (const width of [1440, 390]) {
+    test(`a setting's select centres its words in its box at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, "/settings/site");
+      const select = page.getByLabel(words("setting.site.billing"));
+      await expect(select).toBeVisible();
+      const fit = await select.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const content =
+          element.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom);
+        return { content, line: Number.parseFloat(style.lineHeight) };
+      });
+      expect(Math.abs(fit.content - fit.line)).toBeLessThanOrEqual(1);
+    });
+  }
+
   test("site brand previews light/dark accents with contrast, saves a new hex and clears to default", async ({
     page,
   }) => {
@@ -24,21 +43,21 @@ test.describe("site brand, workspace and login limits", () => {
 
     // Text that is no colour is marked and cannot be submitted.
     await color.fill("not-a-color");
-    await expect(page.getByText(words("drafts.invalid_other"))).toBeVisible();
-    await expect(page.getByRole("button", { name: new RegExp(zhText("drafts.review")) })).toBeDisabled();
+    await expect(page.getByRole("status").filter({ hasText: words("drafts.invalid_other") })).toBeVisible();
+    await expect(reviewButton(page)).toBeDisabled();
 
     // Extreme yellow triggers automatic contrast correction while keeping live WCAG contrast ratios visible.
     await color.fill("#FFFF00");
     await expect(page.getByText(/文字对比度 \d+\.\d+:1/)).toHaveCount(2);
     await expect(page.getByText(zhText("settings.brand.adjusted"))).toBeVisible();
-    await page.getByRole("button", { name: new RegExp(zhText("drafts.review")) }).click();
+    await reviewButton(page).click();
     await expect(dialog(page).locator("ins")).toHaveText("#FFFF00");
     await send(page);
     await expect(page.getByText(words("drafts.submitted_other"))).toBeVisible();
     expect(siteExtrasOf(state).brand).toEqual({ brand_color: "#ffff00" });
 
     await color.fill("");
-    await page.getByRole("button", { name: new RegExp(zhText("drafts.review")) }).click();
+    await reviewButton(page).click();
     await send(page, "return to default palette");
     await expect(page.getByText(words("drafts.submitted_other"))).toBeVisible();
     expect(siteExtrasOf(state).brand).toEqual({});
@@ -46,11 +65,12 @@ test.describe("site brand, workspace and login limits", () => {
 
   test("site workspace limit and login limits validate bounds and save with a reason", async ({ page }) => {
     const state = await open(page, "/settings/limits");
-    const review = page.getByRole("button", { name: new RegExp(zhText("drafts.review")) });
+    const review = reviewButton(page);
+    await unfold(page);
 
     const workspaces = page.getByLabel(words("setting.limits.maxWorkspaces"));
     await workspaces.fill("2000");
-    await expect(page.getByText(words("drafts.invalid_other"))).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: words("drafts.invalid_other") })).toBeVisible();
     await expect(review).toBeDisabled();
     await workspaces.fill("80");
     await review.click();
@@ -59,9 +79,10 @@ test.describe("site brand, workspace and login limits", () => {
     expect(siteExtrasOf(state).workspaceLimit).toEqual({ max_workspaces: 80, effective: 80 });
 
     await page.goto("/settings/sessions");
+    await unfold(page);
     const challenge = page.getByLabel(words("setting.session.challenge"));
     await challenge.fill("200");
-    await expect(page.getByText(words("drafts.invalid_other"))).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: words("drafts.invalid_other") })).toBeVisible();
     await challenge.fill("8");
     await page.getByLabel(words("setting.session.ipBurst")).fill("");
     await review.click();
@@ -87,6 +108,7 @@ test.describe("site brand, workspace and login limits", () => {
     await expect(page.getByLabel(words("setting.limits.maxKeys"))).toBeVisible();
     await expect(page.getByLabel(words("setting.limits.maxWorkspaces"))).toHaveCount(0);
     await page.goto("/settings/sessions");
+    await unfold(page);
     await expect(page.getByLabel(words("setting.session.consoleIdle"))).toBeVisible();
     await expect(page.getByLabel(words("setting.session.ipBurst"))).toHaveCount(0);
   });
@@ -120,17 +142,28 @@ test.describe("site brand, workspace and login limits", () => {
   });
 });
 
+// An endpoint of the open channel's models tab, opened in its drawer from the row of its name and group.
+async function openEndpoint(page: Page, name: string, group: string) {
+  await page
+    .getByRole("row")
+    .filter({ hasText: name })
+    .filter({ hasText: group })
+    .getByText(name, { exact: true })
+    .click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+}
+
 test.describe("supplier endpoint toggle and credential limits", () => {
   test("disabling and enabling an endpoint updates routing state through ChangeDialog", async ({ page }) => {
     const state = await open(page, `/suppliers/${uuid(2, 1)}?tab=models`);
-    await page.getByText(zhText("upstream.models.listed"), { exact: true }).click();
-    await page.getByRole("button", { name: "停用端点 gpt-test-mini（分组 Maple）" }).click();
+    await openEndpoint(page, "gpt-test-mini", "Maple");
+    await press(page, "upstream.endpoint.disable").click();
     await send(page, "temporarily take endpoint out of rotation");
     await expect(done(page)).toBeVisible();
     expect(state.suppliers[0]?.endpoints[1]?.enabled).toBe(false);
     await close(page);
 
-    await page.getByRole("button", { name: "启用端点 gpt-test-mini（分组 Maple）" }).click();
+    await press(page, "upstream.endpoint.enable").click();
     await send(page, "return endpoint after upstream fix");
     await expect(done(page)).toBeVisible();
     expect(state.suppliers[0]?.endpoints[1]?.enabled).toBe(true);
@@ -150,11 +183,11 @@ test.describe("supplier endpoint toggle and credential limits", () => {
     endpoint.model_id = uuid(5, 1);
     endpoint.cost_reason = "unpriced";
     await page.goto(`/suppliers/${uuid(2, 2)}?tab=models`);
-    await page.getByText(zhText("upstream.models.listed"), { exact: true }).click();
     const row = page.getByRole("row").filter({ hasText: "unpriced-model" });
-    await expect(row).toContainText(zhText("suppliers.endpoints.state.unknown"));
+    await expect(row).toContainText(zhText("upstream.names.states.listedOff"));
 
-    await page.getByRole("button", { name: "确认 unpriced-model 的底价（分组 Maple 2）" }).click();
+    await openEndpoint(page, "unpriced-model", "Maple 2");
+    await press(page, "upstream.basePrice.open").click();
     // the official price is the default (input 3 per million tokens); the cost is the server's, said as a formula
     await expect(dialog(page).getByText("3", { exact: true })).toBeVisible();
     await expect(dialog(page)).toContainText(zhText("upstream.basePrice.formula"));
@@ -162,10 +195,9 @@ test.describe("supplier endpoint toggle and credential limits", () => {
     await expect(done(page)).toBeVisible();
     expect(endpoint.cost_state).toBe("known");
     await close(page);
-    await expect(row).toContainText(zhText("suppliers.endpoints.state.ready"));
+    await expect(row).toContainText(zhText("upstream.names.states.inRoute"));
 
     // the price lines are the server's figure: the base times the group ratio 1.5
-    await page.getByRole("button", { name: "打开 unpriced-model 的价目和检测" }).click();
     await expect(page.getByText(zhText("upstream.endpoint.sources.confirmed"))).toBeVisible();
     await expect(page.getByText("4.5 USD")).toBeVisible();
     await press(page, "upstream.basePrice.clear").click();
@@ -193,13 +225,16 @@ test.describe("supplier endpoint toggle and credential limits", () => {
     if (!reference) throw new Error("the usual data prices model 1");
     reference.source = "manual";
     await page.goto(`/suppliers/${uuid(2, 1)}?tab=models`);
-    await page.getByText(zhText("upstream.models.listed"), { exact: true }).click();
     await expect(page.getByRole("row").filter({ hasText: "rate-limited-model" })).toContainText(
-      zhText("suppliers.endpoints.state.unknown"),
+      zhText("upstream.names.states.listedOff"),
     );
-    const offer = page.getByRole("button", { name: "确认 unpriced-model 的底价（分组 Maple）" });
-    await expect(offer).toBeVisible();
-    await expect(page.getByRole("button", { name: "确认 rate-limited-model 的底价（分组 Maple）" })).toHaveCount(0);
+    // the price it cannot express has no base to offer; the one it does not publish has
+    await openEndpoint(page, "rate-limited-model", "Maple");
+    await expect(page.getByText(zhText("upstream.endpoint.noCost"))).toBeVisible();
+    await expect(press(page, "upstream.basePrice.open")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await openEndpoint(page, "unpriced-model", "Maple");
+    const offer = press(page, "upstream.basePrice.open");
     await offer.click();
     await expect(dialog(page)).toContainText(`（${zhText("models.source.manual")}）`);
     const sent = page.waitForRequest(

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { mockAdmin } from "./admin-api.ts";
+import { uuid } from "./admin-fixtures.ts";
 import { open } from "./admin-page.ts";
 import { apps } from "./apps.ts";
 import { signedInAs } from "./mock-auth.ts";
@@ -84,13 +85,44 @@ test.describe("the dashboard", () => {
     }
   });
 
+  test("names an alert in words and the upstream account it is about, never by its code or ID", async ({ page }) => {
+    const state = await mockAdmin(page, "usual");
+    signedInAs(state, "mfa");
+    const supplier = uuid(2, 5);
+    const fired = "2026-11-01T08:00:00Z";
+    const low = { severity: "warning", state: "firing", fired_at: fired, kind: "suppliers.low_balance" };
+    await page.route("**/api/admin/v1/alerts/events*", (route) =>
+      route.fulfill({
+        json: {
+          data: [
+            { ...low, id: uuid(31, 7), key: supplier },
+            {
+              ...low,
+              id: uuid(31, 8),
+              key: `${supplier}/${uuid(9, 1)}`,
+              fields: { supplier: "Low On Funds", supplier_id: supplier, key_hint: "…9f3a" },
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto("/");
+    const todo = card(page, "dashboard:todo.title");
+    await expect(todo.getByText("Low On Funds 余额低于告警线")).toBeVisible();
+    await expect(todo.getByText("Low On Funds 的 Key …9f3a 余额低于告警线")).toBeVisible();
+    await expect(todo).not.toContainText("suppliers.low_balance");
+    await expect(todo).not.toContainText(supplier);
+  });
+
   test("reads the lines of the last hour and the balances that can be read", async ({ page }) => {
     await open(page, "");
     const lines = card(page, "ops:lines.title");
-    // A channel with two lines is named with its group, a channel with one by itself.
-    await expect(lines.getByRole("cell", { name: "Supplier 1", exact: true })).toBeVisible();
+    // A line is its upstream account's name with the group under it.
+    // A group that is not taken in any more is named supplier/group in one line.
+    await expect(lines.getByRole("cell", { name: "Supplier 1 default" })).toBeVisible();
     await expect(lines.getByRole("cell", { name: "Supplier 1/vip-2" })).toBeVisible();
-    await expect(lines.getByRole("cell", { name: "Example US" })).toBeVisible();
+    await expect(lines.getByRole("cell", { name: "Example US default" })).toBeVisible();
+    await expect(lines.getByText(zhText("ops:lines.others_other").replace("{{count}}", "3"))).toBeVisible();
     await expect(lines.getByText("95.0%")).toBeVisible();
     const balances = card(page, "ops:balances.title");
     await expect(balances.getByText(zhText("ops:balances.enough_other").replace("{{count}}", "21"))).toBeVisible();
@@ -156,7 +188,8 @@ test.describe("the operations monitor", () => {
     await expect(card(page, "monitor:firstTokenChart.title").getByRole("group")).toBeVisible();
     const causes = card(page, "monitor:causes.title");
     await expect(causes.getByText(zhText("monitor:causes.kind.upstream_error"))).toBeVisible();
-    await expect(causes.getByText(zhText("monitor:causes.legend"))).toBeVisible();
+    await expect(causes.getByText(zhText("monitor:causes.upstream"), { exact: true })).toBeVisible();
+    await expect(causes.getByText(zhText("monitor:causes.own"), { exact: true })).toBeVisible();
     await expect(card(page, "monitor:spread.title").getByText(/1–2 秒/)).toBeVisible();
     await expect(
       card(page, "ops:lines.title").getByRole("columnheader", { name: zhText("ops:lines.busy") }),

@@ -19,17 +19,48 @@ import (
 // ListUsers lists users, newest first, of one site or all. A page starts after the last user of the one before; the
 // cursor is that user's ID, which says nothing a client may not read.
 func (a adminAPI) ListUsers(ctx context.Context, request adminapi.ListUsersRequestObject) (adminapi.ListUsersResponseObject, error) {
-	p := request.Params
+	q, err := userQueryOf(request.Params)
+	if err != nil {
+		return nil, err
+	}
+	users, more, money, err := pageWithMoney(ctx, a, func(tx pg.Tx) ([]accounts.UserSummary, bool, error) {
+		return a.accounts.Users(ctx, tx, q)
+	}, func(u accounts.UserSummary) accounts.SiteAccount {
+		return accounts.SiteAccount{Site: u.Site, Account: u.Account}
+	})
+	if err != nil {
+		return nil, err
+	}
+	list := adminapi.UserList{Data: make([]adminapi.UserSummary, len(users))}
+	for i, u := range users {
+		currency, err := a.currencyOf(u.Site)
+		if err != nil {
+			return nil, err
+		}
+		list.Data[i] = userBody(u, money[ownerOf(accounts.SiteAccount{Site: u.Site, Account: u.Account})], currency)
+	}
+	if more {
+		next := users[len(users)-1].ID.TypeID()
+		list.NextCursor = &next
+	}
+	return adminapi.ListUsers200JSONResponse(list), nil
+}
+
+// userQueryOf reads listUsers' filters; a site ID or cursor this API did not give out is a 400.
+func userQueryOf(p adminapi.ListUsersParams) (accounts.UserQuery, error) {
 	q := accounts.UserQuery{PageSize: pageSize(p.Limit)}
+	if p.EmailPrefix != nil {
+		q.EmailPrefix = *p.EmailPrefix
+	}
+	if p.Search != nil {
+		q.Search = *p.Search
+	}
 	if p.SiteId != nil {
 		site, err := accounts.ParseSiteID(*p.SiteId)
 		if err != nil {
-			return nil, invalidField("site_id", "not a site ID")
+			return q, invalidField("site_id", "not a site ID")
 		}
 		q.Site = &site
-	}
-	if p.EmailPrefix != nil {
-		q.EmailPrefix = *p.EmailPrefix
 	}
 	if p.Status != nil {
 		q.Status = string(*p.Status)
@@ -37,31 +68,123 @@ func (a adminAPI) ListUsers(ctx context.Context, request adminapi.ListUsersReque
 	if p.Cursor != nil {
 		after, err := accounts.ParseUserID(*p.Cursor)
 		if err != nil {
-			return nil, invalidField("cursor", "not a cursor this API gave out")
+			return q, invalidField("cursor", "not a cursor this API gave out")
 		}
 		q.After = after
 	}
-	var users []accounts.UserSummary
-	var more bool
-	if err := a.db.ReadTx(ctx, callOf(ctx).scope, func(tx pg.Tx) (err error) {
-		users, more, err = a.accounts.Users(ctx, tx, q)
+	return q, nil
+}
+
+// userBody is a user as listUsers gives it, with their own account's money in its site's currency.
+func userBody(u accounts.UserSummary, m billing.AccountMoney, currency platform.Currency) adminapi.UserSummary {
+	return adminapi.UserSummary{
+		Id: u.ID.TypeID(), AccountId: u.Account.TypeID(), SiteId: u.Site.TypeID(), Email: u.Email,
+		SignInDisabled: new(u.Status == "disabled"), Status: adminapi.UserSummaryStatus(u.Status), Tier: tierRef(u.Tier), MfaEnabled: u.MFA, CreatedAt: u.CreatedAt,
+		DeactivatedAt: u.DeactivatedAt, DisplayName: new(u.DisplayName), LastActiveAt: u.LastActiveAt, PlatformRoles: new(u.PlatformRoles),
+		Balance: new(adminMoney(m.Balance, currency)), SpentThisMonth: new(adminMoney(m.SpentThisMonth, currency)),
+	}
+}
+
+// ownerOf is an account and its site as billing counts money for them.
+func ownerOf(a accounts.SiteAccount) billing.AccountAt {
+	return billing.AccountAt{Site: uuid.UUID(a.Site), Account: uuid.UUID(a.Account)}
+}
+
+// pageWithMoney reads a page of a list and, in the same transaction, the balance and month's spending of the account
+// each row is of, so the figures are the ones getAccount gives for each, read in a fixed number of statements.
+func pageWithMoney[T any](ctx context.Context, a adminAPI, list func(pg.Tx) ([]T, bool, error), of func(T) accounts.SiteAccount) (
+	rows []T, more bool, money map[billing.AccountAt]billing.AccountMoney, err error,
+) {
+	err = a.db.ReadTx(ctx, callOf(ctx).scope, func(tx pg.Tx) error {
+		if rows, more, err = list(tx); err != nil {
+			return err
+		}
+		page, owners := make([]accounts.SiteAccount, len(rows)), make([]billing.AccountAt, len(rows))
+		for i, r := range rows {
+			page[i] = of(r)
+			owners[i] = ownerOf(page[i])
+		}
+		var found []accounts.SiteWorkspace
+		if found, err = a.accounts.WorkspacesOf(ctx, tx, page); err != nil {
+			return err
+		}
+		workspaces := make([]billing.WorkspaceAt, len(found))
+		for i, w := range found {
+			workspaces[i] = billing.WorkspaceAt{AccountAt: ownerOf(w.SiteAccount), Workspace: uuid.UUID(w.ID)}
+		}
+		money, err = billing.ReadAccountsMoney(ctx, tx, owners, workspaces, time.Now())
 		return err
-	}); err != nil {
+	})
+	return rows, more, money, err
+}
+
+// ListAccounts lists accounts, newest first, of one site or all, with their money and how many keys and members they
+// have. The cursor is the last account's ID, as listUsers' is the last user's.
+func (a adminAPI) ListAccounts(ctx context.Context, request adminapi.ListAccountsRequestObject) (adminapi.ListAccountsResponseObject, error) {
+	q, err := accountQueryOf(request.Params)
+	if err != nil {
 		return nil, err
 	}
-	list := adminapi.UserList{Data: make([]adminapi.UserSummary, len(users))}
-	for i, u := range users {
-		list.Data[i] = adminapi.UserSummary{
-			Id: u.ID.TypeID(), AccountId: u.Account.TypeID(), SiteId: u.Site.TypeID(), Email: u.Email,
-			SignInDisabled: new(u.Status == "disabled"), Status: adminapi.UserSummaryStatus(u.Status), Tier: tierRef(u.Tier), MfaEnabled: u.MFA, CreatedAt: u.CreatedAt,
-			DeactivatedAt: u.DeactivatedAt,
+	list, more, money, err := pageWithMoney(ctx, a, func(tx pg.Tx) ([]accounts.AccountSummary, bool, error) {
+		return a.accounts.Accounts(ctx, tx, q)
+	}, func(acct accounts.AccountSummary) accounts.SiteAccount {
+		return accounts.SiteAccount{Site: acct.Site, Account: acct.ID}
+	})
+	if err != nil {
+		return nil, err
+	}
+	body := adminapi.AccountList{Data: make([]adminapi.AccountSummary, len(list))}
+	for i, acct := range list {
+		currency, err := a.currencyOf(acct.Site)
+		if err != nil {
+			return nil, err
+		}
+		m := money[ownerOf(accounts.SiteAccount{Site: acct.Site, Account: acct.ID})]
+		body.Data[i] = adminapi.AccountSummary{
+			Id: acct.ID.TypeID(), SiteId: acct.Site.TypeID(), Name: acct.Name, Kind: adminapi.AccountSummaryKind(acct.Kind),
+			CallsSuspended: acct.CallsSuspended, Tier: tierRef(acct.Tier), Balance: adminMoney(m.Balance, currency),
+			SpentThisMonth: adminMoney(m.SpentThisMonth, currency), KeyCount: acct.Keys, MemberCount: acct.Members,
+			CreatedAt: acct.CreatedAt, DeactivatedAt: acct.DeactivatedAt,
 		}
 	}
 	if more {
-		next := users[len(users)-1].ID.TypeID()
-		list.NextCursor = &next
+		next := list[len(list)-1].ID.TypeID()
+		body.NextCursor = &next
 	}
-	return adminapi.ListUsers200JSONResponse(list), nil
+	return adminapi.ListAccounts200JSONResponse(body), nil
+}
+
+// accountQueryOf reads listAccounts' filters; an ID or cursor this API did not give out is a 400.
+func accountQueryOf(p adminapi.ListAccountsParams) (accounts.AccountQuery, error) {
+	q := accounts.AccountQuery{PageSize: pageSize(p.Limit)}
+	if p.Search != nil {
+		q.Search = *p.Search
+	}
+	if p.SiteId != nil {
+		site, err := accounts.ParseSiteID(*p.SiteId)
+		if err != nil {
+			return q, invalidField("site_id", "not a site ID")
+		}
+		q.Site = &site
+	}
+	if p.Kind != nil {
+		q.Kind = string(*p.Kind)
+	}
+	if p.TierId != nil {
+		tier, err := accounts.ParseTierID(*p.TierId)
+		if err != nil {
+			return q, invalidField("tier_id", "not a tier ID")
+		}
+		q.Tier = &tier
+	}
+	if p.Cursor != nil {
+		after, err := accounts.ParseAccountID(*p.Cursor)
+		if err != nil {
+			return q, invalidField("cursor", "not a cursor this API gave out")
+		}
+		q.After = after
+	}
+	return q, nil
 }
 
 // balanceBody is an account's money as the contract gives it. Available is the balance less reservations and freezes, which
@@ -76,12 +199,12 @@ func balanceBody(v billing.BalanceView, currency platform.Currency) adminapi.Bal
 }
 
 // readBalance is the account's money, in tx, which holds a scope that sees the account.
-func (a adminAPI) readBalance(ctx context.Context, tx pg.Tx, account accounts.AccountID) (billing.BalanceView, error) {
-	ids, err := a.accounts.AccountWorkspaces(ctx, tx, account)
+func (a adminAPI) readBalance(ctx context.Context, tx pg.Tx, account accounts.SiteAccount) (billing.BalanceView, error) {
+	ids, err := a.accounts.AccountWorkspaces(ctx, tx, account.Account)
 	if err != nil {
 		return billing.BalanceView{}, err
 	}
-	return billing.ReadBalance(ctx, tx, uuid.UUID(account), ids)
+	return billing.ReadBalance(ctx, tx, ownerOf(account), ids, time.Now())
 }
 
 // accountID reads an account's ID from a path. A malformed ID and an unknown one are the same 404.
@@ -124,7 +247,7 @@ func (a adminAPI) GetAccount(ctx context.Context, request adminapi.GetAccountReq
 		if workspaces, err = a.accounts.AccountWorkspaceLimit(ctx, tx, id); err != nil {
 			return err
 		}
-		balance, err = a.readBalance(ctx, tx, id)
+		balance, err = a.readBalance(ctx, tx, accounts.SiteAccount{Site: account.Site, Account: id})
 		return err
 	}); err != nil {
 		return nil, err
@@ -255,7 +378,7 @@ func (a adminAPI) GrantCredit(ctx context.Context, request adminapi.GrantCreditR
 			if err != nil {
 				return adminapi.CreditGrant{}, err
 			}
-			return a.granted(ctx, tx, id, batch, made, currency)
+			return a.granted(ctx, tx, accounts.SiteAccount{Site: account.Site, Account: id}, batch, made, currency)
 		})
 	if err != nil {
 		return nil, err
@@ -302,7 +425,7 @@ func creditOffline(ctx context.Context, tx pg.Tx, p billing.PaidCredit) (*admina
 }
 
 // granted is what a grant answers: made, with the batch as it was written and the balance after it.
-func (a adminAPI) granted(ctx context.Context, tx pg.Tx, account accounts.AccountID, id uuid.UUID, made adminapi.CreditGrant,
+func (a adminAPI) granted(ctx context.Context, tx pg.Tx, account accounts.SiteAccount, id uuid.UUID, made adminapi.CreditGrant,
 	currency platform.Currency,
 ) (adminapi.CreditGrant, error) {
 	batch, _, err := billing.ReadCredit(ctx, tx, id)

@@ -1,6 +1,4 @@
 export default {
-  description:
-    "Calls from the last 24 hours by default, newest first. Open a row to see the lines the request went through, what the user was charged and what was paid upstream; the support view has the summary only, without lines or cost.",
   strip: {
     label: "Last 24 hours",
     requests: "Requests",
@@ -66,6 +64,7 @@ export default {
   failed: "Failed",
   ok: "OK",
   ms: "{{ms}} ms",
+  join: ", ",
   site: "Site",
   copyId: "Copy request ID",
   routeTitle: "Route",
@@ -77,7 +76,7 @@ export default {
     request: "Request",
     error: "Error",
     routeJson: "How the route was chosen",
-    supportNote: "Lines, channels and cost need the operations trace permission.",
+    supportNote: "Lines, upstream accounts and cost need the operations trace permission.",
   },
   step: {
     first: "Went first to",

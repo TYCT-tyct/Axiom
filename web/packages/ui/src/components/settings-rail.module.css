@@ -1,0 +1,183 @@
+/* The body of a settings page and the column beside it (.adsl, .adslm, .adrail and what is in it in admin_style2.css and
+   AxAdmin.dc.html). */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  width: 100%;
+  max-width: 1120px;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.rail {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 840px) 264px;
+  }
+
+  .rail {
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-top: 2px;
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.heading {
+  margin: 0 0 2px;
+  font-size: var(--fs12);
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--t2);
+}
+
+.count {
+  margin-left: 6px;
+  font-style: normal;
+  color: var(--accentT);
+}
+
+/* One card of the page: its name and what it stands at. */
+.toc {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 32px;
+  cursor: pointer;
+  font-size: var(--fs14);
+  color: var(--t1);
+}
+
+.toc:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.note {
+  font-style: normal;
+  font-size: var(--fs12);
+  color: var(--t3);
+}
+
+.toc.changed .note {
+  color: var(--accentT);
+}
+
+.change {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs12);
+  line-height: 18px;
+}
+
+.change b {
+  font-weight: 500;
+  color: var(--t1);
+}
+
+.change span {
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+
+.change s {
+  color: var(--t3);
+}
+
+.none {
+  margin: 0;
+  font-size: var(--fs12);
+  line-height: 18px;
+  color: var(--t3);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.entry {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs12);
+  line-height: 18px;
+}
+
+.entry b {
+  font-weight: 500;
+  color: var(--t1);
+}
+
+.entry span {
+  color: var(--t2);
+}
+
+.link {
+  all: unset;
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: var(--fs12);
+  color: var(--accentT);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--accentSoft);
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  text-decoration-color: var(--accentT);
+}
+
+/* The card the column's row led to, lit for a moment. */
+.flash {
+  position: relative;
+}
+
+.flash::before {
+  content: "";
+  position: absolute;
+  inset: 0 -12px;
+  border-radius: 8px;
+  background: var(--accentWash);
+  animation: flash 1600ms var(--ease-in-water) both;
+  pointer-events: none;
+}
+
+@keyframes flash {
+  0%,
+  55% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}

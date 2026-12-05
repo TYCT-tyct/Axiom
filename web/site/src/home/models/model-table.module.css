@@ -44,7 +44,7 @@
   line-height: var(--lh14);
   color: var(--t1);
   font-variant-numeric: tabular-nums;
-  transition: background-color 150ms ease-out;
+  transition: background-color var(--d-hover) var(--ease-in-water);
 }
 
 .row:hover {
@@ -141,7 +141,7 @@
 .copy {
   display: inline-flex;
   opacity: 0;
-  transition: opacity 150ms ease-out;
+  transition: opacity var(--d-hover) var(--ease-in-water);
 }
 
 .row:hover .copy,

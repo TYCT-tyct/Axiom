@@ -43,6 +43,7 @@ export {
 } from "./session";
 export {
   RecoveryDialog,
+  ReplaceTotpDialog,
   TotpSetupDialog,
   useBeginTotp,
   useHideRecoveryCodes,

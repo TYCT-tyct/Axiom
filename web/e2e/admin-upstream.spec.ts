@@ -28,7 +28,10 @@ test.describe("suppliers", () => {
     }));
     await open(page, "/suppliers?tab=inbox", "usual", { suppliers });
     await press(page, "upstream.add").click();
-    // the search finds the one type by its kind, as the families in other types' lines also say OpenAI
+    // OpenAI is a cloud vendor; the search finds the one type by its kind, as other types' lines also say OpenAI
+    await dialog(page)
+      .getByRole("button", { name: new RegExp(`^${zhText("upstream.wizard.way.cloud.title")}`) })
+      .click();
     await dialog(page).getByLabel(words("upstream.types.search")).fill("openai");
     await dialog(page)
       .getByRole("button", { name: /OpenAI/ })
@@ -38,25 +41,25 @@ test.describe("suppliers", () => {
     ).toHaveCount(1);
   });
 
-  test("the longest status reason the contract allows takes two lines in the list and is whole on the title", async ({
-    page,
-  }) => {
-    await open(page, "/suppliers", "worst");
-    const reason = page.locator("p[title]").filter({ hasText: "The supplier rejected the login." }).first();
-    await expect(reason).toBeVisible();
-    const title = (await reason.getAttribute("title")) ?? "";
-    expect(title).toHaveLength(200);
-    const lines = await reason.evaluate(
+  // The list's status is a dot (its reason is on the supplier's page); the longest address is what a row may wrap.
+  test("the longest address takes two lines in the list and is whole on the title", async ({ page }) => {
+    const state = await open(page, "/suppliers", "worst");
+    const host = page.locator("p[title]").filter({ hasText: "a-very-long-host-" }).first();
+    await expect(host).toBeVisible();
+    expect(await host.getAttribute("title")).toBe(state.suppliers[0]?.supplier.origin);
+    const lines = await host.evaluate(
       (p) => p.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(p).lineHeight),
     );
     expect(lines).toBeLessThanOrEqual(2);
   });
 
-  test("a supplier is connected in two steps and settles into the setup checklist", async ({ page }) => {
+  test("a relay is connected in three steps: the address, the login, then its groups once the site is read", async ({
+    page,
+  }) => {
     const state = await open(page, "/suppliers");
     await press(page, "upstream.add").click();
     await dialog(page)
-      .getByRole("button", { name: /New API/ })
+      .getByRole("button", { name: new RegExp(`^${zhText("upstream.wizard.way.relay.title")}`) })
       .click();
     await dialog(page).getByLabel(words("suppliers.connect.origin")).fill("https://shop.unknown.example");
     await dialog(page).locator("button[type=submit]").click();
@@ -71,19 +74,28 @@ test.describe("suppliers", () => {
     await dialog(page).getByLabel(words("suppliers.connect.currency")).fill("cny");
     await dialog(page).getByLabel(words("suppliers.login.access_token")).fill("pat-secret-value");
     await send(page, "second source");
-    await expect(done(page)).toBeVisible();
     // the login is sent once, as typed, and nothing of it comes back
     const created = state.suppliers[0]?.supplier;
-    expect(created).toMatchObject({ name: "Example CN 2", settlement_currency: "CNY", status: "connecting" });
+    await expect(dialog(page).getByText("第 4 / 4 步")).toBeVisible();
+    expect(created).toMatchObject({ name: "Example CN 2", settlement_currency: "CNY" });
     expect(JSON.stringify(created)).not.toContain("pat-secret-value");
+    await expect(page.getByText("pat-secret-value")).toHaveCount(0);
 
+    // the step asks again until the sync has read the site's groups, then takes in the ones ticked
+    await dialog(page).getByLabel("vip", { exact: true }).check({ timeout: 15_000 });
+    await expect(dialog(page).locator("button[type=submit]")).toHaveText(
+      zhText("upstream.wizard.groups.action").replace("{{count}}", "1"),
+    );
+    await send(page, "take the vip group");
+    await expect(
+      dialog(page).getByText(zhText("upstream.wizard.groups.waiting").replace("{{count}}", "1")),
+    ).toBeVisible();
+    expect(state.suppliers[0]?.groups.map((group) => group.selected)).toEqual([false, true]);
     await dialog(page)
-      .getByRole("link", { name: zhText("suppliers.connect.view") })
+      .getByRole("link", { name: zhText("upstream.wizard.open") })
       .click();
     await expect(h1(page, "Example CN 2")).toBeVisible();
-    // the page asks again until the sync has settled it
-    await expect(page.getByText(zhText("upstream.steps.groups.title"))).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("switch", { name: words("upstream.groups.switchOn") })).toHaveCount(2);
+    await expect(page.getByRole("switch", { name: words("upstream.groups.switchOn") })).toHaveCount(1);
   });
 
   test("groups are chosen, a key is bound and the unit value confirmed", async ({ page }) => {
@@ -106,7 +118,8 @@ test.describe("suppliers", () => {
     await expect(page.getByRole("switch", { name: "停掉 vip-2" })).toBeChecked();
     expect(state.suppliers[1]?.groups[1]).toMatchObject({ selected: true, codename: "Code vip-2" });
 
-    await tab(page, "upstream.detail.tabs.keys");
+    // a relay's keys are its tokens
+    await tab(page, "upstream.detail.tabs.tokens");
     await press(page, "suppliers.bind.action").click();
     await dialog(page).getByLabel(words("suppliers.bind.group")).selectOption({ index: 1 });
     await send(page);
@@ -161,10 +174,12 @@ test.describe("suppliers", () => {
     state.permissions = ["suppliers.view"];
     signedInAs(state, "mfa");
     await page.goto("/suppliers");
-    await expect(page.getByRole("row")).toHaveCount(6);
+    // the header, a title row for each of the three sections, and the five accounts
+    await expect(page.getByRole("row")).toHaveCount(9);
     await expect(press(page, "upstream.add")).toHaveCount(0);
     await page.getByRole("searchbox", { name: zhText("upstream.channels.search") }).fill("paused");
-    await expect(page.getByRole("row")).toHaveCount(2);
+    // a search shows only the sections it found accounts in
+    await expect(page.getByRole("row")).toHaveCount(3);
     await page.getByRole("button", { name: /Paused Site/ }).click();
     await expect(h1(page, "Paused Site")).toBeVisible();
     await expect(page.getByRole("switch").first()).toBeDisabled();
@@ -173,9 +188,14 @@ test.describe("suppliers", () => {
     await expect(press(page, "suppliers.unit.open")).toHaveCount(0);
     await expect(press(page, "suppliers.remove.open")).toHaveCount(0);
     await tab(page, "upstream.detail.tabs.models");
-    await page.getByText(zhText("upstream.models.listed"), { exact: true }).click();
     await expect(page.getByText("gpt-test-mini").first()).toBeVisible();
-    await expect(page.getByRole("button", { name: words("suppliers.test.title") })).toHaveCount(0);
+    // the names can be read but not picked or moved, and an endpoint opens without its test or switch
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: zhText("upstream.names.act.listedOff") })).toHaveCount(0);
+    await page.getByText("gpt-test-mini", { exact: true }).first().click();
+    await expect(page.getByRole("heading", { name: "gpt-test-mini", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: zhText("upstream.endpoint.test"), exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: zhText("upstream.endpoint.disable"), exact: true })).toHaveCount(0);
   });
 });
 

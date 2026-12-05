@@ -22,8 +22,18 @@ vi.mock("@axiom/api", async (load) => ({
 const ok = (data: unknown) => ({ data, response: new Response() });
 const model = (id: string, name: string) => ({ id, name, author: id.split("/")[0] });
 const catalogue = [model("anthropic/sonnet", "Claude Sonnet"), model("openai/gpt", "GPT"), model("acme/zeta", "Zeta")];
+// this week's figures: GPT the most used, Zeta without a figure
+const week = {
+  through: "2026-12-03",
+  data: [
+    { model: "anthropic/sonnet", tokens_week: 300 },
+    { model: "openai/gpt", tokens_week: 900 },
+  ],
+};
+const answer = (stats: () => Promise<unknown>) => (path: string) =>
+  path.endsWith("/models/stats") ? stats() : Promise.resolve(ok({ data: catalogue }));
 
-const guest: Visitor = { status: "guest" };
+const guest: Visitor = { status: "guest", confirmed: true };
 const member: Visitor = {
   status: "member",
   session: { user: { email: "lin@example.com" } } as Extract<Visitor, { status: "member" }>["session"],
@@ -53,7 +63,7 @@ beforeEach(() => {
   localStorage.setItem("axiom.language", "en");
   startI18n("site", { en, zh });
   window.history.replaceState(null, "", "/rankings/speed");
-  get.mockResolvedValue(ok({ data: catalogue }));
+  get.mockImplementation(answer(async () => ok(week)));
   post.mockResolvedValue(ok({}));
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
@@ -175,9 +185,8 @@ describe("the search", () => {
     const input = dialog("Search")?.querySelector("input") as HTMLInputElement;
     const options = () => [...(dialog("Search")?.querySelectorAll('[role="option"]') ?? [])];
     expect(options().map((o) => o.querySelector("b")?.textContent)).toEqual([
-      "Claude Sonnet",
       "GPT",
-      "Zeta",
+      "Claude Sonnet",
       "All models",
       "Routes",
       "Discover",
@@ -195,6 +204,56 @@ describe("the search", () => {
     expect(input.getAttribute("aria-activedescendant")).toBe(options()[0]?.id);
     await key(input, { key: "Enter" });
     expect(assign).toHaveBeenCalledWith("/rankings/models");
+  });
+
+  it("with nothing typed offers the week's most used models as chips, and a chip searches for its model", async () => {
+    await mount(guest);
+    await press(bar().querySelector("button[aria-haspopup=dialog]"));
+    const panel = dialog("Search") as HTMLDialogElement;
+    const chips = () =>
+      [...panel.querySelectorAll("button")].filter((b) => ["GPT", "Claude Sonnet"].includes(b.textContent ?? ""));
+    expect(panel.textContent).toContain("Hot this week");
+    expect(chips().map((b) => b.textContent)).toEqual(["GPT", "Claude Sonnet"]);
+    await press(chips()[1]);
+    expect((panel.querySelector("input") as HTMLInputElement).value).toBe("Claude Sonnet");
+    expect([...panel.querySelectorAll('[role="option"] b')].map((b) => b.textContent)).toEqual(["Claude Sonnet"]);
+  });
+
+  it("orders the models a query finds by the week, those without a figure last", async () => {
+    await mount(guest);
+    await press(bar().querySelector("button[aria-haspopup=dialog]"));
+    await type(dialog("Search")?.querySelector("input") as HTMLInputElement, "t");
+    const names = [...(dialog("Search")?.querySelectorAll('[role="option"] b') ?? [])].map((b) => b.textContent);
+    expect(names.slice(0, 3)).toEqual(["GPT", "Claude Sonnet", "Zeta"]);
+  });
+
+  it.each([
+    {
+      name: "while the week's figures are on their way",
+      stats: () => new Promise(() => {}),
+      note: "Loading the models…",
+    },
+    {
+      name: "when the week's figures failed",
+      stats: () => Promise.reject(new Error("down")),
+      note: "The models did not load. Close the search and open it again to retry.",
+    },
+  ])("with nothing typed, says so $name instead of ranking or showing no models", async ({ stats, note }) => {
+    get.mockImplementation(answer(stats));
+    await mount(guest);
+    await press(bar().querySelector("button[aria-haspopup=dialog]"));
+    const panel = dialog("Search") as HTMLDialogElement;
+    expect(panel.querySelector('[role="status"]')?.textContent).toBe(note);
+    expect(panel.textContent).not.toContain("Hot this week");
+    expect(panel.textContent).not.toContain("Nothing found");
+    expect([...panel.querySelectorAll('[role="option"] b')].map((b) => b.textContent)).toEqual([
+      "All models",
+      "Routes",
+      "Discover",
+      "Compare",
+      "Quick start",
+      "API reference",
+    ]);
   });
 
   it.each([
@@ -231,6 +290,45 @@ describe("the search", () => {
       body: { kind: "model", text: "kimi k3", page: window.location.pathname, model_id: undefined },
     });
     expect(form?.textContent).toContain("Got it, thank you.");
+  });
+});
+
+// The browser reads Chinese on a page kept in English: the bubble offers Chinese under the language button, only to a
+// guest the server confirmed and only where the bar shows the button; nothing is kept for a bubble never shown.
+describe("the browser's language bubble", () => {
+  const wideBar = (wide: boolean) =>
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: wide && query.includes("640px"),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+
+  it.each([
+    { name: "a confirmed guest on a wide bar is offered it", visitor: guest, wide: true, offered: true },
+    { name: "a phone's bar, which keeps the language in its menu", visitor: guest, wide: false, offered: false },
+    {
+      name: "a guest the server did not confirm (a timeout, a 500)",
+      visitor: { status: "guest", confirmed: false } as Visitor,
+      wide: true,
+      offered: false,
+    },
+    { name: "a member", visitor: member, wide: true, offered: false },
+  ])("$name", async ({ visitor, wide, offered }) => {
+    vi.useFakeTimers();
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["zh-CN"]);
+    wideBar(wide);
+    await mount(visitor);
+    await act(async () => vi.advanceTimersByTime(900));
+    const offer = [...bar().querySelectorAll("button")].find((b) => b.textContent === "切换到简体中文");
+    expect(offer !== undefined).toBe(offered);
+    await act(async () => document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
+    expect(localStorage.getItem("axiom.languageBubble") !== null).toBe(offered);
+    localStorage.removeItem("axiom.languageBubble");
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 });
 

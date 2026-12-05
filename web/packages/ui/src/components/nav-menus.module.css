@@ -30,9 +30,7 @@
   padding: 0 12px;
   color: var(--t2);
   white-space: nowrap;
-  transition:
-    background-color 250ms ease-out,
-    color 250ms ease-out;
+  transition: var(--tx-colour);
 }
 
 .nav[data-size="console"] .trigger {
@@ -63,12 +61,12 @@
   flex: none;
   margin: 1px -2px 0;
   color: var(--t2);
-  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform var(--d-base) var(--ease-in-water);
 }
 
 .foldHead .chevron {
   margin: 0;
-  transition-duration: 220ms;
+  transition-duration: var(--d-base);
 }
 
 .trigger[aria-expanded="true"] > .chevron,
@@ -77,6 +75,7 @@
 }
 
 .panel {
+  composes: floating from "./shared.module.css";
   position: absolute;
   top: var(--top, 0);
   left: var(--left, 0);
@@ -85,21 +84,15 @@
   width: var(--width, 236px);
   height: var(--height, auto);
   padding: 6px;
-  border-radius: var(--r12);
-  background: var(--pop);
-  box-shadow:
-    0 0 0 var(--bw) var(--line2),
-    var(--floatSh);
-  color: var(--t1);
   overflow: hidden;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-4px) scale(0.97);
+  transform: translateY(-4px) scale(0.96);
   transform-origin: var(--origin, 24px 0);
   transition:
-    opacity 120ms ease-out,
-    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    visibility 0s linear 160ms;
+    opacity var(--d-hover) var(--ease-out-water),
+    transform var(--d-hover) var(--ease-out-water),
+    visibility 0s var(--ease-out-water) var(--d-hover);
 }
 
 .panel[data-open] {
@@ -107,23 +100,24 @@
   visibility: visible;
   transform: none;
   transition:
-    opacity 180ms ease-out,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity var(--d-base) var(--ease-in-water),
+    transform var(--d-base) var(--ease-in-water),
     visibility 0s;
 }
 
+/* Between the two entries the panel changes place (left, width, height on the tide) and its rows fade in from 0.2. */
 .panel[data-moved] {
   transition:
-    opacity 180ms ease-out,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    left 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity var(--d-base) var(--ease-in-water),
+    transform var(--d-base) var(--ease-in-water),
+    left var(--d-base) var(--ease-tide),
+    width var(--d-base) var(--ease-tide),
+    height var(--d-base) var(--ease-tide),
     visibility 0s;
 }
 
 .panel[data-moved] .rows {
-  animation: arrive 170ms ease-out;
+  animation: arrive var(--d-hover) var(--ease-in-water);
 }
 
 @keyframes arrive {
@@ -144,7 +138,7 @@
   color: var(--t1);
   white-space: nowrap;
   text-decoration: none;
-  transition: background-color 120ms ease-out;
+  transition: background-color var(--d-hover) var(--ease-in-water);
 }
 
 .row[data-size="home"] {
@@ -211,14 +205,16 @@
   background: var(--hover);
 }
 
+/* A fold opens in 200ms on the arriving curve and shuts in 160ms on the leaving one. */
 .foldBody {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: grid-template-rows var(--d-collapse) var(--ease-out-water);
 }
 
 .foldBody[data-open] {
   grid-template-rows: 1fr;
+  transition: grid-template-rows var(--d-base) var(--ease-in-water);
 }
 
 .foldBody > div {

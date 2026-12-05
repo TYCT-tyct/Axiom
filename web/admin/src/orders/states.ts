@@ -76,3 +76,15 @@ export function batchIdOf(orderId: string | undefined) {
     ? `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
     : undefined;
 }
+
+// orderIdOf is the order an online credit batch was paid for: batchIdOf the other way, the UUID's 128 bits written as the
+// 26 base-32 digits of an order's TypeID. The orders list is keyed by that TypeID.
+export function orderIdOf(batchId: string) {
+  let value = BigInt(`0x${batchId.replaceAll("-", "")}`);
+  let digits = "";
+  for (let i = 0; i < 26; i++) {
+    digits = typeIdDigits[Number(value % 32n)] + digits;
+    value /= 32n;
+  }
+  return `ord_${digits}`;
+}

@@ -1,5 +1,5 @@
 import type { Schemas } from "@axiom/api";
-import { ActionButton, CopyButton, classes, DataState, EmptyState, Icon } from "@axiom/ui";
+import { ActionButton, CopyButton, classes, DataState, EmptyState, Icon, placeholderText } from "@axiom/ui";
 import { type ReactNode, type RefObject, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShellContext } from "../models-frame";
@@ -17,6 +17,7 @@ import { UsageSection } from "./detail-usage";
 import { PageFoot } from "./feedback";
 import { usdText, useModelFormat } from "./format";
 import { useLayout } from "./layout";
+import { loadingCatalog, Placeholder } from "./loading";
 import { descriptionOf } from "./model-card";
 import s from "./model-detail.module.css";
 import { Badges, Mark } from "./parts";
@@ -35,6 +36,18 @@ export type DetailData = {
   now: Date;
 };
 
+// The page's skeleton: its header, its key figures and its contents, with each section's title and a few lines where its
+// body goes (the bodies read the model's own numbers, which are on their way); the first model of the placeholders
+// stands for the model.
+const loadingData: DetailData = {
+  entry: loadingCatalog.entries[0] as Entry,
+  catalog: loadingCatalog,
+  stats: { status: "pending", data: undefined, error: null, errorUpdatedAt: 0, refetch: () => {} },
+  lines: undefined,
+  member: false,
+  now: new Date(0),
+};
+
 export function ModelDetail({ id }: { id: string }) {
   const { t } = useTranslation();
   const { visitor, name } = useContext(ShellContext);
@@ -44,12 +57,21 @@ export function ModelDetail({ id }: { id: string }) {
   const [now] = useState(() => new Date());
   return (
     <div className={s.page}>
-      <DataState query={catalog}>
+      <DataState
+        query={catalog}
+        page
+        skeleton={
+          <Placeholder>
+            <Page data={loadingData} loading />
+          </Placeholder>
+        }
+      >
         {(data) => {
           const entry = data.catalog.byId.get(id);
           if (!entry) {
             return (
               <EmptyState
+                page
                 title={t("modelList.detail.notFound")}
                 action={
                   <ActionButton asChild>
@@ -107,10 +129,24 @@ function useSections(data: DetailData): Section[] {
   return all.filter((one): one is Section => one !== false);
 }
 
-function Page({ data }: { data: DetailData }) {
+const loadingLines = [44, 38, 30];
+
+function Page({ data, loading = false }: { data: DetailData; loading?: boolean }) {
   const { entry } = data;
   const layout = useLayout();
-  const sections = useSections(data);
+  const all = useSections(data);
+  const sections = loading
+    ? all.map((one) => ({
+        ...one,
+        body: (
+          <div className={s.loadingBody}>
+            {loadingLines.map((length) => (
+              <p key={length}>{placeholderText(length)}</p>
+            ))}
+          </div>
+        ),
+      }))
+    : all;
   const head = useRef<HTMLElement>(null);
   const { current, go } = useSpy(sections.map((one) => one.key));
   const slim = useScrolledPast(head);
@@ -123,12 +159,12 @@ function Page({ data }: { data: DetailData }) {
           {one.body}
         </section>
       ))}
-      <SimilarModels data={data} />
+      {loading ? null : <SimilarModels data={data} />}
     </div>
   );
   return (
     <div className={classes(s.detail, rail && s.desk)}>
-      {rail ? <SlimBar entry={entry} shown={slim} member={data.member} /> : null}
+      {rail && !loading ? <SlimBar entry={entry} shown={slim} member={data.member} /> : null}
       <BackLink />
       <Header entry={entry} now={data.now} member={data.member} headRef={head} />
       <Facts entry={entry} />

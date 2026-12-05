@@ -1,13 +1,75 @@
-import { type KeyboardEvent, useEffect, useId, useRef } from "react";
+import { type KeyboardEvent, useEffect, useId, useReducer, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { type MenuState, menuStep } from "../account-menu-state";
+import { board } from "../board-classes";
+import { classes } from "../classes";
 import { type Language, languageNames } from "../i18n";
-import { browserLanguage, languageChoices, recentLanguages } from "../language";
+import { browserLanguage, languageChoices, recentLanguages, switchLanguage } from "../language";
+import { Glyph } from "./glyph";
 import { Icon } from "./icon";
 import s from "./language-list.module.css";
+import { Popover } from "./popover";
 import { shared } from "./shared";
 
 // Where a missing language is asked for: an address the site gives, or what the site does itself (opens its form).
 export type Ask = string | (() => void);
+
+// LanguageSelect is the language on the 外观和语言 settings page (topbar design 「语言列表」): one select showing the
+// page's language, which opens the same list as the account menu's and the guest's button; on a phone it is a sheet
+// from the bottom. A language added later needs no change here.
+export function LanguageSelect({ ask }: { ask?: Ask }) {
+  const { t, i18n } = useTranslation("common");
+  const language = i18n.language as Language;
+  return (
+    <Popover
+      label={t("preferences.language")}
+      align="end"
+      sheet
+      trigger={(props) => (
+        <button
+          type="button"
+          className={classes(board.qin, s.select)}
+          aria-label={t("preferences.chooseLanguage", { name: languageNames[language] })}
+          {...props}
+        >
+          <span data-rewrite="roll">{languageNames[language]}</span>
+          <Icon name="down" />
+        </button>
+      )}
+    >
+      {(close) => <LanguagePanel ask={ask} language={language} close={close} />}
+    </Popover>
+  );
+}
+
+// LanguagePanel is the list in a panel of its own (the guest's button, the phone's menu, the settings' select): a pick
+// closes it and switches from the page's language; Escape closes it.
+export function LanguagePanel({ ask, language, close }: { ask?: Ask; language: Language; close: () => void }) {
+  const [state, step] = useReducer(menuStep, { view: "languages", query: "", at: 0 } as MenuState);
+  return (
+    <div className={s.panel}>
+      <LanguageList
+        query={state?.query ?? ""}
+        at={state?.at ?? 0}
+        ask={
+          typeof ask === "function"
+            ? () => {
+                close();
+                ask();
+              }
+            : ask
+        }
+        onQuery={(query) => step({ type: "query", query })}
+        onMove={(by, count) => step({ type: "move", by, count })}
+        onEscape={close}
+        onPick={(picked) => {
+          close();
+          switchLanguage(picked, language);
+        }}
+      />
+    </div>
+  );
+}
 
 type ListProps = {
   query: string;
@@ -46,7 +108,7 @@ export function LanguageList({ query, at, onQuery, onMove, onPick, onEscape, ask
   return (
     <>
       <label className={s.search}>
-        <Icon name="search" />
+        <Glyph name="search" />
         <input
           className={shared.bareInput}
           ref={input}

@@ -24,6 +24,15 @@
   gap: 8px;
 }
 
+/* How far a settings page reaches, quiet beside its title (.adpsc). */
+.scope {
+  margin-left: 4px;
+  font-size: var(--fs14);
+  font-weight: 400;
+  color: var(--t3);
+  white-space: nowrap;
+}
+
 .lede {
   composes: soft14 from "./shared.module.css";
   max-width: 720px;

@@ -40,9 +40,11 @@ const test = base.extend<object, { boardsURL: { url: string; rendered: string } 
 import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
+import "@axiom/ui/tokens.css";
 import { slices } from "../src/demo.ts";
 import styles from "../demo/main.module.css";
 document.body.classList.add(styles.root);
+document.documentElement.style.colorScheme = "normal"; // as the demo's entry: the motion tokens, not the apps' scheme
 const query = new URLSearchParams(location.search);
 const scene = slices[query.get("board")];
 const name = query.get("region");

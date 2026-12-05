@@ -34,7 +34,7 @@ export const tiersQuery = (site?: AdminSchemas["SiteId"]) =>
       unwrap(adminApi.GET(`${base}/tiers`, { params: site ? { query: { site_id: site } } : {}, signal })),
   });
 
-export type UserFilters = { email_prefix?: string; status?: "active" | "disabled" | "deactivated" };
+export type UserFilters = { email_prefix?: string; search?: string; status?: "active" | "disabled" | "deactivated" };
 
 export const usersQuery = (filters: UserFilters) =>
   infiniteQueryOptions({

@@ -11,11 +11,16 @@ export default {
   models: "模型与价格",
   signIn: "登录",
   topbar: { signUp: "注册", console: "控制台", menu: "菜单" },
+  // the offer of the browser's language, written in that language (home/language-bubble.tsx)
+  bubble: { text: "也可以用简体中文看这个页面。", go: "切换到简体中文" },
   // the search the bars open (home/site-search.tsx)
   search: {
     label: "搜索",
     placeholder: "搜索模型、页面、文档",
     results: "搜索结果",
+    hot: "本周最热",
+    loading: "正在载入模型…",
+    failed: "模型没能载入，关掉搜索再打开会重试。",
     models: "模型",
     priceUnit: "输入 / 输出，每百万 token",
     pages: "页面",

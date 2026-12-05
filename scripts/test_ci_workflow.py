@@ -891,3 +891,20 @@ class FetchReleaseBinary(unittest.TestCase):
                 self.assertIn("checksum mismatch", result.stderr)
                 self.assertFalse((dest / "tool").exists())
                 self.assertEqual(list((self.cache / "tool" / "1.0").iterdir()), [])
+
+
+class TrainTriggers(unittest.TestCase):
+    def test_no_workflow_relies_on_pull_request_target(self):
+        # GitHub blocks it on public repositories by default: the run ends in startup_failure with no jobs and no notice,
+        # which is how a queue label stopped starting trains (run 47400987134)
+        for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+            with self.subTest(workflow=path.name):
+                self.assertNotRegex(path.read_text(encoding="utf-8"), r"(?m)^  pull_request_target:")
+
+    def test_queueing_a_pr_starts_a_train(self):
+        precheck = (ROOT / ".github" / "workflows" / "train-precheck.yml").read_text(encoding="utf-8")
+        train = (ROOT / ".github" / "workflows" / "train.yml").read_text(encoding="utf-8")
+        self.assertRegex(precheck, r"(?m)^  pull_request:\n    types: \[labeled\]$")
+        name = re.search(r"(?m)^name: (\S+)$", precheck).group(1)
+        workflows = re.search(r"(?m)^  workflow_run:\n    workflows: \[(.*)\]$", train).group(1)
+        self.assertIn(name, [w.strip() for w in workflows.split(",")])

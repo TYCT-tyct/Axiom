@@ -1,7 +1,6 @@
 // The redesign's primitives (#747) live beside the current components until every page has moved; the three whose
 // names the current ones still hold are ActionButton, SegmentedControl and DataTable.
 
-export { type MenuState, menuStep } from "./account-menu-state";
 export { boardMedia, pressBoardButton, useBoardMedia } from "./board-interaction";
 export { brandPreview, useBrandStyle } from "./brand";
 export { classes } from "./classes";
@@ -36,6 +35,7 @@ export {
   type PaletteItem,
   type PaletteSection,
   paletteText,
+  usePaletteHotkey,
   useRecentPages,
 } from "./components/command-palette";
 export {
@@ -72,7 +72,7 @@ export { Icon } from "./components/icon";
 export { Id, IdText } from "./components/id";
 export { ImageBox } from "./components/image-box";
 export { InlineError } from "./components/inline-error";
-export { type Ask, LanguageList } from "./components/language-list";
+export { type Ask, LanguagePanel, LanguageSelect } from "./components/language-list";
 export { LanguageToast } from "./components/language-toast";
 export { Cluster, Grid, Stack } from "./components/layout";
 export { LinkButton } from "./components/link-button";
@@ -87,7 +87,6 @@ export {
   ModelCatalog,
   ModelFilterForm,
   type ModelFilters,
-  modelAbilities,
 } from "./components/models";
 export {
   BoardCard,
@@ -120,8 +119,8 @@ export { type PageTab, PageTabs } from "./components/page-tabs";
 export { usePageTitle } from "./components/page-title";
 export { Panel } from "./components/panel";
 export { Popover } from "./components/popover";
-export { Globe, SeaIcon } from "./components/pref-icons";
-export { ProposalCard } from "./components/proposal-card";
+export { Globe, SeaIcon, strokeFor24 } from "./components/pref-icons";
+export { PresetGroup, PresetRecommended } from "./components/preset-group";
 export { QrMatrix } from "./components/qr-matrix";
 export { ReasonPicks } from "./components/reason-picks";
 export { RingChart, type RingPart } from "./components/ring-chart";
@@ -130,8 +129,22 @@ export { ScrollArea } from "./components/scroll-area";
 export { SecretField } from "./components/secret-field";
 export { SegmentedControl } from "./components/segmented-control";
 export { SelectBox } from "./components/select-box";
+export { type Selection, SelectionBar, useSelection } from "./components/selection";
+export { useSelectionBlock, watchSelection } from "./components/selection-block";
 export { SettingRow } from "./components/setting-row";
+export {
+  lightCard,
+  RailActions,
+  RailChange,
+  RailEntry,
+  RailLink,
+  RailNote,
+  RailSection,
+  RailTocItem,
+  SettingsFrame,
+} from "./components/settings-rail";
 export { shared } from "./components/shared";
+export { Loading, placeholderText } from "./components/skeleton";
 export { Sparkline } from "./components/sparkline";
 export {
   DataState,
@@ -142,14 +155,14 @@ export {
   PageFailedState,
   StateActionsProvider,
 } from "./components/states";
-export { StatusDot } from "./components/status-dot";
+export { StatusDot, successTone } from "./components/status-dot";
 export { StepList } from "./components/step-list";
 export { Switch } from "./components/switch";
 export { SwitchLine } from "./components/switch-line";
 export { Table, Td, Th } from "./components/table";
 export { TableToolbar } from "./components/table-toolbar";
 // Badge is the name pages were written with for a Tag (#747).
-export { Tag as Badge, Tag } from "./components/tag";
+export { Reminder, Tag as Badge, Tag } from "./components/tag";
 export { Text } from "./components/text";
 export { TextBox } from "./components/text-box";
 export { TextLink } from "./components/text-link";
@@ -158,10 +171,13 @@ export { Toast } from "./components/toast";
 export { Tooltip } from "./components/tooltip";
 export { TrendChart } from "./components/trend-chart";
 export { UnsavedBar } from "./components/unsaved-bar";
+export { LoadingSlot } from "./components/use-loading-timing";
 export { moneyInput, parseMoney, setViewerTimeZone, useFormat } from "./format";
-export { type CommonMessages, chooseLanguage, type Language, languageNames, type Messages } from "./i18n";
+export { type CommonMessages, chooseLanguage, type Language, languageNames, locales, type Messages } from "./i18n";
 export { type GuideClient, type GuideProtocol, keyGuide } from "./key-guide";
-export { switchLanguage } from "./language";
+export { browserLanguage, switchLanguage } from "./language";
+export { modelAbilities } from "./model-abilities";
+export { motion } from "./motion";
 export {
   chooseTheme,
   currentTheme,
@@ -171,6 +187,7 @@ export {
   systemScheme,
   toggledTheme,
 } from "./preferences";
+export { usePresence } from "./presence";
 export { type NavCounts, type NavPlace, navGroups, navPath, navPlace } from "./site-nav";
 export { startApp } from "./start";
 export { readStored, writeStored } from "./storage";

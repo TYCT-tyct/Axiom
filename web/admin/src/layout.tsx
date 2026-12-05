@@ -5,23 +5,25 @@ import {
   AdminShell,
   type AdminShellText,
   BoardShell,
-  CommandPalette,
-  paletteText,
+  LoadingSlot,
   type ShellEntry,
   type ShellGroup,
   type ShellLink,
   searchKeys,
+  usePaletteHotkey,
+  useRecentPages,
 } from "@axiom/ui";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAdminBrand } from "./brand";
 import { useConsoleHref } from "./console-link";
 import { groups, type NavEntry, phoneTabs, settingsEntry, settingsGroups } from "./nav";
-import { usePaletteSections } from "./palette";
 import { useBell, usePending } from "./pending";
 import { RouteGuard } from "./routes/route-guard";
 import { StateActionsHost, useReportProblem } from "./state-actions";
+
+const PaletteHost = lazy(() => import("./palette-host"));
 
 // The router's link where the shell draws one. An address may carry a query (the bell's alert), which the router takes
 // apart. The shell marks the current page itself, so the router's own mark is only ever on an exact match.
@@ -141,7 +143,9 @@ export function Layout() {
         <StateActionsHost>
           <Shell signOut={() => signOut.isPending || signOut.mutate()}>
             <RouteGuard>
-              <Outlet />
+              <LoadingSlot>
+                <Outlet />
+              </LoadingSlot>
             </RouteGuard>
           </Shell>
         </StateActionsHost>
@@ -157,11 +161,21 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
   const nav = useNavigation();
   const text = useShellText();
   const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const openPalette = (open: boolean) => {
+    setSearching(open);
+    if (open) setSearched(true);
+  };
+  usePaletteHotkey(searching, openPalette);
+  const current = [
+    ...nav.main.flatMap((group) => group.entries),
+    ...(nav.settings?.groups.flatMap((g) => g.entries) ?? []),
+  ];
+  const recent = useRecentPages(current.find((entry) => entry.current)?.href);
   const home = nav.main[0]?.entries[0]?.href ?? "/";
   const inSettings = Boolean(nav.settings?.groups.some((group) => group.entries.some((entry) => entry.current)));
   const back = useBack(nav.pathname, inSettings, home);
   const bell = useBell((id) => `/alert-events?event=${encodeURIComponent(id)}`);
-  const sections = usePaletteSections(nav, signOut, searching);
   const email = session.user.email;
   const consoleHref = useConsoleHref();
   const report = useReportProblem();
@@ -184,14 +198,18 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
         { keys: "↵", label: t("shell.keys.open") },
         { keys: "esc", label: t("shell.keys.close") },
       ]}
-      onSearch={() => setSearching(true)}
+      onSearch={() => openPalette(true)}
       onReport={() => report(null)}
       onSignOut={signOut}
       link={RouterLink}
       text={text}
     >
       {children}
-      <CommandPalette open={searching} onOpenChange={setSearching} sections={sections} text={paletteText(t)} />
+      {searched ? (
+        <Suspense fallback={null}>
+          <PaletteHost open={searching} onOpenChange={setSearching} nav={nav} signOut={signOut} recent={recent} />
+        </Suspense>
+      ) : null}
     </AdminShell>
   );
 }

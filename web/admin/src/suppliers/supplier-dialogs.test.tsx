@@ -98,7 +98,8 @@ it.each([
   );
   const { container, unmount } = await renderInDom(<SupplierKeysTab detail={detail} />);
   mounted.push(unmount);
-  expect(container.querySelector("[role=status]")?.textContent).toContain("state.loading");
+  // The loading look comes only after its quiet first moments.
+  await vi.waitFor(() => expect(container.querySelector("[role=status]")?.textContent).toContain("state.loading"));
   await act(async () => reply.resolve({ response: new Response(null, { status }) }));
   await vi.waitFor(() => expect(container.textContent).toContain(title));
 });

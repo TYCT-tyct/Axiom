@@ -5,6 +5,7 @@
 // output; `--check` says whether the committed files are current.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { relativeFigure } from "./path-data.ts";
 
 const web = join(import.meta.dirname, "../..");
 const source = join(web, "packages/boards/inputs/Site.logic.html");
@@ -19,7 +20,8 @@ const hidden = ' style="opacity:0"';
 // out of what is read rather than read in the wrong language.
 const named = / role="img" aria-label="[^"]*"/;
 
-export function cut(logic: string) {
+// The figure as the board draws it, with absolute coordinates, taken apart from the rest of the script.
+export function readFigure(logic: string) {
   const lines = logic.split("\n");
   const at = lines.findIndex((line) => line.startsWith("const FIG = "));
   const start = lines.findIndex((line) => line.startsWith("const K = (() => {"));
@@ -31,11 +33,14 @@ export function cut(logic: string) {
   const clean = svg.replaceAll(hidden, "").replace(named, ' aria-hidden="true"');
   if (svg.split(hidden).length !== 3 || clean.includes("style="))
     throw new Error("the figure's style attributes changed");
-  const kit = [...lines.slice(start, end), "return { extrude, cylinder, solidSvg, lineSvg, knurl };", "})();"].join(
-    "\n",
-  );
+  return { clean, numbers, kit: lines.slice(start, end) };
+}
+
+export function cut(logic: string) {
+  const { clean, numbers, kit: kitLines } = readFigure(logic);
+  const kit = [...kitLines, "return { extrude, cylinder, solidSvg, lineSvg, knurl };", "})();"].join("\n");
   return {
-    "connect-figure.svg": clean,
+    "connect-figure.svg": relativeFigure(clean),
     "connect-figure.gen.ts": `${marker}\n// @ts-nocheck -- the board's own drawing kit, preserved as it is.\nexport const figure = ${JSON.stringify(numbers)};\nexport const kit = ${kit.replace("const K = ", "")}\n`,
   };
 }

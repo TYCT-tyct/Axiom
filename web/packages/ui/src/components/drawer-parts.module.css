@@ -132,7 +132,7 @@
   height: 100%;
   border-radius: 3px;
   background: var(--adData);
-  transition: width var(--dur) var(--ease);
+  transition: width var(--d-base) var(--ease-tide);
 }
 
 .bar .over {

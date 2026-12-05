@@ -4,53 +4,71 @@ import {
   ActionButton,
   Announcement,
   Card,
+  Cluster,
   DataState,
+  DataTable,
   EmptyState,
   Field,
-  Grid,
-  Id,
-  List,
-  SettingRow,
-  Tag,
+  Stack,
+  StatusDot,
   Text,
   TextArea,
   useFormat,
 } from "@axiom/ui";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { type InfiniteData, type UseInfiniteQueryResult, useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { stateAt, useClock } from "../announcement-clock";
 import { ChangeDialog, type Problem } from "../change";
 import { announcementsQuery } from "../content-queries";
+import { useDuration } from "../durations";
+import { useEveryPage } from "../every-page";
 import en from "../locales/en/announcements";
 import zh from "../locales/zh/announcements";
-import { Actions, Code } from "../parts";
+import { Actions, Code, SubLine } from "../parts";
 import { notBuilt } from "../plugins";
 import { SiteContentPage } from "../site-content-page";
 
 export const messages = { zh: { announcements: zh }, en: { announcements: en } };
 
 type Item = AdminSchemas["AdminAnnouncement"];
+type Live = UseInfiniteQueryResult<InfiniteData<AdminSchemas["AdminAnnouncementList"]>>;
 
-const tones = { scheduled: "accent", showing: "ok", ended: "neutral", withdrawn: "neutral" } as const;
+const tones = { scheduled: "warn", showing: "ok", ended: "neutral", withdrawn: "neutral" } as const;
+
+// What the dialog open over the page is: a new announcement (given one to copy, with its words in), or the end of one
+// that is showing or waiting.
+type Edit = { kind: "publish"; copy?: Item } | { kind: "withdraw"; row: Item };
 
 export default function Announcements() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.announcements")} description={t("announcements.description")}>
-      {(siteId) => <Current siteId={siteId} />}
-    </SiteContentPage>
+    <SiteContentPage title={t("shell.nav.announcements")}>{(siteId) => <Current siteId={siteId} />}</SiteContentPage>
   );
 }
 
-// The announcements of the site, and beside them what its users see now (adPg_ann in admin_pages_d.js). A node that has
-// no list yet (501) shows the page as it is before any announcement: publishing still works.
+// The announcements of the site: what its users see now, and all of them (adPg_ann in admin_pages_d.js). A node that has
+// no list yet (501) shows the page as it is before any announcement: publishing still works. What the board also draws
+// (type, where and to whom it shows, who has read it, mail) the contract has no field for, so it is not drawn.
 function Current({ siteId }: { siteId: string }) {
   const { t } = useTranslation();
   const list = useInfiniteQuery(announcementsQuery(siteId));
-  const rows = list.data?.pages.flatMap((page) => page.data) ?? [];
-  const [edit, setEdit] = useState<"publish" | Item>();
+  // What shows now is asked for by its state: the list is newest start first, and a page of it can be all waiting ones.
+  const live = useInfiniteQuery(announcementsQuery(siteId, "showing"));
+  // Those waiting to start are counted from every page of their own state, not from the newest page of the list.
+  const queued = useInfiniteQuery(announcementsQuery(siteId, "scheduled"));
+  useEveryPage(queued);
+  useEveryPage(live);
+  const read = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const pagesOf = (query: Live) => query.data?.pages.flatMap((page) => page.data) ?? [];
+  const known = new Map([...read, ...pagesOf(live), ...pagesOf(queued)].map((one) => [one.id, one]));
+  // Where each stands follows the clock, not the moment it was read.
+  const now = useClock([...known.values()].flatMap((one) => [Date.parse(one.starts_at), Date.parse(one.ends_at)]));
+  const stand = (one: Item): Item => ({ ...one, state: stateAt(one, now) });
+  const rows = read.map(stand);
+  const [edit, setEdit] = useState<Edit>();
   const publish = (
-    <ActionButton variant="pri" icon="plus" onClick={() => setEdit("publish")}>
+    <ActionButton variant="pri" icon="plus" onClick={() => setEdit({ kind: "publish" })}>
       {t("announcements.publish")}
     </ActionButton>
   );
@@ -67,61 +85,107 @@ function Current({ siteId }: { siteId: string }) {
       ) : (
         <DataState query={list} isEmpty={() => rows.length === 0} empty={none}>
           {() => (
-            <Grid columns={2}>
-              <Card title={t("announcements.listTitle")} lede={t("announcements.listLede")} layout="rows">
-                <List plain>
-                  {rows.map((row) => (
-                    <Row key={row.id} row={row} withdraw={() => setEdit(row)} />
-                  ))}
-                </List>
+            <Stack>
+              <Preview
+                rows={[...known.values()].map(stand).toSorted((a, b) => b.starts_at.localeCompare(a.starts_at))}
+                live={live}
+                queued={queued}
+                now={now}
+                onEdit={setEdit}
+              />
+              <Card title={t("announcements.listTitle")} layout="flush">
+                <AnnouncementTable rows={rows} onEdit={setEdit} />
                 <LoadMore list={list} />
               </Card>
-              <Preview rows={rows} />
-            </Grid>
+            </Stack>
           )}
         </DataState>
       )}
-      {edit === "publish" ? <Publish siteId={siteId} onClose={() => setEdit(undefined)} /> : null}
-      {edit && edit !== "publish" ? <Withdraw row={edit} onClose={() => setEdit(undefined)} /> : null}
+      {edit?.kind === "publish" ? (
+        <Publish siteId={siteId} copy={edit.copy} onClose={() => setEdit(undefined)} />
+      ) : null}
+      {edit?.kind === "withdraw" ? <Withdraw row={edit.row} onClose={() => setEdit(undefined)} /> : null}
     </>
   );
 }
 
-function Row({ row, withdraw }: { row: Item; withdraw: () => void }) {
+// What ends an announcement: one that is showing is withdrawn, one that is waiting is cancelled (the dialog says what each
+// means); one that is over has nothing to end.
+const ending = (row: Item) => (row.state === "showing" ? "withdraw" : row.state === "scheduled" ? "cancel" : undefined);
+
+function AnnouncementTable({ rows, onEdit }: { rows: Item[]; onEdit: (edit: Edit) => void }) {
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <SettingRow
-      as="li"
-      title={row.title}
-      detail={
-        <>
-          <Text as="span" size="sm" tone="muted" lines={2}>
-            {row.body}
-          </Text>
-          <Text as="div" size="sm" tone="faint">
-            <Id value={row.id} />{" "}
-            {t("announcements.range", {
+    <DataTable<Item>
+      label={t("announcements.listTitle")}
+      rows={rows}
+      rowKey={(row) => row.id}
+      columns={[
+        {
+          key: "title",
+          header: t("announcements.title"),
+          cell: (row) => (
+            <>
+              {row.title}
+              <SubLine>{row.body}</SubLine>
+            </>
+          ),
+        },
+        {
+          key: "range",
+          header: t("announcements.col.range"),
+          from: "md",
+          cell: (row) =>
+            t("announcements.range", {
               from: format.dateTime(new Date(row.starts_at)),
               to: format.dateTime(new Date(row.ends_at)),
-            })}
-          </Text>
-        </>
-      }
-    >
-      <Tag tone={tones[row.state]}>{t(`announcements.state.${row.state}`)}</Tag>
-      {row.state === "scheduled" || row.state === "showing" ? (
-        <ActionButton size="sm" onClick={withdraw}>
-          {t("announcements.withdraw")}
-        </ActionButton>
-      ) : null}
-    </SettingRow>
+            }),
+        },
+        {
+          key: "state",
+          header: t("announcements.state.label"),
+          cell: (row) => <StatusDot tone={tones[row.state]}>{t(`announcements.state.${row.state}`)}</StatusDot>,
+        },
+        {
+          key: "actions",
+          header: t("announcements.col.actions"),
+          cell: (row) => {
+            const end = ending(row);
+            return (
+              <Cluster>
+                {end ? (
+                  <ActionButton size="sm" onClick={() => onEdit({ kind: "withdraw", row })}>
+                    {t(`announcements.${end}`)}
+                  </ActionButton>
+                ) : null}
+                <ActionButton size="sm" onClick={() => onEdit({ kind: "publish", copy: row })}>
+                  {t("announcements.copy")}
+                </ActionButton>
+              </Cluster>
+            );
+          },
+        },
+      ]}
+    />
   );
 }
 
 // What users see now, drawn as the console draws it. The list is newest start first, so the first one showing is the
 // newest; the others follow it in turn. One that has not started is not shown, only counted.
-function Preview({ rows }: { rows: Item[] }) {
+function Preview({
+  rows,
+  live,
+  queued,
+  now,
+  onEdit,
+}: {
+  rows: Item[];
+  live: Live;
+  queued: Live;
+  now: number;
+  onEdit: (edit: Edit) => void;
+}) {
   const { t } = useTranslation();
   const format = useFormat();
   const showing = rows.filter((row) => row.state === "showing");
@@ -132,44 +196,106 @@ function Preview({ rows }: { rows: Item[] }) {
     undefined,
   );
   return (
-    <Card title={t("announcements.preview.title")} lede={t("announcements.preview.lede")}>
+    <Card
+      title={t("announcements.preview.title")}
+      lede={t("announcements.preview.lede")}
+      actions={
+        shown ? (
+          <Cluster>
+            <ActionButton size="sm" onClick={() => onEdit({ kind: "withdraw", row: shown })}>
+              {t("announcements.withdrawNow")}
+            </ActionButton>
+            <ActionButton size="sm" onClick={() => onEdit({ kind: "publish", copy: shown })}>
+              {t("announcements.copy")}
+            </ActionButton>
+          </Cluster>
+        ) : undefined
+      }
+    >
       {shown ? (
-        <Announcement title={shown.title}>
-          <Text tone="muted">{shown.body}</Text>
-        </Announcement>
+        <ShownNow shown={shown} more={showing.length - 1} partial={live.hasNextPage} now={now} />
       ) : (
-        <Text tone="muted">{t("announcements.preview.none")}</Text>
+        <NoneShowing live={live} noneWaiting={queued.isSuccess && !queued.hasNextPage && waiting.length === 0} />
       )}
-      {shown ? (
-        <Text size="sm" tone="faint">
-          {t("announcements.preview.until", { at: format.dateTime(new Date(shown.ends_at)) })}
-          {showing.length > 1 ? ` ${t("announcements.preview.more", { count: showing.length - 1 })}` : ""}
-        </Text>
-      ) : waiting.length === 0 ? (
-        <Text size="sm" tone="faint">
-          {t("announcements.preview.noneHint")}
-        </Text>
-      ) : null}
-      {next ? (
-        <Text size="sm" tone="faint">
-          {t("announcements.preview.waiting", {
-            count: waiting.length,
-            at: format.dateTime(new Date(next.starts_at)),
-          })}
-        </Text>
-      ) : null}
+      <DataState query={queued}>
+        {() =>
+          queued.hasNextPage ? (
+            // The soonest start is in the pages not yet in, so only a count that can still grow is told.
+            <Text size="sm" tone="faint">
+              {t("announcements.preview.waitingAtLeast", { count: waiting.length })}
+            </Text>
+          ) : next ? (
+            <Text size="sm" tone="faint">
+              {t("announcements.preview.waiting", {
+                count: waiting.length,
+                at: format.dateTime(new Date(next.starts_at)),
+              })}
+            </Text>
+          ) : null
+        }
+      </DataState>
     </Card>
   );
 }
 
-function Publish({ siteId, onClose }: { siteId: string; onClose: () => void }) {
+// The announcement showing, with when it comes down: the minutes left, whole ones, as the clock moves them.
+function ShownNow({ shown, more, partial, now }: { shown: Item; more: number; partial: boolean; now: number }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const duration = useDuration();
+  return (
+    <>
+      <Announcement title={shown.title}>
+        <Text tone="muted">{shown.body}</Text>
+      </Announcement>
+      <Text size="sm" tone="faint">
+        {t("announcements.preview.until", {
+          at: format.dateTime(new Date(shown.ends_at)),
+          left: duration(Math.ceil(Math.max(0, Date.parse(shown.ends_at) - now) / 60_000) * 60),
+        })}
+        {more > 0
+          ? ` ${t(partial ? "announcements.preview.moreAtLeast" : "announcements.preview.more", { count: more })}`
+          : ""}
+      </Text>
+    </>
+  );
+}
+
+// A paged read is whole when no page is left: until then it is still being read, and a later page that failed leaves it
+// failed, as far as "none" is concerned.
+const wholeRead = (read: Live): Live =>
+  read.hasNextPage && read.status === "success"
+    ? ({ ...read, status: read.isFetchNextPageError ? "error" : "pending" } as unknown as Live)
+    : read;
+
+// Nothing is said of what shows until the read of what shows has answered: loading is not none, and a failed read is a
+// failure.
+function NoneShowing({ live, noneWaiting }: { live: Live; noneWaiting: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <DataState query={wholeRead(live)}>
+      {() => (
+        <>
+          <Text tone="muted">{t("announcements.preview.none")}</Text>
+          {noneWaiting ? (
+            <Text size="sm" tone="faint">
+              {t("announcements.preview.noneHint")}
+            </Text>
+          ) : null}
+        </>
+      )}
+    </DataState>
+  );
+}
+
+function Publish({ siteId, copy, onClose }: { siteId: string; copy?: Item; onClose: () => void }) {
   const { t } = useTranslation();
   return (
     <ChangeDialog
       operation={`announcement-publish:${siteId}`}
       title={t("announcements.publish")}
       action={t("announcements.publish")}
-      fields={(error) => <PublishFields error={error} />}
+      fields={(error) => <PublishFields error={error} copy={copy} />}
       read={(values): Omit<AdminSchemas["AnnouncementRequest"], "site_id" | "reason"> | Problem => {
         const title = values.title?.trim();
         const body = values.body?.trim();
@@ -193,15 +319,23 @@ function Publish({ siteId, onClose }: { siteId: string; onClose: () => void }) {
   );
 }
 
-function PublishFields({ error }: { error: unknown }) {
+// A copy brings the words of the announcement it was made from; when it shows is for the person to set again.
+function PublishFields({ error, copy }: { error: unknown; copy?: Item }) {
   const { t } = useTranslation();
   const errors = useErrors();
   return (
     <>
-      <Field name="title" label={t("announcements.title")} maxLength={200} error={errors.field(error, "title")} />
+      <Field
+        name="title"
+        label={t("announcements.title")}
+        defaultValue={copy?.title}
+        maxLength={200}
+        error={errors.field(error, "title")}
+      />
       <TextArea
         name="body"
         label={t("announcements.body")}
+        defaultValue={copy?.body}
         rows={6}
         maxLength={20_000}
         error={errors.field(error, "body")}
@@ -222,14 +356,16 @@ function PublishFields({ error }: { error: unknown }) {
   );
 }
 
-// A withdrawal has no way back: no undo is offered, and the dialog says so.
+// An end has no way back: no undo is offered, and the dialog says so. A showing announcement is withdrawn, which makes
+// the banner disappear at once; one waiting to start is cancelled, which only means it will never show.
 function Withdraw({ row, onClose }: { row: Item; onClose: () => void }) {
   const { t } = useTranslation();
+  const word = row.state === "scheduled" ? "cancel" : "withdraw";
   return (
     <ChangeDialog
       operation={`announcement-withdraw:${row.site_id}:${row.id}`}
-      title={t("announcements.withdrawTitle")}
-      action={t("announcements.withdraw")}
+      title={t(`announcements.${word}Title`)}
+      action={t(word === "cancel" ? "announcements.cancelAction" : "announcements.withdraw")}
       danger
       intro={<Code>{row.id}</Code>}
       diff={[
@@ -239,7 +375,7 @@ function Withdraw({ row, onClose }: { row: Item; onClose: () => void }) {
           after: t("announcements.state.withdrawn"),
         },
       ]}
-      warn={t("announcements.withdrawWarn")}
+      warn={t(`announcements.${word}Warn`)}
       read={() => row.id}
       send={(id, { key, reason }) =>
         unwrapChange(
@@ -249,7 +385,7 @@ function Withdraw({ row, onClose }: { row: Item; onClose: () => void }) {
           }),
         )
       }
-      toast={() => t("announcements.withdrawnToast")}
+      toast={() => t(word === "cancel" ? "announcements.cancelledToast" : "announcements.withdrawnToast")}
       done={(result) => (result.id ? <Code>{result.id}</Code> : null)}
       onClose={onClose}
     />

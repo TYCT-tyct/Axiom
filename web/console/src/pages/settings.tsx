@@ -6,17 +6,21 @@ import DesktopProfileZh from "@axiom/boards/AxApp/regions/Profile.zh";
 import PhoneProfile from "@axiom/boards/AxAppPhone/regions/Profile";
 import PhoneProfileEn from "@axiom/boards/AxAppPhone/regions/Profile.en";
 import PhoneProfileZh from "@axiom/boards/AxAppPhone/regions/Profile.zh";
+import { siteQuery } from "@axiom/login";
 import {
   Button,
+  Card,
   Cluster,
   DataState,
   Dialog,
   Field,
   FormError,
+  LanguageSelect,
   Notice,
+  PageFrame,
+  SettingRow,
   Stack,
   SubmitButton,
-  switchLanguage,
   useFormat,
   usePageTitle,
   usePreferences,
@@ -27,6 +31,7 @@ import { type FormEvent, type SyntheticEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { billingPreferenceChoices, useSaveBillingPreference } from "../billing-preference";
 import { chooseDisplay, densities, useDisplayPreferences } from "../display-preferences";
+import { helpLinkValues } from "../help-links";
 import { billingPreferenceQuery } from "../queries";
 import { boardPageStyle, clickedRowIndex, makeBoardT, useEnglish, useWide } from "./account-board";
 import { AccountActionCard } from "./account-cards";
@@ -34,7 +39,6 @@ import { type EmailConfirmStatus, useEmailConfirm } from "./settings-confirm";
 import {
   buildBillingRows,
   buildChoiceRows,
-  buildLanguageRows,
   buildProfileActionRows,
   buildProfileRows,
   buildThemeRows,
@@ -298,15 +302,7 @@ function AppearanceSection({ wide, english }: { wide: boolean; english: boolean 
         }}
         rows={buildThemeRows(t, theme)}
       />
-      <AccountActionCard
-        wide={wide}
-        english={english}
-        title={t("settings.appearance.languageTitle")}
-        onRowAction={(event) =>
-          switchLanguage(clickedRowIndex(event.target) === 0 ? "zh" : "en", english ? "en" : "zh")
-        }
-        rows={buildLanguageRows(t, english)}
-      />
+      <LanguageCard />
       <AccountActionCard
         wide={wide}
         english={english}
@@ -337,6 +333,22 @@ function AppearanceSection({ wide, english }: { wide: boolean; english: boolean 
         rows={buildChoiceRows(t, onOff, display.pathIcons ? "on" : "off")}
       />
     </>
+  );
+}
+
+// The language is one select opening the same list as the account menu's (topbar design 「语言列表」), on a card of
+// its own in the place of the board's cards; the list's last line asks the site's contact for a missing language.
+function LanguageCard() {
+  const { t } = useTranslation();
+  const site = useQuery(siteQuery);
+  return (
+    <PageFrame between>
+      <Card layout="rows">
+        <SettingRow title={t("settings.appearance.languageTitle")}>
+          <LanguageSelect ask={helpLinkValues(site.data, window.location.origin).to_contact || undefined} />
+        </SettingRow>
+      </Card>
+    </PageFrame>
   );
 }
 

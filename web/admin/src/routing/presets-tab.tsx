@@ -8,8 +8,8 @@ import {
   DataTable,
   EmptyState,
   LinkButton,
+  Reminder,
   SegmentedControl,
-  Tag,
   Text,
 } from "@axiom/ui";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
@@ -195,10 +195,18 @@ function PresetName({ row, isDefault, onOpen }: { row: Row; isDefault: boolean; 
         {row.preset.name}
       </LinkButton>
       <Code>{row.preset.slug}</Code>
-      {row.preset.id === systemPreset ? <Tag>{t("routingPresets.system")}</Tag> : null}
-      {isDefault ? <Tag tone="accent">{t(`routingPresets.defaultTag.${row.layer.scope}`)}</Tag> : null}
-      {row.preset.disabled ? <Tag tone="warn">{t("routingPresets.disabled")}</Tag> : null}
-      {row.preset.currency ? <Tag>{row.preset.currency}</Tag> : null}
+      {row.preset.id === systemPreset ? (
+        <Text as="span" size="sm" tone="faint">
+          {t("routingPresets.system")}
+        </Text>
+      ) : null}
+      {isDefault ? <Reminder kind={row.layer.scope === "platform" ? "platformDefault" : "default"} /> : null}
+      {row.preset.disabled ? <Reminder kind="disabled" /> : null}
+      {row.preset.currency ? (
+        <Text as="span" size="sm" tone="faint">
+          {row.preset.currency}
+        </Text>
+      ) : null}
     </Cluster>
   );
 }

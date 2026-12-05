@@ -30,7 +30,7 @@
   "gocognit_ceiling": [],
   "test_functions_over_gocognit_15": 65,
   "test_gocognit_ceiling": [],
-  "files_over_500_lines": 16,
+  "files_over_500_lines": 15,
   "functions_with_8_plus_params": 69,
   "file_ceiling": [],
   "coverage": {

@@ -1,6 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { mockAdmin } from "./admin-api.ts";
 import { uuid } from "./admin-data.ts";
+import { unfold } from "./admin-page.ts";
 import { adminUrl } from "./apps.ts";
 import type { MockData } from "./mock.ts";
 import { signedInAs } from "./mock-auth.ts";
@@ -27,6 +28,17 @@ const view = (name: string, path: string, signedIn = true): Scene => ({
   name,
   signedIn,
   open: (p) => goto(p, path),
+});
+
+// A settings page with its groups' rows unfolded, as the rows are what the worst case and the width checks are for. A page
+// that has no group to unfold (an empty or failed one) is shown as it is.
+const unfolded = (name: string, path: string): Scene => ({
+  name,
+  signedIn: true,
+  open: async (p) => {
+    await goto(p, path);
+    await unfold(p, 3000).catch(() => undefined);
+  },
 });
 
 // A screen whose dialog opens after buttons are pressed on the page.
@@ -122,10 +134,11 @@ const pricingPreview: Scene = {
 
 const supplier = (n: number, tab?: string) => `suppliers/${uuid(2, n)}${tab ? `?tab=${tab}` : ""}`;
 
-// A channel's endpoints are its pile of models on sale, folded on the models tab until opened.
-const openListed = (p: Page) => p.getByText(words("upstream.models.listed"), { exact: true }).click();
+// A channel's first endpoint, opened in its drawer from its row on the models tab (the row's own button, which is its
+// name).
+const openListed = (p: Page) => p.locator("tbody tr").first().getByRole("button").first().click();
 
-// A dialog opened from a channel's endpoints, after the pile that holds them is opened.
+// A dialog opened from a channel's first endpoint, in its drawer.
 const endpointDialog = (name: string, n: number, button: string) =>
   scene(
     name,
@@ -145,7 +158,9 @@ const connectDetails = scene(
     await press(p, "upstream.add");
     await p
       .getByRole("dialog")
-      .getByRole("button", { name: /New API/ })
+      .getByRole("button", {
+        name: new RegExp(words("upstream.wizard.way.relay.title").source.replace(/\$$/, "")),
+      })
       .click();
     await p.getByRole("dialog").locator("input[name=origin]").fill("https://api.example.cn");
     await p.getByRole("dialog").locator("button[type=submit]").click();
@@ -160,8 +175,8 @@ const testResult = scene(
   (p) => goto(p, supplier(1, "models")),
   async (p) => {
     await openListed(p);
-    await press(p, "suppliers.test.title");
-    const form = p.getByRole("dialog");
+    await press(p, "upstream.endpoint.test");
+    const form = p.getByRole("dialog").last();
     await form.getByLabel(words("change.reasonRequired")).fill("check the endpoint after the key rotation");
     await form.locator("button[type=submit]").click();
     await form.getByText(words("suppliers.test.total")).waitFor();
@@ -253,15 +268,15 @@ const scenes: Scene[] = [
   dialog("subscription-plan-edit", "subscriptions/plans", "subscriptions.editNamed"),
   view("settings", "settings/site"),
   view("settings-sign-in", "settings/sign-in"),
-  view("settings-registration", "settings/registration"),
-  view("settings-sessions", "settings/sessions"),
-  view("settings-limits", "settings/limits"),
+  unfolded("settings-registration", "settings/registration"),
+  unfolded("settings-sessions", "settings/sessions"),
+  unfolded("settings-limits", "settings/limits"),
   view("settings-payments", "settings/payments"),
   view("settings-mail", "settings/mail"),
-  view("settings-gateway", "settings/gateway"),
+  unfolded("settings-gateway", "settings/gateway"),
   view("monitor", "monitor"),
   view("alert-events", "alert-events"),
-  view("alert-configuration", "alert-configuration"),
+  unfolded("alert-configuration", "alert-configuration"),
   view("announcements", "announcements"),
   view("legal-documents", "legal-documents"),
   rateLimit,
@@ -285,7 +300,7 @@ const scenes: Scene[] = [
   view("approval-price", `approvals/${uuid(17, 3)}`),
   dialog("approval-approve", `approvals/${uuid(17, 1)}`, "approvals.approve"),
   dialog("approval-reject", `approvals/${uuid(17, 1)}`, "approvals.reject"),
-  view("settings-agent", "settings/agent"),
+  unfolded("settings-agent", "settings/agent"),
   dialog("operations-credential-new", "settings/agent", "operations.credentials.new"),
   dialog("operations-credential-rotate", "settings/agent", "operations.credentials.rotateNamed"),
   dialog("operations-credential-revoke", "settings/agent", "operations.credentials.revokeNamed"),
@@ -316,8 +331,8 @@ const scenes: Scene[] = [
   dialog("supplier-pause", supplier(2), "upstream.detail.pause"),
   dialog("supplier-bind", supplier(1, "keys"), "suppliers.bind.action"),
   dialog("supplier-test-all", supplier(1, "keys"), "upstream.keys.testAll"),
-  endpointDialog("supplier-endpoint-disable", 1, "suppliers.endpointEnabled.disable.title"),
-  endpointDialog("supplier-test", 1, "suppliers.test.title"),
+  endpointDialog("supplier-endpoint-disable", 1, "upstream.endpoint.disable"),
+  endpointDialog("supplier-test", 1, "upstream.endpoint.test"),
   testResult,
   dialog("mapping", "suppliers?tab=inbox", "upstream.inbox.item.unknown_model.act"),
   dialog("model-draft-new", "models", "models.draft.open"),

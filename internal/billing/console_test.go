@@ -4,6 +4,7 @@ import (
 	"math"
 	"strconv"
 	"testing"
+	"time"
 	"uuid"
 
 	"axiom/internal/platform/pg"
@@ -14,7 +15,7 @@ func (b *bank) readBalance(workspaces ...uuid.UUID) BalanceView {
 	b.t.Helper()
 	var view BalanceView
 	if err := b.app.ReadTx(b.t.Context(), b.admitted.Scope, func(tx pg.Tx) (err error) {
-		view, err = ReadBalance(b.t.Context(), tx, b.admitted.Account, workspaces)
+		view, err = ReadBalance(b.t.Context(), tx, AccountAt{Site: b.admitted.Site, Account: b.admitted.Account}, workspaces, time.Now())
 		return err
 	}); err != nil {
 		b.t.Fatal(err)
@@ -54,6 +55,41 @@ func TestReadBalance(t *testing.T) {
 	stranger.admitted = Admitted{Scope: pg.NewScope(false, nil, []uuid.UUID{uuid.NewV7()}), Account: uuid.NewV7()}
 	if got := stranger.readBalance(); got != (BalanceView{}) {
 		t.Errorf("an account without a balance row: %+v", got)
+	}
+}
+
+// TestMonthSpendingAtTheMonthsStart: the month starts at the first instant of now's UTC month, the same for one account
+// and for a list of them, and a spending row counts only for the site and account that own its workspace.
+func TestMonthSpendingAtTheMonthsStart(t *testing.T) {
+	t.Parallel()
+	b := newBank(t, 1000, 0, Config{})
+	a := b.admitted
+	at := func(window string, site, account uuid.UUID, spent int) string {
+		return "INSERT INTO billing.spend (subject, window_start, site_id, account_id, spent) VALUES ('" + a.Workspace.String() +
+			"', '" + window + "', '" + site.String() + "', '" + account.String() + "', " + strconv.Itoa(spent) + ")"
+	}
+	b.sql(at("2026-02-28T23:00:00Z", a.Site, a.Account, 10), at("2026-03-01T00:00:00Z", a.Site, a.Account, 20),
+		at("2026-03-02T00:00:00Z", uuid.NewV7(), a.Account, 400), at("2026-03-03T00:00:00Z", a.Site, uuid.NewV7(), 5000))
+	owner := AccountAt{Site: a.Site, Account: a.Account}
+	for now, want := range map[time.Time]int64{
+		time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC):                        20,
+		time.Date(2026, 2, 28, 23, 59, 59, 999_999_999, time.UTC):          30,
+		time.Date(2026, 3, 1, 7, 59, 59, 0, time.FixedZone("CST", 8*3600)): 30, // still February in UTC, though March in Beijing
+	} {
+		var one BalanceView
+		var list map[AccountAt]AccountMoney
+		if err := b.app.ReadTx(t.Context(), a.Scope, func(tx pg.Tx) (err error) {
+			if one, err = ReadBalance(t.Context(), tx, owner, []uuid.UUID{a.Workspace}, now); err != nil {
+				return err
+			}
+			list, err = ReadAccountsMoney(t.Context(), tx, []AccountAt{owner}, []WorkspaceAt{{owner, a.Workspace}}, now)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if one.SpentThisMonth != want || list[owner] != (AccountMoney{Balance: 1000, SpentThisMonth: want}) {
+			t.Errorf("at %s: one account %d, the list %+v, want %d", now, one.SpentThisMonth, list[owner], want)
+		}
 	}
 }
 

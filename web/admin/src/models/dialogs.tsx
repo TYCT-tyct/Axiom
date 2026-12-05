@@ -4,11 +4,25 @@ import { Field, Select, Stack } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem, useSnapshot } from "../change";
 import { Code, State } from "../parts";
-import { readiness } from "./readiness";
+import { type Check, readiness } from "./readiness";
 import { readSpec, SpecFields } from "./spec-fields";
 
 type Model = AdminSchemas["Model"];
 const params = (model: Model, key: string) => ({ path: { model_id: model.id }, header: { "Idempotency-Key": key } });
+
+// One check of the listing gate: the dot's colour is not the only word of the outcome (WCAG 1.4.1), and the requirement
+// is named after it, so a check that fails does not read as satisfied.
+export function ReadyCheck({ check }: { check: Check }) {
+  const { t } = useTranslation();
+  return (
+    <State tone={check.ok ? "good" : "warn"}>
+      {t("models.ready.line", {
+        result: t(check.ok ? "models.ready.pass" : "models.ready.fail"),
+        check: t(`models.ready.${check.key}`),
+      })}
+    </State>
+  );
+}
 
 // Replaces the baseline spec as of the revision the person read; the old one stays in the change history.
 export function SpecDialog({ model: live, onClose }: { model: Model; onClose: () => void }) {
@@ -114,7 +128,7 @@ export function ModelStatusDialog({
             <Stack gap={4}>
               {checks.map((check) => (
                 <div key={check.key}>
-                  <State tone={check.ok ? "good" : "warn"}>{t(`models.ready.${check.key}`)}</State>
+                  <ReadyCheck check={check} />
                 </div>
               ))}
             </Stack>
@@ -123,6 +137,8 @@ export function ModelStatusDialog({
       }
       action={t(`models.status.${to}.action`)}
       danger={to === "retired"}
+      // Listing a model shows it to every user; retiring it is a removal, which danger already says.
+      risk={to === "listed" ? "public" : undefined}
       confirm={to === "retired" ? model.slug : undefined}
       read={() => to}
       send={(status, { reason, key }) =>

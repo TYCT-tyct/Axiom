@@ -1,11 +1,11 @@
 import { siteQuery } from "@axiom/login";
-import { ActionButton, BarBell, NoticeActions, NoticeList, NoticeNote, TextLink } from "@axiom/ui";
+import { ActionButton, BarBell, Loading, NoticeActions, NoticeList, NoticeNote, TextLink } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useInboxMarks } from "./inbox-actions";
-import { shownCount } from "./inbox-data";
+import { loadingNotices, type Notice, shownCount } from "./inbox-data";
 import { NoticeRow } from "./inbox-row";
 import { inboxQuery, inboxUnreadQuery } from "./queries";
 
@@ -40,23 +40,31 @@ function Latest({ unread }: { unread: number }) {
   const list = useInfiniteQuery(inboxQuery(false, latest));
   const marks = useInboxMarks();
   const notices = list.data?.pages[0]?.data ?? [];
+  const rows = (shown: Notice[]) => (
+    <NoticeList>
+      {shown.map((notice) => (
+        <NoticeRow key={notice.id} notice={notice} currency={currency} compact />
+      ))}
+    </NoticeList>
+  );
   return (
     <>
-      {list.isPending ? <NoticeNote>{t("inbox.loading")}</NoticeNote> : null}
-      {list.isError ? (
-        <NoticeNote role="alert">
-          {t("inbox.loadFailed")}{" "}
-          <ActionButton size="sm" variant="gho" onClick={() => list.refetch()}>
-            {t("inbox.retry")}
-          </ActionButton>
-        </NoticeNote>
-      ) : null}
-      {list.isSuccess && notices.length === 0 ? <NoticeNote>{t("inbox.empty")}</NoticeNote> : null}
-      <NoticeList>
-        {notices.map((notice) => (
-          <NoticeRow key={notice.id} notice={notice} currency={currency} compact />
-        ))}
-      </NoticeList>
+      <Loading pending={list.isPending} skeleton={rows(loadingNotices)}>
+        {() => (
+          <>
+            {list.isError ? (
+              <NoticeNote role="alert">
+                {t("inbox.loadFailed")}{" "}
+                <ActionButton size="sm" variant="gho" onClick={() => list.refetch()}>
+                  {t("inbox.retry")}
+                </ActionButton>
+              </NoticeNote>
+            ) : null}
+            {list.isSuccess && notices.length === 0 ? <NoticeNote>{t("inbox.empty")}</NoticeNote> : null}
+            {rows(notices)}
+          </>
+        )}
+      </Loading>
       <NoticeActions>
         <TextLink>
           <Link to="/notifications/inbox">{t("inbox.seeAll")}</Link>

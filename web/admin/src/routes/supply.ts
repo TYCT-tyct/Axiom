@@ -3,20 +3,20 @@ import { modelStatus } from "../models/catalog";
 import { tabOf } from "../tab-of";
 import { movedPage, shellPage, text } from "./shell";
 
-// 渠道与模型: the upstreams, models, routing, pricing and plugins.
+// 上游与模型: the upstreams, models, routing, pricing and plugins.
 export const supplyRoutes = [
   shellPage(
     "/suppliers",
-    () => loadTranslatedPage(import("../pages/suppliers")),
+    () => loadTranslatedPage(import("../pages/suppliers"), ["models"]),
     (search) => ({
-      tab: tabOf(search.tab, ["models", "inbox", "keys"] as const),
+      tab: tabOf(search.tab, ["inbox", "keys", "models"] as const),
       credential: text(search.credential),
     }),
   ),
   shellPage("/suppliers/egress-proxies", () => loadTranslatedPage(import("../egress/page"))),
   shellPage(
     "/suppliers/$supplierId",
-    () => loadTranslatedPage(import("../pages/supplier")),
+    () => loadTranslatedPage(import("../pages/supplier"), ["models"]),
     (search) => ({
       tab: tabOf(search.tab, ["models", "keys", "sync", "settings"] as const),
       endpoint: text(search.endpoint),
@@ -27,7 +27,7 @@ export const supplyRoutes = [
   movedPage("/mappings", () => ({ to: "/suppliers", search: { tab: "inbox" } })),
   shellPage(
     "/models",
-    () => import("../pages/models"),
+    () => loadTranslatedPage(import("../pages/models"), ["models"]),
     (search) => ({
       tab: tabOf(search.tab, ["authors"] as const),
       status: modelStatus(search.status),
@@ -38,12 +38,12 @@ export const supplyRoutes = [
   ),
   shellPage(
     "/routing",
-    () => loadTranslatedPage(import("../pages/routing")),
+    () => loadTranslatedPage(import("../pages/routing"), ["models"]),
     (search) => ({ tab: tabOf(search.tab, ["defaults", "sources"] as const), preset: text(search.preset) }),
   ),
   shellPage(
     "/pricing",
-    () => loadTranslatedPage(import("../pages/pricing")),
+    () => loadTranslatedPage(import("../pages/pricing"), ["pricing", "models"]),
     (search) => ({ tab: tabOf(search.tab, ["rules", "rates", "policy"] as const), price: text(search.price) }),
   ),
   // The pages the design folded into tabs and drawers keep their addresses: a link, a bookmark or the bell's old

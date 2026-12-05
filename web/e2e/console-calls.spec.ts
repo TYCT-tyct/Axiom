@@ -78,7 +78,8 @@ test.describe("calls", () => {
     await page.goto("/console/calls");
     const rows = callRows(page);
     await expect(rows).toHaveCount(51);
-    const waiting = page.locator("[data-on][aria-hidden]");
+    // The line the shell runs beside its skip link while it waits; the sidebar's selection block is data-on too.
+    const waiting = page.locator('a[href="#main"] ~ [data-on][aria-hidden]');
     await expect(waiting).toHaveCount(0);
 
     // The answers are held back: the address, the control and the list answer the press regardless.

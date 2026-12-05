@@ -16,7 +16,7 @@ import {
   operationsCapPoliciesQuery,
   operationsPriceEnvelopesQuery,
 } from "../operations-queries";
-import { OptionalView } from "../setting-rows";
+import { OptionalView, useCardScope } from "../setting-rows";
 import { SiteContentPage } from "../site-content-page";
 
 export default function AgentSettings() {
@@ -24,7 +24,7 @@ export default function AgentSettings() {
   return (
     <SiteContentPage
       title={t("shell.nav.agent")}
-      description={t("settings.pages.agent.lede")}
+      scope="platform"
       permission="operations.manage"
       actions={
         <ActionButton asChild>
@@ -69,13 +69,14 @@ function Sections({ siteId, currency }: { siteId: AdminSchemas["SiteId"]; curren
 // the name is typed first and there is no undo.
 function StopCard() {
   const { t } = useTranslation();
+  const cardScope = useCardScope("platform");
   const [open, setOpen] = useState(false);
   return (
     <>
       <Card
         title={t("operations.limits.stop.title")}
         lede={t("operations.limits.stop.description")}
-        scope={{ label: t("scope.platform"), tip: t("scope.platformTip") }}
+        scope={cardScope}
         actions={
           <ActionButton variant="sec" onClick={() => setOpen(true)}>
             {t("operations.limits.stop.open")}

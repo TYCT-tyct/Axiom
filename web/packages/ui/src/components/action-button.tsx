@@ -1,28 +1,36 @@
 import { Slot } from "radix-ui";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, isValidElement, type ReactNode } from "react";
 import { board } from "../board-classes";
 import { classes } from "../classes";
 import s from "./action-button.module.css";
 import { Glyph, type GlyphName, glyphNames } from "./glyph";
 import { Icon, type IconName } from "./icon";
+import { Tooltip } from "./tooltip";
 
 // ActionButton is the design's button (.btn pri/sec/gho/dan/sm from AxApp/regions.css): primary (at most one per
 // view), secondary, ghost and danger, at the default 36px or small 32px height, with an optional icon before the words.
 // A button with only an icon is square and carries an aria-label. asChild lends the look to the one child, a router
 // link that leads somewhere, as a button never does. pending refuses a second press while a request is out.
-export function ActionButton({
-  variant = "sec",
-  size = "md",
-  icon,
-  type = "button",
-  asChild = false,
-  pending = false,
-  square = false,
-  wide = false,
-  disabled,
-  children,
-  ...props
-}: {
+// deniedReason is why the session's role may not do this (the design's 只读角色不能修改): the button keeps its place,
+// greyed and not pressable, and the reason shows in a tip from a hover or the keyboard, which reach the tip's holder
+// as a disabled button takes neither. A denied link is not lent the look but replaced by a disabled button with its
+// words, so it has no address to follow by a press, a key or a middle click.
+export function ActionButton({ deniedReason, ...props }: ActionButtonProps & { deniedReason?: string }) {
+  if (deniedReason === undefined) return <Pressable {...props} />;
+  const words =
+    props.asChild && isValidElement<{ children?: ReactNode }>(props.children)
+      ? props.children.props.children
+      : props.children;
+  return (
+    <Tooltip text={deniedReason}>
+      <Pressable {...props} asChild={false} disabled>
+        {words}
+      </Pressable>
+    </Tooltip>
+  );
+}
+
+type ActionButtonProps = {
   variant?: "pri" | "sec" | "gho" | "dan";
   size?: "md" | "sm";
   icon?: GlyphName | IconName;
@@ -34,13 +42,27 @@ export function ActionButton({
   // wide fills its row, as a form's one submit button does on a narrow page.
   wide?: boolean;
   children?: ReactNode;
-} & Omit<ComponentProps<"button">, "className" | "style" | "type" | "children">) {
+} & Omit<ComponentProps<"button">, "className" | "style" | "type" | "children">;
+
+function Pressable({
+  variant = "sec",
+  size = "md",
+  icon,
+  type = "button",
+  asChild = false,
+  pending = false,
+  square = false,
+  wide = false,
+  disabled,
+  children,
+  ...props
+}: ActionButtonProps) {
   const className = classes(
     board.btn,
     board[variant],
     size === "sm" && board.sm,
     s.root,
-    variant === "dan" && s.dan,
+    s[variant],
     size === "sm" && s.sm,
     (square || !children) && s.square,
     pending && s.pending,
@@ -95,7 +117,7 @@ export function Button({
     board[mapped],
     small && board.sm,
     s.root,
-    mapped === "dan" && s.dan,
+    s[mapped],
     small && s.sm,
     size === "icon" && s.square,
     wide && s.wide,

@@ -70,12 +70,7 @@
 }
 
 .link {
-  cursor: pointer;
-  transition: background-color var(--dur) var(--ease);
-}
-
-.link:hover {
-  background: var(--hover);
+  composes: pressWash from "./shared.module.css";
 }
 
 .link:focus-visible {

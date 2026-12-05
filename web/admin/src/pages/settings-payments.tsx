@@ -9,7 +9,8 @@ import { formatPercent, parseBufferPercent, readPayments } from "../payment-read
 import { type PaymentAttempt, savePaymentSettings } from "../payment-save";
 import { paymentSettingsQuery } from "../queries";
 import { NumberSetting, SettingsCard, SwitchSetting } from "../setting-rows";
-import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { SettingsLayout } from "../settings-layout";
 import { SiteContentPage } from "../site-content-page";
 import { say } from "../toasts";
 
@@ -20,7 +21,7 @@ type Key = "payments.open" | "payments.min" | "payments.max" | "payments.buffer"
 export default function PaymentSettings() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.payments")} description={t("settings.pages.payments.lede")}>
+    <SiteContentPage title={t("shell.nav.payments")} scope="site">
       {(siteId, currency) => (
         <>
           <Loaded siteId={siteId} currency={currency} />
@@ -88,7 +89,7 @@ function Rows({ siteId, currency, view }: { siteId: SiteId; currency: string; vi
     },
   });
   return (
-    <>
+    <SettingsLayout drafts={drafts} page="payments" siteId={siteId}>
       <SettingsCard scope="site" title={t("settings.pages.payments.top")}>
         <SwitchSetting drafts={drafts} setting="payments.open" />
         <NumberSetting drafts={drafts} setting="payments.min" prefix={currency} />
@@ -97,8 +98,7 @@ function Rows({ siteId, currency, view }: { siteId: SiteId; currency: string; vi
           <NumberSetting drafts={drafts} setting="payments.buffer" unit={t("unit.percent")} decimals={1} />
         ) : null}
       </SettingsCard>
-      <SettingsSubmit drafts={drafts} />
-    </>
+    </SettingsLayout>
   );
 }
 

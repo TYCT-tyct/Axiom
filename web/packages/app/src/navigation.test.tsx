@@ -46,6 +46,7 @@ const stubApi = (session: Session | null): AuthApi => ({
   beginTotpSetup: unused,
   confirmTotpSetup: unused,
   regenerateRecoveryCodes: unused,
+  replaceTotp: unused,
   version: unused,
 });
 

@@ -20,6 +20,7 @@ import pricing from "./pricing";
 import rateLimits from "./rate-limits";
 import redeem from "./redeem";
 import routingPresets from "./routing-presets";
+import settingPresets from "./setting-presets";
 import settingWords from "./setting-words";
 import settings from "./settings";
 import shell from "./shell";
@@ -92,10 +93,40 @@ export const initial = {
     reasonPlaceholder: "写给以后查操作日志的人看",
     picksLabel: "常用理由",
     picks: { routine: "例行维护", request: "用户申请", incident: "故障处理", price: "价格调整", risk: "风险处理" },
+    autoLabel: "操作日志会记",
+    rewrite: "改写",
+    autoIfEmpty: "不填的话，操作日志会记：{{reason}}",
+    autoWith: "{{title}}：{{changes}}",
+    autoChange: "{{label}} {{before}} → {{after}}",
+    autoSet: "{{label}} 改成 {{after}}",
+    autoMore: "，共 {{count}} 项",
+    autoJoin: "；",
+    bulkStopped: {
+      join: "、",
+      sep: "。",
+      done: "已完成：{{names}}",
+      refused: "被拒绝：{{items}}",
+      refusedItem: "{{name}}（{{why}}）",
+      auth: "{{name}} 被拒绝了：会话已失效，或没有权限",
+      unknown: "{{name}} 没有得到回答，不知道有没有做成",
+      unsent: "没有发送：{{names}}。再点一次只发送剩下的",
+    },
+    risk: {
+      money: "会动到钱，写一句以后对账能看明白的话",
+      access: "会改变谁能登录或调用，写清楚为什么",
+      gone: "会停掉或删掉东西，写清楚为什么",
+      public: "所有用户都会看到，写清楚为什么",
+      approve: "批准后马上执行，写一句你核对了什么",
+      reject: "会退回给提出的人，写清楚为什么不批",
+      refundApprove: "批准后立即通过支付渠道退款。写一句你核对了什么",
+      refundFirst: "记下批准，还需另一人批准。写一句你核对了什么",
+      refundSecond: "批准后立即退款。写一句你核对了什么",
+      refundOffline: "批准后需线下处理。写一句你核对了什么",
+      refundReject: "驳回会把冻结的额度退回账户，不会发出退款。写清楚为什么不批",
+    },
     replayedToast: "已经生效，没有重复执行",
     undo: "撤销",
     undoReason: "撤销：{{reason}}",
-    undoBare: "撤销",
     undone: "已撤销",
     undoRefused: "没有撤销：{{message}}",
     undoUnknown: "不确定撤销有没有生效。先看一下页面上的结果，不要再撤销一次。",
@@ -120,6 +151,8 @@ export const initial = {
   drafts: {
     pending_one: "{{count}} 项修改还没提交",
     pending_other: "{{count}} 项修改还没提交",
+    autoTitle_one: "提交 {{count}} 项设置修改",
+    autoTitle_other: "提交 {{count}} 项设置修改",
     invalid_one: "{{count}} 项填得不对，改好才能提交",
     invalid_other: "{{count}} 项填得不对，改好才能提交",
     discard: "放弃",
@@ -153,13 +186,15 @@ export const initial = {
     default: "默认值",
     noLimit: "不限",
   },
-  models,
-  pricing,
-  approvals,
 };
 
 // The complete catalog is for types and tooling; the app imports only initial.
-export default /* @__PURE__ */ Object.assign({}, initial, settingWords, {
+const settingCatalog = /* @__PURE__ */ Object.assign({}, settingWords, settingPresets);
+
+export default /* @__PURE__ */ Object.assign({}, initial, settingCatalog, {
+  approvals,
+  models,
+  pricing,
   operations,
   settings,
   subscriptions,

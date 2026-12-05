@@ -1,12 +1,14 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Cluster, DataState, Icon, Tag } from "@axiom/ui";
+import { ActionButton, Cluster, DataState, Icon, StatusDot } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { lazy, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type SupplierView, supplierQuery } from "../queries";
 import { StatusDialog } from "../suppliers/dialogs";
+import { supplierTone } from "../suppliers/parts";
+import { SyncNow } from "../suppliers/sync-now";
 import { Lazily } from "../suppliers/tabs";
 import { modeOf } from "../suppliers/upstream";
 import { TabbedPage, useTabs } from "../tabbed-page";
@@ -20,8 +22,27 @@ const Settings = lazy(() => import("../suppliers/settings-tab"));
 
 type Tab = "groups" | "models" | "keys" | "sync" | "settings";
 
-// One channel (adPg_supplier in admin_pages_f.js): its groups (a direct API's or a cloud platform's one line), its
-// models in four piles, its keys, what the sync found, and its settings. Pausing it sits beside the title.
+// The tabs of each kind of account (adPg_supplier): a relay has 分组, 模型, 令牌, 对账 and 设置; a custom API and a cloud
+// account have 概况 (their one line), 模型, Key and 设置, as only a relay is synced. A tab the kind has not got (an old
+// link's 对账 on a cloud account) opens the first.
+export function tabsOf(relay: boolean): readonly { key: Tab; label: string }[] {
+  return relay
+    ? [
+        { key: "groups", label: "upstream.detail.tabs.groups" },
+        { key: "models", label: "upstream.detail.tabs.models" },
+        { key: "keys", label: "upstream.detail.tabs.tokens" },
+        { key: "sync", label: "upstream.detail.tabs.sync" },
+        { key: "settings", label: "upstream.detail.tabs.settings" },
+      ]
+    : [
+        { key: "groups", label: "upstream.detail.tabs.overview" },
+        { key: "models", label: "upstream.detail.tabs.models" },
+        { key: "keys", label: "upstream.detail.tabs.keys" },
+        { key: "settings", label: "upstream.detail.tabs.settings" },
+      ];
+}
+
+// One upstream account (adPg_supplier): its tabs by kind, with 同步 for a relay and 暂停接流量 beside the title.
 export default function SupplierPage() {
   const { supplierId } = useParams({ from: "/app/suppliers/$supplierId" });
   const detail = useQuery(supplierQuery(supplierId));
@@ -32,42 +53,23 @@ export default function SupplierPage() {
   );
 }
 
-const tones = {
-  connecting: "warn",
-  active: "ok",
-  low_balance: "warn",
-  needs_attention: "bad",
-  paused: "neutral",
-  removing: "neutral",
-  removed: "neutral",
-} as const satisfies Record<AdminSchemas["SupplierStatus"], "ok" | "warn" | "bad" | "neutral">;
-
 function Channel({ detail }: { detail: SupplierView }) {
   const { t } = useTranslation();
   const search = useSearch({ from: "/app/suppliers/$supplierId" });
   const { supplier } = detail;
   const relay = modeOf(supplier) === "relay";
-  const tab: Tab = search.tab ?? "groups";
+  const own = tabsOf(relay);
+  const tab: Tab = own.find((one) => one.key === search.tab)?.key ?? "groups";
   const tabs = useTabs(
     "/suppliers/$supplierId",
-    [
-      { key: "groups", label: t(relay ? "upstream.detail.tabs.groups" : "upstream.detail.tabs.lines") },
-      { key: "models", label: t("upstream.detail.tabs.models") },
-      { key: "keys", label: t("upstream.detail.tabs.keys") },
-      { key: "sync", label: t("upstream.detail.tabs.sync") },
-      { key: "settings", label: t("upstream.detail.tabs.settings") },
-    ],
+    own.map((one) => ({ key: one.key, label: t(one.label as "upstream.detail.tabs.groups") })),
     tab,
     { supplierId: supplier.id },
   );
   return (
     <TabbedPage
       title={supplier.name}
-      tag={
-        <Tag tone={tones[supplier.status]} dot>
-          {t(`suppliers.state.${supplier.status}`)}
-        </Tag>
-      }
+      tag={<StatusDot tone={supplierTone[supplier.status]}>{t(`suppliers.state.${supplier.status}`)}</StatusDot>}
       lede={`${supplier.kind}　${supplier.origin}`}
       label={t("upstream.detail.tabs.label")}
       tabs={tabs}
@@ -98,6 +100,7 @@ function Actions({ supplier }: { supplier: AdminSchemas["Supplier"] }) {
           {t("upstream.detail.back")}
         </Link>
       </ActionButton>
+      <SyncNow supplier={supplier} />
       {manage && pausable ? (
         <ActionButton onClick={() => setOpen("paused")}>{t("upstream.detail.pause")}</ActionButton>
       ) : null}

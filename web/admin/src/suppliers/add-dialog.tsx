@@ -1,4 +1,4 @@
-import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
+import { type AdminSchemas, ApiError, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
 import {
   ActionButton,
@@ -6,27 +6,31 @@ import {
   DataState,
   Dialog,
   Field,
+  RowList,
   SegmentedControl,
   Select,
   Stack,
   Text,
-  TextLink,
+  TextArea,
 } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "../all-suppliers";
 import { ChangeDialog, isProblem, type Problem } from "../change";
 import { ConnectDialog } from "./connect";
+import { checkText } from "./credential-dialogs";
 import { EgressSelect } from "./egress";
 import { Checks, LimitFields, readLimits } from "./key-fields";
 import { supplierTypesQuery } from "./queries";
+import { AccountLink } from "./relay-groups";
 import { choosableFamilies, formLabel, formOf, readFields, type SupplierType } from "./supplier-types";
 import { TypeFields } from "./type-fields";
 import { ChosenType, TypePicker } from "./type-picker";
 import { modeOf } from "./upstream";
+import { readConnection, type Way, wayOf, ways } from "./wizard-input";
 
 type Check = AdminSchemas["CredentialCheck"];
 type T = TFunction<"admin">;
@@ -36,28 +40,34 @@ const origin = /^https:\/\/[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?
 // What a way of adding ends in: what each key or region came to, and the supplier, when one was stored.
 type Added = { checks: Check[]; supplierId?: string };
 
-// 添加上游账号 (adA_upkNew): first the channel type, from the types the node's registry describes; then a relay is
-// connected by signing in to it (connect.tsx, unchanged), and a direct API or a cloud platform takes the fields its
-// descriptor asks for, as a new supplier or, for a direct API, as more keys of one connected already. Every key and
-// region is checked before it is kept, and what each came to is listed; closing the result opens the supplier made.
+// 添加上游账号 (adA_upkNew): a dialog of steps. First the way in, as three cards; then a relay is connected in three
+// steps (connect.tsx), and a custom API or a cloud account takes the fields its type's descriptor asks for, a cloud
+// account after its vendor is picked from the registry. Every key and region is checked before it is kept, and what each
+// came to is listed with the way to the new account. Each step after the first says where it is and has its way back.
 export default function AddUpstream({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const types = useQuery(supplierTypesQuery);
-  const [type, setType] = useState<SupplierType>();
+  const [way, setWay] = useState<Way>();
+  const [picked, setPicked] = useState<SupplierType>();
   const [made, setMade] = useState<string>();
   const close = () => {
     onClose();
     if (made) void navigate({ to: "/suppliers/$supplierId", params: { supplierId: made } });
   };
-  if (!type) {
+  const ofWay = (types.data?.data ?? []).filter((type) => way !== undefined && wayOf(type) === way);
+  // A custom API with one type to be has no type to pick.
+  const type = picked ?? (way === "custom" && ofWay.length === 1 ? ofWay[0] : undefined);
+  const total = way === "relay" ? 4 : way === "cloud" ? 3 : 2;
+  const line = (at: number, back: () => void) => <StepLine at={at} total={total} onBack={back} />;
+  if (!way) {
     return (
       <Dialog title={t("upstream.add")} onClose={onClose}>
         <Stack>
-          <Text tone="muted">{t("upstream.addDialog.lede")}</Text>
-          <DataState query={types} compact>
-            {(list) => <TypePicker types={list.data} onPick={setType} />}
-          </DataState>
+          <Text size="sm" tone="faint">
+            {t("upstream.wizard.first")}
+          </Text>
+          <WayCards onPick={setWay} />
           <Cluster justify="end">
             <ActionButton onClick={onClose}>{t("cancel", { ns: "common" })}</ActionButton>
           </Cluster>
@@ -65,9 +75,62 @@ export default function AddUpstream({ onClose }: { onClose: () => void }) {
       </Dialog>
     );
   }
-  const header = <ChosenType type={type} onChange={() => setType(undefined)} />;
-  if (type.mode === "relay") return <ConnectDialog header={header} onClose={onClose} />;
+  const toCards = () => {
+    setPicked(undefined);
+    setWay(undefined);
+  };
+  if (way === "relay") return <ConnectDialog step={(at) => line(at + 1, toCards)} onClose={onClose} />;
+  if (!type) {
+    return (
+      <Dialog title={t("upstream.add")} onClose={onClose}>
+        <Stack>
+          {line(2, toCards)}
+          <DataState query={types} compact>
+            {() => <TypePicker types={ofWay} onPick={setPicked} />}
+          </DataState>
+        </Stack>
+      </Dialog>
+    );
+  }
+  const back = way === "cloud" ? () => setPicked(undefined) : toCards;
+  const header = (
+    <>
+      {line(way === "cloud" ? 3 : 2, back)}
+      <ChosenType type={type} />
+    </>
+  );
   return <TypedDialog key={type.kind} type={type} header={header} onMade={setMade} onClose={close} />;
+}
+
+// The step a later step of the dialog is at, of how many, with 上一步.
+function StepLine({ at, total, onBack }: { at: number; total: number | string; onBack: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Cluster justify="between">
+      <Text size="sm" tone="faint">
+        {t("upstream.wizard.step", { at, total })}
+      </Text>
+      <ActionButton size="sm" variant="gho" onClick={onBack}>
+        {t("upstream.wizard.back")}
+      </ActionButton>
+    </Cluster>
+  );
+}
+
+// The first step's three cards: 中转站, 自定义接口, 云厂商, each with what it is for.
+function WayCards({ onPick }: { onPick: (way: Way) => void }) {
+  const { t } = useTranslation();
+  return (
+    <RowList
+      label={t("upstream.wizard.ways")}
+      items={ways.map((way) => ({
+        key: way,
+        title: t(`upstream.wizard.way.${way}.title`),
+        sub: t(`upstream.wizard.way.${way}.body`),
+        link: <button type="button" onClick={() => onPick(way)} />,
+      }))}
+    />
+  );
 }
 
 function Result({ added }: { added: Added }) {
@@ -77,13 +140,12 @@ function Result({ added }: { added: Added }) {
     <>
       <Text medium>{passed > 0 ? t("upstream.addDialog.added", { count: passed }) : t("upstream.addDialog.none")}</Text>
       <Checks checks={added.checks} />
-      <Text tone="muted">{passed > 0 ? t("upstream.addDialog.next") : t("upstream.addDialog.noneBody")}</Text>
+      <Text tone="muted">{passed > 0 ? t("upstream.wizard.checking") : t("upstream.addDialog.noneBody")}</Text>
       {added.supplierId && passed > 0 ? (
-        <TextLink>
-          <Link to="/suppliers/$supplierId" params={{ supplierId: added.supplierId }}>
-            {t("upstream.addDialog.open")}
-          </Link>
-        </TextLink>
+        <Cluster>
+          <AccountLink supplierId={added.supplierId} />
+          <AccountLink supplierId={added.supplierId} tab="models" />
+        </Cluster>
       ) : null}
     </>
   );
@@ -112,13 +174,15 @@ function TypedDialog({
 }) {
   const { t } = useTranslation();
   const direct = type.mode === "direct";
-  const connected = useAllSuppliers(direct).suppliers.filter((s) => modeOf(s) === "direct" && s.kind === type.kind);
+  const accounts = useAllSuppliers(direct);
+  const connected = accounts.suppliers.filter((s) => modeOf(s) === "direct" && s.kind === type.kind);
   const [choice, setChoice] = useState<Choice>({
     to: "",
     entry: type.entries[0]?.id ?? "",
     form: type.forms[0]?.name ?? "",
   });
   const choose = (next: Partial<Choice>) => setChoice((was) => ({ ...was, ...next }));
+  const custom = wayOf(type) === "custom";
   return (
     <ChangeDialog
       operation={`supplier-type:${type.kind}`}
@@ -133,21 +197,13 @@ function TypedDialog({
       verdict
       fields={(error) => (
         <>
-          {connected.length > 0 ? (
-            <Select
-              label={t("upstream.addDialog.to")}
-              name="to"
-              value={choice.to}
-              onChange={(event) => choose({ to: event.target.value })}
-            >
-              {connected.map((supplier) => (
-                <option key={supplier.id} value={supplier.id}>
-                  {supplier.name}
-                </option>
-              ))}
-              <option value="">{t("upstream.addDialog.newApi")}</option>
-            </Select>
-          ) : null}
+          <ConnectedAccounts
+            read={accounts.query}
+            connected={connected}
+            value={choice.to}
+            onChange={(to) => choose({ to })}
+          />
+          {custom && choice.to === "" ? <ConnectionPaste /> : null}
           {choice.to === "" ? (
             <NewFields type={type} choice={choice} onChoose={choose} error={error} />
           ) : (
@@ -160,6 +216,7 @@ function TypedDialog({
       )}
       read={(values) => readTyped(type, choice, values, t)}
       send={(input, { reason, key }) => sendTyped(type, input, reason, key, onMade)}
+      explain={(error) => (error instanceof NonePassed ? noneText(t, error.checks) : undefined)}
       done={(added) => <Result added={added} />}
       onClose={onClose}
     />
@@ -167,6 +224,44 @@ function TypedDialog({
 }
 
 // What more keys of a direct API connected already take: the keys, and the type's settings for them.
+// The accounts the keys can be added to, or the failure of reading them: leaving them out would look like there are none.
+function ConnectedAccounts({
+  read,
+  connected,
+  value,
+  onChange,
+}: {
+  read: ReturnType<typeof useAllSuppliers>["query"];
+  connected: AdminSchemas["Supplier"][];
+  value: string;
+  onChange: (to: string) => void;
+}) {
+  const { t } = useTranslation();
+  if (read.isError) {
+    return (
+      <DataState query={read} compact>
+        {() => null}
+      </DataState>
+    );
+  }
+  if (connected.length === 0) return null;
+  return (
+    <Select
+      label={t("upstream.addDialog.to")}
+      name="to"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {connected.map((supplier) => (
+        <option key={supplier.id} value={supplier.id}>
+          {supplier.name}
+        </option>
+      ))}
+      <option value="">{t("upstream.addDialog.newApi")}</option>
+    </Select>
+  );
+}
+
 const keysAndSettings = (type: SupplierType) =>
   [...(formOf(type)?.fields ?? []), ...type.fields].filter((field) => field.kind === "keys" || field.kind === "text");
 
@@ -320,6 +415,7 @@ async function sendTyped(type: SupplierType, input: Typed, reason: string, key: 
         body: { ...input.body, reason },
       }),
     );
+    if (nonePassed(sent.data.data)) throw new NonePassed(sent.data.data);
     return { ...sent, data: { checks: sent.data.data, supplierId: input.to } };
   }
   const sent = await unwrapChange(
@@ -328,6 +424,71 @@ async function sendTyped(type: SupplierType, input: Typed, reason: string, key: 
       body: { ...input.body, reason },
     }),
   );
+  if (!sent.data.supplier && nonePassed(sent.data.checks)) throw new NonePassed(sent.data.checks);
   if (sent.data.supplier) onMade(sent.data.supplier.id);
   return { ...sent, data: { checks: sent.data.checks, supplierId: sent.data.supplier?.id } };
+}
+
+// A check of every key or region that kept none (HTTP 200 with every one failed): nothing was stored, so the dialog
+// treats it as a refusal, keeps what was typed and says what each came to, for the person to fix and send again.
+class NonePassed extends ApiError {
+  constructor(readonly checks: Check[]) {
+    super(422, null, { body: { error: { code: "unprocessable", message: "no key or region passed its check" } } });
+  }
+}
+const nonePassed = (checks: readonly Check[]) =>
+  checks.length > 0 && checks.every((check) => check.outcome !== "passed");
+const noneText = (t: T, checks: readonly Check[]) =>
+  t("upstream.wizard.nonePassed", { checks: checks.map((check) => checkText(t, check)).join("；") });
+
+// 有现成的连接信息可以整段贴进来: an address, keys or a curl command, read on 识别 (readConnection) and merged into the
+// fields below, as if typed there: what it found replaces those fields only, and every other field keeps what was typed.
+// A paste that is ambiguous (two targets, a header's address) fills nothing and says so. The box itself is not sent: it
+// has no name. A relay reached with one token and no management login is added here, which its hint says.
+function ConnectionPaste() {
+  const { t } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
+  const [typed, setTyped] = useState("");
+  const [said, setSaid] = useState<string>();
+  const recognise = () => {
+    const read = readConnection(typed);
+    if ("problem" in read) {
+      setSaid(t(`upstream.wizard.paste.${read.problem}`));
+      return;
+    }
+    const form = box.current?.closest("form");
+    if (read.origin) typeInto(form?.querySelector<HTMLInputElement>("input[name=origin]"), read.origin);
+    if (read.keys.length > 0)
+      typeInto(form?.querySelector<HTMLTextAreaElement>("textarea[name=keys]"), read.keys.join("\n"));
+    setSaid(t("upstream.wizard.paste.found", { origin: read.origin ?? "—", count: read.keys.length }));
+  };
+  return (
+    <div ref={box}>
+      <Stack gap={8}>
+        <TextArea
+          label={t("upstream.wizard.paste.label")}
+          hint={said ?? t("upstream.wizard.paste.hint")}
+          rows={3}
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <Cluster>
+          <ActionButton size="sm" onClick={recognise} disabled={typed.trim() === ""}>
+            {t("upstream.wizard.paste.read")}
+          </ActionButton>
+        </Cluster>
+      </Stack>
+    </div>
+  );
+}
+
+// A value put into a field as typing would: through the element's own setter and an input event, so a field React
+// controls (the keys box) takes it as typed and an uncontrolled one (the address) keeps it.
+function typeInto(field: HTMLInputElement | HTMLTextAreaElement | null | undefined, value: string) {
+  if (!field) return;
+  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set;
+  setter?.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
 }

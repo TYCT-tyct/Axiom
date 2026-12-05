@@ -21,12 +21,7 @@ export default function Routing() {
     tab,
   );
   return (
-    <TabbedPage
-      title={t("routingPresets.title")}
-      lede={t(`routingPresets.lede.${tab}`)}
-      label={t("routingPresets.tabs.label")}
-      tabs={tabs}
-    >
+    <TabbedPage title={t("routingPresets.title")} label={t("routingPresets.tabs.label")} tabs={tabs}>
       {tab === "presets" ? <PresetsTab selected={search.preset} /> : null}
       {tab === "defaults" ? <DefaultsTab /> : null}
       {tab === "sources" ? <SourceClasses /> : null}

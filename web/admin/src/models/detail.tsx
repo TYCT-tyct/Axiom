@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { CodeBlock } from "@axiom/boards/ds";
-import { Card, Cluster, DataTable, Tag, Text } from "@axiom/ui";
+import { Card, DataTable, StatusDot, Text } from "@axiom/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Lines } from "../lines";
@@ -19,13 +19,7 @@ function List({ values }: { values: string[] | undefined }) {
   if (values.length === 0) {
     return <Text tone="faint">{t("models.spec.none")}</Text>;
   }
-  return (
-    <Cluster gap={4}>
-      {values.map((value) => (
-        <Tag key={value}>{value}</Tag>
-      ))}
-    </Cluster>
-  );
+  return <Text as="span">{values.join(t("models.spec.separator"))}</Text>;
 }
 
 export function SpecPanel({ model }: { model: Model }) {
@@ -109,13 +103,13 @@ export function LinesPanel({ model, lines }: { model: Model; lines: Lines }) {
               header: t("models.col.status"),
               cell: ({ endpoint }) =>
                 endpoint.enabled ? (
-                  <Tag tone={costTones[endpoint.cost_state]} dot>
+                  <StatusDot tone={costTones[endpoint.cost_state]}>
                     {t(
                       `models.lines.cost${endpoint.cost_state === "known" ? "Known" : endpoint.cost_state === "unknown" ? "Unknown" : "Conflict"}`,
                     )}
-                  </Tag>
+                  </StatusDot>
                 ) : (
-                  <Tag dot>{t("models.lines.stoppedTag")}</Tag>
+                  <StatusDot tone="neutral">{t("models.lines.stoppedTag")}</StatusDot>
                 ),
             },
           ]}

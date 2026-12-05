@@ -107,3 +107,13 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 paths = ['''^scripts/test_release_deploy\.py$''']
 regexes = ['''^GEZDGNBVGY3TQOJQ$''']
+
+# The upstream wizard's tests feed curl commands with an Authorization or x-api-key header to the paste parser, which
+# is what they test. The values are placeholders that reach no service; earlier commits of this branch used key-shaped
+# ones and cannot be rewritten, and the tests now use test-key-* values. Only this rule in these two test files is let
+# through: a curl header anywhere else, or any other rule in these files, still fails.
+[[allowlists]]
+description = "placeholder keys in the upstream wizard's curl paste tests"
+targetRules = ["curl-auth-header"]
+paths = ['''^web/admin/src/suppliers/wizard\.test\.tsx$''', '''^web/admin/src/suppliers/wizard-input\.test\.ts$''']
+

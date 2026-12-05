@@ -1,6 +1,7 @@
 import { BoardSection, BoardStats, BoardTable, MarkedName, MeterBar, Pending, SegmentedControl } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { loadingBoard } from "../home/models/loading";
 import { type EvalKey, evalKeys, evalRows, type Row } from "./data";
 import { BoardFrame, type Catalog, loadCatalog, makerOf, modelHref, TopList, useBoardFormat, useLoad } from "./page";
 
@@ -13,7 +14,12 @@ export function Evals() {
   const { t } = useTranslation();
   const query = useLoad(loadCatalog);
   return (
-    <BoardFrame title={t("modelPages.evals.title")} lede={t("modelPages.evals.lede")} query={query}>
+    <BoardFrame
+      title={t("modelPages.evals.title")}
+      lede={t("modelPages.evals.lede")}
+      query={query}
+      skeleton={<Scores data={loadingBoard} />}
+    >
       {(data) => <Scores data={data} />}
     </BoardFrame>
   );

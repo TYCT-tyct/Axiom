@@ -52,6 +52,90 @@ func (q *Queries) CutSessions(ctx context.Context, db DBTX, arg CutSessionsParam
 	return err
 }
 
+const listAccounts = `-- name: ListAccounts :many
+SELECT a.id, a.site_id, a.name, a.kind, a.status, a.tier_id, t.name AS tier_name,
+    uuid_extract_timestamp(a.id)::timestamptz AS created_at, a.deactivated_at,
+    (SELECT count(*) FROM accounts.api_keys k WHERE k.account_id = a.id AND k.site_id = a.site_id AND k.deleted_at IS NULL)::bigint AS keys,
+    (SELECT count(*) FROM accounts.members m WHERE m.account_id = a.id AND m.site_id = a.site_id)::bigint AS members
+FROM accounts.accounts a
+JOIN accounts.tiers t ON t.site_id = a.site_id AND t.id = a.tier_id
+WHERE ($1::uuid IS NULL OR a.site_id = $1)
+    AND ($2::text IS NULL OR a.kind = $2)
+    AND ($3::uuid IS NULL OR a.tier_id = $3)
+    AND ($4::text IS NULL OR a.id IN (
+        SELECT sa.id FROM accounts.accounts sa WHERE lower(sa.name) LIKE $4 || '%'
+        UNION
+        SELECT su.account_id FROM accounts.users su WHERE su.email LIKE $4 || '%'))
+    AND ($5::uuid IS NULL OR a.id < $5)
+ORDER BY a.id DESC
+LIMIT $6::int
+`
+
+type ListAccountsParams struct {
+	SiteID   *uuid.UUID
+	Kind     *string
+	TierID   *uuid.UUID
+	Search   *string
+	After    *uuid.UUID
+	PageSize int32
+}
+
+type ListAccountsRow struct {
+	ID            uuid.UUID
+	SiteID        uuid.UUID
+	Name          string
+	Kind          string
+	Status        string
+	TierID        uuid.UUID
+	TierName      string
+	CreatedAt     pgtype.Timestamptz
+	DeactivatedAt *time.Time
+	Keys          int64
+	Members       int64
+}
+
+// Newest first, in pages, as ListUsers. The search is an escaped prefix of the lower-cased name or of the email of the
+// user whose own account it is, each through its own index. A team filter reads accounts_teams, a tier filter
+// accounts_of_tier. Keys are those not deleted, as CountKeys counts them for the limit.
+func (q *Queries) ListAccounts(ctx context.Context, db DBTX, arg ListAccountsParams) ([]ListAccountsRow, error) {
+	rows, err := db.Query(ctx, listAccounts,
+		arg.SiteID,
+		arg.Kind,
+		arg.TierID,
+		arg.Search,
+		arg.After,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAccountsRow
+	for rows.Next() {
+		var i ListAccountsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SiteID,
+			&i.Name,
+			&i.Kind,
+			&i.Status,
+			&i.TierID,
+			&i.TierName,
+			&i.CreatedAt,
+			&i.DeactivatedAt,
+			&i.Keys,
+			&i.Members,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTiers = `-- name: ListTiers :many
 SELECT t.id, t.name, t.disabled, s.default_tier_id = t.id AS is_default
 FROM accounts.tiers t JOIN accounts.sites s ON s.id = t.site_id WHERE t.site_id = $1 ORDER BY t.name, t.id
@@ -91,24 +175,38 @@ func (q *Queries) ListTiers(ctx context.Context, db DBTX, siteID uuid.UUID) ([]L
 
 const listUsers = `-- name: ListUsers :many
 SELECT u.id, u.account_id, u.site_id, u.email, u.status, (u.mfa_enabled_at IS NOT NULL)::boolean AS mfa,
-    a.tier_id, t.name AS tier_name, uuid_extract_timestamp(u.id)::timestamptz AS created_at, u.deactivated_at
+    a.tier_id, t.name AS tier_name, uuid_extract_timestamp(u.id)::timestamptz AS created_at, u.deactivated_at,
+    a.name AS display_name,
+    greatest(
+        (SELECT max(s.last_seen_at) FROM accounts.sessions s
+            WHERE s.user_id = u.id AND s.site_id = u.site_id AND s.revoked_at IS NULL),
+        (SELECT max(k.last_used_at) FROM accounts.api_keys k WHERE k.account_id = u.account_id AND k.site_id = u.site_id)
+    )::timestamptz AS last_active_at,
+    ARRAY(SELECT r.name FROM accounts.platform_grants g JOIN accounts.roles r ON r.id = g.role_id
+        WHERE g.user_id = u.id AND g.site_id = u.site_id AND g.revoked_at IS NULL ORDER BY r.name)::text[] AS platform_roles
 FROM accounts.users u
 JOIN accounts.accounts a ON a.site_id = u.site_id AND a.id = u.account_id
 JOIN accounts.tiers t ON t.site_id = a.site_id AND t.id = a.tier_id
 WHERE ($1::uuid IS NULL OR u.site_id = $1)
     AND ($2::text IS NULL OR u.email LIKE $2 || '%')
-    AND ($3::text IS NULL
-        OR ($3::text = 'active' AND u.status = 'active')
-        OR ($3::text = 'disabled' AND u.status = 'disabled' AND u.deactivated_at IS NULL)
-        OR ($3::text = 'deactivated' AND u.deactivated_at IS NOT NULL))
-    AND ($4::uuid IS NULL OR u.id < $4)
+    AND ($3::text IS NULL OR u.id IN (
+        SELECT su.id FROM accounts.users su WHERE su.email LIKE $3 || '%'
+        UNION
+        SELECT su.id FROM accounts.accounts sa JOIN accounts.users su ON su.account_id = sa.id
+        WHERE lower(sa.name) LIKE $3 || '%'))
+    AND ($4::text IS NULL
+        OR ($4::text = 'active' AND u.status = 'active')
+        OR ($4::text = 'disabled' AND u.status = 'disabled' AND u.deactivated_at IS NULL)
+        OR ($4::text = 'deactivated' AND u.deactivated_at IS NOT NULL))
+    AND ($5::uuid IS NULL OR u.id < $5)
 ORDER BY u.id DESC
-LIMIT $5::int
+LIMIT $6::int
 `
 
 type ListUsersParams struct {
 	SiteID      *uuid.UUID
 	EmailPrefix *string
+	Search      *string
 	Status      *string
 	After       *uuid.UUID
 	PageSize    int32
@@ -125,16 +223,23 @@ type ListUsersRow struct {
 	TierName      string
 	CreatedAt     pgtype.Timestamptz
 	DeactivatedAt *time.Time
+	DisplayName   string
+	LastActiveAt  pgtype.Timestamptz
+	PlatformRoles []string
 }
 
 // Newest first: an ID is a UUIDv7, so its order is the order of making, and a page starts after the last ID of the one
 // before. The prefix is matched literally (its % and _ are escaped by the caller) against the lower-cased email. A user
 // who deactivated is also disabled, so the three states are told apart by deactivated_at: active, disabled (by an
-// administrator, not deactivated) and deactivated.
+// administrator, not deactivated) and deactivated. The search is a prefix escaped the same way, of the email or of the
+// user's name (their own account's), each through its own index; the union is at most what the prefix matches.
+// Last active reads the live sessions through sessions_live_of_user and the account's keys through their account index,
+// so a signed-out session no longer counts; the roles are the unrevoked grants through platform_grants_held.
 func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]ListUsersRow, error) {
 	rows, err := db.Query(ctx, listUsers,
 		arg.SiteID,
 		arg.EmailPrefix,
+		arg.Search,
 		arg.Status,
 		arg.After,
 		arg.PageSize,
@@ -157,7 +262,49 @@ func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) (
 			&i.TierName,
 			&i.CreatedAt,
 			&i.DeactivatedAt,
+			&i.DisplayName,
+			&i.LastActiveAt,
+			&i.PlatformRoles,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWorkspacesOf = `-- name: ListWorkspacesOf :many
+SELECT w.site_id, w.account_id, w.id FROM accounts.workspaces w
+WHERE (w.site_id, w.account_id) IN (SELECT unnest($1::uuid[]), unnest($2::uuid[]))
+`
+
+type ListWorkspacesOfParams struct {
+	Sites    []uuid.UUID
+	Accounts []uuid.UUID
+}
+
+type ListWorkspacesOfRow struct {
+	SiteID    uuid.UUID
+	AccountID uuid.UUID
+	ID        uuid.UUID
+}
+
+// Every workspace of each (site, account) pair, deleted ones included, through the (site_id, account_id, id) key: what
+// billing sums the accounts' spending over, as ListAccountWorkspaces gives it for one, each with the site and account
+// that own it.
+func (q *Queries) ListWorkspacesOf(ctx context.Context, db DBTX, arg ListWorkspacesOfParams) ([]ListWorkspacesOfRow, error) {
+	rows, err := db.Query(ctx, listWorkspacesOf, arg.Sites, arg.Accounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListWorkspacesOfRow
+	for rows.Next() {
+		var i ListWorkspacesOfRow
+		if err := rows.Scan(&i.SiteID, &i.AccountID, &i.ID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -72,18 +72,14 @@ export default {
       fromDetail: "收件人看到的名字和地址",
     },
     gateway: {
-      outputTokens: "没有指定输出上限时，预留多少",
-      outputTokensDetail: "请求开始时先按这个数冻结额度，结束后按实际用量结算",
-      overshoot: "输出超过预留后，最多再放行",
-      overshootDetail: "到时间后切断，已经输出的部分照常计费。不得短于节点的追加等待。",
-      probeBudget: "每小时最多检测",
-      probeBudgetDetail: "检测会真的调用上游，产生成本",
-      probeConcurrency: "同时进行的检测",
-      verifyEvery: "每个端点多久复查一次",
-      verifyMaxAge: "检测结果多久算过期",
-      verifyMaxAgeDetail: "过期的端点不再被优先选中",
-      verifyRetry: "没通过的端点多久后再测",
-      probeBase: "单次检测最多等",
+      outputTokens: "每段输出量",
+      overshoot: "超额余量",
+      probeBudget: "每小时检测上限",
+      probeConcurrency: "检测并发数",
+      verifyEvery: "指纹检查间隔",
+      verifyMaxAge: "指纹检查有效期",
+      verifyRetry: "指纹检查重试间隔",
+      probeBase: "恢复探测起始间隔",
       hotDays: "使用记录保留多少天可以直接查",
       hotDaysDetail: "更早的转入归档，查询要等几分钟。0 表示全部保留。",
     },
@@ -130,12 +126,15 @@ export default {
       denyDetail: "和允许的冲突时，以这里为准。常见的一次性邮箱可以加在这里。",
     },
   },
-  // How far a change on a settings card reaches, in the card's top right (adscope in admin_set.js).
+  // How far a settings page reaches, written once beside its title (adHead's adpsc), and a card that reaches otherwise
+  // in its own top right (adscope in admin_set.js).
   scope: {
     site: "当前站点",
     siteTip: "只对当前站点生效",
     platform: "整个平台",
     platformTip: "对平台上的所有站点生效",
+    sitePageTip: "这一页的设置只对当前站点生效",
+    platformPageTip: "这一页的设置对平台上的所有站点生效",
   },
   // The units a settings row's number is in, written inside its box.
   unit: {

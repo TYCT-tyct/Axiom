@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { type HealthInput, healthOf, rateTone } from "./health";
+import { type HealthInput, healthOf, rateTone, shortBalances } from "./health";
 
 const quiet: HealthInput = { lines: [], suppliers: [], unresolvedAlerts: 0, credentials: [] };
 const line = (calls: number, failures: number) => ({ supplier: "s", group: "g", calls, failures });
@@ -74,4 +74,22 @@ it("adds the causes up, names each, and reads the score in three bands", () => {
 it("never goes below zero", () => {
   const lines = Array.from({ length: 20 }, () => line(100, 100));
   expect(healthOf({ ...quiet, lines }).score).toBe(0);
+});
+
+// The dashboard's "余额不够" rows and the score's balance deduction are one rule: the suppliers that route traffic and
+// whose balance lasts under 5 days.
+it("names the serving suppliers whose balance lasts under 5 days", () => {
+  const supplier = (id: string, status: string, balanceDays?: number) => ({ id, status, balanceDays });
+  expect(
+    shortBalances([
+      supplier("a", "active", 4),
+      supplier("b", "low_balance", 0),
+      supplier("c", "active", 5),
+      supplier("d", "paused", 1),
+      supplier("e", "active", undefined),
+    ]),
+  ).toEqual([
+    { id: "a", days: 4 },
+    { id: "b", days: 0 },
+  ]);
 });

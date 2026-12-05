@@ -13,6 +13,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setCompare, useCompare } from "../home/models/compare-store";
+import { loadingBoard } from "../home/models/loading";
 import {
   bestOf,
   compareSets,
@@ -55,6 +56,7 @@ export function Compare() {
       lede={t(ids.length ? "modelPages.compare.lede" : "modelPages.compare.emptyLede")}
       actions={picked.length ? null : <AddModel models={options} onPick={add} />}
       query={query}
+      skeleton={<Sets data={loadingBoard} onPick={() => {}} />}
     >
       {(data) =>
         picked.length ? (

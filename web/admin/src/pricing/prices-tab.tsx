@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Card, Cluster, DataState, DataTable, EmptyState, LinkButton, Tag, Text } from "@axiom/ui";
+import { ActionButton, Card, Cluster, DataState, DataTable, EmptyState, LinkButton, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
@@ -231,7 +231,11 @@ function ModelCell({ row, name, onOpen }: { row: Publication; name: string; onOp
       <LinkButton label={t("pricing.sale.open", { model: name })} onClick={onOpen}>
         {name}
       </LinkButton>
-      {row.audience && row.audience.kind !== "all" ? <Tag>{t(`pricing.audience.${row.audience.kind}`)}</Tag> : null}
+      {row.audience && row.audience.kind !== "all" ? (
+        <Text as="span" size="sm" tone="faint">
+          {t(`pricing.audience.${row.audience.kind}`)}
+        </Text>
+      ) : null}
     </Cluster>
   );
 }

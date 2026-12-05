@@ -42,7 +42,6 @@ export default function Pricing() {
   return (
     <TabbedPage
       title={t("nav.pricing")}
-      lede={tab === "prices" ? undefined : t(`pricing.lede.${tab}`)}
       label={t("pricing.tabs.label")}
       tabs={tabs}
       actions={

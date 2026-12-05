@@ -8,8 +8,8 @@ import {
   EmptyState,
   Id,
   Stack,
+  StatusDot,
   Table,
-  Tag,
   Td,
   Text,
   useFormat,
@@ -25,7 +25,8 @@ import {
   RotateCredentialDialog,
 } from "./operations-credential-dialogs";
 import { operationsCredentialsQuery } from "./operations-queries";
-import { Code, Head, State, SubLine } from "./parts";
+import { Code, Head, SubLine } from "./parts";
+import { useCardScope } from "./setting-rows";
 
 type Credential = AdminSchemas["OperationsCredential"];
 type Open =
@@ -44,6 +45,7 @@ function statusOf(credential: Credential): "active" | "revoked" | "expired" {
 // A secret is shown once, when it is made or rotated, and has no undo.
 export function CredentialsCard() {
   const { t } = useTranslation();
+  const cardScope = useCardScope("platform");
   const query = useInfiniteQuery(operationsCredentialsQuery);
   const [open, setOpen] = useState<Open>(null);
   const rows = query.data?.pages.flatMap((page) => page.data) ?? [];
@@ -62,7 +64,7 @@ export function CredentialsCard() {
         layout="flush"
         title={t("operations.credentials.listTitle")}
         lede={t("operations.credentials.cardLede")}
-        scope={{ label: t("scope.platform"), tip: t("scope.platformTip") }}
+        scope={cardScope}
         actions={
           <ActionButton size="sm" icon="plus" onClick={() => setOpen({ kind: "create" })}>
             {t("operations.credentials.new")}
@@ -131,7 +133,7 @@ function CredentialRow({ credential, onOpen }: { credential: Credential; onOpen:
   const { t } = useTranslation();
   const format = useFormat();
   const status = statusOf(credential);
-  const tone = status === "active" ? "good" : status === "revoked" ? "bad" : "neutral";
+  const tone = status === "active" ? "ok" : status === "revoked" ? "bad" : "neutral";
   const siteSummary = credential.sites
     ? t("operations.credentials.siteCount", { count: credential.sites.length })
     : t("operations.credentials.allSites");
@@ -154,19 +156,16 @@ function CredentialRow({ credential, onOpen }: { credential: Credential; onOpen:
         </Stack>
       </Td>
       <Td from="sm">
-        <State tone={tone}>{t(`operations.credentials.state.${status}`)}</State>
+        <StatusDot tone={tone}>{t(`operations.credentials.state.${status}`)}</StatusDot>
       </Td>
       <Td main from="lg">
         <Stack gap={4}>
-          <Cluster gap={4}>
-            {credential.platform ? <Tag tone="warn">{t("operations.credentials.platformScope")}</Tag> : null}
-            <Tag tone="neutral">{siteSummary}</Tag>
-            {credential.permissions.map((perm) => (
-              <Tag key={perm} tone="neutral">
-                {perm}
-              </Tag>
-            ))}
-          </Cluster>
+          <Text as="div">
+            {[credential.platform ? t("operations.credentials.platformScope") : undefined, siteSummary]
+              .filter(Boolean)
+              .join(t("operations.credentials.join"))}
+          </Text>
+          <SubLine>{credential.permissions.join(t("operations.credentials.join"))}</SubLine>
           <SubLine>{t("operations.credentials.vendors", { list: credential.proposer_vendors.join(", ") })}</SubLine>
         </Stack>
       </Td>

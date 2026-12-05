@@ -4,9 +4,12 @@ import { Dialog } from "@axiom/boards/ds";
 import { SettingRow, Stack, Text, UnsavedBar } from "@axiom/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useSearch } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Context, type Problem } from "./change";
+import { strongest } from "./change-risk";
+import { useRowRegistration } from "./settings-cards";
 import {
   type OperationOf,
   type SettingEntry,
@@ -156,6 +159,8 @@ async function undoPlan<K extends SettingKey>(
   }
 }
 
+const errorOf = (outcome: Outcome | undefined) => (outcome?.ok === false ? outcome.error : undefined);
+
 export function useSettingDrafts<K extends SettingKey>(options: Options<K>) {
   const { saved, check } = options;
   const { t, i18n } = useTranslation();
@@ -199,10 +204,9 @@ export function useSettingDrafts<K extends SettingKey>(options: Options<K>) {
     dirty,
     revert: (key: K) => drafts.set(key, saved[key]),
     invalid: (key: K) => dirty(key) && check !== undefined && !check(key, value(key)),
-    failure: (key: K) => {
-      const outcome = outcomes[operationOf(key)];
-      return outcome?.ok === false && dirty(key) ? outcome.error : undefined;
-    },
+    // Whether a row would take this value, which a preset asks before it fills the row with one.
+    accepts: (key: K, next: SettingValue) => check === undefined || check(key, next),
+    failure: (key: K) => (dirty(key) ? errorOf(outcomes[operationOf(key)]) : undefined),
     flash: (key: K) => flash === key,
     discard: drafts.discard,
     // Drafts of the operation a stale revision refused are given up for what is current (the dialog's reload).
@@ -221,8 +225,40 @@ export function useSettingDrafts<K extends SettingKey>(options: Options<K>) {
     run: (submit: Plan<K>, { reason }: Context) => runPlan(submit, reason, told),
     undo: (done: Plan<K>, context: Context) => undoPlan(done, context, live.current),
     warning: () => options.warn?.(now(), changed),
+    // What the audit log keeps when no reason is written: the drafts as they stand now (so after a partial success, the
+    // ones still to go), a value told only for a plain setting that is set on both sides.
+    sentence: () =>
+      sentenceOf<K>(t, options, plain, changed, { before: (key) => saved[key], after: drafts.value, label }),
     scope: options.scope,
   };
+}
+
+// sentenceOf is what the audit log keeps when a submit has no written reason: its drafts' names and, for a plain setting
+// (a number, an enum, a boolean) that has a value on both sides, the change of it. A cleared field is named only: its
+// request omits it, so it does not say "no limit" when the old value stays.
+function sentenceOf<K extends SettingKey>(
+  t: TFunction<"admin">,
+  options: Options<K>,
+  plain: Plain,
+  changed: readonly K[],
+  of: { before: (key: K) => SettingValue; after: (key: K) => SettingValue; label: (key: K) => string },
+) {
+  const told = (key: K, value: SettingValue) => {
+    if (typeof value === "boolean") return value ? plain.on : plain.off;
+    const entry = settingsRegistry[key] as SettingEntry;
+    return entry.plain && typeof value === "string" && value !== "" ? shown(options, plain, key, value) : undefined;
+  };
+  const parts = changed.slice(0, 3).map((key) => {
+    const [before, after] = [told(key, of.before(key)), told(key, of.after(key))];
+    const label = of.label(key);
+    if (after === undefined) return label;
+    return before === undefined
+      ? t("change.autoSet", { label, after })
+      : t("change.autoChange", { label, before, after });
+  });
+  const more = changed.length > 3 ? t("change.autoMore", { count: changed.length }) : "";
+  const title = t("drafts.autoTitle", { count: changed.length });
+  return t("change.autoWith", { title, changes: parts.join(t("change.autoJoin")) + more });
 }
 
 export type SettingDrafts<K extends SettingKey> = ReturnType<typeof useSettingDrafts<K>>;
@@ -238,10 +274,21 @@ function shown<K extends SettingKey>({ show }: Options<K>, plain: Plain, key: K,
 }
 
 // SettingsSubmit is a settings page's bar and what it opens: the dialog that submits every draft, and the question
-// asked before the page is left with drafts. ⌘S opens the dialog as the bar's button does.
-export function SettingsSubmit<K extends SettingKey>({ drafts }: { drafts: SettingDrafts<K> }) {
+// asked before the page is left with drafts. ⌘S opens the dialog as the bar's button does. A page that opens the dialog
+// from elsewhere too (the side column's 查看并提交) holds `open` itself.
+export function SettingsSubmit<K extends SettingKey>({
+  drafts,
+  open: held,
+  onOpenChange,
+}: {
+  drafts: SettingDrafts<K>;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = held ?? own;
+  const setOpen = onOpenChange ?? setOwn;
   const count = drafts.changed.length;
   const wrong = drafts.changed.filter(drafts.invalid).length;
   return (
@@ -274,8 +321,12 @@ export function SettingsSubmit<K extends SettingKey>({ drafts }: { drafts: Setti
 
 function SubmitDialog<K extends SettingKey>({ drafts, onClose }: { drafts: SettingDrafts<K>; onClose: () => void }) {
   const { t } = useTranslation();
-  // The count the dialog was opened with: rows clear as their operations go through.
+  // The count, risk and secrets the dialog was opened with: rows clear as their operations go through.
   const [count] = useState(drafts.changed.length);
+  const entries = drafts.changed.map((key) => settingsRegistry[key] as SettingEntry);
+  const [risk] = useState(() => strongest(entries.map((entry) => entry.risk)));
+  // A write-only secret's old value is not known, so a submit with one cannot be undone.
+  const [secret] = useState(() => entries.some((entry) => entry.secret));
   return (
     <ChangeDialog
       operation={drafts.scope}
@@ -283,13 +334,15 @@ function SubmitDialog<K extends SettingKey>({ drafts, onClose }: { drafts: Setti
       intro={<p>{t("drafts.intro")}</p>}
       diff={drafts.diff()}
       warn={drafts.warning()}
+      risk={risk}
+      autoReason={drafts.sentence()}
       action={t("drafts.action")}
       fields={() => <Outcomes drafts={drafts} />}
       read={drafts.plan}
       send={drafts.run}
       done={() => <p>{t("drafts.done")}</p>}
       toast={() => t("drafts.submitted", { count })}
-      undo={drafts.undo}
+      undo={secret ? undefined : drafts.undo}
       reload={drafts.reload}
       onClose={onClose}
     />
@@ -359,21 +412,33 @@ function LeaveGuard({ dirty }: { dirty: boolean }) {
 export function DraftRow<K extends SettingKey>({
   drafts,
   setting,
+  note,
   children,
 }: {
   drafts: SettingDrafts<K>;
   setting: K;
+  // A line under the row's words, such as the preset's 推荐 for it.
+  note?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const errors = useErrors();
   const { detail } = settingsRegistry[setting] as SettingEntry;
+  useRowRegistration(setting);
   const error = drafts.failure(setting);
   const name = drafts.label(setting);
+  const words = error === undefined ? detail && t(detail) : <Text tone="bad">{errors.message(error)}</Text>;
   return (
     <SettingRow
       title={name}
-      detail={error === undefined ? detail && t(detail) : <Text tone="bad">{errors.message(error)}</Text>}
+      detail={
+        words || note ? (
+          <>
+            {words}
+            {note}
+          </>
+        ) : undefined
+      }
       dirty={drafts.dirty(setting)}
       reset={{
         label: t("drafts.revert"),

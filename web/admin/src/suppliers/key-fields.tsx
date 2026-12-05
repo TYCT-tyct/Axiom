@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { useErrors } from "@axiom/app";
-import { Field, Stack, Tag, Text, TextArea } from "@axiom/ui";
+import { Field, Stack, StatusDot, Text, TextArea } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -156,11 +156,11 @@ export function Checks({ checks }: { checks: readonly Check[] }) {
       {checks.map((check, at) => (
         <Text key={check.credential_id ?? `${check.index ?? at}-${check.region ?? ""}`} as="div">
           <Code>{check.region ?? (check.last4 ? `…${check.last4}` : String((check.index ?? at) + 1))}</Code>{" "}
-          <Tag tone={check.outcome === "passed" ? "ok" : check.outcome === "failed" ? "bad" : "neutral"} dot>
+          <StatusDot tone={check.outcome === "passed" ? "ok" : check.outcome === "failed" ? "bad" : "neutral"}>
             {check.cause
               ? `${t(`upstream.outcome.${check.outcome}`)}：${t(`upstream.cause.${check.cause}`)}`
               : t(`upstream.outcome.${check.outcome}`)}
-          </Tag>
+          </StatusDot>
         </Text>
       ))}
     </Stack>

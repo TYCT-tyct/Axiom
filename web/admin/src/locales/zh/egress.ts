@@ -1,6 +1,5 @@
 export default {
   title: "出口代理",
-  lede: "官方接口拒绝国内来源、或要固定出口 IP 时，Key 经这里的代理发出；在 Key 上选择它用哪个出口。",
   listTitle: "出口代理",
   empty: {
     title: "还没有出口代理",

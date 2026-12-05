@@ -62,7 +62,7 @@
   border-radius: var(--r8);
   box-shadow: inset 0 0 0 1px var(--ctl-line);
   color: var(--t2);
-  transition: box-shadow 250ms ease-out;
+  transition: box-shadow var(--d-base) var(--ease-in-water);
 }
 
 .search:focus-within {
@@ -85,9 +85,11 @@
   flex: 1;
 }
 
+/* The sort beside the filter button on a narrow window: it shrinks to what the row leaves and scrolls inside, where a
+   box as wide as the whole row, beside the button, pushed the page wider than the window. */
 .scroll {
-  flex: none;
-  max-width: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -114,6 +116,11 @@
   line-height: var(--lh12);
   color: var(--t2);
   text-wrap: pretty;
+}
+
+/* the box of the list, for the copies of the cards that left (flip.ts) */
+.results {
+  position: relative;
 }
 
 .cards {

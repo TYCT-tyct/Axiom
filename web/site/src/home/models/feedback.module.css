@@ -17,7 +17,7 @@
   text-decoration-color: var(--line3);
   text-underline-offset: 4px;
   cursor: pointer;
-  transition: color 250ms ease-out;
+  transition: color var(--d-base) var(--ease-in-water);
 }
 
 .link:hover {

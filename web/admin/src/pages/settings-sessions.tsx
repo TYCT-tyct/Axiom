@@ -4,9 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { siteLoginLimitsQuery, siteSettingsQuery } from "../queries";
 import { type NumberSpec, numberPatch, numberText, numberValid } from "../setting-fields";
-import { NumberSetting, OptionalView, SettingsCard } from "../setting-rows";
+import { PresetCard } from "../setting-preset-card";
+import { NumberSetting, OptionalView } from "../setting-rows";
 import type { TimeUnit } from "../setting-units";
-import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { SettingsLayout } from "../settings-layout";
 import { SiteContentPage } from "../site-content-page";
 import { writeSiteSettings } from "../site-settings-write";
 
@@ -36,7 +38,7 @@ type Limits = AdminSchemas["LoginLimits"];
 export default function SessionSettings() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.sessions")} description={t("settings.pages.sessions.lede")}>
+    <SiteContentPage title={t("shell.nav.sessions")} scope="site">
       {(siteId) => <Views siteId={siteId} />}
     </SiteContentPage>
   );
@@ -63,14 +65,26 @@ type RowsProps = {
   limits: AdminSchemas["LoginLimitsView"] | undefined;
 };
 
-function savedOf({ settings, limits }: RowsProps): Record<Key, SettingValue> {
-  const stored = { ...settings.defaults, ...settings.settings } as Record<string, number | undefined>;
-  const tried = { ...limits?.defaults, ...limits?.limits } as Record<string, number | undefined>;
-  const saved = {} as Record<Key, SettingValue>;
-  for (const key of Object.keys(times) as TimeKey[]) saved[key] = numberText(times[key], stored[times[key].name]);
+// textsOf is the rows' texts for the numbers of the site's settings and of its login limits; a number that is absent is
+// an empty text.
+function textsOf(stored: Record<string, number | undefined>, tried: Record<string, number | undefined>) {
+  const texts = {} as Record<Key, SettingValue>;
+  for (const key of Object.keys(times) as TimeKey[]) texts[key] = numberText(times[key], stored[times[key].name]);
   for (const key of Object.keys(attempts) as AttemptKey[])
-    saved[key] = numberText(attempts[key], tried[attempts[key].name]);
-  return saved;
+    texts[key] = numberText(attempts[key], tried[attempts[key].name]);
+  return texts;
+}
+
+function savedOf({ settings, limits }: RowsProps): Record<Key, SettingValue> {
+  return textsOf(
+    { ...settings.defaults, ...settings.settings } as Record<string, number | undefined>,
+    { ...limits?.defaults, ...limits?.limits } as Record<string, number | undefined>,
+  );
+}
+
+// What the API says applies where nothing is set: the levels' 推荐.
+function defaultsOf({ settings, limits }: RowsProps) {
+  return textsOf(settings.defaults as Record<string, number | undefined>, { ...limits?.defaults });
 }
 
 function Rows(props: RowsProps) {
@@ -94,9 +108,16 @@ function Rows(props: RowsProps) {
         ),
     },
   });
+  const defaults = defaultsOf(props);
   return (
-    <>
-      <SettingsCard scope="site" title={t("settings.pages.sessions.keep")}>
+    <SettingsLayout drafts={drafts} page="session" siteId={siteId}>
+      <PresetCard
+        id="sessionKeep"
+        drafts={drafts}
+        scope="site"
+        title={t("settings.pages.sessions.keep")}
+        defaults={defaults}
+      >
         {(Object.keys(times) as TimeKey[]).map((key) => (
           <NumberSetting
             key={key}
@@ -106,20 +127,22 @@ function Rows(props: RowsProps) {
             decimals={0}
           />
         ))}
-      </SettingsCard>
+      </PresetCard>
       {limits === undefined ? null : (
-        <SettingsCard
+        <PresetCard
+          id="sessionTry"
+          drafts={drafts}
           scope="site"
           title={t("settings.pages.sessions.attempts")}
           lede={t("settings.pages.sessions.attemptsLede")}
+          defaults={defaults}
         >
           {(Object.keys(attempts) as AttemptKey[]).map((key) => (
             <NumberSetting key={key} drafts={drafts} setting={key} unit={t("unit.times")} />
           ))}
-        </SettingsCard>
+        </PresetCard>
       )}
-      <SettingsSubmit drafts={drafts} />
-    </>
+    </SettingsLayout>
   );
 }
 

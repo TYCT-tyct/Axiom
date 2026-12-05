@@ -1,10 +1,21 @@
-import { type Ask, Globe, type Language, type NavCounts, NavIcon, type NavPlace, NavRows, navPath } from "@axiom/ui";
+import {
+  type Ask,
+  Globe,
+  type Language,
+  LanguagePanel,
+  type NavCounts,
+  NavIcon,
+  type NavPlace,
+  NavRows,
+  navPath,
+  strokeFor24,
+} from "@axiom/ui";
 import { type MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { links } from "./links";
 import { Overlay } from "./overlay";
 import s from "./phone-menu.module.css";
-import { LanguagePanel, ThemeButton } from "./prefs-buttons";
+import { ThemeButton } from "./prefs-buttons";
 import { CloseIcon } from "./site-search";
 
 // PhoneMenu is the website's menu on a phone (topbar design 「手机菜单」): a sheet from the bottom titled 菜单 with a
@@ -47,7 +58,7 @@ export function PhoneMenu({
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth={strokeFor24(20)}
           aria-hidden="true"
         >
           <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />

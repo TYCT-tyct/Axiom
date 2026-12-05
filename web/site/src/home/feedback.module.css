@@ -58,7 +58,7 @@
   font-size: var(--fs14);
   color: var(--t1);
   cursor: pointer;
-  transition: background-color 200ms ease-out;
+  transition: background-color var(--d-base) var(--ease-in-water);
 }
 
 .quiet:hover {

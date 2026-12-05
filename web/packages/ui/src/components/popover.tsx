@@ -10,6 +10,8 @@ import {
 } from "react";
 import { board } from "../board-classes";
 import { classes } from "../classes";
+import { motion } from "../motion";
+import { usePresence } from "../presence";
 import s from "./popover.module.css";
 
 export type TriggerProps = {
@@ -24,11 +26,13 @@ export type TriggerProps = {
 const focusable = '[role^="menuitem"], button:not(:disabled), [href], input:not(:disabled), select, textarea';
 
 // Popover opens a panel under its trigger (.pw/.pm/.pm.r/.pm.open from AxApp/regions.css). The panel takes focus when
-// it opens; Esc closes it and gives focus back to the trigger; a press outside or focus leaving it closes it.
+// it opens; Esc closes it and gives focus back to the trigger; a press outside or focus leaving it closes it. A sheet
+// panel rises from the bottom of the window on a phone, as wide as the other sheets there.
 export function Popover({
   label,
   role = "dialog",
   align = "start",
+  sheet = false,
   trigger,
   onPanelKeyDown,
   children,
@@ -36,6 +40,7 @@ export function Popover({
   label: string;
   role?: "dialog" | "menu";
   align?: "start" | "end";
+  sheet?: boolean;
   trigger: (props: TriggerProps) => ReactNode;
   onPanelKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   children: (close: () => void) => ReactNode;
@@ -45,15 +50,15 @@ export function Popover({
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
+  // a sheet sinks for as long as a drawer leaves; the other panels go in 120ms
+  const panelState = usePresence(open, sheet ? motion.ms.base : motion.ms.hover);
   const close = useCallback(() => {
     setOpen(false);
     button.current?.focus();
   }, []);
   useOutsidePress(open, root, () => setOpen(false));
   useEffect(() => {
-    if (open) {
-      panel.current?.querySelector<HTMLElement>(focusable)?.focus();
-    }
+    if (open) panel.current?.querySelector<HTMLElement>(focusable)?.focus();
   }, [open]);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the keys and focus are the trigger's and the panel's, caught here.
@@ -68,9 +73,7 @@ export function Popover({
         }
       }}
       onBlur={(event) => {
-        if (open && !root.current?.contains(event.relatedTarget as Node | null)) {
-          setOpen(false);
-        }
+        if (open && !root.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
       }}
     >
       {trigger({
@@ -81,7 +84,7 @@ export function Popover({
         "aria-expanded": open,
         "aria-controls": open ? `${id}-panel` : undefined,
       })}
-      {open ? (
+      {panelState.mounted ? (
         // biome-ignore lint/a11y/noStaticElementInteractions: the role is menu or dialog, both interactive.
         // biome-ignore lint/a11y/useAriaPropsSupportedByRole: menu and dialog both take a label.
         <div
@@ -89,7 +92,16 @@ export function Popover({
           id={`${id}-panel`}
           role={role}
           aria-label={label}
-          className={classes(board.pm, board.open, align === "end" && board.r, s.panel, align === "end" && s.end)}
+          className={classes(
+            board.pm,
+            board.open,
+            align === "end" && board.r,
+            s.panel,
+            align === "end" && s.end,
+            sheet && s.sheet,
+            panelState.leaving && s.leaving,
+          )}
+          inert={panelState.leaving || undefined}
           onKeyDown={onPanelKeyDown}
         >
           {children(close)}

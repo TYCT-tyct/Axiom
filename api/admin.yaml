@@ -3098,8 +3098,8 @@ paths:
       description: >-
         Needs the password again and a code from the new secret. Stores the secret, makes the 10 recovery codes
         (shown only in this response) and replaces the user's sessions as described by `FactorChange`. Only for a user
-        who has not enabled it: once on, it stays on and cannot be replaced from the console (409); the person
-        who runs the deployment can reset it from the command line.
+        who has not enabled it: once on, it stays on (409) and `replaceTotp` replaces it; the person who runs the
+        deployment can reset it from the command line.
 
 
         Limits: failed codes count against the user's 10 an hour.
@@ -3116,6 +3116,45 @@ paths:
       responses:
         "200":
           description: Enabled.
+          headers:
+            Set-Cookie: {$ref: "#/components/headers/SetCookie"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/FactorChange"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/admin/v1/auth/totp/replace:
+    post:
+      operationId: replaceTotp
+      tags: [Session]
+      summary: Replace two-step verification's secret
+      description: >-
+        Needs a session that passed two-step verification and proof of the factor being replaced: a current TOTP
+        code or an unused recovery code in `current_code`. It also needs a code from the new secret, taken from
+        `beginTotpSetup`, which stores nothing until this call. The old secret and every unused recovery code stop
+        working, the user's other sessions end, and this device gets a new `mfa` session as `FactorChange` describes,
+        all in one transaction with the audit entry. A factor that is not on is a 409; a user who lost both the
+        authenticator and the recovery codes is reset from the command line.
+
+
+        Limits: failed current or new codes count against the user's 10 an hour, like sign-in's second factor.
+      security:
+        - session: []
+          csrf: []
+      x-axiom-level: mfa
+      x-axiom-permission: none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/TotpReplaceRequest"}
+      responses:
+        "200":
+          description: Replaced.
           headers:
             Set-Cookie: {$ref: "#/components/headers/SetCookie"}
           content:
@@ -3878,7 +3917,10 @@ paths:
       operationId: setUserSignIn
       tags: [Users]
       summary: Disable or enable user sign-in
-      description: Idempotent state change with reason and transactional audit. Restoring grants requires a historical grant and a subset of the operator's held permissions.
+      description: >-
+        Idempotent state change with reason and transactional audit. Disabling ends the user's sessions. An operator's
+        own sign-in is a 409 `self_change`, and disabling the last active administrator (a user who may sign in and
+        holds the built-in admin role) a 409 `last_admin`; a refusal changes and records nothing.
       security:
         - session: []
           csrf: []
@@ -3916,7 +3958,10 @@ paths:
       operationId: setPlatformGrant
       tags: [Users]
       summary: Revoke or restore a platform grant
-      description: Idempotent state change with reason and transactional audit. Restoring grants requires a historical grant and a subset of the operator's held permissions.
+      description: >-
+        Idempotent state change with reason and transactional audit. Restoring grants requires a historical grant and a
+        subset of the operator's held permissions. An operator's own grants are a 409 `self_change`, and revoking the
+        admin role of the last active administrator a 409 `last_admin`; a refusal changes and records nothing.
       security:
         - session: []
           csrf: []
@@ -4104,7 +4149,8 @@ paths:
       summary: Users
       description: >-
         Users newest first, of one site or all. `email_prefix` matches the start of the lower-cased email, so it uses
-        an index.
+        an index; `search` matches the start of the lower-cased email or of the user's name, the name of their own
+        account. Both are matched literally and without regard to case.
       security:
         - session: []
       x-axiom-level: mfa
@@ -4112,6 +4158,7 @@ paths:
       parameters:
         - {name: site_id, in: query, required: false, schema: {$ref: "#/components/schemas/SiteId"}}
         - {name: email_prefix, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 254}}
+        - {name: search, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 254}}
         - name: status
           in: query
           required: false
@@ -4127,6 +4174,36 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/UserList"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        default: {$ref: "#/components/responses/Failure"}
+  /api/admin/v1/accounts:
+    get:
+      operationId: listAccounts
+      tags: [Users]
+      summary: Accounts
+      description: >-
+        Accounts newest first, of one site or all, with their money and how many keys and members they have. `search`
+        matches the start of the lower-cased account name or of the email of the user whose own account it is,
+        literally and without regard to case.
+      security:
+        - session: []
+      x-axiom-level: mfa
+      x-axiom-permission: users.view
+      parameters:
+        - {name: site_id, in: query, required: false, schema: {$ref: "#/components/schemas/SiteId"}}
+        - {name: kind, in: query, required: false, schema: {type: string, enum: [personal, organization]}}
+        - {name: tier_id, in: query, required: false, schema: {$ref: "#/components/schemas/TierId"}}
+        - {name: search, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 254}}
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of accounts
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AccountList"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthenticated"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -9175,6 +9252,8 @@ components:
         - code_reused
         - email_unavailable
         - account_deactivated
+        - self_change
+        - last_admin
     OperationsOverview:
       type: object
       additionalProperties: false
@@ -9557,6 +9636,39 @@ components:
             When the newest announcement live on the account's site began, so the console can mark announcements it has
             not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an
             older node.
+        signed_in_at:
+          type: string
+          format: date-time
+          description: >-
+            When this session began: signing in, or the last change of the user's factors, which replaces the session.
+            Sent by the admin; absent on the console and on an older node.
+        max_expires_at:
+          type: string
+          format: date-time
+          description: >-
+            The latest the session lasts however much it is used, as the site's session settings cut it now. Sent by the
+            admin; absent on the console and on an older node.
+        idle_timeout_seconds:
+          type: integer
+          minimum: 1
+          description: >-
+            How long the session may go unused before it ends, as the site's session settings cut it now. Sent by the
+            admin; absent on the console and on an older node.
+        recovery_codes_left:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: >-
+            How many of the user's recovery codes still work; never the codes. Sent by the admin to a session that
+            passed two-step verification while the user has a TOTP factor; absent otherwise, on the console and on an
+            older node.
+        platform_roles:
+          type: array
+          description: >-
+            The names of the platform roles the user holds, for showing; the permissions decide what the session may
+            do. Sent by the admin to a session that passed two-step verification; absent before it, on the console and
+            on an older node.
+          items: {type: string}
     SessionConsent:
       type: object
       description: >-
@@ -9591,6 +9703,19 @@ components:
       properties:
         secret: {type: string, maxLength: 128}
         password: {type: string, maxLength: 256, description: "The user's password, asked again."}
+        code: {type: string, pattern: '^[0-9]{6}$', description: "A code from the new secret."}
+    TotpReplaceRequest:
+      type: object
+      required: [secret, current_code, code]
+      properties:
+        secret: {type: string, maxLength: 128, description: "The new TOTP secret in base32, from `beginTotpSetup`."}
+        current_code:
+          type: string
+          minLength: 6
+          maxLength: 19
+          description: >-
+            Proof of the factor being replaced: a current TOTP code (6 digits) or an unused recovery code
+            (xxxx-xxxx-xxxx-xxxx, case and hyphens ignored). The server tells them apart by shape.
         code: {type: string, pattern: '^[0-9]{6}$', description: "A code from the new secret."}
     RecoveryCodesRequest:
       type: object
@@ -11089,6 +11214,26 @@ components:
         sign_in_disabled: {type: boolean}
         created_at: {type: string, format: date-time}
         deactivated_at: {type: string, format: date-time, description: "When the user deactivated their account; absent while they have not. Irreversible."}
+        display_name: {type: string, description: "The user's name: the name of their own account. Absent on an older node."}
+        balance:
+          description: The balance of the user's own account, as `Balance.balance`. Absent on an older node.
+          allOf: [{$ref: "#/components/schemas/Money"}]
+        spent_this_month:
+          description: >-
+            What the user's own account spent this UTC month, as `Balance.spent_this_month`. Absent on an older node.
+          allOf: [{$ref: "#/components/schemas/Money"}]
+        last_active_at:
+          type: string
+          format: date-time
+          description: >-
+            The later of the last use of a key of the user's own account and the last request of a session of theirs
+            that was not signed out or revoked. Absent when there is neither, and on an older node.
+        platform_roles:
+          type: array
+          items: {type: string}
+          description: >-
+            The names of the platform roles the user holds and that are not revoked, in name order; empty for none.
+            Absent on an older node.
     UserList:
       type: object
       required: [data, next_cursor]
@@ -11096,6 +11241,38 @@ components:
         data:
           type: array
           items: {$ref: "#/components/schemas/UserSummary"}
+        next_cursor: {type: string, nullable: true, description: "Null on the last page."}
+    AccountSummary:
+      type: object
+      required: [id, site_id, name, kind, calls_suspended, tier, balance, spent_this_month, key_count, member_count, created_at]
+      properties:
+        id: {$ref: "#/components/schemas/AccountId"}
+        site_id: {$ref: "#/components/schemas/SiteId"}
+        name: {type: string}
+        kind: {type: string, enum: [personal, organization]}
+        calls_suspended: {type: boolean, description: "Whether an administrator paused the account's calls."}
+        tier: {$ref: "#/components/schemas/TierRef"}
+        balance:
+          description: As `Balance.balance`.
+          allOf: [{$ref: "#/components/schemas/Money"}]
+        spent_this_month:
+          description: What the account spent this UTC month, as `Balance.spent_this_month`.
+          allOf: [{$ref: "#/components/schemas/Money"}]
+        key_count:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The account's keys of every kind that are not deleted, as the limit `KeyLimits.max_keys` counts them.
+        member_count: {type: integer, format: int64, minimum: 0}
+        created_at: {type: string, format: date-time}
+        deactivated_at: {type: string, format: date-time, description: "When the owner deactivated the account; absent while they have not."}
+    AccountList:
+      type: object
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: {$ref: "#/components/schemas/AccountSummary"}
         next_cursor: {type: string, nullable: true, description: "Null on the last page."}
     AccountDetail:
       type: object

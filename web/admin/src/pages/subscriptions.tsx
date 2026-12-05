@@ -19,7 +19,7 @@ export default function Subscriptions() {
   const current = path === plans && showPlans ? plans : "/subscriptions";
   return (
     <PageBody>
-      <PageHead title={t("shell.nav.subs")} lede={current === plans ? t("subscriptions.plansLede") : undefined} />
+      <PageHead title={t("shell.nav.subs")} />
       <RouteTabs
         label={t("subscriptions.tabs.label")}
         current={current}

@@ -50,6 +50,8 @@ const codes = {
   code_reused: "这个验证码已经用过，请用验证器显示的下一个。",
   email_unavailable: "本站没有配置邮件，这一步要发邮件到你的邮箱，暂时不能完成。请联系站点管理员。",
   account_deactivated: "这个账号已经注销，不能再登录，也不能恢复。",
+  self_change: "不能停用自己，也不能改自己的角色，请另一位管理员来改。",
+  last_admin: "这是最后一位能登录的管理员，先让另一个人成为管理员。",
 } satisfies Record<ErrorCode, string>;
 
 // Messages the shared components show, in Chinese: the source every other language follows.
@@ -145,6 +147,17 @@ export default {
       body: "每条恢复码只能用一次，只显示这一次。请存到密码管理器或打印出来。",
       done: "我已保存",
     },
+    replace: {
+      title: "换一个验证器",
+      scan: "用新手机上的验证器 app 扫这个码。绑定成功后，旧的马上失效。",
+      manual: "扫不了的话，手动输入这串密钥",
+      copySecret: "复制密钥",
+      current: "现在验证器上的 6 位数字，或一个没用过的恢复码",
+      currentMissing: "输入现在验证器上的数字或一个恢复码",
+      code: "新验证器上显示的 6 位数字",
+      codeInvalid: "输入 6 位数字",
+      confirm: "绑定",
+    },
     regenerate: {
       title: "重新生成恢复码",
       body: "旧的恢复码会立刻作废，其他设备上的登录也会退出。",
@@ -156,6 +169,26 @@ export default {
     reload: "刷新",
   },
   copy: { copy: "复制", copied: "已复制", failed: "没能复制，请手动选中", id: "复制 ID" },
+  // A table's ticks and the bar of what they picked (the admin's adCk, adCkAll and adBulk): "3 个上游账号已选".
+  selection: {
+    all: "全选",
+    allIn: "全选{{section}}",
+    pick: "选择 {{name}}",
+    picked: "个{{unit}}已选",
+    region: "已选的{{unit}}",
+    clear: "清除",
+  },
+  // The few tags a name still carries, to remind of something (the design's 状态和标签); a state is a StatusDot.
+  reminder: {
+    disabled: "已停用",
+    lowBalance: "余额偏低",
+    new: "新出现",
+    unsaved: "没保存",
+    belowFloor: "低于底价",
+    aboveSale: "比售价高",
+    platformDefault: "平台默认",
+    default: "默认",
+  },
   presetRules,
   publicModels: {
     title: "模型与价格",

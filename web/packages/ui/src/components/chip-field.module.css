@@ -49,8 +49,8 @@
   color: var(--t3);
   cursor: pointer;
   transition:
-    color 250ms ease-out,
-    background-color 250ms ease-out;
+    color var(--d-hover) var(--ease-in-water),
+    background-color var(--d-hover) var(--ease-in-water);
 }
 
 .remove:hover {

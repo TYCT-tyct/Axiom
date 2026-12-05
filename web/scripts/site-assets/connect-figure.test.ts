@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { cut } from "./connect-figure.ts";
+import { cut, readFigure } from "./connect-figure.ts";
+import { parsePath } from "./path-data.ts";
 
 const web = join(import.meta.dirname, "../..");
 const outputs = cut(readFileSync(join(web, "packages/boards/inputs/Site.logic.html"), "utf8"));
@@ -20,6 +21,18 @@ it("takes the figure out of what is read", () => {
   const start = outputs["connect-figure.svg"]?.slice(0, 200) ?? "";
   expect(start).toContain('aria-hidden="true"');
   expect(start).not.toMatch(/role="img"|aria-label=/);
+});
+
+// The relative rewrite must land every point where the board put it: read both back to absolute tenths and compare.
+it("draws every path of the figure through the same points as the board", () => {
+  const board = readFigure(readFileSync(join(web, "packages/boards/inputs/Site.logic.html"), "utf8")).clean;
+  const ds = (svg: string) => [...svg.matchAll(/ d="([^"]*)"/g)].map((m) => parsePath(m[1] as string));
+  const svg = outputs["connect-figure.svg"] as string;
+  expect(ds(board).length).toBeGreaterThan(1500);
+  expect(ds(svg)).toEqual(ds(board));
+  // nothing but the path data changed, and it got shorter
+  expect(svg.replace(/ d="[^"]*"/g, "")).toBe(board.replace(/ d="[^"]*"/g, ""));
+  expect(svg.length).toBeLessThan(board.length * 0.7);
 });
 
 it("says the board's script changed shape when the figure's line is gone", () => {

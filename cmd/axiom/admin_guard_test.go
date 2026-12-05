@@ -165,6 +165,7 @@ var adminOperations = []adminOperation{
 	{"updateTier", http.MethodPatch, "/tiers/tier_00000000000000000000000000", `{"reason":"r"}`, "sites.manage", true},
 	{"setDefaultTier", http.MethodPut, "/tiers/tier_00000000000000000000000000/default", `{"reason":"r"}`, "sites.manage", true},
 	{"listUsers", http.MethodGet, "/users", "", "users.view", false},
+	{"listAccounts", http.MethodGet, "/accounts", "", "users.view", false},
 	{"listFeedback", http.MethodGet, "/feedback", "", "users.view", false},
 	{"getAccount", http.MethodGet, someAccount, "", "users.view", false},
 	{"listAccountKeys", http.MethodGet, someAccount + "/keys", "", "users.view", false},
@@ -258,6 +259,7 @@ var adminSessionOperations = []adminOperation{
 	{"beginTotpSetup", http.MethodPost, "/auth/totp/setup", "", "", false},
 	{"confirmTotpSetup", http.MethodPost, "/auth/totp/confirm", `{"secret":"JBSWY3DPEHPK3PXP","password":"p","code":"123456"}`, "", false},
 	{"regenerateRecoveryCodes", http.MethodPost, "/auth/recovery-codes", `{"code":"123456"}`, "", false},
+	{"replaceTotp", http.MethodPost, "/auth/totp/replace", `{"secret":"JBSWY3DPEHPK3PXP","current_code":"123456","code":"123456"}`, "", false},
 }
 
 func loadedAdminContract(t testing.TB) *contract {

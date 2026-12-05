@@ -16,14 +16,14 @@ const credit = `/approvals/${uuid(17, 1)}`;
 const approvePath = `**/api/admin/v1/operations/approvals/${uuid(17, 1)}/approve`;
 
 test.describe("operations approvals", () => {
-  test("lists what waits as cards that carry their reason, change and limit, and the decided ones as a table", async ({
+  test("lists what waits as a queue with the open proposal beside it, and the decided ones as a table", async ({
     page,
   }) => {
     const state = await open(page, "/approvals");
-    const cards = page.locator("section[aria-labelledby]");
-    await expect(cards).toHaveCount(4);
-    // Everything a decision needs is on the card: who and what, why (the agent's words and the server's grounds), what it
-    // changes, and how far the day's limit is.
+    const queue = page.getByRole("table", { name: zhText("approvals.board.queue.label") });
+    await expect(queue.getByRole("row")).toHaveCount(5);
+    // The first proposal is open beside the queue, with everything a decision needs: who and what, why (the agent's words
+    // and the server's grounds), what it changes, and how far the day's limit is.
     const gift = page.getByRole("region", { name: /Northwind/ });
     await expect(gift).toContainText(zhText("approvals.risk.gift"));
     await expect(gift.getByText(words("approvals.expiresIn_other"))).toBeVisible();
@@ -32,9 +32,11 @@ test.describe("operations approvals", () => {
     await expect(gift.getByText(zhText("approvals.board.diff.amount"))).toBeVisible();
     await expect(gift).toContainText("25.00");
     await expect(gift.getByText(/今日已批/)).toBeVisible();
-    // A top-up says the caps it went over, and a sale price what it was and what it will be.
+    // A top-up says the caps it went over, and a sale price what it was and what it will be, once opened from the queue.
+    await queue.getByRole("button", { name: /Relay One/ }).click();
     const topUp = page.getByRole("region", { name: /Relay One/ });
     await expect(topUp.getByText(words("approvals.why.single"))).toContainText("10.00");
+    await queue.getByRole("button", { name: /Claude Opus 5.5/ }).click();
     const price = page.getByRole("region", { name: /Claude Opus 5.5/ });
     await expect(price.getByText(zhText("models.item.input"))).toBeVisible();
     await expect(price).toContainText("4.5 USD");
@@ -54,8 +56,9 @@ test.describe("operations approvals", () => {
     await expect(table.getByRole("row")).toHaveCount(2);
   });
 
-  test("deciding a card says what was done and folds the card away", async ({ page }) => {
+  test("deciding the open proposal says what was done and takes it out of the queue", async ({ page }) => {
     const state = await open(page, "/approvals");
+    const queue = page.getByRole("table", { name: zhText("approvals.board.queue.label") });
     const gift = page.getByRole("region", { name: /Northwind/ });
     await gift.getByRole("button", { name: zhText("approvals.approve") }).click();
     await dialog(page).getByLabel(words("change.reasonRequired")).fill("checked the incident and the account");
@@ -64,8 +67,9 @@ test.describe("operations approvals", () => {
     await expect(gift).toHaveCount(0);
     expect(approvalsOf(state)[0]?.state).toBe("approved");
     expect(approvalsOf(state)[0]?.decision_reason).toBe("checked the incident and the account");
-    await expect(page.locator("section[aria-labelledby]")).toHaveCount(3);
+    await expect(queue.getByRole("row")).toHaveCount(4);
 
+    // The next one is open now; rejecting it leaves the queue again.
     const topUp = page.getByRole("region", { name: /Relay One/ });
     await topUp.getByRole("button", { name: zhText("approvals.reject") }).click();
     await send(page, "the balance is fine");
@@ -73,13 +77,60 @@ test.describe("operations approvals", () => {
     expect(approvalsOf(state)[1]?.state).toBe("rejected");
   });
 
-  test("a card whose time ran out is not offered for a decision", async ({ page }) => {
+  test("a proposal whose time ran out is not in the queue to be decided", async ({ page }) => {
     const state = await mockAdmin(page, "usual");
     signedInAs(state, "mfa");
     const first = approvalsOf(state)[0];
     if (first) first.expires_at = new Date(Date.now() - 60_000).toISOString();
     await page.goto("/approvals");
-    await expect(page.locator("section[aria-labelledby]")).toHaveCount(3);
+    const queue = page.getByRole("table", { name: zhText("approvals.board.queue.label") });
+    await expect(queue.getByRole("row")).toHaveCount(4);
+    await expect(page.getByRole("region", { name: /Northwind/ })).toHaveCount(0);
+  });
+
+  // Two low-risk grants are of one kind: they are ticked together and approved one by one, a request each.
+  test("ticks two low-risk grants and approves them together, one request each", async ({ page }) => {
+    const state = await mockAdmin(page, "usual");
+    signedInAs(state, "mfa");
+    const [first] = approvalsOf(state);
+    if (!first) throw new Error("the usual approvals have no grant");
+    approvalsOf(state).unshift({
+      ...first,
+      id: uuid(17, 9),
+      operation_id: uuid(18, 9),
+      summary: { ...(first.summary as object), account: "Fabrikam" },
+    });
+    const approved: string[] = [];
+    await page.route("**/api/admin/v1/operations/approvals/*/approve", (route) => {
+      approved.push(route.request().url().split("/").at(-2) ?? "");
+      return route.fallback();
+    });
+    await page.goto("/approvals");
+    const group = page.getByRole("table", { name: zhText("approvals.risk.gift") });
+    await expect(group.getByRole("row")).toHaveCount(3);
+    await group.getByRole("checkbox").first().click();
+    await page.getByRole("button", { name: zhText("approvals.board.bulk.action") }).click();
+    await expect(dialog(page)).toContainText("Fabrikam");
+    await expect(dialog(page)).toContainText("Northwind");
+    await send(page, "both are the same goodwill credit");
+    await expect(dialog(page)).toContainText(zhText("approvals.done.gift"));
+    expect(approved.toSorted()).toEqual([uuid(17, 1), uuid(17, 9)].toSorted());
+    // Nothing else waiting was touched.
+    expect(
+      approvalsOf(state)
+        .filter((one) => one.state === "pending")
+        .map((one) => one.id),
+    ).toEqual([uuid(17, 2), uuid(17, 3), uuid(17, 4)]);
+  });
+
+  test("on a narrow window a proposal opens in a drawer with the same buttons", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await open(page, "/approvals");
+    await expect(page.getByRole("region", { name: /Northwind/ })).toHaveCount(0);
+    await page.getByRole("button", { name: /Northwind/ }).click();
+    const drawer = page.getByRole("dialog", { name: /Northwind/ });
+    await expect(drawer.getByRole("button", { name: zhText("approvals.approve") })).toBeVisible();
+    await expect(drawer.getByRole("button", { name: zhText("approvals.reject") })).toBeVisible();
   });
 
   test("an approved credit grant says it was given, and the page offers no second decision", async ({ page }) => {

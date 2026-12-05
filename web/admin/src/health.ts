@@ -5,6 +5,7 @@
 //   each unresolved alert: 2, 10 at most;
 //   any credential at its concurrency ceiling: 3, once.
 // 90 or more is 运行正常, 70 to 89 需要留意, below that 有故障.
+import { successTone } from "@axiom/ui";
 
 export type Cause =
   | { kind: "line"; supplier: string; group: string; failures: number; calls: number; heavy: boolean }
@@ -36,10 +37,9 @@ const serving = new Set(["active", "low_balance"]);
 const failsOver = (line: { calls: number; failures: number }, percent: number) =>
   line.calls > 0 && line.failures * 100 > line.calls * percent;
 
-// How a line's success rate reads: the colour a rate has wherever one is shown, with the lines' own thresholds.
-export function rateTone(line: { calls: number; failures: number }): "ok" | "warn" | "bad" {
-  return failsOver(line, 3) ? "bad" : failsOver(line, 1) ? "warn" : "ok";
-}
+// How a line's success rate reads: the colour every rate has (successTone), whose thresholds the deductions share.
+export const rateTone = (line: { calls: number; failures: number }) =>
+  successTone(line.calls > 0 ? 1 - line.failures / line.calls : 1);
 
 const lineDeductions = (lines: HealthInput["lines"]): Deduction[] =>
   lines.flatMap((line) => {
@@ -49,17 +49,20 @@ const lineDeductions = (lines: HealthInput["lines"]): Deduction[] =>
       : [];
   });
 
-const balanceDeductions = (suppliers: HealthInput["suppliers"]): Deduction[] =>
+// The suppliers that route traffic whose balance lasts under 5 days: what the score takes points off for and what the
+// dashboard lists as needing a top-up.
+export const shortBalances = (suppliers: HealthInput["suppliers"]): { id: string; days: number }[] =>
   suppliers.flatMap((supplier) =>
     serving.has(supplier.status) && supplier.balanceDays !== undefined && supplier.balanceDays < balanceDays
-      ? [
-          {
-            points: balanceLoss,
-            cause: { kind: "balance" as const, supplier: supplier.id, days: supplier.balanceDays },
-          },
-        ]
+      ? [{ id: supplier.id, days: supplier.balanceDays }]
       : [],
   );
+
+const balanceDeductions = (suppliers: HealthInput["suppliers"]): Deduction[] =>
+  shortBalances(suppliers).map(({ id, days }) => ({
+    points: balanceLoss,
+    cause: { kind: "balance" as const, supplier: id, days },
+  }));
 
 const alertDeductions = (count: number): Deduction[] =>
   count > 0 ? [{ points: Math.min(alertCap, count * alertLoss), cause: { kind: "alerts", count } }] : [];

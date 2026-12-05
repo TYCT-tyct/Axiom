@@ -9,7 +9,11 @@
   border-radius: var(--r8);
   box-shadow: inset 0 0 0 var(--bw) var(--line2);
   color: var(--t2);
-  transition: box-shadow 250ms ease-out;
+  transition: box-shadow var(--d-hover) var(--ease-in-water);
+}
+
+.search:hover {
+  --icon-hover: 1;
 }
 
 .search:focus-within {
@@ -40,7 +44,7 @@
   border-radius: var(--r8);
   color: var(--t1);
   cursor: pointer;
-  transition: background-color 150ms ease-out;
+  transition: background-color var(--d-hover) var(--ease-in-water);
 }
 
 .row:hover,
@@ -81,7 +85,7 @@
   font-size: var(--fs14);
   line-height: 20px;
   color: var(--t2);
-  transition: color 250ms ease-out;
+  transition: color var(--d-hover) var(--ease-in-water);
 }
 
 .askButton {
@@ -102,4 +106,37 @@
 .ask:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
+}
+
+/* the list in a panel of its own; a phone's sheet takes the width of the window */
+.panel {
+  width: 288px;
+}
+
+/* the settings' select on the board's field (.qin): the language, and the arrow at the end */
+.select {
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs14);
+  cursor: pointer;
+  transition: var(--tx-colour);
+}
+
+.select:hover,
+.select[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 599px) {
+  .panel {
+    width: auto;
+  }
 }

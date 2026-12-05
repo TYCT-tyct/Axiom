@@ -1667,8 +1667,8 @@ paths:
       description: >-
         Needs the password again and a code from the new secret. Stores the secret, makes the 10 recovery codes
         (shown only in this response) and replaces the user's sessions as described by `FactorChange`. Only for a user
-        who has not enabled it: once on, it stays on and cannot be replaced from the console (409); the person
-        who runs the deployment can reset it from the command line.
+        who has not enabled it: once on, it stays on (409) and `replaceTotp` replaces it; the person who runs the
+        deployment can reset it from the command line.
 
 
         Limits: failed codes count against the user's 10 an hour.
@@ -4728,6 +4728,8 @@ components:
         - code_reused
         - email_unavailable
         - account_deactivated
+        - self_change
+        - last_admin
     SubscriptionCredit:
       type: string
       pattern: '^(0|[1-9][0-9]*)$'
@@ -5010,6 +5012,39 @@ components:
             When the newest announcement live on the account's site began, so the console can mark announcements it has
             not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an
             older node.
+        signed_in_at:
+          type: string
+          format: date-time
+          description: >-
+            When this session began: signing in, or the last change of the user's factors, which replaces the session.
+            Sent by the admin; absent on the console and on an older node.
+        max_expires_at:
+          type: string
+          format: date-time
+          description: >-
+            The latest the session lasts however much it is used, as the site's session settings cut it now. Sent by the
+            admin; absent on the console and on an older node.
+        idle_timeout_seconds:
+          type: integer
+          minimum: 1
+          description: >-
+            How long the session may go unused before it ends, as the site's session settings cut it now. Sent by the
+            admin; absent on the console and on an older node.
+        recovery_codes_left:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: >-
+            How many of the user's recovery codes still work; never the codes. Sent by the admin to a session that
+            passed two-step verification while the user has a TOTP factor; absent otherwise, on the console and on an
+            older node.
+        platform_roles:
+          type: array
+          description: >-
+            The names of the platform roles the user holds, for showing; the permissions decide what the session may
+            do. Sent by the admin to a session that passed two-step verification; absent before it, on the console and
+            on an older node.
+          items: {type: string}
     SessionList:
       type: object
       properties:

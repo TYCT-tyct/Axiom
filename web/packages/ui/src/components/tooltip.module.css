@@ -41,7 +41,18 @@
   overflow-wrap: anywhere;
   text-align: left;
   pointer-events: none;
-  animation: in var(--dur) var(--ease) both;
+  animation: in var(--d-base) var(--ease-in-water) both;
+}
+
+/* Leaving, the tip only fades, in 120ms on the leaving curve. */
+.leaving {
+  animation: out var(--d-hover) var(--ease-out-water) both;
+}
+
+@keyframes out {
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes in {

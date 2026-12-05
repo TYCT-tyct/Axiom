@@ -4,9 +4,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PriceEnvelopeDialog } from "./operations-exec-dialogs";
 import { type NumberSpec, numberText, numberValid } from "./setting-fields";
-import { NumberSetting, SettingsCard } from "./setting-rows";
+import { PresetCard } from "./setting-preset-card";
+import { NumberSetting, SettingsCard, useCardScope } from "./setting-rows";
 import { countOf, scaledOf, scaledText, within } from "./setting-units";
-import { SettingsSubmit, type SettingValue, useSettingDrafts } from "./settings-drafts";
+import { type SettingDrafts, type SettingValue, useSettingDrafts } from "./settings-drafts";
+import { SettingsLayout } from "./settings-layout";
 
 type SiteId = AdminSchemas["SiteId"];
 type Limits = AdminSchemas["OperationsAgentLimits"];
@@ -58,6 +60,16 @@ function envelopeOf(key: EnvelopeKey, text: string): number | undefined {
 }
 
 type Values = Record<Key, SettingValue>;
+
+// What the API says applies where nothing is set: a limit's ceiling is also its default. The envelope has none.
+function defaultsOf(view: Limits): Partial<Record<LimitKey, SettingValue>> {
+  const defaults: Partial<Record<LimitKey, SettingValue>> = {};
+  for (const key of Object.keys(limits) as LimitKey[]) {
+    const ceiling = view[limits[key].ceiling] as number | undefined;
+    if (ceiling !== undefined) defaults[key] = String(ceiling);
+  }
+  return defaults;
+}
 
 // limitsBody is the agent limits as the rows say them; a limit the node does not report stays out, and so keeps what it is.
 function limitsBody(view: Limits, values: Values): Omit<AdminSchemas["OperationsAgentLimitsUpdate"], "reason"> {
@@ -111,6 +123,79 @@ function useAgentDrafts(siteId: SiteId, view: Limits, held: Envelope | undefined
   });
 }
 
+type Drafts = SettingDrafts<Key>;
+
+// The agent's execution limits: the rows the node reports, with the levels where it reports all four.
+function ExecutionCard({ drafts, view }: { drafts: Drafts; view: Limits }) {
+  const { t } = useTranslation();
+  const rows = (
+    <>
+      {view.requests_per_minute === undefined ? null : (
+        <NumberSetting drafts={drafts} setting="agent.requests" unit={t("unit.times")} />
+      )}
+      {view.money_writes_per_minute === undefined ? null : (
+        <NumberSetting drafts={drafts} setting="agent.moneyMinute" unit={t("unit.times")} />
+      )}
+      {view.money_writes_per_hour === undefined ? null : (
+        <NumberSetting drafts={drafts} setting="agent.moneyHour" unit={t("unit.times")} />
+      )}
+      <NumberSetting drafts={drafts} setting="agent.alertsHour" unit={t("unit.items")} />
+    </>
+  );
+  // The levels set the four limits together, so they are offered where the node reports all four.
+  const whole =
+    view.requests_per_minute !== undefined &&
+    view.money_writes_per_minute !== undefined &&
+    view.money_writes_per_hour !== undefined;
+  const title = t("settings.pages.agent.execution");
+  if (!whole) {
+    return (
+      <SettingsCard scope="platform" title={title}>
+        {rows}
+      </SettingsCard>
+    );
+  }
+  return (
+    <PresetCard id="agentExecution" drafts={drafts} scope="platform" title={title} defaults={defaultsOf(view)}>
+      {rows}
+    </PresetCard>
+  );
+}
+
+// The envelope the agent's price changes keep to: its rows, or for a site that has none the card that makes one.
+function EnvelopeCard({ drafts, siteId, held }: { drafts: Drafts; siteId: SiteId; held: Envelope | undefined }) {
+  const { t } = useTranslation();
+  const cardScope = useCardScope("site");
+  const [creating, setCreating] = useState(false);
+  const words = { title: t("settings.pages.agent.range"), lede: t("settings.pages.agent.rangeLede") };
+  if (held) {
+    return (
+      <PresetCard id="agentEnvelope" drafts={drafts} scope="site" {...words} defaults={{}}>
+        <NumberSetting drafts={drafts} setting="agent.margin" unit={t("unit.percent")} decimals={2} />
+        <NumberSetting drafts={drafts} setting="agent.dailyChange" unit={t("unit.percent")} decimals={2} />
+        <NumberSetting drafts={drafts} setting="agent.dailyChanges" unit={t("unit.times")} />
+        <NumberSetting drafts={drafts} setting="agent.dailyModels" unit={t("unit.count")} />
+      </PresetCard>
+    );
+  }
+  return (
+    <>
+      <Card
+        {...words}
+        scope={cardScope}
+        actions={
+          <ActionButton size="sm" icon="plus" onClick={() => setCreating(true)}>
+            {t("operations.limits.envelope.new")}
+          </ActionButton>
+        }
+      >
+        <Text tone="muted">{t("operations.limits.envelope.emptyBody")}</Text>
+      </Card>
+      {creating ? <PriceEnvelopeDialog defaultSiteId={siteId} onClose={() => setCreating(false)} /> : null}
+    </>
+  );
+}
+
 export function AgentLimitsRows({
   siteId,
   limits: view,
@@ -123,50 +208,11 @@ export function AgentLimitsRows({
   // whether the node answers for envelopes at all, so that none for this site can be set
   envelopesKnown: boolean;
 }) {
-  const { t } = useTranslation();
-  const [creating, setCreating] = useState(false);
-  const shown = view ?? {};
-  const drafts = useAgentDrafts(siteId, shown, held);
+  const drafts = useAgentDrafts(siteId, view ?? {}, held);
   return (
-    <>
-      {view === undefined ? null : (
-        <SettingsCard scope="platform" title={t("settings.pages.agent.execution")}>
-          {view.requests_per_minute === undefined ? null : (
-            <NumberSetting drafts={drafts} setting="agent.requests" unit={t("unit.times")} />
-          )}
-          {view.money_writes_per_minute === undefined ? null : (
-            <NumberSetting drafts={drafts} setting="agent.moneyMinute" unit={t("unit.times")} />
-          )}
-          {view.money_writes_per_hour === undefined ? null : (
-            <NumberSetting drafts={drafts} setting="agent.moneyHour" unit={t("unit.times")} />
-          )}
-          <NumberSetting drafts={drafts} setting="agent.alertsHour" unit={t("unit.items")} />
-        </SettingsCard>
-      )}
-      {held ? (
-        <SettingsCard scope="site" title={t("settings.pages.agent.range")} lede={t("settings.pages.agent.rangeLede")}>
-          <NumberSetting drafts={drafts} setting="agent.margin" unit={t("unit.percent")} decimals={2} />
-          <NumberSetting drafts={drafts} setting="agent.dailyChange" unit={t("unit.percent")} decimals={2} />
-          <NumberSetting drafts={drafts} setting="agent.dailyChanges" unit={t("unit.times")} />
-          <NumberSetting drafts={drafts} setting="agent.dailyModels" unit={t("unit.count")} />
-        </SettingsCard>
-      ) : null}
-      {held || !envelopesKnown ? null : (
-        <Card
-          title={t("settings.pages.agent.range")}
-          lede={t("settings.pages.agent.rangeLede")}
-          scope={{ label: t("scope.site"), tip: t("scope.siteTip") }}
-          actions={
-            <ActionButton size="sm" icon="plus" onClick={() => setCreating(true)}>
-              {t("operations.limits.envelope.new")}
-            </ActionButton>
-          }
-        >
-          <Text tone="muted">{t("operations.limits.envelope.emptyBody")}</Text>
-        </Card>
-      )}
-      {creating ? <PriceEnvelopeDialog defaultSiteId={siteId} onClose={() => setCreating(false)} /> : null}
-      <SettingsSubmit drafts={drafts} />
-    </>
+    <SettingsLayout drafts={drafts} page="agent" siteId={siteId}>
+      {view === undefined ? null : <ExecutionCard drafts={drafts} view={view} />}
+      {held || envelopesKnown ? <EnvelopeCard drafts={drafts} siteId={siteId} held={held} /> : null}
+    </SettingsLayout>
   );
 }

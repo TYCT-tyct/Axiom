@@ -2,7 +2,7 @@
 import type { Schemas } from "@axiom/api";
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vitest";
-import { answer, render, setUpPages } from "../testing";
+import { answer, press, render, setUpPages } from "../testing";
 import Overview from "./overview";
 
 // The overview rendered against a mocked console: the live bar, the first-token card, the forecast, the year card, the
@@ -112,6 +112,16 @@ vi.mock("../board", () => ({ useWide: () => true }));
 vi.mock("@axiom/app", async (importOriginal) => (await import("../testing")).everyPermission(importOriginal));
 
 setUpPages();
+
+// A flat year is 364 plain squares; the three faces of each tower exist only once the user asks for the 3D view.
+it("draws the year's towers' faces only after the switch to 3D", async () => {
+  const { container } = await render(<Overview />);
+  const faces = () => container.querySelectorAll(".yrsv g[data-i] polygon").length;
+  expect(container.querySelectorAll(".yrsv g[data-i] rect")).toHaveLength(364);
+  expect(faces()).toBe(0);
+  await press(container, /^(立体|3D)$/);
+  expect(faces()).toBe(364 * 3);
+});
 
 it("draws the live bar, the first-token card, the forecast, the year card and the recent requests", async () => {
   const { container } = await render(<Overview />);

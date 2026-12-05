@@ -86,6 +86,16 @@
     box-shadow: inset 0 0 0 var(--bw) var(--line2);
   }
 
+  /* A floating surface over the page (a menu panel, a bubble): the pop colour, its edge and the floating shadow. */
+  .floating {
+    border-radius: var(--r12);
+    background: var(--pop);
+    box-shadow:
+      0 0 0 var(--bw) var(--line2),
+      var(--floatSh);
+    color: var(--t1);
+  }
+
   /* The box of a control that has no border of its own: its height, its edge and its text. */
   .control36 {
     all: unset;
@@ -107,7 +117,7 @@
     font-size: var(--fs14);
     color: var(--t1);
     cursor: pointer;
-    transition: background-color 150ms ease-out;
+    transition: background-color var(--d-hover) var(--ease-in-water);
   }
 
   /* An icon button on the bar, 44 points. */
@@ -137,9 +147,7 @@
     font-size: var(--fs14);
     white-space: nowrap;
     cursor: pointer;
-    transition:
-      background-color 250ms ease-out,
-      color 250ms ease-out;
+    transition: var(--tx-colour);
   }
 
   /* A small chip with a hairline round it. */
@@ -156,7 +164,7 @@
     box-shadow: inset 0 0 0 var(--bw) var(--line3);
     font-size: var(--fs12);
     cursor: pointer;
-    transition: background-color 150ms ease-out;
+    transition: background-color var(--d-hover) var(--ease-in-water);
   }
 
   /* A count in a dark pill beside a label. */
@@ -235,5 +243,39 @@
       height: 44px;
       transform: translate(-50%, -50%);
     }
+  }
+  /* A row or a cell that opens something: the pointer and the wash under it. Its focus ring stays the component's own,
+     as the boards' link rule sits above this layer. */
+  .pressWash {
+    cursor: pointer;
+    transition: background-color var(--d-hover) var(--ease-in-water);
+  }
+
+  .pressWash:hover {
+    background: var(--hover);
+  }
+
+  /* A quiet button with no frame (a list's 「再看」, a board's 「展开更多」): muted text that darkens on a wash under the
+     pointer. Its size and focus ring are the component's. */
+  .moreButton {
+    all: unset;
+    color: var(--t2);
+    cursor: pointer;
+    transition: var(--tx-colour);
+  }
+
+  .moreButton:hover {
+    background: var(--hover);
+    color: var(--t1);
+  }
+
+  /* The check mark inside a tick box: hidden and shrunk until the box is on (the component's own on rule shows it). */
+  .tickMark svg {
+    color: var(--page);
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity var(--d-hover) var(--ease-in-water),
+      transform var(--d-base) var(--ease-in-water);
   }
 }

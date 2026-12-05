@@ -122,7 +122,7 @@
 
 ## 管理接口
 
-管理处理器在 `cmd/axiom`，函数收调用方平台范围的事务，在目标行锁内读前值、写、同事务记审计，写后由组装层 `Refresh`：`SiteSettings`、`SiteLoginLimits`、`ReadSystemSettings`、`ReadSiteBrand`、`SiteKeyLimits`、`AccountKeyLimits`、`SiteWorkspaceLimit`、`AccountWorkspaceLimit`、`RateLimit`、`LegalDocumentHistory`、`CurrentSiteLogo`（各有对应的 `Set…`/`Publish…`），`SetAccountSuspended`、`SetUserSignInDisabled`、`SetAccountTier`、`UserPlatformGrants`、`SetPlatformGrantRevoked`，以及只读的 `Site`、`MainSite`、`Tiers`、`Users`（新的在前，键集分页）、`Account`、`SiteLogoByHash`、`ReadNewUsers`。越界是 `*SettingError`（带接口字段名），目标不存在是 `ErrNotFound`。`ParseLogo` 是 logo 唯一的解析入口。
+管理处理器在 `cmd/axiom`，函数收平台范围的事务，锁目标行读前值、写、同事务记审计，写后由组装层 `Refresh`：`SiteSettings`、`SiteLoginLimits`、`ReadSystemSettings`、`ReadSiteBrand`、`SiteKeyLimits`、`AccountKeyLimits`、`SiteWorkspaceLimit`、`AccountWorkspaceLimit`、`RateLimit`、`LegalDocumentHistory`、`CurrentSiteLogo`（各有 `Set…`/`Publish…`），`SetAccountSuspended`、`SetUserSignInDisabled`、`SetAccountTier`、`UserPlatformGrants`、`SetPlatformGrantRevoked`，以及只读的 `Site`、`MainSite`、`Tiers`、`Users`、`Accounts`（新的在前，键集分页）、`WorkspacesOf`、`Account`、`SiteLogoByHash`、`ReadNewUsers`。越界 `*SettingError`，不存在 `ErrNotFound`。logo 只经 `ParseLogo` 解析。
 
 内置角色（迁移写入，以后加权限也只用迁移改）：
 

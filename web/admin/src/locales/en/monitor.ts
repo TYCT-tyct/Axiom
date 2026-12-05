@@ -16,7 +16,7 @@ export default {
   empty: {
     title: "No requests yet",
     body: "There were no requests in this period. Once there are, the request volume, latency and failures show up here.",
-    action: "View channels",
+    action: "View upstream accounts",
   },
   notBuilt: {
     title: "The monitor summary is not available yet",
@@ -54,7 +54,7 @@ export default {
   switchNote: "Moved to the next line after a failure",
   requests: {
     title: "Requests",
-    per: { "1h": "Per minute", "24h": "Per hour" },
+    per: { "1h": "Per minute", "2m": "Per 2 minutes", "24h": "Per hour" },
     ok: "Succeeded",
     failed: "Failed",
     empty: "No data in this period yet",
@@ -71,7 +71,8 @@ export default {
     count_one: "{{n}} call",
     count_other: "{{n}} calls",
     none: "No call failed in this period.",
-    legend: "Red is the upstream's fault, grey is the request's own.",
+    upstream: "Upstream",
+    own: "The request itself",
     kind: { upstream_error: "Upstream error", timeout: "Timed out", no_endpoint: "No line available" },
   },
   spread: {

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { dialog, open, send } from "./admin-page.ts";
+import { dialog, open, reviewButton, send, unfold } from "./admin-page.ts";
 import { apps } from "./apps.ts";
 import { words, zhText } from "./words.ts";
 
@@ -13,6 +13,7 @@ test("registration is changed in its rows and submitted in one dialog with one r
   page,
 }) => {
   const state = await open(page, "/settings/registration");
+  await unfold(page);
   await page.getByLabel(words("setting.registration.burst")).fill("30");
   await expect(page.getByText(words("drafts.pending_other"))).toBeVisible();
   await page
@@ -24,7 +25,7 @@ test("registration is changed in its rows and submitted in one dialog with one r
     .getByRole("button", { name: words("drafts.stay") })
     .click();
   await expect(h1(page, words("shell.nav.registration"))).toBeVisible();
-  await page.getByRole("button", { name: new RegExp(zhText("drafts.review")) }).click();
+  await reviewButton(page).click();
   await expect(dialog(page).locator("del")).toHaveText("20");
   await expect(dialog(page).locator("ins")).toHaveText("30");
   await send(page);

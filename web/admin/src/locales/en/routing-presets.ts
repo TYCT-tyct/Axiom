@@ -1,15 +1,7 @@
 export default {
   title: "Routing",
   tabs: { label: "Routing sections", presets: "Presets", defaults: "Defaults and limits", sources: "Source classes" },
-  lede: {
-    presets: "A preset decides which line a request goes to first, and which next when that one fails.",
-    defaults:
-      "A request that names no preset takes the first one set, looking at the account, the workspace, the site, then the platform.",
-    sources:
-      "Where lines come from. They are matched in order, and the first that fits is the line’s source. Users can pick lines by source on the model page.",
-  },
   scope: { label: "Scope", all: "All", platform: "Platform", site: "This site" },
-  defaultTag: { platform: "Platform default", site: "Site default" },
   open: "Open {{name}}",
   version: "Version {{version}}",
   drawer: { previous: "Previous preset", next: "Next preset" },
@@ -54,7 +46,6 @@ export default {
     version: "Version",
   },
   system: "System",
-  disabled: "Disabled",
   keys: {
     system: "Every unbound key",
     unknown: "Not given by the node",

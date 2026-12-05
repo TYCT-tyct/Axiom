@@ -17,9 +17,7 @@
   color: var(--t2);
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color 250ms ease-out,
-    color 250ms ease-out;
+  transition: var(--tx-colour);
 }
 
 .icon {
@@ -32,6 +30,10 @@
 .globe[aria-expanded="true"] {
   background: var(--hover);
   color: var(--t1);
+}
+
+.globe:hover {
+  --icon-hover: 1;
 }
 
 .globe:focus-visible,
@@ -61,7 +63,7 @@
   opacity: 0;
   pointer-events: none;
   transform: translateX(-50%);
-  transition: opacity 250ms ease-out;
+  transition: opacity var(--d-base) var(--ease-in-water);
 }
 
 /* in the phone's menu sheet the bar's last line is at the bottom, so the hint goes above the icon */
@@ -72,10 +74,6 @@
 
 .hint[data-on] {
   opacity: 1;
-}
-
-.panel {
-  width: 288px;
 }
 
 @media (width >= 640px) {

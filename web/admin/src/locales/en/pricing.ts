@@ -32,14 +32,6 @@ export default {
     rates: "Exchange rates",
     policy: "Policy",
   },
-  lede: {
-    rules:
-      "How a sale price is made from the reference price. When several rules fit a model, the one with the most specific target wins.",
-    rates:
-      "Costs a supplier settles in a foreign currency are turned into the site’s with these rates. They never change by themselves; a person confirms each.",
-    policy:
-      "The checks every publication of a sale price passes: the floor, the pace of change, and the fee for a key of one’s own.",
-  },
   sale: {
     empty: "No model can be priced yet",
     open: "Open the price of {{model}}",

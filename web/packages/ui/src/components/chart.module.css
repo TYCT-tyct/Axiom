@@ -69,7 +69,7 @@
   fill: var(--sc);
   transform-box: fill-box;
   transform-origin: bottom;
-  animation: grow var(--dur) var(--ease) both;
+  animation: grow var(--d-base) var(--ease-in-water) both;
 }
 
 .line,
@@ -83,7 +83,7 @@
 
 .line {
   stroke-width: 2;
-  animation: fade var(--dur) var(--ease) both;
+  animation: fade var(--d-base) var(--ease-in-water) both;
 }
 
 .dot {
@@ -214,7 +214,7 @@
   font-size: var(--fs12);
   pointer-events: none;
   transform: translate(-50%, 0);
-  animation: tip var(--dur) var(--ease) both;
+  animation: tip var(--d-base) var(--ease-in-water) both;
 }
 
 .tip > b {

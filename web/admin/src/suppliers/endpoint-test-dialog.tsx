@@ -1,9 +1,9 @@
 import { type AdminSchemas, ApiError, adminApi, fetchWithin, unwrapChange } from "@axiom/api";
 import { TestProgress } from "@axiom/boards/ds";
-import { Cluster, CopyButton, Facts, Select, Stack, Tag, Text, useFormat } from "@axiom/ui";
+import { Cluster, CopyButton, Facts, Select, Stack, StatusDot, Text, useFormat } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog } from "../change";
-import { Code, State } from "../parts";
+import { Code } from "../parts";
 import { duration, testFormats } from "./endpoint-test";
 
 type Endpoint = AdminSchemas["SupplierEndpoint"];
@@ -80,9 +80,9 @@ function Waiting() {
   );
 }
 
-const outcomes = { passed: "good", failed: "bad", inconclusive: "warn" } as const satisfies Record<
+const outcomes = { passed: "ok", failed: "bad", inconclusive: "warn" } as const satisfies Record<
   Result["outcome"],
-  "good" | "warn" | "bad"
+  "ok" | "warn" | "bad"
 >;
 
 // Verdict is what the test found, first and in words, then the facts to look it up by: the timings, the cost booked
@@ -96,7 +96,7 @@ function Verdict({ result }: { result: Result }) {
     <Stack>
       <div role="status">
         <Stack gap={8}>
-          <State tone={outcomes[result.outcome]}>{t(`suppliers.test.outcome.${result.outcome}.title`)}</State>
+          <StatusDot tone={outcomes[result.outcome]}>{t(`suppliers.test.outcome.${result.outcome}.title`)}</StatusDot>
           <Text tone="muted">{t(`suppliers.test.outcome.${result.outcome}.body`, { cause, scope })}</Text>
         </Stack>
       </div>
@@ -106,7 +106,9 @@ function Verdict({ result }: { result: Result }) {
             t("suppliers.test.model"),
             <Cluster key="model" gap={8}>
               <Code>{result.upstream_model}</Code>
-              <Tag>{t(`suppliers.test.format_${result.format}`)}</Tag>
+              <Text as="span" tone="muted">
+                {t(`suppliers.test.format_${result.format}`)}
+              </Text>
             </Cluster>,
           ],
           [t("suppliers.test.status"), status],

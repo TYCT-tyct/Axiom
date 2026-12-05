@@ -13,7 +13,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .dim:where(.board.ax.ov, .board.ax.ov *){color:var(--text2)}
 .board a:focus-visible:where(.board.ax.ov, .board.ax.ov *),.board button:focus-visible:where(.board.ax.ov, .board.ax.ov *){outline:2px solid var(--focus);outline-offset:2px}
 .frame:where(.board.ax.ov, .board.ax.ov *){position:relative;overflow:hidden;isolation:isolate;background:var(--bg)}
-.btn:where(.board.ax.ov, .board.ax.ov *){display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:8px;font-size:16px;line-height:26px;font-weight:500;white-space:nowrap;transition:background-color 250ms ease-out,color 250ms ease-out,box-shadow 250ms ease-out,opacity 250ms ease-out}
+.btn:where(.board.ax.ov, .board.ax.ov *){display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:8px;font-size:16px;line-height:26px;font-weight:500;white-space:nowrap;transition:background-color var(--d-hover) var(--ease-in-water),color var(--d-hover) var(--ease-in-water),box-shadow var(--d-hover) var(--ease-in-water),opacity var(--d-base) var(--ease-in-water)}
 .btn.sm:where(.board.ax.ov, .board.ax.ov *){height:36px;padding:0 14px}
 .cta:where(.board.ax.ov, .board.ax.ov *){display:flex;gap:12px;margin-top:32px}
 .spec:where(.board.ax.ov, .board.ax.ov *){padding:120px 120px 160px}
@@ -36,9 +36,9 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ax .sp div:where(.board.ax.ov, .board.ax.ov *){display:flex;align-items:center;gap:12px}
 .ax .sp i:where(.board.ax.ov, .board.ax.ov *){display:block;height:10px;border-radius:3px;background:var(--accentSoft)}
 .ax .ic:where(.board.ax.ov, .board.ax.ov *){width:20px;height:20px;flex:none;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.ax .ic .f:where(.board.ax.ov, .board.ax.ov *){opacity:0;fill:currentColor;stroke:currentColor;transition:opacity var(--dur) var(--ease)}
-.ax .ic .o:where(.board.ax.ov, .board.ax.ov *){transition:opacity var(--dur) var(--ease)}
-.ax .ic g > *:where(.board.ax.ov, .board.ax.ov *),.ax .ic .o *:where(.board.ax.ov, .board.ax.ov *),.ax .ic .f *:where(.board.ax.ov, .board.ax.ov *){transition:transform var(--dur) var(--easeB);transform-box:fill-box;transform-origin:center}
+.ax .ic .f:where(.board.ax.ov, .board.ax.ov *){opacity:0;fill:currentColor;stroke:currentColor;transition:opacity var(--d-base) var(--ease-in-water)}
+.ax .ic .o:where(.board.ax.ov, .board.ax.ov *){transition:opacity var(--d-base) var(--ease-in-water)}
+.ax .ic g > *:where(.board.ax.ov, .board.ax.ov *),.ax .ic .o *:where(.board.ax.ov, .board.ax.ov *),.ax .ic .f *:where(.board.ax.ov, .board.ax.ov *){transition:transform var(--d-base) var(--ease-tide);transform-box:fill-box;transform-origin:center}
 .ax :is(.icc,.ni,.btn,.ib,.mi,.inp):hover .ic-overview .a1:where(.board.ax.ov, .board.ax.ov *){transform:translateY(-1px)}
 .ax :is(.icc,.ni):hover .ic-overview .a3:where(.board.ax.ov, .board.ax.ov *){transform:translateY(1px)}
 .ax :is(.icc,.ni):hover .ic-keys .a1:where(.board.ax.ov, .board.ax.ov *){transform:rotate(-24deg)}
@@ -48,19 +48,19 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ax .ic-usage rect:where(.board.ax.ov, .board.ax.ov *){transform-origin:bottom}
 .ax :is(.icc,.ni):hover .ic-wallet .a1:where(.board.ax.ov, .board.ax.ov *){transform:translateY(-1.5px) rotate(-6deg)}
 .ax :is(.icc,.ni):hover .ic-wallet .a3:where(.board.ax.ov, .board.ax.ov *){transform:translateX(-1.5px)}
-.ax .ic-route .a1:where(.board.ax.ov, .board.ax.ov *){stroke-dasharray:3 2.2;stroke-dashoffset:0;transition:stroke-dashoffset 250ms linear}
+.ax .ic-route .a1:where(.board.ax.ov, .board.ax.ov *){stroke-dasharray:3 2.2;stroke-dashoffset:0;transition:stroke-dashoffset var(--d-base) var(--ease-tide)}
 .ax .ic-route .f .a1:where(.board.ax.ov, .board.ax.ov *){stroke-dasharray:none}
 .ax :is(.icc,.ni):hover .ic-route .o .a1:where(.board.ax.ov, .board.ax.ov *){stroke-dashoffset:-10.4}
 .ax :is(.icc,.inp):hover .ic-search .a1:where(.board.ax.ov, .board.ax.ov *){transform:rotate(-12deg)}
 .ax .ic-search .a1:where(.board.ax.ov, .board.ax.ov *){transform-box:view-box;transform-origin:8.75px 8.75px}
 .ax :is(.icc,.btn):hover .ic-plus .a1:where(.board.ax.ov, .board.ax.ov *){transform:rotate(90deg)}
 .ax :is(.icc,.btn):hover .ic-export .a1:where(.board.ax.ov, .board.ax.ov *){transform:translateY(1.5px)}
-.ax .ni:where(.board.ax.ov, .board.ax.ov *){display:flex;align-items:center;gap:12px;height:36px;padding:0 10px;border-radius:8px;color:var(--t2);cursor:pointer;transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+.ax .ni:where(.board.ax.ov, .board.ax.ov *){display:flex;align-items:center;gap:12px;height:36px;padding:0 10px;border-radius:8px;color:var(--t2);cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water),color var(--d-hover) var(--ease-in-water)}
 .ax .ni:hover:where(.board.ax.ov, .board.ax.ov *){color:var(--t1);background:var(--hover)}
 .ax .ni.on:where(.board.ax.ov, .board.ax.ov *){color:var(--t1);background:var(--selected)}
 .ax .ni.on .ic .f:where(.board.ax.ov, .board.ax.ov *){opacity:1}
 .ax .ni.on .ic .o:where(.board.ax.ov, .board.ax.ov *){opacity:0}
-.ax .btn:where(.board.ax.ov, .board.ax.ov *){all:unset;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;font-size:14px;line-height:22px;cursor:pointer;transition:background-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),transform 250ms var(--ease)}
+.ax .btn:where(.board.ax.ov, .board.ax.ov *){all:unset;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;font-size:14px;line-height:22px;cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water),box-shadow var(--d-hover) var(--ease-in-water),transform var(--d-base) var(--ease-tide)}
 .ax .btn .ic:where(.board.ax.ov, .board.ax.ov *){width:16px;height:16px}
 .ax .btn:active:where(.board.ax.ov, .board.ax.ov *){transform:scale(.97)}
 .ax .btn.sm:where(.board.ax.ov, .board.ax.ov *){height:32px;padding:0 12px;font-size:12px}
@@ -71,22 +71,22 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ax .btn.gho:where(.board.ax.ov, .board.ax.ov *){color:var(--t2)}
 .ax .btn.gho:hover:where(.board.ax.ov, .board.ax.ov *){background:var(--hover);color:var(--t1)}
 .ax .btn:focus-visible:where(.board.ax.ov, .board.ax.ov *),.ax .inp:focus-within:where(.board.ax.ov, .board.ax.ov *){box-shadow:0 0 0 2px var(--page),0 0 0 4px var(--focus)}
-.ax .inp:where(.board.ax.ov, .board.ax.ov *){display:flex;align-items:center;gap:10px;height:40px;max-width:420px;padding:0 8px 0 12px;margin-bottom:16px;border-radius:8px;background:var(--panel);box-shadow:var(--sh1);color:var(--t3);transition:box-shadow var(--dur) var(--ease)}
+.ax .inp:where(.board.ax.ov, .board.ax.ov *){display:flex;align-items:center;gap:10px;height:40px;max-width:420px;padding:0 8px 0 12px;margin-bottom:16px;border-radius:8px;background:var(--panel);box-shadow:var(--sh1);color:var(--t3);transition:box-shadow var(--d-hover) var(--ease-in-water)}
 .ax kbd:where(.board.ax.ov, .board.ax.ov *){display:inline-flex;align-items:center;height:22px;padding:0 6px;border-radius:6px;background:var(--hover);color:var(--t2)}
-.ax .sw2:where(.board.ax.ov, .board.ax.ov *){position:relative;display:inline-block;width:36px;height:22px;border-radius:8px;background:var(--line2);cursor:pointer;transition:background-color var(--dur) var(--ease)}
-.ax .sw2 i:where(.board.ax.ov, .board.ax.ov *){position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform var(--dur) var(--easeB)}
+.ax .sw2:where(.board.ax.ov, .board.ax.ov *){position:relative;display:inline-block;width:36px;height:22px;border-radius:8px;background:var(--line2);cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water)}
+.ax .sw2 i:where(.board.ax.ov, .board.ax.ov *){position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform var(--d-base) var(--ease-tide)}
 .ax .sw2.on:where(.board.ax.ov, .board.ax.ov *){background:var(--accentSolid)}
 .ax .sw2.on i:where(.board.ax.ov, .board.ax.ov *){transform:translateX(14px)}
-.ax .ib:where(.board.ax.ov, .board.ax.ov *){all:unset;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;color:var(--t2);cursor:pointer;transition:background-color var(--dur) var(--ease)}
+.ax .ib:where(.board.ax.ov, .board.ax.ov *){all:unset;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;color:var(--t2);cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water)}
 .ax .ib:hover:where(.board.ax.ov, .board.ax.ov *){background:var(--selected);color:var(--t1)}
 .ax .ib .ic:where(.board.ax.ov, .board.ax.ov *){width:16px;height:16px}
 .ax .rl:where(.board.ax.ov, .board.ax.ov *){display:block;width:100%;height:auto;margin-bottom:12px;overflow:visible}
 .ax .rlb:where(.board.ax.ov, .board.ax.ov *){fill:none;stroke:var(--line2);stroke-width:1.5}
 .ax .rlg:where(.board.ax.ov, .board.ax.ov *){fill:none;stroke:var(--accentSolid);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:28 600;stroke-dashoffset:28;opacity:0}
-.ax .rlx:where(.board.ax.ov, .board.ax.ov *){opacity:0;transition:opacity var(--dur) var(--ease)}
+.ax .rlx:where(.board.ax.ov, .board.ax.ov *){opacity:0;transition:opacity var(--d-base) var(--ease-in-water)}
 .ax .rlx path:where(.board.ax.ov, .board.ax.ov *){fill:none;stroke:var(--bad);stroke-width:1.75;stroke-linecap:round}
 .ax .rln:where(.board.ax.ov, .board.ax.ov *){fill:var(--t1)}
-.ax .rlt:where(.board.ax.ov, .board.ax.ov *){font-size:12px;fill:var(--t2);transition:fill var(--dur) var(--ease)}
+.ax .rlt:where(.board.ax.ov, .board.ax.ov *){font-size:12px;fill:var(--t2);transition:fill var(--d-hover) var(--ease-in-water)}
 .ax.mred *:where(.board.ax.ov, .board.ax.ov *),.ax.mred *:where(.board.ax.ov, .board.ax.ov *)::before,.ax.mred *:where(.board.ax.ov, .board.ax.ov *)::after{animation:none!important;transition-duration:1ms!important;transition-delay:0ms!important}
 .ov .fr{container:ov / inline-size}
 .ov .app{position:absolute;inset:0;display:grid;grid-template-columns:232px minmax(0,1fr)}
@@ -105,8 +105,8 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .otabs a.on{color:var(--t1)}
 .ov .otabs a.on .ic .f{opacity:1}
 .ov .otabs a.on .ic .o{opacity:0}}
-.ov .app2{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--page);transition:background-color 250ms var(--ease)}
-.ov .abody{flex:1;min-height:0;display:grid;grid-template-columns:240px minmax(0,1fr);transition:grid-template-columns 250ms var(--ease)}
+.ov .app2{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--page);transition:background-color var(--d-hover) var(--ease-in-water)}
+.ov .abody{flex:1;min-height:0;display:grid;grid-template-columns:240px minmax(0,1fr);transition:grid-template-columns var(--d-base) var(--ease-tide)}
 .ov .mainw2{position:relative;z-index:1;min-width:0;display:flex;flex-direction:column;margin:0 8px 8px 0;border-radius:16px;background:var(--panel);box-shadow:var(--sh1);overflow:hidden}
 .ov button{font:inherit}
 .ov .ic .o .ff,.ov .ic .f .oo{display:none}
@@ -115,30 +115,30 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .ni{--cut:color-mix(in srgb,var(--t1) 7%,var(--page))}
 .ov .otabs{--cut:var(--page)}
 .ov :is(.ni.on,.otabs a.on,.icx.on) .ic .f .sig{fill:var(--accentSolid);stroke:var(--accentSolid)}
-.ov .ic-budget .gn{transform:rotate(var(--g,0deg));transform-origin:50% 100%;transition:transform 250ms var(--easeB)}
+.ov .ic-budget .gn{transform:rotate(var(--g,0deg));transform-origin:50% 100%;transition:transform var(--d-base) var(--ease-tide)}
 .ov .gbar{position:relative;z-index:56;display:flex;align-items:center;gap:4px;height:56px;padding:0 16px 0 20px;flex:none}
 .ov .pw{position:relative;display:flex}
 .ov .glogo{display:flex;align-items:center;gap:10px;height:36px;padding-right:8px;color:var(--t1);cursor:pointer}
 .ov .bm{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:var(--priBg);color:var(--priFg);font-size:12px;font-weight:500}
 .ov .gsr:focus-visible,.ov .gbal:focus-visible,.ov .gav:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.ov .gsr{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;flex:0 1 320px;height:34px;margin:0 auto 0 24px;padding:0 6px 0 12px;border-radius:8px;background:var(--panel);box-shadow:var(--sh1);color:var(--t3);cursor:pointer;transition:box-shadow var(--dur) var(--ease)}
+.ov .gsr{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;flex:0 1 320px;height:34px;margin:0 auto 0 24px;padding:0 6px 0 12px;border-radius:8px;background:var(--panel);box-shadow:var(--sh1);color:var(--t3);cursor:pointer;transition:box-shadow var(--d-hover) var(--ease-in-water)}
 .ov .gsr:hover{box-shadow:var(--shPop)}
 .ov .gsr .ic{width:16px;height:16px}
 .ov .gsr .kph{flex:1;font-size:14px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ov .gbal{all:unset;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;margin-left:12px;border-radius:8px;background:var(--panel);box-shadow:var(--sh1);font-size:12px;color:var(--t2);cursor:pointer;white-space:nowrap;transition:box-shadow var(--dur) var(--ease)}
+.ov .gbal{all:unset;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;margin-left:12px;border-radius:8px;background:var(--panel);box-shadow:var(--sh1);font-size:12px;color:var(--t2);cursor:pointer;white-space:nowrap;transition:box-shadow var(--d-hover) var(--ease-in-water)}
 .ov .gbal b{font-weight:500;font-size:14px;color:var(--t1)}
 .ov .gbal:hover{box-shadow:var(--shPop)}
-.ov .gav{all:unset;display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;margin-left:10px;border-radius:50%;background:var(--accentWash);color:var(--accentT);font-size:12px;font-weight:500;cursor:pointer;transition:box-shadow var(--dur) var(--ease)}
+.ov .gav{all:unset;display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;margin-left:10px;border-radius:50%;background:var(--accentWash);color:var(--accentT);font-size:12px;font-weight:500;cursor:pointer;transition:box-shadow var(--d-hover) var(--ease-in-water)}
 .ov .gav:hover{box-shadow:0 0 0 3px var(--hover)}
 .ov .pscr{position:absolute;inset:0;z-index:55;display:none}
 .ov .pscr.open{display:block}
 .ov .pm{position:absolute;top:calc(100% + 8px);left:0;z-index:60;min-width:260px;box-sizing:border-box;padding:6px;border-radius:12px;background:var(--pop);box-shadow:var(--shPop);color:var(--t1);
   opacity:0;visibility:hidden;transform:translateY(-4px) scale(0.97);transform-origin:top left;pointer-events:none;
-  transition:opacity 250ms var(--ease),transform 250ms var(--easeB),visibility 0s linear 250ms}
+  transition:opacity var(--d-hover) var(--ease-out-water),transform var(--d-hover) var(--ease-out-water),visibility 0s var(--d-hover)}
 .ov .pm.r{left:auto;right:0;transform-origin:top right}
-.ov .pm.open{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity 250ms var(--ease),transform 250ms var(--easeB),visibility 0s}
+.ov .pm.open{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity var(--d-base) var(--ease-in-water),transform var(--d-base) var(--ease-in-water),visibility 0s}
 .ov .pmh{display:block;padding:8px 10px 6px;font-size:12px;color:var(--t3)}
-.ov .pmi{display:flex;align-items:center;gap:10px;min-height:36px;padding:6px 10px;box-sizing:border-box;border-radius:8px;font-size:14px;cursor:pointer;transition:background-color var(--dur) var(--ease)}
+.ov .pmi{display:flex;align-items:center;gap:10px;min-height:36px;padding:6px 10px;box-sizing:border-box;border-radius:8px;font-size:14px;cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water)}
 .ov .pmi:hover{background:var(--hover)}
 .ov .pmi .ic{width:16px;height:16px;color:var(--t2)}
 .ov .pmi .ck{margin-left:auto;color:var(--t1)}
@@ -153,7 +153,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .bpt{margin-top:6px;font-size:12px;line-height:18px;color:var(--t2)}
 .ov .bpt b{font-weight:500;color:var(--t1)}
 .ov .rwb{position:relative;display:block;height:8px;margin-top:12px;border-radius:4px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 5px)}
-.ov .rwb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--t1);transition:width 250ms var(--ease)}
+.ov .rwb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--t1);transition:width var(--d-base) var(--ease-tide)}
 .ov .rwb em{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--pop)}
 .ov .rwl{position:relative;display:block;height:16px;margin-top:4px;font-size:12px;color:var(--t3)}
 .ov .rwl span{position:absolute;top:0;white-space:nowrap}
@@ -163,15 +163,15 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .bp .pmd{margin:12px -16px 4px}
 .ov .bpr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
 .ov button.sw2{border:0;padding:0;flex:none;font:inherit}
-.ov .kpn{display:flex;flex-direction:column;width:640px;max-width:calc(100% - 32px);max-height:560px;border-radius:16px;background:var(--pop);box-shadow:var(--shPop);overflow:hidden;opacity:0;transform:translateY(-8px) scale(0.98);transition:opacity 250ms var(--ease),transform 250ms var(--easeB)}
-.ov .sbar{position:relative;z-index:2;display:flex;flex-direction:column;min-height:0;min-width:0;padding:4px 12px 12px;transition:padding 250ms var(--ease)}
-.ov .sbar .ni > .nl,.ov .sbar .nm{white-space:nowrap;transition:opacity 250ms var(--ease)}
+.ov .kpn{display:flex;flex-direction:column;width:640px;max-width:calc(100% - 32px);max-height:560px;border-radius:16px;background:var(--pop);box-shadow:var(--shPop);overflow:hidden;opacity:0;transform:translateY(-8px) scale(0.98);transition:opacity var(--d-base) var(--ease-in-water),transform var(--d-base) var(--ease-in-water)}
+.ov .sbar{position:relative;z-index:2;display:flex;flex-direction:column;min-height:0;min-width:0;padding:4px 12px 12px;transition:padding var(--d-base) var(--ease-tide)}
+.ov .sbar .ni > .nl,.ov .sbar .nm{white-space:nowrap;transition:opacity var(--d-base) var(--ease-in-water)}
 .ov .sbar .ni{position:relative;height:34px}
 .ov .nm{margin-left:auto;font-size:12px;color:var(--t3)}
 .ov .ni.warn .ic,.ov .ni.warn .nm{color:var(--warnT)}
 .ov .ni.sm{height:30px;font-size:12px;gap:8px;padding:0 8px}
 .ov .ni.sm .ic{width:16px;height:16px}
-.ov button.ni{all:unset;position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;border-radius:8px;color:var(--t2);cursor:pointer;transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+.ov button.ni{all:unset;position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;border-radius:8px;color:var(--t2);cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water),color var(--d-hover) var(--ease-in-water)}
 .ov button.ni:hover{color:var(--t1);background:var(--hover)}
 .ov button.ni:focus-visible{box-shadow:0 0 0 2px var(--focus)}
 .ov .scol .nl{display:none}
@@ -185,9 +185,9 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .cold .sfl .ni.sm{padding:0 12px}
 .ov .cold .sfl .scol{width:40px}
 .ov .cold .sbar .ni > .nl,.ov .cold .scol .nl{position:absolute;left:calc(100% + 10px);top:50%;display:block;padding:5px 9px;border-radius:8px;background:var(--priBg);color:var(--priFg);font-size:12px;line-height:16px;
-  pointer-events:none;opacity:0;transform:translate(-4px,-50%);transition:opacity 250ms var(--ease),transform 250ms var(--ease)}
+  pointer-events:none;opacity:0;transform:translate(-4px,-50%);transition:opacity var(--d-base) var(--ease-in-water),transform var(--d-base) var(--ease-in-water)}
 .ov .cold .sbar .ni:hover > .nl,.ov .cold .scol:hover .nl{opacity:1;transform:translate(0,-50%);transition-delay:80ms}
-.ov .scol .ic{transition:transform 250ms var(--ease)}
+.ov .scol .ic{transition:transform var(--d-base) var(--ease-tide)}
 .ov .cold .scol .ic{transform:scaleX(-1)}
 .ov .app2.phn .gbar{gap:4px;height:52px;padding:0 10px 0 16px}
 .ov .app2.phn .glogo{padding-right:2px}
@@ -212,10 +212,10 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov :is(.ni,.ib,.gsw,.icc,.pmi,.kit,.btn):hover .ic-collapse .a2{transform:translateX(-1.5px)}
 .ov.mred .abody,.ov.mred .sbar{transition:none}
 :where(.board.ax.ov, .board.ax.ov *)::view-transition-old(root),:where(.board.ax.ov, .board.ax.ov *)::view-transition-new(root){animation:none;mix-blend-mode:normal}
-:where(.board.ax.ov, .board.ax.ov *)::view-transition-new(root){animation:axReveal 250ms cubic-bezier(0.22,1,0.36,1)}
+:where(.board.ax.ov, .board.ax.ov *)::view-transition-new(root){animation:axReveal var(--d-base) var(--ease-in-water)}
 @keyframes axReveal{from{clip-path:circle(0 at var(--vtx,50%) var(--vty,50%))}to{clip-path:circle(160vmax at var(--vtx,50%) var(--vty,50%))}}
 .ov .pin.wide{max-width:1440px;padding:28px 40px 96px}
-.ov .qpg{display:none;animation:qpin 250ms var(--ease) both}
+.ov .qpg{display:none;animation:qpin var(--d-base) var(--ease-in-water) both}
 @keyframes qpin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .ov.mred .qpg{animation:none}
 .ov .pin.qpages{max-width:1240px;padding:28px 40px 96px}
@@ -252,7 +252,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qtbl th:last-child,.ov .qtbl td:last-child{padding-right:24px}
 .ov .qtbl .r{text-align:right}
 .ov .qtbl .mut{color:var(--t2)}
-.ov .qtbl.hov tbody tr{cursor:pointer;transition:background-color var(--dur) var(--ease)}
+.ov .qtbl.hov tbody tr{cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water)}
 .ov .qtbl.hov tbody tr:hover{background:var(--hover)}
 .ov .qtbl tr.on{background:var(--selected)}
 .ov .qmn{display:inline-flex;align-items:center;gap:8px;min-width:0}
@@ -275,8 +275,8 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qav{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--accentWash);color:var(--accentT);font-size:12px;font-weight:500}
 .ov .qav.lg{width:48px;height:48px;font-size:16px}
 .ov .qseg{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:8px;background:var(--hover)}
-.ov .qseg > i{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n));border-radius:8px;background:var(--cardBg);box-shadow:var(--sh1);transform:translateX(calc(var(--i) * 100%));transition:transform 250ms var(--easeB)}
-.ov .qseg button{all:unset;position:relative;height:28px;padding:0 12px;text-align:center;font-size:12px;color:var(--t2);cursor:pointer;white-space:nowrap;transition:color var(--dur) var(--ease)}
+.ov .qseg > i{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n));border-radius:8px;background:var(--cardBg);box-shadow:var(--sh1);transform:translateX(calc(var(--i) * 100%));transition:transform var(--d-base) var(--ease-tide)}
+.ov .qseg button{all:unset;position:relative;height:28px;padding:0 12px;text-align:center;font-size:12px;color:var(--t2);cursor:pointer;white-space:nowrap;transition:color var(--d-hover) var(--ease-in-water)}
 .ov .qseg button.on{color:var(--t1)}
 .ov .qkpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .ov .qkpi{position:relative;display:flex;flex-direction:column;gap:4px;padding:16px 20px;border-radius:12px;background:var(--cardBg);box-shadow:var(--cardSh);overflow:hidden}
@@ -393,19 +393,19 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qtag.own{background:var(--accentWash);color:var(--accentT)}
 .ov .g8{gap:6px;padding:0 16px 0 18px}
 .ov .g8 .glogo{padding-right:4px}
-.ov .spT .g8::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;transform-origin:left;animation:qline 250ms var(--ease) both;
+.ov .spT .g8::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;transform-origin:left;animation:qline var(--d-base) var(--ease-in-water) both;
   background:linear-gradient(90deg,var(--team) 0%,color-mix(in srgb,var(--team) 40%,transparent) 45%,transparent 85%)}
 @keyframes qline{from{transform:scaleX(0)}to{transform:none}}
 .ov .qbc{display:flex;align-items:center;gap:2px;min-width:0}
-.ov .qbcb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 6px;border-radius:8px;font-size:14px;color:var(--t1);cursor:pointer;white-space:nowrap;transition:background-color var(--dur) var(--ease)}
+.ov .qbcb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 6px;border-radius:8px;font-size:14px;color:var(--t1);cursor:pointer;white-space:nowrap;transition:background-color var(--d-hover) var(--ease-in-water)}
 .ov .qbcb:hover,.ov .pw:has(> .pm.open) > .qbcb{background:var(--hover)}
 .ov .qbci{display:inline-flex;align-items:center;gap:8px;min-width:0}
 .ov .qbci b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .ov .qbcs{margin:0 2px;font-size:16px;font-weight:400;color:var(--t3);opacity:0.55}
 .ov .qbct{padding:0 6px;font-size:14px;font-weight:500}
-.ov .qbcw{animation:qbcIn 250ms var(--ease) 250ms both}
-.ov .wsk0 .qbcw .qbci{animation:qbcA 250ms var(--ease) both}
-.ov .wsk1 .qbcw .qbci{animation:qbcB 250ms var(--ease) both}
+.ov .qbcw{animation:qbcIn var(--d-base) var(--ease-in-water) 250ms both}
+.ov .wsk0 .qbcw .qbci{animation:qbcA var(--d-base) var(--ease-in-water) both}
+.ov .wsk1 .qbcw .qbci{animation:qbcB var(--d-base) var(--ease-in-water) both}
 @keyframes qbcIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
 @keyframes qbcA{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes qbcB{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -424,17 +424,17 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .sbar.q8{padding:6px 12px 12px}
 .ov .qsl{position:relative;flex:1;min-height:0}
 .ov .qpn{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;opacity:0;visibility:hidden;pointer-events:none;
-  transition:transform 250ms var(--ease),opacity 250ms var(--ease),visibility 0s linear 250ms}
+  transition:transform var(--d-hover) var(--ease-out-water),opacity var(--d-hover) var(--ease-out-water),visibility 0s var(--d-hover)}
 .ov .qpn::-webkit-scrollbar{display:none}
-.ov .lvM .pnM{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:transform 250ms var(--ease),opacity 250ms var(--ease) 90ms,visibility 0s}
+.ov .lvM .pnM{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:transform var(--d-base) var(--ease-in-water),opacity var(--d-base) var(--ease-in-water) 90ms,visibility 0s}
 .ov .lvS .pnM,.ov .lvW .pnM{transform:translateX(40px)}
 .ov.mred .qpn{transition:none}
 .ov .qnv{display:flex;flex-direction:column;gap:14px}
 .ov .qnvg{display:flex;flex-direction:column}
 .ov .qback{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;align-self:flex-start;flex:none;height:28px;padding:0 10px 0 4px;margin:0 0 8px;border-radius:8px;font-size:12px;color:var(--t2);cursor:pointer;
-  transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+  transition:background-color var(--d-hover) var(--ease-in-water),color var(--d-hover) var(--ease-in-water)}
 .ov .qback:hover{background:var(--hover);color:var(--t1)}
-.ov .qback .ic{width:14px;height:14px;transform:rotate(90deg);transition:transform 250ms var(--easeB)}
+.ov .qback .ic{width:14px;height:14px;transform:rotate(90deg);transition:transform var(--d-base) var(--ease-tide)}
 .ov .qback:hover .ic{transform:rotate(90deg) translateY(2px)}
 .ov .cold .qpn{overflow:visible}
 .ov .cold .qback span{display:none}
@@ -482,12 +482,12 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qlvl b{display:block;font-size:16px;line-height:24px;font-weight:500}
 .ov .qlvl div > span{display:block;font-size:12px;line-height:18px;color:var(--t2)}
 .ov .qlvd{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--ok) 14%,transparent)}
-.ov .qlvd i{width:10px;height:10px;border-radius:50%;background:var(--ok);animation:qlv 2.2s var(--ease) infinite}
+.ov .qlvd i{width:10px;height:10px;border-radius:50%;background:var(--ok);animation:qlv 3s var(--ease-tide) infinite}
 .ov .qlvb{min-width:0}
 .ov .qlvbars{display:flex;align-items:flex-end;gap:3px;height:44px}
-.ov .qlvbars i{flex:1;min-width:0;border-radius:2px;background:color-mix(in srgb,var(--wc) 55%,transparent);transition:height 250ms var(--ease)}
+.ov .qlvbars i{flex:1;min-width:0;border-radius:2px;background:color-mix(in srgb,var(--wc) 55%,transparent);transition:height var(--d-base) var(--ease-tide)}
 .ov .qlvbars i.z{background:var(--line)}
-.ov .qlvbars i.now{background:var(--wc);animation:qnow 2.4s var(--ease) infinite}
+.ov .qlvbars i.now{background:var(--wc);animation:qnow 2.4s var(--ease-tide) infinite}
 @keyframes qnow{0%,100%{opacity:1}50%{opacity:0.55}}
 .ov.mred .qlvbars i.now,.ov.mred .qlvd i{animation:none}
 .ov .qlvx{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--t3)}
@@ -504,7 +504,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qch2 .fut{fill:none;stroke:var(--line2);stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
 .ov .qch2 .qbl{margin-top:8px}
 .ov .qtip{position:absolute;top:-6px;z-index:5;display:flex;flex-direction:column;gap:4px;min-width:178px;padding:10px 12px;border-radius:12px;background:var(--pop);box-shadow:var(--shPop);
-  font-size:12px;pointer-events:none;opacity:0;transform:translate(-50%,6px);transition:opacity 250ms var(--ease),transform 250ms var(--ease),left 250ms var(--ease)}
+  font-size:12px;pointer-events:none;opacity:0;transform:translate(-50%,6px);transition:opacity var(--d-base) var(--ease-in-water),transform var(--d-base) var(--ease-in-water),left var(--d-base) var(--ease-tide)}
 .ov .qtip.on{opacity:1;transform:translate(-50%,0)}
 .ov .qcode2{display:none;margin:0;padding:14px 16px;border-radius:12px;background:#151513;color:#e9e8e3;font-family:var(--mono,ui-monospace),monospace;font-size:12px;line-height:20px;white-space:pre;overflow-x:auto;scrollbar-width:none}
 .ov .qcode2 .c2{color:#c9c7bd}
@@ -520,12 +520,12 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qlim{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:6px;background:var(--hover);font-size:12px;color:var(--t2);white-space:nowrap}
 .ov .qlim .ic{width:13px;height:13px}
 .ov .qlim.warn{background:color-mix(in srgb,var(--warn) 13%,transparent);color:var(--warnT)}
-.ov .qra{width:14px;height:14px;color:var(--t3);transform:rotate(-90deg);opacity:0;transition:opacity var(--dur) var(--ease)}
+.ov .qra{width:14px;height:14px;color:var(--t3);transform:rotate(-90deg);opacity:0;transition:opacity var(--d-base) var(--ease-in-water)}
 .ov .qkeyt tbody tr:hover .qra,.ov .qkeyt tbody tr.on .qra{opacity:1}
 .ov .qkeyt tbody tr.on{background:var(--selected)}
 .ov .qstrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .ov .qstr{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:12px;box-shadow:inset 0 0 0 var(--bw) var(--line2);cursor:pointer;
-  transition:box-shadow var(--dur) var(--ease),background-color var(--dur) var(--ease)}
+  transition:box-shadow var(--d-hover) var(--ease-in-water),background-color var(--d-hover) var(--ease-in-water)}
 .ov .qstr:hover{background:var(--hover)}
 .ov .qstr.on{box-shadow:inset 0 0 0 1.5px var(--wc);background:color-mix(in srgb,var(--wc) 6%,transparent)}
 .ov .qsti{display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin-bottom:6px;border-radius:8px;background:var(--hover);color:var(--t1)}
@@ -534,7 +534,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qstr.on .qsti{background:color-mix(in srgb,var(--wc) 16%,transparent);color:color-mix(in srgb,var(--wc) 85%,var(--t1))}
 .ov .qstr b{font-size:14px;font-weight:500}
 .ov .qstr > span{font-size:12px;line-height:18px;color:var(--t2)}
-.ov .qstck{position:absolute;top:14px;right:14px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--wc);color:#fff;opacity:0;transform:scale(0.6);transition:opacity 250ms var(--ease),transform 250ms var(--easeB)}
+.ov .qstck{position:absolute;top:14px;right:14px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--wc);color:#fff;opacity:0;transform:scale(0.6);transition:opacity var(--d-base) var(--ease-in-water),transform var(--d-base) var(--ease-in-water)}
 .ov .qstck .ic{width:12px;height:12px}
 .ov .qstr.on .qstck{opacity:1;transform:none}
 @container ov (max-width: 600px){.ov .qlivec{grid-template-columns:minmax(0,1fr);gap:16px;padding:16px}
@@ -546,7 +546,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .lvP :is(.onW,.onM,.onSM,.onS2){display:none!important}
 .ov .lvS :is(.onPW,.onP),.ov .lvW :is(.onP,.onS2),.ov .lvW .notW{display:none!important}
 .ov .lvM.spT :is(.onPW,.onP){display:none!important}
-.ov .lvP .pnP{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:transform 250ms var(--ease),opacity 250ms var(--ease) 90ms,visibility 0s}
+.ov .lvP .pnP{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:transform var(--d-base) var(--ease-in-water),opacity var(--d-base) var(--ease-in-water) 90ms,visibility 0s}
 .ov .lvM .pnP{transform:translateX(-40px)}
 .ov .lvS .pnP,.ov .lvW .pnP{transform:translateY(-10px)}
 .ov .lvP .pnM{transform:translateX(40px)}
@@ -592,9 +592,9 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .gbar.g11{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,400px) minmax(0,1fr);gap:16px}
 .ov .g11l,.ov .g11r{display:flex;align-items:center;gap:4px;min-width:0}
 .ov .g11r{justify-content:flex-end}
-.ov .g11 .gsr{width:100%;margin:0;flex:none;background:transparent;box-shadow:inset 0 0 0 var(--bw) var(--line2);transition:background-color var(--dur) var(--ease)}
+.ov .g11 .gsr{width:100%;margin:0;flex:none;background:transparent;box-shadow:inset 0 0 0 var(--bw) var(--line2);transition:background-color var(--d-hover) var(--ease-in-water)}
 .ov .g11 .gsr:hover{background:var(--hover);box-shadow:inset 0 0 0 var(--bw) var(--line2)}
-.ov .g11 .gbal{height:34px;margin:0;padding:0 10px;border-radius:8px;background:transparent;box-shadow:none;transition:background-color var(--dur) var(--ease)}
+.ov .g11 .gbal{height:34px;margin:0;padding:0 10px;border-radius:8px;background:transparent;box-shadow:none;transition:background-color var(--d-hover) var(--ease-in-water)}
 .ov .g11 .gbal:hover,.ov .g11 .pw:has(> .pm.open) > .gbal{background:var(--hover);box-shadow:none}
 .ov .ghlp{position:relative;width:34px;height:34px;border-radius:8px}
 .ov .pw:has(> .pm.open) > .ghlp{background:var(--hover);color:var(--t1)}
@@ -602,7 +602,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .ghlp .hdot{display:none;position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--page)}
 .ov .ghlp.warn .hdot{display:block}
 .ov .g11 .qgav{margin-left:6px}
-.ov .qbc .qbcb.up b{font-weight:400;color:var(--t2);transition:color var(--dur) var(--ease)}
+.ov .qbc .qbcb.up b{font-weight:400;color:var(--t2);transition:color var(--d-hover) var(--ease-in-water)}
 .ov .qbc .qbcb.up:hover b{color:var(--t1)}
 .ov .qbc .qbcs{margin:0;font-size:14px;font-weight:400;color:var(--t3);opacity:1}
 .ov .qhlp{width:240px}
@@ -664,7 +664,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qyrlg i + span{margin-left:4px}
 .ov .qyr .yrC,.ov .yrc1 .qyr .yrR{display:none}
 .ov .yrc1 .qyr .yrC{display:inline}
-.ov .qyr .yrtip{position:absolute;z-index:2;min-width:0;padding:6px 10px;border-radius:8px;background:var(--pop);box-shadow:var(--shPop);font-size:12px;line-height:18px;color:var(--t1);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 250ms ease-out;font-variant-numeric:tabular-nums}
+.ov .qyr .yrtip{position:absolute;z-index:2;min-width:0;padding:6px 10px;border-radius:8px;background:var(--pop);box-shadow:var(--shPop);font-size:12px;line-height:18px;color:var(--t1);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity var(--d-base) var(--ease-in-water);font-variant-numeric:tabular-nums}
 .ov .qyr .yrtip.on{opacity:1}
 @container ov (max-width: 1100px){.ov .qyr{padding:16px 20px}}
 .ov .qyr.ph{padding:16px;width:100%;box-sizing:border-box;align-self:stretch}
@@ -687,7 +687,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qleg span{white-space:nowrap}
 .ov .qleg i.dash{width:10px;height:8px;border-radius:2px;background:none;border:var(--bw) dashed var(--t3)}
 .ov .usf{position:relative}
-.ov .uscal{position:absolute;z-index:6;top:44px;left:0;display:flex;gap:16px;padding:12px;border-radius:12px;background:var(--pop);box-shadow:var(--shPop);animation:qpin 250ms var(--ease) both}
+.ov .uscal{position:absolute;z-index:6;top:44px;left:0;display:flex;gap:16px;padding:12px;border-radius:12px;background:var(--pop);box-shadow:var(--shPop);animation:qpin var(--d-base) var(--ease-in-water) both}
 .ov .uscal.still{animation:none}
 .ov .usql{display:flex;flex-direction:column;gap:2px;width:96px;padding-right:12px;box-shadow:inset calc(-1 * var(--bw)) 0 0 var(--line)}
 .ov .usql button{height:32px;padding:0 10px;border:0;border-radius:6px;background:none;font:inherit;font-size:14px;color:var(--t1);text-align:left;cursor:pointer;white-space:nowrap}
@@ -730,8 +730,8 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .uschip > button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:0;background:var(--cardBg);box-shadow:inset 0 0 0 var(--bw) var(--line);font:inherit;font-size:14px;color:var(--t1);cursor:pointer}
 .ov .uschip > button.on{box-shadow:inset 0 0 0 var(--bw) var(--t3)}
 .ov .uspop{position:absolute;z-index:5;top:38px;left:0;min-width:220px;padding:6px;border-radius:12px;background:var(--pop);box-shadow:var(--shPop)}
-.ov .uschip .uspop{display:block;opacity:0;visibility:hidden;transform:translateY(4px);pointer-events:none;transition:opacity 250ms ease-out,transform 250ms ease-out,visibility 0s linear 250ms}
-.ov .uschip.open .uspop{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity 250ms ease-out,transform 250ms ease-out}
+.ov .uschip .uspop{display:block;opacity:0;visibility:hidden;transform:translateY(4px);pointer-events:none;transition:opacity var(--d-hover) var(--ease-out-water),transform var(--d-hover) var(--ease-out-water),visibility 0s var(--d-hover)}
+.ov .uschip.open .uspop{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity var(--d-base) var(--ease-in-water),transform var(--d-base) var(--ease-in-water)}
 .ov .uspop button{display:flex;align-items:center;gap:10px;width:100%;height:32px;padding:0 10px;border:0;border-radius:6px;background:none;font:inherit;font-size:14px;color:var(--t1);text-align:left;cursor:pointer}
 .ov .uspop button:hover{background:var(--hover)}
 .ov .uspop button i{width:8px;height:8px;border-radius:2px;flex:none}
@@ -761,10 +761,10 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .usch .usbar{pointer-events:none}
 .ov .usch .ushit{fill:transparent;cursor:pointer}
 .ov .usch .ushit.cur{fill:var(--hover)}
-.ov .usch rect.usbar{transition:opacity 250ms ease-out}
+.ov .usch rect.usbar{transition:opacity var(--d-base) var(--ease-in-water)}
 .ov .usch.hl rect[data-g]{opacity:.22}
 .ov .usch.hl rect[data-g].on{opacity:1}
-.ov .usch .ustip{position:absolute;z-index:3;top:8px;min-width:180px;padding:8px 12px;border-radius:8px;background:var(--pop);box-shadow:var(--shPop);font-size:12px;line-height:20px;pointer-events:none;opacity:0;transition:opacity 250ms ease-out,left 250ms ease-out}
+.ov .usch .ustip{position:absolute;z-index:3;top:8px;min-width:180px;padding:8px 12px;border-radius:8px;background:var(--pop);box-shadow:var(--shPop);font-size:12px;line-height:20px;pointer-events:none;opacity:0;transition:opacity var(--d-base) var(--ease-in-water),left var(--d-base) var(--ease-tide)}
 .ov .usch .ustip.on{opacity:1}
 .ov .ust{width:100%;margin-top:16px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .ov .ust th{height:36px;padding:0 12px;font-size:12px;font-weight:400;color:var(--t2);text-align:right;white-space:nowrap;box-shadow:inset 0 calc(-1 * var(--bw)) 0 var(--line);cursor:pointer;user-select:none}
@@ -864,10 +864,10 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .lgmore{display:flex;justify-content:center;padding:12px 0 16px}
 .ov .lgend{padding:16px 20px;font-size:12px;color:var(--t3);text-align:center}
 .ov .lgempty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:48px 20px;font-size:14px;color:var(--t2)}
-.ov .lgd{position:sticky;top:16px;max-height:calc(100vh - 140px);overflow:auto;padding:0;animation:lgIn 250ms ease-out both;scrollbar-width:none}
+.ov .lgd{position:sticky;top:16px;max-height:calc(100vh - 140px);overflow:auto;padding:0;animation:lgIn var(--d-slow) var(--ease-in-water) both;scrollbar-width:none}
 .ov .lgd::-webkit-scrollbar{display:none}
 @keyframes lgIn{from{opacity:0;transform:translateX(8px)}}
-.ov .lgd .lgdb{animation:lgFade 250ms ease-out both}
+.ov .lgd .lgdb{animation:lgFade var(--d-slow) var(--ease-in-water) both}
 @keyframes lgFade{from{opacity:.2}}
 .ov .lgdh{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;gap:8px;padding:16px 20px 12px;background:var(--cardBg);box-shadow:inset 0 calc(-1 * var(--bw)) 0 var(--line)}
 .ov .lgdh .lgtt{flex:1;min-width:0}
@@ -920,9 +920,9 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 @container ov (min-width: 601px) and (max-width: 900px){.ov .lgw.open .lgh,.ov .lgw.open .lgr{grid-template-columns:64px 84px minmax(0,1.2fr) minmax(0,1fr) 60px 100px 68px}
 .ov .lgw.open .lgx:not(.lgx2){display:block}}
 @container ov (max-width: 900px){.ov .lgw.open{grid-template-columns:minmax(0,1fr)}}
-.ov .lgsheet.lgscrim{display:block;position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.18);animation:lgFade2 250ms ease-out both}
+.ov .lgsheet.lgscrim{display:block;position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.18);animation:lgFade2 var(--d-slow) var(--ease-in-water) both}
 @keyframes lgFade2{from{opacity:0}}
-.ov .lgsheet.lgd{position:absolute;z-index:41;left:0;right:0;bottom:0;top:auto;max-height:80%;margin:0;border-radius:16px 16px 0 0;animation:lgUp 250ms ease-out both;touch-action:pan-y}
+.ov .lgsheet.lgd{position:absolute;z-index:41;left:0;right:0;bottom:0;top:auto;max-height:80%;margin:0;border-radius:16px 16px 0 0;animation:lgUp var(--d-slow) var(--ease-in-water) both;touch-action:pan-y}
 @keyframes lgUp{from{transform:translateY(32px);opacity:0}}
 .ov .lgsheet .lgdh{padding-top:22px}
 .ov .lgsheet .lgdh::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line)}
@@ -940,12 +940,12 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qkn b.mono{font-family:inherit}
 .ov .qkn b{font-size:14px;font-weight:500}
 .ov .qkn .mono.mut{font-size:12px}
-.ov .nkscrim{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.24);animation:nkFade 250ms ease-out both}
-.ov .nkscrim.out{opacity:0;transition:opacity 250ms ease-out}
+.ov .nkscrim{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.24);animation:nkFade var(--d-base) var(--ease-in-water) both}
+.ov .nkscrim.out{opacity:0;transition:opacity var(--d-base) var(--ease-out-water)}
 @keyframes nkFade{from{opacity:0}}
-.ov .nkdlg{position:absolute;z-index:61;left:50%;top:50%;width:480px;max-width:calc(100% - 32px);max-height:calc(100% - 48px);display:flex;flex-direction:column;border-radius:16px;background:var(--pop);box-shadow:var(--shPop);transform:translate(-50%,-50%);animation:nkIn 250ms ease-out both;overflow:hidden}
+.ov .nkdlg{position:absolute;z-index:61;left:50%;top:50%;width:480px;max-width:calc(100% - 32px);max-height:calc(100% - 48px);display:flex;flex-direction:column;border-radius:16px;background:var(--pop);box-shadow:var(--shPop);transform:translate(-50%,-50%);animation:nkIn var(--d-slow) var(--ease-in-water) both;overflow:hidden}
 @keyframes nkIn{from{opacity:0;transform:translate(-50%,-48%) scale(.98)}}
-.ov .nkdlg.out{opacity:0;transform:translate(-50%,-48%) scale(.98);transition:opacity 250ms ease-out,transform 250ms ease-out}
+.ov .nkdlg.out{opacity:0;transform:translate(-50%,-48%) scale(.98);transition:opacity var(--d-base) var(--ease-out-water),transform var(--d-base) var(--ease-out-water)}
 .ov .nkh{display:flex;align-items:flex-start;gap:12px;padding:20px 24px 4px}
 .ov .nkh > div{flex:1;min-width:0}
 .ov .nkh h2{font-size:16px;line-height:24px;font-weight:500}
@@ -953,14 +953,14 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .nkx{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--t2);cursor:pointer;flex:none}
 .ov .nkx:hover{background:var(--hover);color:var(--t1)}
 .ov .nkx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5px;stroke-linecap:round}
-.ov .nkb{padding:12px 24px 4px;overflow:auto;animation:nkStep 250ms ease-out both}
+.ov .nkb{padding:12px 24px 4px;overflow:auto;animation:nkStep var(--d-base) var(--ease-in-water) both}
 @keyframes nkStep{from{opacity:0;transform:translateX(12px)}}
 .ov .nkf + .nkf{margin-top:20px}
 .ov .nkf > label,.ov .nkf > .nkl{display:block;margin-bottom:8px;font-size:14px;font-weight:500}
 .ov .nkdlg .qseg{width:100%}
 .ov .nkf .nkhint{margin-top:6px;font-size:12px;color:var(--t2)}
 .ov .nkf .nkerr{margin-top:6px;font-size:12px;color:var(--badT)}
-.ov .nkin{width:100%;height:36px;padding:0 12px;border:0;border-radius:8px;background:var(--cardBg);box-shadow:inset 0 0 0 var(--bw) var(--line);font:inherit;font-size:14px;color:var(--t1);outline:none;transition:box-shadow 250ms ease-out}
+.ov .nkin{width:100%;height:36px;padding:0 12px;border:0;border-radius:8px;background:var(--cardBg);box-shadow:inset 0 0 0 var(--bw) var(--line);font:inherit;font-size:14px;color:var(--t1);outline:none;transition:box-shadow var(--d-hover) var(--ease-in-water)}
 .ov .nkin:focus{box-shadow:inset 0 0 0 1px var(--accentSolid)}
 .ov .nkin.bad{box-shadow:inset 0 0 0 1px var(--bad)}
 .ov textarea.nkin{height:72px;padding:8px 12px;resize:none;font-family:var(--mono,ui-monospace),monospace;font-size:12px;line-height:20px}
@@ -974,7 +974,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .nkrow .nkl{margin:0}
 .ov .nkfoot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:16px 24px 20px}
 .ov .nkfoot .nkfl{margin-right:auto;font-size:12px;color:var(--t2)}
-@container ov (max-width: 600px){.ov .nkdlg{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;max-height:92%;border-radius:16px 16px 0 0;transform:none;animation:nkUp 250ms ease-out both}
+@container ov (max-width: 600px){.ov .nkdlg{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;max-height:92%;border-radius:16px 16px 0 0;transform:none;animation:nkUp var(--d-slow) var(--ease-in-water) both}
 @keyframes nkUp{from{opacity:0;transform:translateY(32px)}}
 .ov .nkdlg.out{transform:translateY(32px)}
 .ov .nkh,.ov .nkb,.ov .nkfoot{padding-left:16px;padding-right:16px}
@@ -987,8 +987,8 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .ppcnt{font-size:12px;color:var(--t3);white-space:nowrap}
 .ov .ppmut{font-size:12px;color:var(--t3);white-space:nowrap}
 .ov .qpid{height:auto;margin-left:8px;padding:0;background:none;font-family:'Axiom Mono','Axiom CJK',monospace;color:var(--t3)}
-.ov tr td{transition:opacity 250ms ease-out}
-.ov .qpre{cursor:pointer;transition:box-shadow 250ms ease-out,transform 250ms ease-out}
+.ov tr td{transition:opacity var(--d-base) var(--ease-in-water)}
+.ov .qpre{cursor:pointer;transition:box-shadow var(--d-hover) var(--ease-in-water),transform var(--d-base) var(--ease-tide)}
 .ov .qpre:hover{box-shadow:var(--cardSh),0 0 0 var(--bw) var(--line2)}
 .ov .qpre .qmn{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--t2)}
 .ov .qdsm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}
@@ -998,33 +998,33 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qhero .rwb em{z-index:0;width:0;margin:0;background:none;box-shadow:inset var(--bw) 0 0 var(--t3)}
 .ov .qhero .rwl span.ppend{color:var(--t1);transform:translateX(-50%)}
 .ov .pparc{display:none}
-.ov .pparc.on{display:flex;animation:nkFade 250ms ease-out both}
-.ov tr.ppled{cursor:pointer;transition:background-color 250ms ease-out}
+.ov .pparc.on{display:flex;animation:nkFade var(--d-base) var(--ease-in-water) both}
+.ov tr.ppled{cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water)}
 .ov tr.ppled:hover{background:var(--hover)}
-.ov tr.ppled .ppgo{margin-left:12px;font-size:12px;color:var(--accentT);opacity:0;transition:opacity 250ms ease-out}
+.ov tr.ppled .ppgo{margin-left:12px;font-size:12px;color:var(--accentT);opacity:0;transition:opacity var(--d-base) var(--ease-in-water)}
 .ov tr.ppled:hover .ppgo{opacity:1}
-.ov input.qin{border:0;background:transparent;font:inherit;font-size:14px;color:var(--t1);outline:none;width:260px;transition:box-shadow 250ms ease-out}
+.ov input.qin{border:0;background:transparent;font:inherit;font-size:14px;color:var(--t1);outline:none;width:260px;transition:box-shadow var(--d-hover) var(--ease-in-water)}
 .ov input.qin:focus{box-shadow:inset 0 0 0 1px var(--accentSolid)}
 .ov .sw2.pplock{cursor:not-allowed;opacity:.55}
-.ov .qses{transition:opacity 250ms ease-out}
+.ov .qses{transition:opacity var(--d-base) var(--ease-in-water)}
 .ov .qnt.hd span{text-align:center}
 .ov .qnt > .sw2{justify-self:center}
 .ov .den1 .qtbl td{height:40px}
 .ov .den1 .qtbl th{height:34px}
 .ov .den1 .qrow{min-height:48px;padding:6px 0}
-.ov .ppinw{display:flex;align-items:center;height:36px;border-radius:8px;background:var(--cardBg);box-shadow:inset 0 0 0 var(--bw) var(--line);transition:box-shadow 250ms ease-out}
+.ov .ppinw{display:flex;align-items:center;height:36px;border-radius:8px;background:var(--cardBg);box-shadow:inset 0 0 0 var(--bw) var(--line);transition:box-shadow var(--d-hover) var(--ease-in-water)}
 .ov .ppinw:focus-within{box-shadow:inset 0 0 0 1px var(--accentSolid)}
 .ov .ppinw input{flex:1;min-width:0;height:100%;padding:0 12px;border:0;background:none;font:inherit;font-size:14px;color:var(--t1);outline:none}
 .ov .ppinw input.ppmono{font-family:'Axiom Mono','Axiom CJK',monospace;font-size:12px}
 .ov .nkdlg textarea.pparea{height:88px;font-family:inherit;font-size:14px;line-height:22px}
 .ov .btn.dan2{color:var(--badT)}
 .ov .nkfoot .btn[disabled]{opacity:.6;pointer-events:none}
-.ov .nkdlg.side{left:auto;right:8px;top:8px;bottom:8px;width:440px;max-height:none;transform:none;animation:ppSide 250ms ease-out both}
+.ov .nkdlg.side{left:auto;right:8px;top:8px;bottom:8px;width:440px;max-height:none;transform:none;animation:ppSide var(--d-slow) var(--ease-in-water) both}
 @keyframes ppSide{from{opacity:0;transform:translateX(24px)}}
 .ov .nkdlg.side.out{transform:translateX(24px)}
 .ov .nkdlg.side .nkb{flex:1}
 .ov .nkdlg.side .nkfoot .ppdel{margin-right:auto}
-.ov .ppsaved{font-size:12px;color:var(--t3);transition:color 250ms ease-out}
+.ov .ppsaved{font-size:12px;color:var(--t3);transition:color var(--d-hover) var(--ease-in-water)}
 .ov .ppsaved.on{color:var(--okT, var(--ok))}
 @container ov (max-width: 900px){.ov .p-presets .qg3,.ov .p-observe .qg3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container ov (max-width: 600px){.ov .qrow:has(> .qrc > .ppmut:only-child),.ov .qrow:has(> .qrc > .sw2:only-child),.ov .qrow:has(> .qrc > .btn:only-child){flex-direction:row;align-items:center;gap:16px}
@@ -1042,7 +1042,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .p-presets .qg3,.ov .p-observe .qg3{grid-template-columns:minmax(0,1fr)}
 .ov .qhr{min-width:0}
 .ov input.qin{width:100%}
-.ov .nkdlg.side{left:0;right:0;top:auto;bottom:0;width:auto;max-height:92%;border-radius:16px 16px 0 0;animation:nkUp 250ms ease-out both}
+.ov .nkdlg.side{left:0;right:0;top:auto;bottom:0;width:auto;max-height:92%;border-radius:16px 16px 0 0;animation:nkUp var(--d-slow) var(--ease-in-water) both}
 .ov .nkdlg.side .ppsaved{display:none}}
 .ov .tmk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .ov .tmk span{font-size:12px;color:var(--t2)}
@@ -1050,15 +1050,15 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .tmk b .cy,.ov .tmk b .ct{font-size:14px;font-weight:400;color:var(--t2)}
 .ov .tmk em{font-style:normal;font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ov .tmshare{display:flex;gap:2px;height:4px;margin-top:8px}
-.ov .tmshare i{display:block;height:100%;border-radius:2px;transform-origin:0 50%;animation:tmGrow 600ms ease-out both}
+.ov .tmshare i{display:block;height:100%;border-radius:2px;transform-origin:0 50%;animation:tmGrow 600ms var(--ease-in-water) both}
 @keyframes tmGrow{from{transform:scaleX(0)}}
 .ov .tmwb{position:relative;display:flex;flex-direction:column;gap:8px}
 .ov .tmbar{position:relative;display:block;height:4px;border-radius:2px;background:var(--hover)}
-.ov .tmbar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--w);transform-origin:0 50%;animation:tmGrow 600ms ease-out both}
+.ov .tmbar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--w);transform-origin:0 50%;animation:tmGrow 600ms var(--ease-in-water) both}
 .ov .tmbar em{position:absolute;top:-3px;bottom:-3px;width:0;box-shadow:inset var(--bw) 0 0 var(--t2);border-left:1px solid var(--t3)}
 .ov .tmv{display:flex;flex-direction:column;gap:16px}
 .ov .tmv .qcard{margin-bottom:0}
-.ov .tmv tbody tr{cursor:pointer;transition:background-color 250ms ease-out,opacity 250ms ease-out}
+.ov .tmv tbody tr{cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water),opacity var(--d-base) var(--ease-in-water)}
 .ov .tmv tbody tr:hover{background:var(--hover)}
 .ov .tmyou{margin-left:8px;font-size:12px;font-weight:400;color:var(--t3)}
 .ov .tmrp{display:none}
@@ -1075,7 +1075,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .tmx{color:var(--warnT)}
 .ov .tmpa{display:inline-flex;gap:8px}
 .ov .tmrl{display:flex;flex-direction:column;padding:0 12px 12px}
-.ov .tmrr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:132px minmax(0,1fr) auto;align-items:center;gap:16px;min-height:44px;padding:0 12px;border-radius:8px;font-size:14px;cursor:pointer;transition:background-color 250ms ease-out}
+.ov .tmrr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:132px minmax(0,1fr) auto;align-items:center;gap:16px;min-height:44px;padding:0 12px;border-radius:8px;font-size:14px;cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water)}
 .ov .tmrr:hover{background:var(--hover)}
 .ov .tmrr:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .ov .tmrr b{font-weight:500;white-space:nowrap}
@@ -1119,7 +1119,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .rlown{display:none}
 .ov :is(.pstE,.pstX) .qpg > :not(.qph){display:none!important}
 .ov .dny .qpg{display:none!important}
-.ov .stb{display:flex;flex-direction:column;align-items:center;max-width:400px;margin:0 auto;padding:88px 24px 96px;text-align:center;animation:stIn 400ms ease-out both}
+.ov .stb{display:flex;flex-direction:column;align-items:center;max-width:400px;margin:0 auto;padding:88px 24px 96px;text-align:center;animation:stIn var(--d-base) var(--ease-in-water) both}
 @keyframes stIn{from{opacity:0;transform:translateY(6px)}}
 .ov .stb .stbi{display:grid;place-items:center;width:44px;height:44px;margin-bottom:20px;border-radius:12px;background:var(--cardBg);box-shadow:var(--cardSh);color:var(--t2)}
 .ov .stb .stbi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}
@@ -1134,54 +1134,54 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .stb .stbid button:hover{color:var(--t1)}
 .ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst){position:relative;pointer-events:none;overflow:hidden}
 .ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst) > *{visibility:hidden}
-.ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst)::before{content:'';position:absolute;left:20px;top:20px;width:min(34%,160px);height:12px;border-radius:6px;background:var(--sk);animation:stPulse 1.4s ease-in-out infinite alternate}
+.ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst)::before{content:'';position:absolute;left:20px;top:20px;width:min(34%,160px);height:12px;border-radius:6px;background:var(--sk);animation:stPulse 1.4s var(--ease-tide) infinite alternate}
 .ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst)::after{content:'';position:absolute;left:20px;right:20px;top:52px;bottom:16px;
   background:linear-gradient(to bottom,var(--sk) 0 8px,transparent 8px) 0 0 / 100% 96px repeat-y,
              linear-gradient(to bottom,var(--sk) 0 8px,transparent 8px) 0 32px / 72% 96px repeat-y,
              linear-gradient(to bottom,var(--sk) 0 8px,transparent 8px) 0 64px / 48% 96px repeat-y;
   -webkit-mask:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);mask:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);
-  animation:stPulse 1.4s ease-in-out .2s infinite alternate}
+  animation:stPulse 1.4s var(--ease-tide) .2s infinite alternate}
 .ov .pstL .qpg :is(.tmk > button,.qdst)::after{top:44px;background:linear-gradient(var(--sk),var(--sk)) 0 0 / 48% 20px no-repeat,linear-gradient(var(--sk),var(--sk)) 0 32px / 30% 8px no-repeat}
 @keyframes stPulse{from{opacity:.55}to{opacity:1}}
-.ov .pstIn .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst) > *{animation:stFade 400ms ease-out both}
+.ov .pstIn .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst) > *{animation:stFade var(--d-base) var(--ease-in-water) both}
 @keyframes stFade{from{opacity:0}}
 .ov{--sk:color-mix(in srgb,var(--t1) 7%,transparent)}
 @container ov (max-width: 600px){.ov .stb{padding:56px 8px 64px}}
 .ov .qhr.pyh{min-width:260px;gap:10px;align-self:center}
 .ov .pyqk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.ov .pyqk button{all:unset;box-sizing:border-box;height:32px;border-radius:8px;box-shadow:inset 0 0 0 var(--bw) var(--line);font-size:12px;color:var(--t2);text-align:center;cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color 250ms ease-out,color 250ms ease-out}
+.ov .pyqk button{all:unset;box-sizing:border-box;height:32px;border-radius:8px;box-shadow:inset 0 0 0 var(--bw) var(--line);font-size:12px;color:var(--t2);text-align:center;cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color var(--d-hover) var(--ease-in-water),color var(--d-hover) var(--ease-in-water)}
 .ov .pyqk button:hover{background:var(--hover);color:var(--t1)}
 .ov .pyqk button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.ov .qhero .rwb i{transition:width 250ms ease-out}
+.ov .qhero .rwb i{transition:width var(--d-base) var(--ease-tide)}
 .ov .pyd{width:440px}
 .ov .pyd .nkb{display:flex;flex-direction:column;padding-top:16px}
-.ov .pyamt{display:flex;align-items:center;gap:6px;height:64px;padding:0 16px;border-radius:12px;background:var(--cardBg);box-shadow:inset 0 0 0 var(--bw) var(--line2);cursor:text;transition:box-shadow 250ms ease-out}
+.ov .pyamt{display:flex;align-items:center;gap:6px;height:64px;padding:0 16px;border-radius:12px;background:var(--cardBg);box-shadow:inset 0 0 0 var(--bw) var(--line2);cursor:text;transition:box-shadow var(--d-hover) var(--ease-in-water)}
 .ov .pyamt:focus-within{box-shadow:inset 0 0 0 1px var(--accentSolid)}
 .ov .pyamt.bad{box-shadow:inset 0 0 0 1px var(--bad)}
 .ov .pyamt > span{font-size:16px;color:var(--t2)}
 .ov .pyamt input{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;outline:none;font:inherit;font-size:24px;font-weight:500;letter-spacing:-0.01em;color:var(--t1);font-variant-numeric:tabular-nums}
 .ov .pyamt input::placeholder{color:var(--t3);font-weight:400}
 .ov .pyq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
-.ov .pyq button{all:unset;box-sizing:border-box;height:32px;border-radius:8px;box-shadow:inset 0 0 0 var(--bw) var(--line);font-size:12px;color:var(--t2);text-align:center;cursor:pointer;font-variant-numeric:tabular-nums;transition:box-shadow 250ms ease-out,color 250ms ease-out,background-color 250ms ease-out}
+.ov .pyq button{all:unset;box-sizing:border-box;height:32px;border-radius:8px;box-shadow:inset 0 0 0 var(--bw) var(--line);font-size:12px;color:var(--t2);text-align:center;cursor:pointer;font-variant-numeric:tabular-nums;transition:box-shadow var(--d-hover) var(--ease-in-water),color var(--d-hover) var(--ease-in-water),background-color var(--d-hover) var(--ease-in-water)}
 .ov .pyq button:hover{background:var(--hover)}
 .ov .pyq button.on{color:var(--t1);box-shadow:inset 0 0 0 1px var(--t1)}
-.ov .pypv{margin-top:16px;padding:14px 16px 12px;border-radius:12px;background:color-mix(in srgb,var(--t1) 4%,var(--cardBg));transition:opacity 250ms ease-out}
+.ov .pypv{margin-top:16px;padding:14px 16px 12px;border-radius:12px;background:color-mix(in srgb,var(--t1) 4%,var(--cardBg));transition:opacity var(--d-base) var(--ease-in-water)}
 .ov .pyr{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:14px;line-height:24px}
 .ov .pyr > span{color:var(--t2)}
-.ov .pyr b{font-weight:500;font-variant-numeric:tabular-nums;transition:opacity 250ms ease-out}
+.ov .pyr b{font-weight:500;font-variant-numeric:tabular-nums;transition:opacity var(--d-base) var(--ease-in-water)}
 .ov .pyr b em{margin-left:8px;font-style:normal;font-weight:400;font-size:12px;color:var(--t2)}
 .ov .pybar{position:relative;display:block;height:8px;margin-top:12px;border-radius:4px;background:color-mix(in srgb,var(--t1) 8%,transparent);overflow:hidden}
-.ov .pybar i{position:absolute;top:0;bottom:0;transition:left 250ms ease-out,width 250ms ease-out,opacity 250ms ease-out}
+.ov .pybar i{position:absolute;top:0;bottom:0;transition:left var(--d-base) var(--ease-tide),width var(--d-base) var(--ease-tide),opacity var(--d-base) var(--ease-in-water)}
 .ov .pybar .a{left:0;background:var(--t1);border-radius:4px 0 0 4px}
 .ov .pybar .b{background:var(--accentSolid);border-radius:0 4px 4px 0;box-shadow:-1.5px 0 0 var(--cardBg)}
 .ov .pybl{position:relative;display:block;height:16px;margin-top:4px;font-size:12px;color:var(--t3)}
 .ov .pybl span{position:absolute;top:0;white-space:nowrap}
-.ov .pybl .e{color:var(--accentT);transform:translateX(-100%);transition:left 250ms ease-out,opacity 250ms ease-out}
+.ov .pybl .e{color:var(--accentT);transform:translateX(-100%);transition:left var(--d-base) var(--ease-tide),opacity var(--d-base) var(--ease-in-water)}
 .ov .pyerr{min-height:0;font-size:12px;line-height:18px;color:var(--badT)}
 .ov .pyerr:not(:empty){margin-top:8px}
 .ov .pyd .pyl{margin:20px 0 8px;font-size:12px;color:var(--t2)}
 .ov .pyms{display:flex;flex-direction:column;gap:6px}
-.ov .pym{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;height:52px;padding:0 14px 0 10px;border-radius:12px;box-shadow:inset 0 0 0 var(--bw) var(--line);cursor:pointer;transition:box-shadow 250ms ease-out,background-color 250ms ease-out}
+.ov .pym{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;height:52px;padding:0 14px 0 10px;border-radius:12px;box-shadow:inset 0 0 0 var(--bw) var(--line);cursor:pointer;transition:box-shadow var(--d-hover) var(--ease-in-water),background-color var(--d-hover) var(--ease-in-water)}
 .ov .pym:hover{background:var(--hover)}
 .ov .pym.on{box-shadow:inset 0 0 0 1px var(--t1);background:none}
 .ov .pym:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -1190,8 +1190,8 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .pymt b{font-size:14px;line-height:20px;font-weight:500}
 .ov .pymt span{font-size:12px;line-height:16px;color:var(--t2)}
 .ov .pymk{font-size:12px;color:var(--t3)}
-.ov .pyrd{position:relative;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 var(--bw) var(--line2);flex:none;transition:box-shadow 250ms ease-out}
-.ov .pyrd::after{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--t1);transform:scale(0);transition:transform 250ms ease-out}
+.ov .pyrd{position:relative;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 var(--bw) var(--line2);flex:none;transition:box-shadow var(--d-hover) var(--ease-in-water)}
+.ov .pyrd::after{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--t1);transform:scale(0);transition:transform var(--d-base) var(--ease-tide)}
 .ov .pym.on .pyrd{box-shadow:inset 0 0 0 1px var(--t1)}
 .ov .pym.on .pyrd::after{transform:scale(1)}
 .ov .pyd .nkfoot .btn.pri{min-width:132px;justify-content:center;font-variant-numeric:tabular-nums}
@@ -1200,14 +1200,14 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 @container ov (max-width: 900px){.ov .qhr.pyh{align-self:stretch}}
 @container ov (max-width: 600px){.ov .pyd{width:auto}
 .ov .pyamt{height:56px}}
-.ov .fxt{position:absolute;left:16px;right:16px;bottom:24px;z-index:90;display:flex;align-items:center;gap:10px;width:fit-content;max-width:520px;margin:0 auto;min-height:40px;padding:0 14px;box-sizing:border-box;border-radius:12px;background:var(--priBg);color:var(--priFg);font-size:14px;line-height:20px;box-shadow:var(--shPop);transform:translateY(8px);opacity:0;transition:transform 250ms ease-out,opacity 250ms ease-out}
+.ov .fxt{position:absolute;left:16px;right:16px;bottom:24px;z-index:90;display:flex;align-items:center;gap:10px;width:fit-content;max-width:520px;margin:0 auto;min-height:40px;padding:0 14px;box-sizing:border-box;border-radius:12px;background:var(--priBg);color:var(--priFg);font-size:14px;line-height:20px;box-shadow:var(--shPop);transform:translateY(8px);opacity:0;transition:transform var(--d-base) var(--ease-in-water),opacity var(--d-base) var(--ease-in-water)}
 .ov .fxt.on{transform:none;opacity:1}
 .ov .fxt.out{transform:translateY(4px);opacity:0}
 .ov .fxt svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6px;stroke-linecap:round;stroke-linejoin:round}
-.ov .fxt.ok svg path{stroke-dasharray:20;stroke-dashoffset:20;animation:pyDraw 250ms ease-out 100ms forwards}
+.ov .fxt.ok svg path{stroke-dasharray:20;stroke-dashoffset:20;animation:pyDraw var(--d-base) var(--ease-in-water) 100ms forwards}
 .ov .fxt.bad svg{color:color-mix(in srgb,var(--bad) 55%,#fff)}
 .ov .fxt > span{padding:10px 0}
-.ov .fxt button{all:unset;flex:none;margin:0 -6px 0 6px;padding:0 10px;height:28px;border-radius:8px;font-size:14px;font-weight:500;color:var(--priFg);cursor:pointer;box-shadow:inset 0 0 0 var(--bw) color-mix(in srgb,var(--priFg) 34%,transparent);transition:background-color 250ms ease-out}
+.ov .fxt button{all:unset;flex:none;margin:0 -6px 0 6px;padding:0 10px;height:28px;border-radius:8px;font-size:14px;font-weight:500;color:var(--priFg);cursor:pointer;box-shadow:inset 0 0 0 var(--bw) color-mix(in srgb,var(--priFg) 34%,transparent);transition:background-color var(--d-hover) var(--ease-in-water)}
 .ov .fxt button:hover{background:color-mix(in srgb,var(--priFg) 14%,transparent)}
 .ov .fxt i{position:absolute;left:12px;right:12px;bottom:0;height:1.5px;border-radius:1px;background:color-mix(in srgb,var(--priFg) 40%,transparent);transform-origin:0 50%;animation:fxBar linear forwards}
 @keyframes fxBar{to{transform:scaleX(0)}}
@@ -1215,20 +1215,20 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .ppsaved.bad{color:var(--badT)}
 .ov .ppsaved button{all:unset;margin-left:6px;color:var(--t1);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .ov .qpg{animation:none}
-.ov .qpg > *{animation:fxIn 250ms ease-out backwards}
+.ov .qpg > *{animation:fxIn var(--d-base) var(--ease-in-water) backwards}
 .ov .qpg > :nth-child(2){animation-delay:40ms}
 .ov .qpg > :nth-child(3){animation-delay:80ms}
 @keyframes fxIn{from{opacity:0;transform:translateY(8px)}}
-.ov :is(.ppinw.bad,.nkin.bad,textarea.bad){animation:fxShake 250ms ease-out}
+.ov :is(.ppinw.bad,.nkin.bad,textarea.bad){animation:fxShake var(--d-base) var(--ease-in-water)}
 @keyframes fxShake{0%,100%{transform:none}25%{transform:translateX(-4px)}60%{transform:translateX(3px)}85%{transform:translateX(-1px)}}
-.ov .nkerr{animation:nkFade 250ms ease-out both}
-.ov .qtbl tbody tr{transition:background-color 250ms ease-out,opacity 250ms ease-out}
+.ov .nkerr{animation:nkFade var(--d-base) var(--ease-in-water) both}
+.ov .qtbl tbody tr{transition:background-color var(--d-hover) var(--ease-in-water),opacity var(--d-base) var(--ease-in-water)}
 .ov :is(.nkchips button,.pyq button,.pyqk button,.pym,.tmrr,.tmk > button,.qpre):active{transform:scale(.985)}
-.ov :is(.nkchips button,.pyq button,.pyqk button,.pym,.tmrr,.tmk > button){transition:transform 250ms ease-out,box-shadow 250ms ease-out,background-color 250ms ease-out,color 250ms ease-out}
+.ov :is(.nkchips button,.pyq button,.pyqk button,.pym,.tmrr,.tmk > button){transition:transform var(--d-base) var(--ease-tide),box-shadow var(--d-hover) var(--ease-in-water),background-color var(--d-hover) var(--ease-in-water),color var(--d-hover) var(--ease-in-water)}
 .ov :is(.nkchips button,.pyq button,.pym,.tmrr,.nkx,.ppeye,.pplink,.sw2,.qseg button,.nkmh):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .ov .sw2:active i{width:22px}
 .ov .sw2.on:active i{transform:translateX(10px)}
-.ov .sw2 i{transition:transform 250ms ease-out,width 250ms ease-out}
+.ov .sw2 i{transition:transform var(--d-base) var(--ease-tide),width var(--d-base) var(--ease-tide)}
 @container ov (max-width: 600px){.ov .fxt{bottom:76px}}
 .ov .qph{align-items:flex-start;min-height:32px}
 .ov .qph > .qpa{min-height:36px;margin:-2px 0}
@@ -1292,6 +1292,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qinbox{width:min(360px,calc(100vw - 24px));max-height:min(480px,70dvh);overflow:auto}
 .ov .qgav{view-transition-name:ax-avatar}
 .ov .sbar{view-transition-name:ax-side}
+.ov .gbar.g11{grid-template-columns:minmax(max-content,1fr) minmax(0,400px) minmax(max-content,1fr)}
 .ov .usc > .qch{flex-wrap:wrap;row-gap:10px}
 .ov .otabs{position:absolute;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(5,1fr);height:84px;padding:8px 8px 30px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 var(--bw) 0 var(--line)}
 .ov .otabs a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--t2)}

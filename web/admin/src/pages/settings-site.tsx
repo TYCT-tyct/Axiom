@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 import { modelPricesChangeUnconfirmed } from "../model-prices";
 import { adminActionSettingsQuery, siteBrandQuery, siteSettingsQuery, systemSettingsQuery } from "../queries";
 import { ChoiceSetting, OptionalView, SettingsCard, SwitchSetting, TextSetting } from "../setting-rows";
-import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { SettingsLayout } from "../settings-layout";
 import { BrandPreviewRow, brandValid } from "../site-brand";
 import { SiteContentPage } from "../site-content-page";
 import { LogoRow } from "../site-logo";
@@ -31,7 +32,7 @@ const billings: readonly Billing[] = ["subscription_first", "wallet_first", "sub
 export default function SiteSettingsPage() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.site")} description={t("settings.pages.site.lede")}>
+    <SiteContentPage title={t("shell.nav.site")} scope="site">
       {(siteId) => <Views siteId={siteId} />}
     </SiteContentPage>
   );
@@ -165,7 +166,7 @@ function Rows(props: RowsProps) {
   const drafts = useSiteDrafts(props);
   const { system, settings, brand, siteId, actions } = props;
   return (
-    <>
+    <SettingsLayout drafts={drafts} page="site" siteId={siteId}>
       <SettingsCard scope="site" title={t("settings.pages.site.brand")} lede={t("settings.pages.site.brandLede")}>
         <TextSetting drafts={drafts} setting="site.name" width={240} disabled={!nameEditable(system)} />
         <LogoRow siteId={siteId} />
@@ -216,8 +217,7 @@ function Rows(props: RowsProps) {
           <CopyButton text={siteId} label={t("settings.pages.site.copyId")} />
         </SettingRow>
       </SettingsCard>
-      <SettingsSubmit drafts={drafts} />
-    </>
+    </SettingsLayout>
   );
 }
 

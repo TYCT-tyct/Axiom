@@ -1,6 +1,6 @@
 # billing
 
-计费模块的公开接口和它守住的不变量。行为和规则见[计费领域](../../docs/domains/billing.md)，一次调用的编排见 [gateway](../gateway/README.md)；实测数据和历史推导见[计费存档](../../docs/archive/billing.md)。依赖 catalog、suppliers、quality、accounts、platform；不依赖 protocol、routing。金额都是十亿分之一记账货币的 int64，精确计算用 `platform.Exact`。
+行为和规则见[计费领域](../../docs/domains/billing.md)，一次调用的编排见 [gateway](../gateway/README.md)；历史推导见[计费存档](../../docs/archive/billing.md)。依赖 catalog、suppliers、quality、accounts、platform。金额都是十亿分之一记账货币的 int64，精确计算用 `platform.Exact`。
 
 本模块的数据库结构由 [`00049_baseline.sql`](migrations/00049_baseline.sql) 创建；编号、等价验证与开发库重建规则见[平台迁移说明](../platform/README.md#迁移)。
 
@@ -16,7 +16,7 @@
 | 额度 | `OpenBalance`、`AddCredit`、`CreditPaid`、`CreditRedeem`、`CreditsFor`、`ReadCredit`、`ReadCredits`、`TopUpRate`、`MinorUnits` | 写入要平台范围事务（审计） |
 | 退款与拒付 | `PrepareRefund`、`FreezeRefund`、`QuoteRefund`、`SettleRefund`、`ReleaseRefund`、`RefundRecordedAt`、`ChargeBack`、`ReverseChargeBack` | 重复调用由 payments 的订单行挡住，失败须回滚整个事务 |
 | 套餐 | `CreatePlan`/`UpdatePlan`/`ReadPlan`/`Plans`、`CreditSubscription`、`RequestSubscriptionRefund`/`ApproveSubscriptionRefund`、`Subscriptions`、`ListAllSubscriptions`、`ReadSubscriptionSummary`、`RegisterSubscriptions` | 见[订阅套餐](#订阅套餐) |
-| 只读 | `ReadBalance`、`ReadFunds`、`KeysUsed`、`ReadKeyUsage(s)`、`ReadBudgetUsage`、`KeyDailySpend`、`ReadCreditBatches`、`ListStatement`、`ListStatementDaily`、`NewChargeReader`（`ReadCharges`、`SettledFinals`）、`LedgerOf`、`ReadPlatformReport`、`ListCashMovements`、`MerchantCash`、`MerchantBatches` | 账户范围、不加锁；`LedgerOf` 含供应商成本，只在运营或管理处理器里用平台范围调用 |
+| 只读 | `ReadBalance`、`ReadAccountsMoney`（按站点和账户匹配，月初取 `now` 的 UTC 月）、`ReadFunds`、`KeysUsed`、`ReadKeyUsage(s)`、`ReadBudgetUsage`、`KeyDailySpend`、`ReadCreditBatches`、`ListStatement`、`ListStatementDaily`、`NewChargeReader`（`ReadCharges`、`SettledFinals`）、`LedgerOf`、`ReadPlatformReport`、`ListCashMovements`、`MerchantCash`、`MerchantBatches` | 账户范围、不加锁；`LedgerOf` 含供应商成本，只在运营或管理处理器里用平台范围调用 |
 | 分配缓存 | `AdvanceCreditBatches(ctx, db, scope, account, pages)` | 写：按页在自己的短事务里锁余额行、推进重放并保存位置；不能在已持有该账户余额行锁的事务里调用 |
 | 定价 | `Rules`、`CreateRule`、`UpdateRule`、`Sell`、`PreviewPrices`、`RefreshPrices`、`PublishedPrices`、`PublishPrice`、`SetPricePolicy`、`PriceMove`、`ByokFee`、`SegmentPolicy`、`DefaultSegments` | 见[定价规则](#定价规则) |
 | 汇率 | `SetExchangeRate`、`ExchangeRates`、`ExchangeRateHistory`、`RegisterExchangeSync` | 见[汇率与成本依据](#汇率与成本依据) |
@@ -142,7 +142,7 @@
 
 | 决策 | 理由 |
 |---|---|
-| 日汇总只聚合用户余额及退款冻结事件 | 分类见[额度流水](../../docs/domains/billing.md#用户看得到什么)。不另建日表，账户序号索引先限制历史预算；同一 `ReadTx` 内通过预算才聚合，整次请求 10 秒。大账户用流水接口，避免回扫拖慢普通连接池；不为日汇总改写账。游标绑定时区，读取实时历史，新流水可更新日合计；合计可超过 int64，花费与净充值可为负。三份参考均无完整日流水映射：OpenRouter [Activity Export](https://openrouter.ai/docs/cookbook/administration/activity-export)（2026-11-17）只说明调用用量与花费；new-api `model/log.go:689–727` 只合计消费日志；sub2api `backend/internal/repository/usage_log_repo_trend.go:229–247` 只按日合计调用成本，不覆盖退款、冻结、到期与拒付。 |
+| 日汇总只聚合用户余额及退款冻结事件 | 分类见[额度流水](../../docs/domains/billing.md#用户看得到什么)。不另建日表，账户序号索引先限制历史预算；同一 `ReadTx` 内通过预算才聚合，整次请求 10 秒。大账户用流水接口；不为日汇总改写账。游标绑定时区，读取实时历史，新流水可更新日合计；合计可超过 int64，花费与净充值可为负。三份参考均无完整日流水映射：OpenRouter [Activity Export](https://openrouter.ai/docs/cookbook/administration/activity-export)（2026-11-17）只说明调用用量与花费；new-api `model/log.go:689–727` 只合计消费日志；sub2api `backend/internal/repository/usage_log_repo_trend.go:229–247` 只按日合计调用成本，不覆盖退款、冻结、到期与拒付。 |
 | 报价是纯函数，准入在锁下调用 | 规则最多、最易错，脱开数据库才能逐条证明。 |
 | 单价取 `Ceiling`：所有可能项、等级和档中的最高价 | 提示词拆分可落到任一档，只有这样是可证明的上界。 |
 | 计量器自己算累计目标，`Extend` 只比较后写 | 重发和前一次尝试的追加都不会多扣。 |

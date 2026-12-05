@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { uuid } from "./admin-data.ts";
-import { close, dialog, done, open, send } from "./admin-page.ts";
+import { close, dialog, done, open, reviewButton, send, unfold } from "./admin-page.ts";
 import { acct } from "./admin-scenes.ts";
 import { apps } from "./apps.ts";
 import { freeze } from "./design/stage.ts";
@@ -42,8 +42,9 @@ test("alert settings replace the rules, test a channel, and rotate a write-only 
   await close(page);
 
   // The spend floor is an int64 that a float would round: it goes back as the digits that were typed.
+  await unfold(page);
   await page.getByLabel(words("setting.alerts.spendMin")).fill("9007199.254740993");
-  await page.getByRole("button", { name: new RegExp(zhText("drafts.review")) }).click();
+  await reviewButton(page).click();
   const write = page.waitForRequest(
     (request) => request.method() === "PUT" && request.url().endsWith("/alerts/configuration"),
   );
@@ -96,14 +97,17 @@ test("the announcements page lists every announcement with where it stands, prev
   await expect(page.getByText(words("announcements.preview.none"))).toBeVisible();
   await expect(page.getByText(words("announcements.preview.waiting"))).toBeVisible();
 
-  await page.getByRole("button", { name: words("announcements.withdraw"), exact: true }).click();
-  await expect(dialog(page).getByText(words("announcements.withdrawWarn"))).toBeVisible();
+  // One that waits to start is cancelled, not withdrawn.
+  await page.getByRole("button", { name: words("announcements.cancel"), exact: true }).click();
+  await expect(dialog(page).getByText(words("announcements.cancelWarn"))).toBeVisible();
+  // The button that cancels the announcement is not named like the one that closes the dialog.
+  await expect(dialog(page).locator("button[type=submit]")).toHaveText(words("announcements.cancelAction"));
   await send(page, "maintenance cancelled");
-  await expect(page.getByRole("status").filter({ hasText: words("announcements.withdrawnToast") })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: words("announcements.cancelledToast") })).toBeVisible();
   await expect(page.getByRole("button", { name: zhText("change.undo") })).toHaveCount(0);
   await expect(page.getByText(words("announcements.state.withdrawn"))).toBeVisible();
   await snapshot(page, "announcements");
-  await expect(page.getByRole("button", { name: words("announcements.withdraw"), exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: words("announcements.cancel"), exact: true })).toHaveCount(0);
   expect(state.log).toContain("POST /announcements/ann_00000000000000000000000001/withdraw");
   expect(state.log.some((entry) => entry.startsWith("GET /announcements"))).toBe(true);
 });
@@ -132,7 +136,7 @@ test("the legal page reads history and publishes a version in the chosen languag
 test("retention preserves zero and rate limits distinguish zero from inheritance", async ({ page }) => {
   const state = await open(page, "/settings/gateway");
   await page.getByLabel(words("setting.gateway.hotDays")).fill("0");
-  await page.getByRole("button", { name: new RegExp(zhText("drafts.review")) }).click();
+  await reviewButton(page).click();
   await send(page, "keep all hot partitions");
   await expect(page.getByText(words("drafts.submitted_other"))).toBeVisible();
   await expect(page.getByLabel(words("setting.gateway.hotDays"))).toHaveValue("0");

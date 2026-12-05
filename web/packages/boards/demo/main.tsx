@@ -1,10 +1,14 @@
 import { type ComponentType, createElement } from "react";
 import { createRoot } from "react-dom/client";
+import "@axiom/ui/tokens.css";
 import { boards } from "../src/demo.ts";
 import "../src/demo-fonts.css";
 import styles from "./main.module.css";
 
 document.body.classList.add(styles.root as string);
+// tokens.css is here for its motion tokens, but it also gives the root the apps' colour scheme, which the artboard host
+// has none of: with it a dark system paints the canvas around a board dark.
+document.documentElement.style.colorScheme = "normal";
 
 const theme = new URLSearchParams(location.search).get("theme") === "dark" ? "深色" : "浅色";
 const fonts = ["400 16px 'Axiom Sans'", "400 16px 'Axiom CJK'", "400 16px 'Axiom Mono'", "600 40px 'AX Serif'"];

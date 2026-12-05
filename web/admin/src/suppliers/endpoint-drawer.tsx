@@ -8,7 +8,6 @@ import {
   LinkButton,
   SidePanel,
   Stack,
-  Tag,
   Text,
   useFormat,
 } from "@axiom/ui";
@@ -17,7 +16,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { showRate } from "../models/price-fields";
 import { Code } from "../parts";
-import { takesBases, targetOf } from "./base-price";
+import { type BaseTarget, takesBases, targetOf } from "./base-price";
 import { ClearBaseDialog, ConfirmBaseDialog } from "./base-price-dialogs";
 import { EndpointEnabledDialog, QuantizationDialog } from "./dialogs";
 import { endpointState, testFormats } from "./endpoint-test";
@@ -111,7 +110,9 @@ function CostSection({ supplier, endpoint, manage }: { supplier: Supplier; endpo
   const bases = manage && takesBases(supplier);
   const listed = useListed(supplier.id, bases);
   const target = bases ? targetOf(endpoint, listed.find) : undefined;
-  const [open, setOpen] = useState<"confirm" | "clear" | null>(null);
+  // The base a dialog confirms is the one offered when it opened: once confirmed the endpoint is priced and offers none,
+  // and the dialog stays to say how it went.
+  const [open, setOpen] = useState<{ kind: "confirm"; target: BaseTarget } | { kind: "clear" } | null>(null);
   const close = () => setOpen(null);
   const action = (plan: Cost) => {
     if (plan.cost_state === "unknown") return target ? "confirm" : null;
@@ -126,15 +127,20 @@ function CostSection({ supplier, endpoint, manage }: { supplier: Supplier; endpo
             <PriceLines plan={plan} />
             {offered ? (
               <Cluster>
-                <ActionButton size="sm" onClick={() => setOpen(offered)}>
+                <ActionButton
+                  size="sm"
+                  onClick={() =>
+                    setOpen(offered === "confirm" && target ? { kind: "confirm", target } : { kind: "clear" })
+                  }
+                >
                   {t(offered === "confirm" ? "upstream.basePrice.open" : "upstream.basePrice.clear")}
                 </ActionButton>
               </Cluster>
             ) : null}
-            {open === "confirm" && target ? (
-              <ConfirmBaseDialog supplier={supplier} target={target} onClose={close} />
+            {open?.kind === "confirm" ? (
+              <ConfirmBaseDialog supplier={supplier} target={open.target} onClose={close} />
             ) : null}
-            {open === "clear" ? <ClearBaseDialog supplier={supplier} target={endpoint} onClose={close} /> : null}
+            {open?.kind === "clear" ? <ClearBaseDialog supplier={supplier} target={endpoint} onClose={close} /> : null}
           </>
         );
       }}
@@ -165,7 +171,7 @@ function PriceLines({ plan }: { plan: Cost }) {
           </Stack>,
         ])}
       />
-      {plan.source ? <Tag>{t(`upstream.endpoint.sources.${plan.source}`)}</Tag> : null}
+      {plan.source ? t(`upstream.endpoint.sources.${plan.source}`) : null}
       {plan.break_even ? <BreakEven value={plan.break_even} /> : null}
     </>
   );

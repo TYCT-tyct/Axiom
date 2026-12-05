@@ -82,7 +82,7 @@
 
 .drawing {
   clip-path: inset(0 100% 0 0);
-  animation: reveal 900ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: reveal 900ms var(--ease-in-water) both;
 }
 
 .area {

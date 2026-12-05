@@ -23,7 +23,7 @@
 
 .overlay::backdrop {
   background: var(--scrim);
-  animation: dim 200ms ease-out;
+  animation: dim var(--d-base) var(--ease-in-water);
 }
 
 .overlay[data-look="search"] {
@@ -31,9 +31,9 @@
   left: 50%;
   width: min(600px, calc(100vw - 32px));
   max-height: calc(100dvh - 160px);
-  border-radius: 14px;
+  border-radius: var(--r16);
   transform: translateX(-50%);
-  animation: grow 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  animation: grow var(--d-base) var(--ease-in-water);
 }
 
 .overlay[data-look="dialog"] {
@@ -42,7 +42,7 @@
   width: min(440px, calc(100vw - 32px));
   border-radius: var(--r16);
   transform: translate(-50%, -50%);
-  animation: fade 200ms ease-out;
+  animation: fade var(--d-base) var(--ease-in-water);
 }
 
 .overlay[data-look="sheet"] {
@@ -51,7 +51,11 @@
   max-height: 88dvh;
   border-radius: var(--r16) var(--r16) 0 0;
   transform: none;
-  animation: rise 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: rise var(--d-slow) var(--ease-in-water);
+}
+
+.overlay[data-look="search"]::backdrop {
+  background: var(--scrim-search);
 }
 
 @media (width < 640px) {
@@ -61,7 +65,7 @@
     max-height: none;
     border-radius: var(--r16) var(--r16) 0 0;
     transform: none;
-    animation: rise 300ms cubic-bezier(0.32, 0.72, 0, 1);
+    animation: rise var(--d-slow) var(--ease-in-water);
   }
 }
 

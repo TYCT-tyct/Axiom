@@ -1,6 +1,6 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
-import { ActionButton, Cluster, Field, SettingRow, Tag } from "@axiom/ui";
+import { ActionButton, Cluster, Field, SettingRow, StatusDot } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "./change";
@@ -54,9 +54,9 @@ function ProviderLine({
     <SettingRow
       title={t(`settings.signIn.providers.${provider.provider}`)}
       detail={
-        <Tag tone={provider.configured ? "ok" : "neutral"}>
+        <StatusDot tone={provider.configured ? "ok" : "neutral"}>
           {provider.configured ? provider.client_id : t("settings.signIn.providerOff")}
-        </Tag>
+        </StatusDot>
       }
     >
       <Cluster>

@@ -22,12 +22,12 @@
   overflow: visible;
   fill: none;
   stroke-width: 16px;
-  animation: turn var(--dur) var(--ease) both;
+  animation: turn var(--d-base) var(--ease-in-water) both;
 }
 
 .arc {
   stroke: var(--sw);
-  transition: stroke-width var(--dur) var(--ease);
+  transition: stroke-width var(--d-base) var(--ease-in-water);
 }
 
 .hot {
@@ -133,7 +133,7 @@
   color: inherit;
   font: inherit;
   text-align: left;
-  transition: background-color var(--dur) var(--ease);
+  transition: background-color var(--d-hover) var(--ease-in-water);
 }
 
 button.row {

@@ -7,7 +7,7 @@ import PhoneNotify from "@axiom/boards/AxAppPhone/regions/Notify";
 import PhoneNotifyEn from "@axiom/boards/AxAppPhone/regions/Notify.en";
 import PhoneNotifyZh from "@axiom/boards/AxAppPhone/regions/Notify.zh";
 import { siteQuery } from "@axiom/login";
-import { Button, DataState, FormError, Notice, parseMoney, usePageTitle } from "@axiom/ui";
+import { Button, DataState, FormError, Notice, parseMoney, readStored, usePageTitle, writeStored } from "@axiom/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type SyntheticEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,12 +35,44 @@ export default function Notifications() {
   const preferences = useQuery(notificationPreferencesQuery);
   const site = useQuery(siteQuery);
   usePageTitle(t("nav.notifications"));
+  useEffect(() => {
+    if (preferences.data) rememberSwitches(preferences.data);
+  }, [preferences.data]);
 
   return (
-    <DataState query={preferences}>
+    <DataState
+      query={preferences}
+      skeleton={<NotificationsBoard preferences={loadingPreferences()} currency={site.data?.currency} />}
+    >
       {(data) => <NotificationsBoard preferences={data} currency={site.data?.currency} />}
     </DataState>
   );
+}
+
+// The switches a node adds after the first three, which an older node leaves out. The page remembers which ones the node
+// last answered with, so its loading look has the rows the page will have and nothing under them jumps; before any
+// answer it draws the three every node has, as an older node answers with those only.
+const newerSwitches = ["spend_anomaly", "new_location", "key_leak", "key_expiring"] as const;
+const switchesKey = "axiom.notifications.switches";
+
+function rememberSwitches(preferences: Schemas["NotificationPreferences"]) {
+  writeStored(switchesKey, newerSwitches.filter((key) => preferences[key] !== undefined).join(","));
+}
+
+// What the page is drawn with in the loading look: the switches it last had, and values of a usual length.
+function loadingPreferences(): Schemas["NotificationPreferences"] {
+  const stored = readStored(switchesKey)?.split(",");
+  const shown = newerSwitches.filter((key) => stored?.includes(key));
+  return {
+    low_balance: true,
+    top_up: true,
+    factor_changed: true,
+    ...Object.fromEntries(shown.map((key) => [key, true])),
+    inbox_off: [],
+    threshold: "10000000000",
+    webhook_url: "https://hooks.example.com/axiom",
+    language: "zh",
+  };
 }
 
 function useNotificationForm(preferences: Schemas["NotificationPreferences"]) {

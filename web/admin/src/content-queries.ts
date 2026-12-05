@@ -15,14 +15,15 @@ export const pluginStatsQuery = (since: string, until: string) =>
       unwrap(adminApi.GET(`${base}/reports/plugins`, { params: { query: { since, until } }, signal })),
   });
 
-// Every announcement of one site, newest start first, withdrawn and ended ones too.
-export const announcementsQuery = (siteId: AdminSchemas["SiteId"]) =>
+// Every announcement of one site, newest start first, withdrawn and ended ones too; with a state, only those in it (a
+// page of the newest of every state would hold no showing one when 50 newer are waiting to start).
+export const announcementsQuery = (siteId: AdminSchemas["SiteId"], state?: AdminSchemas["AnnouncementState"]) =>
   infiniteQueryOptions({
-    queryKey: [accountKey, "admin-announcements", siteId],
+    queryKey: [accountKey, "admin-announcements", siteId, state],
     queryFn: ({ pageParam, signal }) =>
       unwrap(
         adminApi.GET(`${base}/announcements`, {
-          params: { query: { site_id: siteId, cursor: pageParam, limit: pageSize } },
+          params: { query: { site_id: siteId, state, cursor: pageParam, limit: pageSize } },
           signal,
         }),
       ),

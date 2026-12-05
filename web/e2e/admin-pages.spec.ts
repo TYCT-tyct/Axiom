@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { mockAdmin } from "./admin-api.ts";
 import { uuid } from "./admin-data.ts";
-import { close, dialog, done, open, send } from "./admin-page.ts";
+import { close, dialog, done, open, reviewButton, send, unfold } from "./admin-page.ts";
 import { acct } from "./admin-scenes.ts";
 import { apps } from "./apps.ts";
 import { knownPassword, mfaEmail, signedInAs } from "./mock-auth.ts";
@@ -17,10 +17,13 @@ const h1 = (page: Page, name: string | RegExp) => page.getByRole("heading", { le
 // An account's drawer is named by its owner.
 const drawerOf = (page: Page, email: string) => page.getByRole("dialog").first().getByRole("heading", { name: email });
 const press = (page: Page, key: string, nth = 0) => page.getByRole("button", { name: words(key) }).nth(nth);
-// A channel's endpoints are its pile of models on sale and taken, folded on the models tab until opened.
-async function endpointsOf(page: Page, supplier: number) {
+// The row of a name on a channel's models tab, by the name and the group under it.
+const nameRow = (page: Page, name: string, group: string) =>
+  page.getByRole("row").filter({ hasText: name }).filter({ hasText: group });
+// A channel's endpoint, opened in its drawer from its row on the models tab.
+async function endpointOf(page: Page, supplier: number, name: string, group = "Maple") {
   await page.goto(`/suppliers/${uuid(2, supplier)}?tab=models`);
-  await page.getByText(zhText("upstream.models.listed"), { exact: true }).click();
+  await nameRow(page, name, group).getByText(name, { exact: true }).click();
 }
 
 test.describe("users and credit", () => {
@@ -175,7 +178,7 @@ test.describe("users and credit", () => {
 });
 
 test.describe("site settings", () => {
-  const review = (page: Page) => page.getByRole("button", { name: new RegExp(zhText("drafts.review")) });
+  const review = (page: Page) => reviewButton(page);
 
   test("a server of the release before has no key limits operation, and the settings still work", async ({ page }) => {
     const state = await mockAdmin(page);
@@ -192,11 +195,12 @@ test.describe("site settings", () => {
     page,
   }) => {
     const state = await open(page, "/settings/sessions");
+    await unfold(page);
     await expect(page.getByLabel(words("setting.session.consoleIdle"))).toHaveValue("7");
     await expect(page.getByLabel(words("setting.session.consoleMax"))).toHaveValue("30");
     // one minute is under the 300 seconds the contract allows an administrator's idle time
     await page.getByLabel(words("setting.session.adminIdle")).fill("1");
-    await expect(page.getByText(words("drafts.invalid_other"))).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: words("drafts.invalid_other") })).toBeVisible();
     await expect(review(page)).toBeDisabled();
     await page.getByLabel(words("setting.session.adminIdle")).fill("120");
     await page.getByLabel(words("setting.session.consoleIdle")).fill("");
@@ -227,6 +231,7 @@ test.describe("site settings", () => {
     page,
   }) => {
     const state = await open(page, "/settings/limits");
+    await unfold(page);
     await page.getByLabel(words("setting.limits.perHour")).fill("30");
     await review(page).click();
     await send(page);
@@ -247,7 +252,8 @@ test.describe("site settings", () => {
 test.describe("endpoint tests", () => {
   const verdict = (page: Page, outcome: string) =>
     dialog(page).getByText(zhText(`suppliers.test.outcome.${outcome}.title`), { exact: true });
-  const testButtons = (page: Page) => page.getByRole("button", { name: words("suppliers.test.title") });
+  // The drawer's test: offered only for an endpoint that can be called.
+  const testButton = (page: Page) => page.getByRole("button", { name: zhText("upstream.endpoint.test"), exact: true });
 
   // Every AbortSignal.timeout the page makes is held here and runs out only when the test says so: a limit is crossed
   // without waiting for it, whatever the machine's speed.
@@ -299,14 +305,15 @@ test.describe("endpoint tests", () => {
   }) => {
     await holdTimeouts(page);
     const state = await open(page, "/suppliers");
-    await endpointsOf(page, 1);
-    await expect(page.getByText("unpriced-model")).toBeVisible();
-    // six endpoints, of which the switched-off one and the one with no known cost cannot be called
-    await expect(testButtons(page)).toHaveCount(4);
-    await expect(page.getByText(zhText("suppliers.endpoints.state.off"))).toBeVisible();
-    await expect(page.getByText(zhText("suppliers.endpoints.state.unknown"))).toBeVisible();
+    // the switched-off endpoint and the one with no known cost cannot be called, and offer no test
+    for (const name of ["retired-model", "unpriced-model"]) {
+      await endpointOf(page, 1, name);
+      await expect(page.getByRole("heading", { name })).toBeVisible();
+      await expect(testButton(page)).toHaveCount(0);
+    }
 
-    await testButtons(page).nth(1).click();
+    await endpointOf(page, 1, "gpt-test-mini");
+    await testButton(page).click();
     await expect(dialog(page).getByLabel(words("suppliers.test.format")).locator("option")).toHaveCount(3);
     await dialog(page).getByLabel(words("suppliers.test.format")).selectOption("chat");
     const held = await holdTest(page);
@@ -334,8 +341,8 @@ test.describe("endpoint tests", () => {
   test("a test that outlasts its own limit is reported unknown and resent as it was", async ({ page }) => {
     await holdTimeouts(page);
     await open(page, "/suppliers");
-    await endpointsOf(page, 1);
-    await testButtons(page).nth(1).click();
+    await endpointOf(page, 1, "gpt-test-mini");
+    await testButton(page).click();
     const held = await holdTest(page);
     await send(page);
     await held.arrived;
@@ -348,15 +355,13 @@ test.describe("endpoint tests", () => {
   test("on a phone, two groups' endpoints of the same model are told apart before paying for one", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     const state = await open(page, "/suppliers");
-    await endpointsOf(page, 1);
-    const vip = page.getByRole("button", { name: "测试 gpt-test-mini（分组 vip-2）" });
-    await expect(page.getByRole("button", { name: "测试 gpt-test-mini（分组 Maple）" })).toBeVisible();
-    await expect(vip).toBeVisible();
-    // the group column is hidden at this width; each row still names its group under the model
+    await page.goto(`/suppliers/${uuid(2, 1)}?tab=models`);
+    // each row names its group under the model, at this width too
     const rows = page.getByRole("row").filter({ hasText: "gpt-test-mini" });
     await expect(rows.nth(0).getByText("Maple", { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(rows.nth(1).getByText("vip-2", { exact: true }).filter({ visible: true })).toBeVisible();
-    await vip.click();
+    await nameRow(page, "gpt-test-mini", "vip-2").getByText("gpt-test-mini", { exact: true }).click();
+    await testButton(page).click();
     await expect(dialog(page).getByRole("heading", { name: "测试 gpt-test-mini（分组 vip-2）" })).toBeVisible();
     await send(page);
     await expect(verdict(page, "passed")).toBeVisible();
@@ -376,23 +381,25 @@ test.describe("endpoint tests", () => {
     delete detail?.endpoints;
     await page.goto(`/suppliers/${uuid(2, 1)}`);
     await expect(page.getByRole("heading", { name: zhText("upstream.groups.title") })).toBeVisible();
-    await endpointsOf(page, 1);
-    await expect(page.getByText(zhText("suppliers.endpoints.unavailable.empty.title"))).toBeVisible();
-    await expect(testButtons(page)).toHaveCount(0);
+    await page.goto(`/suppliers/${uuid(2, 1)}?tab=models`);
+    // with no endpoints to read, the models tab says it has no names rather than failing
+    await expect(page.getByText(zhText("upstream.names.none"))).toBeVisible();
+    await expect(testButton(page)).toHaveCount(0);
   });
 
   test("a failed and an inconclusive test name the cause, and a lost answer is replayed, not paid twice", async ({
     page,
   }) => {
     const state = await open(page, "/suppliers");
-    await endpointsOf(page, 1);
-    await testButtons(page).nth(0).click();
+    await endpointOf(page, 1, "broken-stream-model");
+    await testButton(page).click();
     await send(page);
     await expect(verdict(page, "failed")).toBeVisible();
     await expect(dialog(page).getByText("问题出在端点：流中途断开。")).toBeVisible();
     await close(page);
 
-    await testButtons(page).nth(3).click();
+    await endpointOf(page, 1, "rate-limited-model");
+    await testButton(page).click();
     state.dropReplies = 1;
     await send(page);
     await expect(dialog(page).getByRole("alert")).toHaveText(/连不上/);
@@ -407,8 +414,8 @@ test.describe("endpoint tests", () => {
 
   test("a refusal says why nothing was paid for and what to check", async ({ page }) => {
     await open(page, "/suppliers");
-    await endpointsOf(page, 1);
-    await testButtons(page).nth(1).click();
+    await endpointOf(page, 1, "gpt-test-mini");
+    await testButton(page).click();
     await page.route(
       "**/suppliers/endpoint-tests",
       (route) => route.fulfill({ status: 409, json: { error: { code: "conflict", message: "conflict" } } }),

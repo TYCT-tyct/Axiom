@@ -14,22 +14,24 @@ import {
   PageTabs,
   SegmentedControl,
   Stack,
-  Tag,
+  StatusDot,
+  TableToolbar,
   useFormat,
 } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
-import { type ComponentProps, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCallColumns } from "../call-columns";
 import { CallDrawer } from "../call-drawer";
 import { pluginStatsQuery } from "../content-queries";
 import { FileParserSettings } from "../file-parser-settings";
+import { emptyOf } from "../loaded-search";
 import { lastDay } from "../overview";
 import { usePanelSteps } from "../panel-steps";
 import { PageBody } from "../parts";
-import { type AdminPlugin, adminPlugins, notBuilt } from "../plugins";
-import { adminCallsQuery } from "../queries";
+import { type AdminPlugin, adminPlugins, notBuilt, pluginCallMatches } from "../plugins";
+import { adminCallsQuery, fileParserSettingsQuery, searchSettingsQuery } from "../queries";
 import { SearchSettings } from "../search-settings";
 
 type Stat = AdminSchemas["PluginStat"];
@@ -46,6 +48,10 @@ const tabs = [
 
 const settingsOf = { web: "/plugins/web", "file-parser": "/plugins/file" } as const;
 
+// Which of the loaded requests the list shows: all, or those a plugin run failed in.
+const results = ["all", "failed"] as const;
+type Result = (typeof results)[number];
+
 export default function Plugins() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -54,7 +60,7 @@ export default function Plugins() {
   const tab = tabs.find((item) => pathname.endsWith(item.to)) ?? tabs[0];
   return (
     <PageBody>
-      <PageHead title={t("shell.nav.plugins")} lede={t(`plugins.lede.${tab.key}`)} />
+      <PageHead title={t("shell.nav.plugins")} />
       <PageTabs
         label={t("plugins.tabsLabel")}
         items={tabs.map((item) => ({
@@ -102,11 +108,27 @@ function Overview() {
   );
 }
 
-// One plugin: how many requests used it, hour by hour, how many of its runs failed and how long it took. What the
-// plugin's backends cost the platform is not here, since the stats do not answer it.
+// What a plugin runs on now: the search engine requests use unless they name one, the parser's address. Nothing when the
+// settings could not be read, so a page that may not read them says nothing instead of "not set up".
+function useSetup(plugin: AdminPlugin): { name: string | undefined } | undefined {
+  const search = useQuery({ ...searchSettingsQuery, enabled: plugin === "web" });
+  const parser = useQuery({ ...fileParserSettingsQuery, enabled: plugin === "file-parser" });
+  if (plugin === "web" && search.data) {
+    const engine = search.data.engines?.find((one) => one.default && one.enabled);
+    return { name: search.data.engines ? engine?.name : search.data.url || undefined };
+  }
+  if (plugin === "file-parser" && parser.data) {
+    return { name: parser.data.url || undefined };
+  }
+  return undefined;
+}
+
+// One plugin: how many requests used it, hour by hour, how many of its runs failed, how long it took, what it was
+// charged and what its backends cost (a figure the node could not work out is a dash), and what it runs on.
 function PluginCard({ stat }: { stat: Stat }) {
   const { t } = useTranslation();
   const format = useFormat();
+  const setup = useSetup(stat.plugin);
   const name = t(`calls.plugin.${stat.plugin}`);
   const points = stat.hours.map((hour) => ({ at: new Date(hour.at), values: { calls: hour.calls } }));
   return (
@@ -136,7 +158,10 @@ function PluginCard({ stat }: { stat: Stat }) {
             [
               t("plugins.failures"),
               stat.calls > 0
-                ? `${t("plugins.failureCount", { count: stat.failures })} · ${format.decimal(((stat.failures / stat.calls) * 100).toFixed(2))}%`
+                ? t("plugins.failureOf", {
+                    count: stat.failures,
+                    rate: format.decimal(((stat.failures / stat.calls) * 100).toFixed(2)),
+                  })
                 : "—",
             ],
             [
@@ -144,6 +169,16 @@ function PluginCard({ stat }: { stat: Stat }) {
               stat.mean_ms === undefined ? "—" : t("calls.ms", { ms: format.number(stat.mean_ms) }),
             ],
             [t(`plugins.uses.${stat.plugin}`), format.number(stat.uses)],
+            [t("plugins.revenue"), stat.revenue ? format.money(stat.revenue) : "—"],
+            [t("plugins.cost"), stat.cost ? format.money(stat.cost) : "—"],
+            ...(setup
+              ? [
+                  [
+                    t(`plugins.setup.${stat.plugin}`),
+                    <StatusDot tone={setup.name ? "ok" : "warn"}>{setup.name ?? t("plugins.notSet")}</StatusDot>,
+                  ] as const,
+                ]
+              : []),
           ]}
         />
       </Stack>
@@ -151,40 +186,93 @@ function PluginCard({ stat }: { stat: Stat }) {
   );
 }
 
-// The requests that used a plugin, newest first, through the calls list's plugin filter; a row opens the request.
+// Why the list is empty: the search and the filter left nothing of what is loaded (the way out is to clear them), or no
+// request has used the plugin (the way out is to set it up).
+// With more requests still to load, it says only the loaded ones were searched, and "Load more" under the card goes on.
+function RecentEmpty({
+  plugin,
+  loaded,
+  more,
+  clear,
+}: {
+  plugin: AdminPlugin;
+  loaded: number;
+  more: boolean;
+  clear: () => void;
+}) {
+  const { t } = useTranslation();
+  const kind = emptyOf({ searching: loaded > 0, more, exact: false });
+  return kind !== "none" ? (
+    <EmptyState
+      title={t(kind === "loaded" ? "plugins.loadedNone.title" : "list.noMatch.title")}
+      action={<ActionButton onClick={clear}>{t("plugins.clear")}</ActionButton>}
+    >
+      {kind === "loaded" ? t("plugins.loadedNone.body", { count: loaded }) : t("list.noMatch.body")}
+    </EmptyState>
+  ) : (
+    <EmptyState
+      title={t("plugins.noEmpty.title")}
+      action={
+        <ActionButton asChild>
+          <Link to={settingsOf[plugin]}>{t("plugins.settings")}</Link>
+        </ActionButton>
+      }
+    >
+      {t("plugins.noEmpty.body")}
+    </EmptyState>
+  );
+}
+
+// The requests that used a plugin, newest first, through the calls list's plugin filter; a row opens the request. A search
+// and a result filter narrow what is loaded.
 function Recent() {
   const { t } = useTranslation();
   // The list has no "any plugin" filter, so it is one plugin at a time; the web search is the one most requests use.
   const [plugin, setPlugin] = useState<AdminPlugin>("web");
+  const [text, setText] = useState("");
+  const [result, setResult] = useState<Result>("all");
   const calls = useInfiniteQuery(adminCallsQuery({ plugin }));
-  const rows = calls.data?.pages.flatMap((page) => page.data ?? []) ?? [];
+  const loaded = calls.data?.pages.flatMap((page) => page.data ?? []) ?? [];
+  const rows = loaded.filter((call) => pluginCallMatches(call, text, result === "failed"));
   const [selected, select] = useState<string>();
   const open = rows.find((call) => call.id === selected);
   const steps = usePanelSteps(rows, selected ?? "", (call) => call.id, select);
   if (notBuilt(calls.error)) return null;
   return (
     <>
-      <SegmentedControl
-        label={t("plugins.filterLabel")}
-        value={plugin}
-        onChange={setPlugin}
-        options={adminPlugins.map((item) => ({ value: item, label: t(`calls.plugin.${item}`) }))}
-      />
+      <TableToolbar<Result>
+        label={t("plugins.recent")}
+        search={{ label: t("plugins.searchLabel"), value: text, onChange: setText }}
+        filter={{
+          label: t("plugins.resultLabel"),
+          value: result,
+          options: results.map((value) => ({ value, label: t(`plugins.results.${value}`) })),
+          onChange: setResult,
+        }}
+        count={calls.isSuccess ? { shown: rows.length, total: loaded.length } : undefined}
+        unit={t(calls.hasNextPage ? "plugins.unitLoaded" : "plugins.unit")}
+      >
+        <SegmentedControl
+          label={t("plugins.filterLabel")}
+          value={plugin}
+          onChange={setPlugin}
+          options={adminPlugins.map((item) => ({ value: item, label: t(`calls.plugin.${item}`) }))}
+        />
+      </TableToolbar>
       <Card title={t("plugins.recent")} layout="flush">
         <DataState
           query={calls}
           isEmpty={() => rows.length === 0}
           empty={
-            <EmptyState
-              title={t("plugins.noEmpty.title")}
-              action={
-                <ActionButton asChild>
-                  <Link to={settingsOf[plugin]}>{t("plugins.settings")}</Link>
-                </ActionButton>
-              }
-            >
-              {t("plugins.noEmpty.body")}
-            </EmptyState>
+            <RecentEmpty
+              plugin={plugin}
+              loaded={loaded.length}
+              more={calls.hasNextPage}
+              clear={() => {
+                setText("");
+                setResult("all");
+              }}
+            />
           }
         >
           {() => <RecentTable rows={rows} selected={selected} onOpen={(call) => select(call.id)} />}
@@ -197,7 +285,7 @@ function Recent() {
 }
 
 // A request may have used both plugins: each of its columns that belongs to a run lists one line per run.
-function Runs({ call, cell }: { call: Call; cell: (run: Run) => string | undefined }) {
+function Runs({ call, cell }: { call: Call; cell: (run: Run) => ReactNode }) {
   const runs = call.plugins ?? [];
   if (runs.length === 0) return "—";
   return runs.map((run) => <div key={run.plugin}>{cell(run) ?? "—"}</div>);
@@ -214,7 +302,7 @@ function RecentTable({
 }) {
   const { t } = useTranslation();
   const { at, account, model } = useCallColumns();
-  const { plugin, how, time, fee } = useRunColumns();
+  const { plugin, how, time, result, fee } = useRunColumns();
   return (
     <DataTable<Call>
       label={t("plugins.recentLabel")}
@@ -222,7 +310,7 @@ function RecentTable({
       rowKey={(call) => call.id ?? ""}
       onOpen={onOpen}
       selected={selected}
-      columns={[at, plugin, how, account, { ...model, from: "lg" }, time, fee]}
+      columns={[at, plugin, how, account, { ...model, from: "lg" }, time, result, fee]}
     />
   );
 }
@@ -230,19 +318,24 @@ function RecentTable({
 type Column = ComponentProps<typeof DataTable<Call>>["columns"][number];
 
 // What each plugin the request used did: its name, how it handled the request, how long it took and what it charged.
-function useRunColumns(): Record<"plugin" | "how" | "time" | "fee", Column> {
+function useRunColumns(): Record<"plugin" | "how" | "time" | "result" | "fee", Column> {
   const { t } = useTranslation();
   const format = useFormat();
   return {
     plugin: {
       key: "plugin",
       header: t("plugins.col.plugin"),
-      cell: (call) =>
-        (call.plugins ?? []).map((run) => (
-          <div key={run.plugin}>
-            {t(`calls.plugin.${run.plugin}`)} {run.ok ? null : <Tag tone="bad">{t("calls.failed")}</Tag>}
-          </div>
-        )),
+      cell: (call) => (call.plugins ?? []).map((run) => <div key={run.plugin}>{t(`calls.plugin.${run.plugin}`)}</div>),
+    },
+    result: {
+      key: "result",
+      header: t("plugins.col.result"),
+      cell: (call) => (
+        <Runs
+          call={call}
+          cell={(run) => <StatusDot tone={run.ok ? "ok" : "bad"}>{t(run.ok ? "calls.ok" : "calls.failed")}</StatusDot>}
+        />
+      ),
     },
     how: {
       key: "how",

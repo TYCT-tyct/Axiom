@@ -18,6 +18,19 @@ export async function open(
   return state;
 }
 
+// The rows of a group of settings sit folded under 逐项调整 (admin/src/setting-preset-card.tsx) until the fold is opened:
+// opens every fold the page has. timeout bounds the wait for the first one, for a page that may have none.
+export async function unfold(page: Page, timeout?: number) {
+  const folds = page.getByRole("button", { name: zhText("presets.adjust"), expanded: false });
+  await folds.first().waitFor({ timeout });
+  while (await folds.count()) await folds.first().click();
+}
+
+// The button that opens the submit dialog: the settings pages have it in the side column and in the bar at the bottom,
+// and the bar's, which comes last, is the one that is there at every width.
+export const reviewButton = (page: Page) =>
+  page.getByRole("button", { name: new RegExp(zhText("drafts.review")) }).last();
+
 // The change's dialog, which sits in the drawer it was opened from when there is one.
 export const dialog = (page: Page) => page.locator("dialog.nkdlg");
 

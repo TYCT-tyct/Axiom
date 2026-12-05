@@ -1,6 +1,7 @@
 import { type AdminSchemas, ApiError, adminApi, isTransient, unwrap } from "@axiom/api";
 import { accountKey } from "@axiom/app";
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions, useInfiniteQuery } from "@tanstack/react-query";
+import { useEveryPage } from "./every-page";
 
 const base = "/api/admin/v1";
 
@@ -23,13 +24,29 @@ export const monitorQuery = (window: MonitorWindow) =>
     retry,
   });
 
-// Every supplier's credentials with what each holds against its limits now: the monitor's lines show how full they are, and
-// a score takes points off for a credential at its ceiling. The first page is the newest 100.
-export const credentialsQuery = queryOptions({
-  queryKey: [accountKey, "supplier-credentials"],
-  queryFn: ({ signal }) =>
+// Every supplier's active credentials with what each holds against its limits now, a page of 100 at a time: the monitor's
+// lines show how full they are, and a score takes points off for a credential at its ceiling.
+const credentialsQuery = infiniteQueryOptions({
+  queryKey: [accountKey, "supplier-credentials", "active"],
+  queryFn: ({ pageParam, signal }) =>
     unwrap(
-      adminApi.GET(`${base}/supplier-credentials`, { params: { query: { status: "active", limit: 100 } }, signal }),
+      adminApi.GET(`${base}/supplier-credentials`, {
+        params: { query: { status: "active", limit: 100, cursor: pageParam } },
+        signal,
+      }),
     ),
+  initialPageParam: undefined as string | undefined,
+  getNextPageParam: (page) => page.next_cursor ?? undefined,
   retry,
 });
+
+// useAllCredentials reads every page of them. read is true only when the last page is in: a sum over fewer is not the sum.
+export function useAllCredentials(enabled: boolean) {
+  const list = useInfiniteQuery({ ...credentialsQuery, enabled });
+  useEveryPage(list, enabled);
+  const { hasNextPage } = list;
+  return {
+    credentials: list.data?.pages.flatMap((page) => page.data) ?? [],
+    read: enabled && list.isSuccess && !hasNextPage,
+  };
+}

@@ -1,6 +1,6 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
-import { ActionButton, DataState, Field, PageHead, SettingRow, Tag } from "@axiom/ui";
+import { ActionButton, DataState, Field, PageHead, SettingRow, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,8 +8,17 @@ import { ChangeDialog, isProblem, type Problem } from "../change";
 import { readMail } from "../mail-read";
 import { PageBody } from "../parts";
 import { mailSettingsQuery } from "../queries";
-import { NumberSetting, SecretSetting, SettingsCard, SwitchSetting, TextSetting } from "../setting-rows";
-import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
+import {
+  NumberSetting,
+  PageScope,
+  SecretSetting,
+  SettingsCard,
+  SwitchSetting,
+  TextSetting,
+  usePageScope,
+} from "../setting-rows";
+import { type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { SettingsLayout } from "../settings-layout";
 import { say } from "../toasts";
 
 type Settings = AdminSchemas["MailSettings"];
@@ -17,11 +26,12 @@ type Key = "mail.enabled" | "mail.host" | "mail.port" | "mail.username" | "mail.
 
 export default function MailSettings() {
   const { t } = useTranslation();
+  const reach = usePageScope("platform");
   const query = useQuery(mailSettingsQuery);
   if (query.data === undefined) {
     return (
       <PageBody>
-        <PageHead title={t("shell.nav.mail")} lede={t("settings.pages.mail.lede")} />
+        <PageHead title={t("shell.nav.mail")} scope={reach} />
         <DataState query={query}>{() => null}</DataState>
       </PageBody>
     );
@@ -84,6 +94,7 @@ function useMailDrafts(view: Settings) {
 
 function Rows({ view }: { view: Settings }) {
   const { t } = useTranslation();
+  const reach = usePageScope("platform");
   const drafts = useMailDrafts(view);
   const [testing, setTesting] = useState(false);
   const test = () => {
@@ -91,34 +102,35 @@ function Rows({ view }: { view: Settings }) {
     else setTesting(true);
   };
   return (
-    <>
+    <PageScope.Provider value="platform">
       <PageBody>
         <PageHead
           title={t("shell.nav.mail")}
-          lede={t("settings.pages.mail.lede")}
+          scope={reach}
           actions={
             <ActionButton icon="mail" onClick={test}>
               {t("settings.mail.test")}
             </ActionButton>
           }
         />
-        <SettingsCard
-          scope="platform"
-          title={t("settings.pages.mail.service")}
-          lede={t("settings.pages.mail.serviceLede")}
-        >
-          <SwitchSetting drafts={drafts} setting="mail.enabled" />
-          <TextSetting drafts={drafts} setting="mail.host" width={240} mono />
-          <NumberSetting drafts={drafts} setting="mail.port" min={1} max={65_535} />
-          <TextSetting drafts={drafts} setting="mail.username" width={240} />
-          <SecretSetting drafts={drafts} setting="mail.password" isSet={view.has_password === true} />
-          <TextSetting drafts={drafts} setting="mail.from" width={280} />
-          <Origin view={view} />
-        </SettingsCard>
-        <SettingsSubmit drafts={drafts} />
+        <SettingsLayout drafts={drafts} page="mail">
+          <SettingsCard
+            scope="platform"
+            title={t("settings.pages.mail.service")}
+            lede={t("settings.pages.mail.serviceLede")}
+          >
+            <SwitchSetting drafts={drafts} setting="mail.enabled" />
+            <TextSetting drafts={drafts} setting="mail.host" width={240} mono />
+            <NumberSetting drafts={drafts} setting="mail.port" min={1} max={65_535} />
+            <TextSetting drafts={drafts} setting="mail.username" width={240} />
+            <SecretSetting drafts={drafts} setting="mail.password" isSet={view.has_password === true} />
+            <TextSetting drafts={drafts} setting="mail.from" width={280} />
+            <Origin view={view} />
+          </SettingsCard>
+        </SettingsLayout>
       </PageBody>
       {testing ? <MailTestDialog onClose={() => setTesting(false)} /> : null}
-    </>
+    </PageScope.Provider>
   );
 }
 
@@ -127,7 +139,7 @@ function Origin({ view }: { view: Settings }) {
   const { t } = useTranslation();
   return (
     <SettingRow title={t("settings.mail.source")} detail={t("settings.mail.sourceDetail")}>
-      <Tag>{t(`settings.mail.sources.${view.source ?? "environment"}`)}</Tag>
+      <Text as="span">{t(`settings.mail.sources.${view.source ?? "environment"}`)}</Text>
     </SettingRow>
   );
 }

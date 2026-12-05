@@ -22,6 +22,7 @@ import pricing from "./pricing";
 import rateLimits from "./rate-limits";
 import redeem from "./redeem";
 import routingPresets from "./routing-presets";
+import settingPresets from "./setting-presets";
 import settingWords from "./setting-words";
 import settings from "./settings";
 import shell from "./shell";
@@ -99,10 +100,41 @@ export const initial = {
       price: "Price adjustment",
       risk: "Risk control",
     },
+    autoLabel: "The audit log will record",
+    rewrite: "Rewrite",
+    autoIfEmpty: "If you leave this empty, the audit log records: {{reason}}",
+    autoWith: "{{title}}: {{changes}}",
+    autoChange: "{{label}} {{before}} → {{after}}",
+    autoSet: "{{label}} set to {{after}}",
+    autoMore: ", {{count}} in all",
+    autoJoin: "; ",
+    bulkStopped: {
+      join: ", ",
+      sep: ". ",
+      done: "Done: {{names}}",
+      refused: "Refused: {{items}}",
+      refusedItem: "{{name}} ({{why}})",
+      auth: "{{name}} was refused: the session ended, or there is no permission",
+      unknown: "{{name}} got no answer, so it is not known whether it was done",
+      unsent: "Not sent: {{names}}. Sending again does only the rest",
+    },
+    risk: {
+      money: "This touches money. Write a line that will make sense when the books are reconciled later.",
+      access: "This changes who can sign in or make calls. Say why.",
+      gone: "This stops or deletes something. Say why.",
+      public: "Every user will see this. Say why.",
+      approve: "Approving carries it out at once. Say what you checked.",
+      reject: "This goes back to whoever proposed it. Say why you are not approving.",
+      refundApprove: "Approving refunds through the payment channel at once. Say what you checked.",
+      refundFirst: "Your approval is recorded; a second person must still approve. Say what you checked.",
+      refundSecond: "Approving refunds at once. Say what you checked.",
+      refundOffline: "After approving, the refund needs handling offline. Say what you checked.",
+      refundReject:
+        "Rejecting returns the frozen credits to the account and sends no refund. Say why you are not approving.",
+    },
     replayedToast: "Already in effect; nothing was done twice",
     undo: "Undo",
     undoReason: "Undo: {{reason}}",
-    undoBare: "Undo",
     undone: "Undone",
     undoRefused: "Not undone: {{message}}",
     undoUnknown: "It isn’t known whether the undo took effect. Check the result on the page before undoing again.",
@@ -126,6 +158,8 @@ export const initial = {
   drafts: {
     pending_one: "{{count}} change not submitted",
     pending_other: "{{count}} changes not submitted",
+    autoTitle_one: "Submitted {{count}} setting change",
+    autoTitle_other: "Submitted {{count}} setting changes",
     invalid_one: "{{count}} value is not valid; fix it to submit",
     invalid_other: "{{count}} values are not valid; fix them to submit",
     discard: "Discard",
@@ -161,16 +195,18 @@ export const initial = {
     default: "Default",
     noLimit: "No limit",
   },
-  models,
-  pricing,
-  approvals,
 } satisfies Messages<
   Omit<
     typeof zh,
+    | "approvals"
+    | "models"
+    | "pricing"
     | "operations"
     | "setting"
     | "scope"
     | "unit"
+    | "presets"
+    | "rail"
     | "settings"
     | "subscriptions"
     | "suppliers"
@@ -199,7 +235,12 @@ export const initial = {
 >;
 
 // The complete catalog is for types and tooling; the app imports only initial.
-export default /* @__PURE__ */ Object.assign({}, initial, settingWords, {
+const settingCatalog = /* @__PURE__ */ Object.assign({}, settingWords, settingPresets);
+
+export default /* @__PURE__ */ Object.assign({}, initial, settingCatalog, {
+  approvals,
+  models,
+  pricing,
   operations,
   settings,
   subscriptions,

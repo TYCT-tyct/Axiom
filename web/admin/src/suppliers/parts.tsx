@@ -1,17 +1,16 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { DataState, FilterBar, type PanelSteps, Stack, StatusDot, Tag, Text, useFormat } from "@axiom/ui";
+import { DataState, FilterBar, type PanelSteps, Stack, StatusDot, successTone, Text, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { monitorQuery, notBuilt } from "../monitor-queries";
-import { State } from "../parts";
 import { type Mode, modes, trafficOf } from "./upstream";
 
-// How a supplier is reached, as a quiet tag: 中转站, 直连接口, 云平台.
-export function ModeTag({ mode }: { mode: Mode }) {
+// How a supplier is reached, in words: 中转站, 自定义接口, 云厂商 (a kind is an attribute, written as text, not a tag).
+export function ModeText({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
-  return <Tag>{t(`upstream.mode.${mode}`)}</Tag>;
+  return <>{t(`upstream.mode.${mode}`)}</>;
 }
 
 // BuiltState is DataState for a section whose operation a node of an earlier release does not have: there it is left
@@ -32,33 +31,34 @@ export function useTrafficRead() {
   const allowed = can(useSession(), "sites.manage");
   const monitor = useQuery({ ...monitorQuery("24h"), enabled: allowed });
   return {
-    traffic: monitor.data ? trafficOf(monitor.data.lines ?? []) : undefined,
+    traffic: monitor.data ? trafficOf(monitor.data.lines ?? [], monitor.data.calls) : undefined,
     pending: allowed && monitor.isPending,
   };
 }
 
-const tones = {
-  connecting: "neutral",
-  active: "good",
+// Each status's dot (状态和标签): green working, yellow to watch (接入中, a balance running low), red gone wrong, grey
+// stopped.
+export const supplierTone = {
+  connecting: "warn",
+  active: "ok",
   low_balance: "warn",
   needs_attention: "bad",
-  paused: "warn",
-  removing: "warn",
+  paused: "neutral",
+  removing: "neutral",
   removed: "neutral",
-} as const satisfies Record<AdminSchemas["SupplierStatus"], "neutral" | "good" | "warn" | "bad">;
+} as const satisfies Record<AdminSchemas["SupplierStatus"], NonNullable<ComponentProps<typeof StatusDot>["tone"]>>;
 
-// SupplierState names where a supplier stands, and for one that needs a person, why. The reason is at most 200
-// characters in the contract, which a list still shows as its start (brief) to keep rows short; the supplier's page shows
-// all of it.
-export function SupplierState({ supplier, brief = false }: { supplier: AdminSchemas["Supplier"]; brief?: boolean }) {
+// SupplierState names where a supplier stands, and for one that needs a person, why, in full (at most 200 characters in
+// the contract).
+export function SupplierState({ supplier }: { supplier: AdminSchemas["Supplier"] }) {
   const { t } = useTranslation();
   return (
     <Stack gap={4}>
       <div>
-        <State tone={tones[supplier.status]}>{t(`suppliers.state.${supplier.status}`)}</State>
+        <StatusDot tone={supplierTone[supplier.status]}>{t(`suppliers.state.${supplier.status}`)}</StatusDot>
       </div>
       {supplier.status_reason ? (
-        <Text size="sm" tone="muted" lines={brief ? 2 : undefined} title={brief ? supplier.status_reason : undefined}>
+        <Text size="sm" tone="muted">
           {supplier.status_reason}
         </Text>
       ) : null}
@@ -88,7 +88,7 @@ export function UnitValue({ supplier }: { supplier: AdminSchemas["Supplier"] }) 
   const { t } = useTranslation();
   const format = useFormat();
   if (supplier.unit_value === undefined) {
-    return <State tone="warn">{t("suppliers.unit.unconfirmed")}</State>;
+    return <StatusDot tone="warn">{t("suppliers.unit.unconfirmed")}</StatusDot>;
   }
   return (
     <>
@@ -101,16 +101,16 @@ export function UnitValue({ supplier }: { supplier: AdminSchemas["Supplier"] }) 
   );
 }
 
-// A share of calls that did not fail, as the board writes it beside its dot; under 99% is one to watch.
+// A share of calls that did not fail, as the board writes it beside its dot in the colour of every rate (successTone).
 export function Rate({ rate }: { rate: number | undefined }) {
   if (rate === undefined) return <>{"—"}</>;
-  return <StatusDot tone={rate < 0.99 ? "warn" : "ok"}>{`${(rate * 100).toFixed(2)}%`}</StatusDot>;
+  return <StatusDot tone={successTone(rate)}>{`${(rate * 100).toFixed(2)}%`}</StatusDot>;
 }
 
 export type ModeFilters = { q: string; mode: "all" | Mode };
 
-// The row above a list of channels or keys: a search box, the ways in to narrow it to (中转站, 直连接口, 云平台), and how
-// many of the list's rows (total) they leave.
+// The row above a list of upstream accounts or keys: a search box, the ways in to narrow it to (中转站, 自定义接口,
+// 云厂商), and how many of the list's rows (total) they leave.
 export function ModeFilter({
   search,
   values,
@@ -120,7 +120,8 @@ export function ModeFilter({
   search: string;
   values: ModeFilters;
   onChange: (values: ModeFilters) => void;
-  count: { shown: number; total: number };
+  // Absent while the list's total is not known.
+  count?: { shown: number; total: number };
 }) {
   const { t } = useTranslation();
   return (
@@ -142,10 +143,17 @@ export function ModeFilter({
       values={values}
       onChange={(key, value) => onChange({ ...values, [key]: value })}
       onClear={() => onChange({ q: "", mode: "all" })}
-      count={{ ...count, unit: t("upstream.rows") }}
+      count={count ? { ...count, unit: t("upstream.rows") } : undefined}
     />
   );
 }
+
+// What a bar's change leaves picked once done: only the items the server turned down, to be looked at again.
+export const keepPicked =
+  (selection: { clear: () => void; set: (keys: readonly string[], on: boolean) => void }) => (refused: string[]) => {
+    selection.clear();
+    selection.set(refused, true);
+  };
 
 // The steps of a drawer over a list (PanelSteps): the row before or after the open one, by its ID.
 export function stepsOf<Row extends { id: string }>(

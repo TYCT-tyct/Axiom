@@ -6,9 +6,11 @@ import { PageBody } from "../parts";
 import { logRetentionQuery } from "../policy-queries";
 import { probeSettingsQuery, segmentSettingsQuery } from "../queries";
 import { type NumberSpec, numberOf, numberPatch, numberText, numberValid } from "../setting-fields";
-import { NumberSetting, OptionalView, SettingsCard } from "../setting-rows";
+import { PresetCard } from "../setting-preset-card";
+import { NumberSetting, OptionalView, PageScope, SettingsCard, usePageScope } from "../setting-rows";
 import type { TimeUnit } from "../setting-units";
-import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { SettingsLayout } from "../settings-layout";
 
 type Segments = AdminSchemas["SegmentSettingsView"];
 type Probes = AdminSchemas["ProbeSettingsView"];
@@ -35,25 +37,28 @@ type Key = SegmentKey | ProbeKey | "gateway.hotDays";
 
 export default function GatewaySettings() {
   const { t } = useTranslation();
+  const reach = usePageScope("platform");
   const segmentView = useQuery(segmentSettingsQuery);
   const probeView = useQuery(probeSettingsQuery);
   const retentionView = useQuery(logRetentionQuery);
   return (
     <PageBody>
-      <PageHead title={t("shell.nav.gateway")} lede={t("settings.pages.gateway.lede")} />
-      <OptionalView query={segmentView}>
-        {(segmentsLoaded) => (
-          <OptionalView query={probeView}>
-            {(probesLoaded) => (
-              <OptionalView query={retentionView}>
-                {(retentionLoaded) => (
-                  <Rows segments={segmentsLoaded} probes={probesLoaded} days={retentionLoaded?.hot_days} />
-                )}
-              </OptionalView>
-            )}
-          </OptionalView>
-        )}
-      </OptionalView>
+      <PageHead title={t("shell.nav.gateway")} scope={reach} />
+      <PageScope.Provider value="platform">
+        <OptionalView query={segmentView}>
+          {(segmentsLoaded) => (
+            <OptionalView query={probeView}>
+              {(probesLoaded) => (
+                <OptionalView query={retentionView}>
+                  {(retentionLoaded) => (
+                    <Rows segments={segmentsLoaded} probes={probesLoaded} days={retentionLoaded?.hot_days} />
+                  )}
+                </OptionalView>
+              )}
+            </OptionalView>
+          )}
+        </OptionalView>
+      </PageScope.Provider>
     </PageBody>
   );
 }
@@ -77,6 +82,19 @@ function savedOf(props: RowsProps): Record<Key, SettingValue> {
     saved[key] = numberText(probes[key], stored(props.probes)[probes[key].name]);
   }
   return saved;
+}
+
+// What the API says applies where nothing is set, in the rows' texts: the levels' 推荐. The retention has none.
+function defaultsOf(props: RowsProps): Partial<Record<Key, SettingValue>> {
+  const of = (view: Segments | Probes | undefined) => ({ ...view?.defaults }) as Record<string, number | undefined>;
+  const texts: Partial<Record<Key, SettingValue>> = {};
+  for (const key of Object.keys(segments) as SegmentKey[]) {
+    texts[key] = numberText(segments[key], of(props.segments)[segments[key].name]);
+  }
+  for (const key of Object.keys(probes) as ProbeKey[]) {
+    texts[key] = numberText(probes[key], of(props.probes)[probes[key].name]);
+  }
+  return texts;
 }
 
 const specOf = (key: Key): NumberSpec =>
@@ -130,36 +148,40 @@ function Rows(props: RowsProps) {
   const drafts = useGatewayDrafts(props);
   const unit = (key: ProbeKey) =>
     t(`unit.${(probes[key] as { unit?: TimeUnit }).unit ?? (key === "gateway.probeBudget" ? "times" : "count")}`);
+  const defaults = defaultsOf(props);
   return (
-    <>
+    <SettingsLayout drafts={drafts} page="gateway">
       {props.segments === undefined ? null : (
-        <SettingsCard
+        <PresetCard
+          id="gatewayHold"
+          drafts={drafts}
           scope="platform"
           title={t("settings.pages.gateway.reserve")}
-          lede={t("settings.pages.gateway.reserveLede")}
+          defaults={defaults}
         >
           <NumberSetting drafts={drafts} setting="gateway.outputTokens" unit={t("unit.tokens")} />
           <NumberSetting drafts={drafts} setting="gateway.overshoot" unit={t("unit.second")} />
-        </SettingsCard>
+        </PresetCard>
       )}
       {props.probes === undefined ? null : (
-        <SettingsCard
+        <PresetCard
+          id="gatewayProbe"
+          drafts={drafts}
           scope="platform"
           title={t("settings.pages.gateway.probes")}
-          lede={t("settings.pages.gateway.probesLede")}
+          defaults={defaults}
         >
           {(Object.keys(probes) as ProbeKey[]).map((key) => (
             <NumberSetting key={key} drafts={drafts} setting={key} unit={unit(key)} />
           ))}
-        </SettingsCard>
+        </PresetCard>
       )}
       {props.days === undefined ? null : (
         <SettingsCard scope="platform" title={t("settings.pages.gateway.log")}>
           <NumberSetting drafts={drafts} setting="gateway.hotDays" unit={t("unit.day")} />
         </SettingsCard>
       )}
-      <SettingsSubmit drafts={drafts} />
-    </>
+    </SettingsLayout>
   );
 }
 

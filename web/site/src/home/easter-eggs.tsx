@@ -1,6 +1,7 @@
 import { ApiError, consoleApi, unwrap } from "@axiom/api";
 import { type Eggs, startEggs } from "@axiom/fx/eggs";
 import type { Sea } from "@axiom/fx/sea";
+import { motion } from "@axiom/ui";
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -123,7 +124,7 @@ function keys(typed: Typed, hide: () => void, echo: (line: string) => void, run:
   };
 }
 
-// useTerminal is the sea-floor terminal: it fades in and out (250 ms), takes the focus when opened and gives it back
+// useTerminal is the sea-floor terminal: it fades in (200 ms) and out (120 ms), takes the focus when opened and gives it back
 // to where it was when closed; the first time it opens it says hello.
 function useTerminal(answer: (line: string) => Promise<Reply>, hello: string) {
   const [open, setOpen] = useState(false);
@@ -148,7 +149,10 @@ function useTerminal(answer: (line: string) => Promise<Reply>, hello: string) {
     typed.current.open = false;
     setOpen(false);
     setFading(true);
-    const fade = box.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: "ease-out" });
+    const fade = box.current?.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: motion.ms.hover,
+      easing: motion.ease.outWater,
+    });
     if (fade) fade.onfinish = () => setFading(false);
     // the focus leaves the fading terminal for where it was (the page itself when that was nothing in particular)
     input.current?.blur();
@@ -157,7 +161,7 @@ function useTerminal(answer: (line: string) => Promise<Reply>, hello: string) {
   }, []);
   useLayoutEffect(() => {
     if (!open) return;
-    box.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-out" });
+    box.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: motion.ms.base, easing: motion.ease.inWater });
     input.current?.focus({ preventScroll: true });
   }, [open]);
   const run = useCallback(

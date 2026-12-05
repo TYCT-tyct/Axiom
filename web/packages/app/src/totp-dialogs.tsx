@@ -130,6 +130,32 @@ export function useBeginTotp() {
   return useMutation({ mutationFn: api.beginTotpSetup });
 }
 
+// A new secret to add to an authenticator app: its QR code, and the key itself for typing in by hand, with a copy button
+// when copyLabel names one.
+function SecretToScan({
+  setup,
+  manual,
+  copyLabel,
+}: {
+  setup: Schemas["TotpSetup"];
+  manual: string;
+  copyLabel?: string;
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <Cluster gap={16}>
+      <QrCode value={setup.uri} label={t("security.setup.qr")} />
+      <Stack gap={8}>
+        <Text size="sm" tone="faint">
+          {manual}
+        </Text>
+        <CodeBlock>{setup.secret}</CodeBlock>
+        {copyLabel ? <CopyButton text={setup.secret} label={copyLabel} /> : null}
+      </Stack>
+    </Cluster>
+  );
+}
+
 // Enabling takes three steps in one dialog: scan the secret, prove it with the password and a code, keep the codes.
 export function TotpSetupDialog({ setup, onClose }: { setup: Schemas["TotpSetup"]; onClose: () => void }) {
   const { t } = useTranslation("common");
@@ -140,15 +166,7 @@ export function TotpSetupDialog({ setup, onClose }: { setup: Schemas["TotpSetup"
     <Dialog title={t("security.setup.title")} onClose={onClose} dismissible={!confirm.isPending}>
       <Stack>
         <Text tone="muted">{t("security.setup.scan")}</Text>
-        <Cluster gap={16}>
-          <QrCode value={setup.uri} label={t("security.setup.qr")} />
-          <Stack gap={8}>
-            <Text size="sm" tone="faint">
-              {t("security.setup.manual")}
-            </Text>
-            <CodeBlock>{setup.secret}</CodeBlock>
-          </Stack>
-        </Cluster>
+        <SecretToScan setup={setup} manual={t("security.setup.manual")} />
         <form
           noValidate
           onSubmit={(event) => {
@@ -180,6 +198,68 @@ export function TotpSetupDialog({ setup, onClose }: { setup: Schemas["TotpSetup"
                 {t("cancel")}
               </Button>
               <SubmitButton pending={confirm.isPending}>{t("security.setup.enable")}</SubmitButton>
+            </Cluster>
+          </Stack>
+        </form>
+      </Stack>
+    </Dialog>
+  );
+}
+
+// Replacing the authenticator: scan the new secret, prove the factor in use with its code or an unused recovery code,
+// and prove the new one with its code. The old one stops working the moment this succeeds, and the codes it makes are
+// shown above the page like every factor change's.
+export function ReplaceTotpDialog({ setup, onClose }: { setup: Schemas["TotpSetup"]; onClose: () => void }) {
+  const { t } = useTranslation("common");
+  const errors = useErrors();
+  const { api } = useAuth();
+  const replace = useFactorCodes(api.replaceTotp, onClose);
+  const [invalid, setInvalid] = useState<"current" | "code" | null>(null);
+  return (
+    <Dialog title={t("security.replace.title")} onClose={onClose} dismissible={!replace.isPending}>
+      <Stack>
+        <Text tone="muted">{t("security.replace.scan")}</Text>
+        <SecretToScan
+          setup={setup}
+          manual={t("security.replace.manual")}
+          copyLabel={t("security.replace.copySecret")}
+        />
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            const { current = "", code = "" } = readForm(event.currentTarget);
+            const problem = current.trim() === "" ? "current" : /^\d{6}$/.test(code.trim()) ? null : "code";
+            setInvalid(problem);
+            if (!problem && !replace.isPending) {
+              replace.mutate({ secret: setup.secret, current_code: current.trim(), code: code.trim() });
+            }
+          }}
+        >
+          <Stack>
+            {replace.isError ? <FormError>{errors.message(replace.error)}</FormError> : null}
+            <TextField
+              label={t("security.replace.current")}
+              name="current"
+              autoComplete="one-time-code"
+              error={
+                invalid === "current"
+                  ? t("security.replace.currentMissing")
+                  : errors.field(replace.error, "current_code")
+              }
+            />
+            <TextField
+              label={t("security.replace.code")}
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              error={invalid === "code" ? t("security.replace.codeInvalid") : errors.field(replace.error, "code")}
+            />
+            <Cluster justify="end">
+              <Button size="md" onClick={onClose} disabled={replace.isPending}>
+                {t("cancel")}
+              </Button>
+              <SubmitButton pending={replace.isPending}>{t("security.replace.confirm")}</SubmitButton>
             </Cluster>
           </Stack>
         </form>

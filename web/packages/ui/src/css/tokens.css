@@ -31,6 +31,8 @@
   --pop: light-dark(var(--n1), var(--n3));
   --hover: var(--n3);
   --selected: var(--n4);
+  /* a loading view's bars and blocks (POLISH.md 「加载」): body text 7% into the card, so dark follows */
+  --skc: color-mix(in srgb, var(--t1) 7%, var(--cardBg));
 
   /* lines: decorative separators only (card outlines, table rules), drawn --bw wide */
   --line: var(--n6);
@@ -127,6 +129,8 @@
   --floatSh: 0 12px 32px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.5));
   /* behind a modal */
   --scrim: light-dark(rgb(0 0 0 / 0.24), rgb(0 0 0 / 0.56));
+  /* the search panel's dim: black at 32% in both themes (topbar design 「搜索」) */
+  --scrim-search: rgb(0 0 0 / 0.32);
   /* a code a phone scans: dark on light whatever the theme */
   --paper: #ffffff;
   --ink: #000000;
@@ -155,10 +159,19 @@
   --r16: 16px;
   --rPill: 999px;
 
-  /* motion */
-  --dur: 250ms;
-  --ease: ease-out;
-  --easeB: ease-out;
+  /* motion (docs/frontend.md「动效」; motion.ts holds the same values for scripts, scripts/motion.test.ts keeps them equal) */
+  --ease-in-water: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-water: cubic-bezier(0.4, 0, 1, 1);
+  --ease-tide: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.3, 1.25, 0.55, 1);
+  --d-press: 60ms;
+  --d-hover: 120ms;
+  --d-base: 200ms;
+  --d-slow: 320ms;
+  --d-release: 450ms;
+  --d-collapse: 160ms;
+  --tx-colour: background-color var(--d-hover) var(--ease-in-water), color var(--d-hover) var(--ease-in-water);
+  --tx-appear: opacity var(--d-base) var(--ease-in-water), transform var(--d-base) var(--ease-in-water);
 }
 
 :root[data-neutral="slate"] {

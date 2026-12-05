@@ -2,6 +2,7 @@ import Wide from "@axiom/boards/Site/regions/Shell";
 import Narrow from "@axiom/boards/SitePhone/regions/Shell";
 import { arrivedWhole, held, peekReturn, useEffectModule } from "@axiom/fx";
 import type { Sea } from "@axiom/fx/sea";
+import { motion } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,7 @@ import { BrandPlaces } from "./brand";
 import { FloorContext, useClawd } from "./clawd";
 import { Eggs } from "./eggs";
 import { useHomeNav } from "./home-nav";
+import { HomeLanguageBubble } from "./language-bubble";
 import { links } from "./links";
 import { useScheme } from "./scheme";
 import { WhaleContext } from "./screens";
@@ -106,7 +108,8 @@ function useFrameAttrs(
 function useWholeWithSea(sea: Sea | null, returning: boolean) {
   useEffect(() => {
     if (!sea) return;
-    if (returning && !held()) sea.engine.canvas.animate({ opacity: [0, 1] }, { duration: 360, easing: "ease-out" });
+    if (returning && !held())
+      sea.engine.canvas.animate({ opacity: [0, 1] }, { duration: motion.ms.slow, easing: motion.ease.inWater });
     const frame = requestAnimationFrame(() => arrivedWhole());
     return () => cancelAnimationFrame(frame);
   }, [sea, returning]);
@@ -177,7 +180,7 @@ export function SiteFrame({
     returning,
   );
   useWholeWithSea(seaUp, returning);
-  useSwitches(root, sea);
+  const chooseLanguage = useSwitches(root, sea);
   const signIn = useSignIn(root, sea, seaUp !== null, onSigning);
   useDeparture(root, sea, signIn.enter);
   const whale = useWhale(root, sea, met, { narrow: !wide, dark: scheme === "dark" });
@@ -209,6 +212,8 @@ export function SiteFrame({
         </FloorContext>
       </WhaleContext>
       {nav.element}
+      {/* measured again with each layout, whose bar is another */}
+      <HomeLanguageBubble key={String(wide)} root={root} onSwitch={chooseLanguage} />
       <BrandPlaces root={root} logoUrl={brand?.logo_url} name={name} />
       <Eggs root={root} sea={seaUp} whale={whale.call} />
       {signIn.element}

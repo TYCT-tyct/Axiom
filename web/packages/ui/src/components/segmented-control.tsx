@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { board } from "../board-classes";
+import { classes } from "../classes";
 import { Glyph, type GlyphName } from "./glyph";
 import s from "./segmented-control.module.css";
 
@@ -26,7 +27,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={board.qseg}
+      className={classes(board.qseg, s.track)}
       style={{ "--n": options.length, "--i": chosen } as Record<`--${string}`, number>}
     >
       <i aria-hidden="true" className={s.thumb} />
@@ -40,7 +41,7 @@ export function SegmentedControl<T extends string>({
             onChange={() => onChange(option.value)}
             className={s.input}
           />
-          {option.icon ? <Glyph name={option.icon} /> : null}
+          {option.icon ? <Glyph name={option.icon} selected={option.value === value} /> : null}
           <span className={option.icon ? s.hidden : undefined}>{option.label}</span>
         </label>
       ))}

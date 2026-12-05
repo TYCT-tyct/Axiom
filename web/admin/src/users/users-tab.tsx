@@ -1,5 +1,16 @@
 import { can, useSession } from "@axiom/app";
-import { ActionButton, DrawerFacts, DrawerSection, TextLink, useFormat } from "@axiom/ui";
+import {
+  ActionButton,
+  Avatar,
+  Cluster,
+  DrawerFacts,
+  DrawerSection,
+  Reminder,
+  StatusDot,
+  Text,
+  TextLink,
+  useFormat,
+} from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -9,45 +20,91 @@ import { SignInAction } from "../account-actions";
 import { GrantButton } from "../credit-dialog";
 import type { Columns, Format } from "../list-table";
 import { shortId } from "../orders/states";
-import { State } from "../parts";
+import { SubLine } from "../parts";
 import { PlatformGrants } from "../platform-grants";
 import { accountQuery } from "../queries";
 import { RowDrawer } from "../row-drawer";
-import { accountColumn, createdColumn, personColumn, tierColumn, userStatusColumn } from "./user-columns";
-import type { User } from "./user-list";
+import { BulkSignIn } from "./bulk-sign-in";
+import { accountColumn } from "./user-columns";
+import { signInOff, type User } from "./user-list";
 import { UserTable } from "./user-table";
 
-function userColumns(t: TFunction, format: Format): Columns<User> {
+// An amount of the user's own account; a node of the release before does not give it.
+const amount = (money: User["balance"], format: Format) => (money ? format.rounded(money) : "—");
+
+// The design's columns (用户管理, 用户): the person with their name and a tag when they cannot sign in, their account, its
+// balance and this month's spending, when they were last active, and their platform roles.
+export function userColumns(t: TFunction, format: Format): Columns<User> {
   return [
-    personColumn(t("users.col.user")),
-    userStatusColumn(t, format),
-    accountColumn(t),
-    tierColumn(t),
     {
-      key: "mfa",
-      header: t("users.col.mfa"),
+      key: "user",
+      header: t("users.col.user"),
       cell: (user) => (
-        <State tone={user.mfa_enabled ? "good" : "neutral"}>
-          {user.mfa_enabled ? t("users.mfaOn") : t("users.mfaOff")}
-        </State>
+        <Cluster>
+          <Avatar name={user.display_name || user.email} size="sm" />
+          <div>
+            <Cluster>
+              {user.display_name || user.email}
+              {signInOff(user) ? <Reminder kind="disabled" /> : null}
+            </Cluster>
+            {user.display_name ? <SubLine>{user.email}</SubLine> : null}
+          </div>
+        </Cluster>
       ),
     },
-    createdColumn(t, format),
+    accountColumn(t),
+    {
+      key: "balance",
+      header: t("users.col.balance"),
+      align: "end",
+      cell: (user) => amount(user.balance, format),
+      sort: (user) => (user.balance ? Number(user.balance.amount) : undefined),
+    },
+    {
+      key: "spent",
+      header: t("users.col.spent"),
+      align: "end",
+      from: "lg",
+      cell: (user) => amount(user.spent_this_month, format),
+      sort: (user) => (user.spent_this_month ? Number(user.spent_this_month.amount) : undefined),
+    },
+    {
+      key: "active",
+      header: t("users.col.lastActive"),
+      from: "lg",
+      muted: true,
+      cell: (user) => (user.last_active_at ? format.dateTimeMinute(new Date(user.last_active_at)) : "—"),
+    },
+    {
+      key: "roles",
+      header: t("users.col.roles"),
+      from: "lg",
+      cell: (user) =>
+        user.platform_roles?.length ? (
+          user.platform_roles
+            .map((role) => t(`users.roles.names.${role}`, { defaultValue: role }))
+            .join(t("users.roleSeparator"))
+        ) : (
+          <Text tone="faint">{t("users.noRole")}</Text>
+        ),
+    },
   ];
 }
 
-// The users tab: who has signed up, found by the start of their email, and a drawer for one of them: which account is
+// The users tab: who has signed up, found by the start of their name or email, and a drawer for one of them: which account is
 // theirs, whether they may sign in, the platform roles they hold, and the two things a support person does for them,
 // stop their sign-in and give credit.
 export function UsersTab() {
   const { t } = useTranslation();
   const format = useFormat();
+  const manage = can(useSession(), "users.manage");
   return (
     <UserTable
       label={t("users.tabs.users")}
       unit={t("users.unit")}
       keyOf={(user) => user.id}
       columns={userColumns(t, format)}
+      bulk={manage ? (picked, selection) => <BulkSignIn picked={picked} selection={selection} /> : undefined}
     >
       {({ open, keys, select }) =>
         open ? (
@@ -73,13 +130,15 @@ function UserStatus({ user }: { user: User }) {
   const format = useFormat();
   if (user.deactivated_at) {
     return (
-      <State tone="warn">{t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}</State>
+      <StatusDot tone="neutral">
+        {t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}
+      </StatusDot>
     );
   }
   return (
-    <State tone={user.status === "active" ? "good" : "warn"}>
+    <StatusDot tone={user.status === "active" ? "ok" : "neutral"}>
       {t(user.status === "active" ? "users.active" : "users.disabled")}
-    </State>
+    </StatusDot>
   );
 }
 
@@ -90,9 +149,9 @@ function SignInStatus({ user }: { user: User }) {
     return <>{t("users.account.unavailable")}</>;
   }
   return (
-    <State tone={user.sign_in_disabled ? "warn" : "good"}>
+    <StatusDot tone={user.sign_in_disabled ? "neutral" : "ok"}>
       {t(user.sign_in_disabled ? "users.account.signInDisabled" : "users.account.signInActive")}
-    </State>
+    </StatusDot>
   );
 }
 
@@ -117,9 +176,9 @@ function UserBody({ user }: { user: User }) {
           [t("users.col.tier"), user.tier.name],
           [
             t("users.col.mfa"),
-            <State key="mfa" tone={user.mfa_enabled ? "good" : "neutral"}>
+            <StatusDot key="mfa" tone={user.mfa_enabled ? "ok" : "neutral"}>
               {user.mfa_enabled ? t("users.mfaOn") : t("users.mfaOff")}
-            </State>,
+            </StatusDot>,
           ],
           [t("users.col.created"), format.dateTime(new Date(user.created_at))],
         ]}
@@ -145,15 +204,20 @@ function UserBody({ user }: { user: User }) {
 
 // What a person with users.manage does to the user (stop or allow their sign-in) and with credits.grant to the account
 // (give credit, which needs the account read: its balance and currency).
-function UserActions({ user }: { user: User }) {
+export function UserActions({ user }: { user: User }) {
   const { t } = useTranslation();
-  const manage = can(useSession(), "users.manage");
+  const session = useSession();
+  const manage = can(session, "users.manage");
   const [signIn, setSignIn] = useState(false);
   const account = useQuery(accountQuery(user.account_id));
   return (
     <>
       {manage && user.sign_in_disabled !== undefined && !user.deactivated_at ? (
-        <ActionButton variant="gho" onClick={() => setSignIn(true)}>
+        <ActionButton
+          variant="gho"
+          deniedReason={user.id === session.user.id ? t("users.drawer.selfSignIn") : undefined}
+          onClick={() => setSignIn(true)}
+        >
           {t(user.sign_in_disabled ? "users.account.enableSignIn" : "users.account.disableSignIn")}
         </ActionButton>
       ) : null}

@@ -1,5 +1,6 @@
 /* The board's command palette (.kov/.kpn/.kin/.klst/.kit/.kft, and .adkh for the source headings in admin_style.css),
-   on a native modal dialog. */
+   on a native modal dialog, placed as the website's search (topbar design 「搜索」): 600 wide, 96 from the top, at most
+   the window's height less 160; a sheet from the bottom on a phone. */
 @layer base {
   .root {
     inset: 0;
@@ -28,12 +29,12 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: 88px;
+  padding-top: 96px;
 }
 
 .root::backdrop {
-  background: var(--scrim);
-  animation: fade 250ms ease-out;
+  background: var(--scrim-search);
+  animation: fade var(--d-base) var(--ease-in-water);
 }
 
 @keyframes fade {
@@ -45,20 +46,20 @@
 .panel {
   display: flex;
   flex-direction: column;
-  width: 640px;
+  width: 600px;
   max-width: calc(100% - 32px);
-  max-height: min(560px, calc(100dvh - 120px));
+  max-height: calc(100dvh - 160px);
   overflow: hidden;
   border-radius: var(--r16);
   background: var(--pop);
   box-shadow: var(--shPop);
-  animation: rise 250ms ease-out;
+  animation: rise var(--d-base) var(--ease-in-water);
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(-8px) scale(0.98);
+    transform: scale(0.98);
   }
 }
 
@@ -71,6 +72,10 @@
   padding: 0 14px 0 18px;
   box-shadow: inset 0 calc(var(--bw) * -1) 0 var(--line);
   color: var(--t3);
+}
+
+.field:hover {
+  --icon-hover: 1;
 }
 
 .input {
@@ -156,7 +161,7 @@
 .enter {
   margin-left: 12px;
   opacity: 0;
-  transition: opacity 250ms ease-out;
+  transition: opacity var(--d-base) var(--ease-in-water);
 }
 
 .name + .enter {
@@ -192,25 +197,32 @@
   gap: 4px;
 }
 
-/* A phone gives the palette the whole screen, and has no keys to list. */
+/* A phone's palette is a sheet risen from the bottom, 12 short of the top, and has no keys to list. */
 @media (max-width: 599px) {
   .root[open] {
     align-items: stretch;
-    padding-top: 0;
+    padding-top: 12px;
   }
 
   .panel {
     width: 100%;
     max-width: none;
     max-height: none;
-    border-radius: 0;
+    border-radius: var(--r16) var(--r16) 0 0;
+    animation: sheet var(--d-slow) var(--ease-in-water);
   }
 
   .option {
-    height: 44px;
+    height: 48px;
   }
 
   .foot {
     display: none;
+  }
+}
+
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
   }
 }

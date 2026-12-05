@@ -2,71 +2,46 @@ import {
   type Ask,
   Globe,
   type Language,
-  LanguageList,
-  type MenuState,
-  menuStep,
+  LanguagePanel,
   Popover,
   SeaIcon,
-  switchLanguage,
   switchTheme,
   systemScheme,
   toggledTheme,
   usePreferences,
 } from "@axiom/ui";
-import { useReducer, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LanguageBubble } from "./language-bubble";
 import s from "./prefs-buttons.module.css";
 
-// The language before signing in: the globe and the language's name, opening the language panel under it.
-export function LanguageButton({ ask }: { ask?: Ask }) {
+// The language before signing in: the globe and the language's name, opening the language panel under it. bubble is
+// whether the browser's language may be offered under it: a confirmed guest, on a bar wide enough to show the button.
+export function LanguageButton({ ask, bubble }: { ask?: Ask; bubble: boolean }) {
   const { t, i18n } = useTranslation("common");
   const own = useTranslation().t("language");
   const language = i18n.language as Language;
   return (
-    <Popover
-      label={t("preferences.language")}
-      align="end"
-      trigger={(props) => (
-        <button
-          type="button"
-          className={s.globe}
-          aria-label={t("preferences.chooseLanguage", { name: own })}
-          {...props}
-        >
-          <Globe />
-          <span data-rewrite="roll">{own}</span>
-        </button>
-      )}
-    >
-      {(close) => <LanguagePanel ask={ask} language={language} close={close} />}
-    </Popover>
-  );
-}
-
-export function LanguagePanel({ ask, language, close }: { ask?: Ask; language: Language; close: () => void }) {
-  const [state, step] = useReducer(menuStep, { view: "languages", query: "", at: 0 } as MenuState);
-  return (
-    <div className={s.panel}>
-      <LanguageList
-        query={state?.query ?? ""}
-        at={state?.at ?? 0}
-        ask={
-          typeof ask === "function"
-            ? () => {
-                close();
-                ask();
-              }
-            : ask
-        }
-        onQuery={(query) => step({ type: "query", query })}
-        onMove={(by, count) => step({ type: "move", by, count })}
-        onEscape={close}
-        onPick={(picked) => {
-          close();
-          switchLanguage(picked, language);
-        }}
-      />
-    </div>
+    <span className={s.wrap}>
+      <Popover
+        label={t("preferences.language")}
+        align="end"
+        trigger={(props) => (
+          <button
+            type="button"
+            className={s.globe}
+            aria-label={t("preferences.chooseLanguage", { name: own })}
+            {...props}
+          >
+            <Globe />
+            <span data-rewrite="roll">{own}</span>
+          </button>
+        )}
+      >
+        {(close) => <LanguagePanel ask={ask} language={language} close={close} />}
+      </Popover>
+      {bubble ? <LanguageBubble show /> : null}
+    </span>
   );
 }
 

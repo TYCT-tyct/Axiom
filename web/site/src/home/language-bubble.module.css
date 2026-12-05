@@ -1,0 +1,99 @@
+/* The browser's language bubble under the language button (topbar design .tbbub): it comes in 200ms on the arriving
+   curve and leaves in 120ms on the leaving one. */
+.bubble {
+  composes: floating from "@axiom/ui/shared.module.css";
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 46;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 280px;
+  padding: 12px 14px 14px;
+  white-space: normal;
+  animation: in var(--d-base) var(--ease-in-water) both;
+}
+
+/* before and after the offer: the empty live region, kept for a screen reader and out of sight */
+.idle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.idle p {
+  margin: 0;
+}
+
+.bubble[data-leaving] {
+  animation: out var(--d-hover) var(--ease-out-water) both;
+}
+
+.bubble p {
+  margin: 0 0 10px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r8);
+  background: var(--priBg);
+  font: inherit;
+  font-size: var(--fs14);
+  font-weight: 500;
+  color: var(--priFg);
+  cursor: pointer;
+  transition: var(--tx-colour);
+}
+
+.go:hover {
+  background: var(--priHover);
+}
+
+.go:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* the home page's language button's box in its bar, which the bubble hangs under */
+.anchor {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  width: var(--width);
+  height: var(--height);
+  pointer-events: none;
+}
+
+.anchor > .bubble {
+  pointer-events: auto;
+}
+
+/* a phone's bar: the bubble spans the anchor, 12px in from each side of the bar */
+.anchor[data-narrow] > .bubble {
+  left: 0;
+  width: auto;
+  max-width: none;
+}

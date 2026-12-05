@@ -30,6 +30,13 @@ function getPluginStats({ query, state }: Ctx<"/api/admin/v1/reports/plugins", "
       failures: runs.filter((run) => !run.ok).length,
       uses: runs.reduce((sum, run) => sum + (run.uses ?? 0), 0),
       ...(runs.length ? { mean_ms: Math.round(total / runs.length) } : {}),
+      // The web search has what it charged and cost; the parser's cost the node could not work out.
+      ...(plugin === "web"
+        ? {
+            revenue: { amount: "1500000000", currency: "USD" },
+            cost: { amount: "600000000", currency: "USD" },
+          }
+        : {}),
       hours: hours.map((at, hour) => ({ at: at.toISOString(), calls: hour === 23 ? runs.length : 0 })),
     };
   };

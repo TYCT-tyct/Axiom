@@ -74,7 +74,7 @@
   padding: 0 10px;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  transition: box-shadow 250ms ease-out;
+  transition: box-shadow var(--d-base) var(--ease-in-water);
 }
 
 .entry:focus {

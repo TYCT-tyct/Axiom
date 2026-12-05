@@ -1,4 +1,60 @@
 /* Layout and native-state supplements on top of the board's .btn (AxApp/regions.css). */
+
+/* The button as the board draws it (.ax .btn and its variants), for the pages that do not load the board sheet: the
+   website's models pages. In the base layer, so in the console and the admin the board layer's rules still win. */
+@layer base {
+  .root {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--r8);
+    font-size: var(--fs14);
+    line-height: var(--lh14);
+    cursor: pointer;
+  }
+
+  .sm {
+    height: 32px;
+    padding: 0 12px;
+    font-size: var(--fs12);
+  }
+
+  .pri {
+    background: var(--priBg);
+    color: var(--priFg);
+  }
+
+  .pri:hover {
+    background: var(--priHover);
+  }
+
+  .sec {
+    background: var(--panel);
+    color: var(--t1);
+    box-shadow: var(--sh1);
+  }
+
+  .sec:hover {
+    background: var(--raised);
+  }
+
+  .gho {
+    color: var(--t2);
+  }
+
+  .gho:hover {
+    background: var(--hover);
+    color: var(--t1);
+  }
+
+  .dan {
+    color: var(--badT);
+  }
+}
+
 .root {
   box-sizing: border-box;
   justify-content: center;
@@ -8,6 +64,21 @@
 
 .root:hover {
   --icon-hover: 1;
+}
+
+/* The one spring of the product (docs/frontend.md「动效」): pressed, the button goes to .975 in 60ms; let go, it comes
+   back in 450ms with a 5% overshoot. The colours keep the hover's 120ms. These rules sit outside the board's layer, so
+   they replace its .btn transition and its scale(.97) press. */
+.root {
+  transition-property: background-color, color, box-shadow, opacity, transform;
+  transition-duration: var(--d-hover), var(--d-hover), var(--d-hover), var(--d-hover), var(--d-release);
+  transition-timing-function:
+    var(--ease-in-water), var(--ease-in-water), var(--ease-in-water), var(--ease-in-water), var(--ease-spring);
+}
+
+.root:active:not(:disabled) {
+  transform: scale(0.975);
+  transition-duration: var(--d-press);
 }
 
 .root:focus-visible {

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog } from "../change";
 import { Code } from "../parts";
-import { approvalOutcome, type RefundApprovalOutcome } from "./refund-approval";
+import { approvalOutcome, approveRisk, type RefundApprovalOutcome } from "./refund-approval";
 import { shortId } from "./states";
 
 type Refund = AdminSchemas["PaymentRefund"];
@@ -82,6 +82,7 @@ export function RefundDecision({ kind, refund, onClose }: Decision & { onClose: 
       }
       action={intro.action}
       danger={approve}
+      risk={approve ? approveRisk(refund) : undefined}
       read={() => ({})}
       send={(_, { reason, key }) =>
         unwrapChange(

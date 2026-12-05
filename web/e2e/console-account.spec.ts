@@ -22,9 +22,9 @@ test.describe("settings page (#747 C6)", () => {
     await darkRow.getByRole("button", { name: "切换" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
-    // Language: switching to English updates headings immediately and persists across reload.
-    const enRow = page.locator(".qses", { hasText: "English" });
-    await enRow.getByRole("button", { name: "切换" }).click();
+    // Language: one select opening the language list; English updates headings immediately and persists across reload.
+    await page.getByRole("button", { name: "选择语言，现在是简体中文" }).click();
+    await page.getByRole("option", { name: /^English/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
 
     await page.reload();
@@ -32,6 +32,23 @@ test.describe("settings page (#747 C6)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
     await expect(page.getByLabel("Name")).toHaveValue("陈安");
   });
+
+  // The language card is the page's own among the board's cards: at every width it lines up with the cards around it.
+  for (const width of [360, 640, 768, 819, 820, 1440]) {
+    test(`the language card lines up with the theme card at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const state = await mockConsole(page);
+      signedInAs(state);
+      await page.goto("/console/settings");
+      const edges = async (name: RegExp) => {
+        const card = page.locator(".qcard").filter({ hasText: name }).first();
+        const box = await card.boundingBox();
+        return box ? [Math.round(box.x), Math.round(box.x + box.width)] : null;
+      };
+      await expect(page.getByRole("button", { name: /^选择语言/ })).toBeVisible();
+      expect(await edges(/^语言/)).toEqual(await edges(/跟随系统/));
+    });
+  }
 
   test("requests an email change and confirms it from URL hash", async ({ page }) => {
     const state = await mockConsole(page);

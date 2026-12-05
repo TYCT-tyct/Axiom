@@ -1,6 +1,5 @@
 export default {
   tabs: { label: "订阅管理的分页", subs: "订阅", plans: "套餐" },
-  plansLede: "包月的套餐。买了之后每个窗口有一份额度，用完之后按这个账户的扣费顺序处理。",
   search: "搜索账户或套餐",
   unit: "个订阅",
   filter: { label: "按状态筛选", all: "全部", active: "有效", expired: "已结束" },

@@ -11,7 +11,7 @@ import {
   Select,
   SettingRow,
   Stack,
-  Tag,
+  StatusDot,
   Text,
   TextArea,
   useFormat,
@@ -21,6 +21,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BalanceLinesCard } from "../alert-balance-lines";
+import { SpendCard, type SpendKey } from "../alert-spend-card";
 import { ChangeDialog, useSnapshot } from "../change";
 import en from "../locales/en/alert-configuration";
 import settingWords from "../locales/settings";
@@ -29,8 +30,9 @@ import { formatJSON, parseJSONLossless } from "../lossless";
 import { Code, PageBody } from "../parts";
 import { alertConfigurationQuery } from "../policy-queries";
 import { type NumberSpec, numberOf, numberText, numberValid } from "../setting-fields";
-import { NumberSetting, SettingsCard, SwitchSetting } from "../setting-rows";
-import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { PageScope, SettingsCard, usePageScope } from "../setting-rows";
+import { type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { SettingsLayout } from "../settings-layout";
 
 // The rows of the spend detection are settings, so the page carries their words too.
 export const messages = {
@@ -87,21 +89,16 @@ const spendCounts = {
 } as const satisfies Record<string, NumberSpec>;
 const floorMax = 1_000_000_000_000_000_000n;
 
-type Key =
-  | "alerts.spendOn"
-  | "alerts.spendNotify"
-  | "alerts.spendRatio"
-  | "alerts.spendMin"
-  | keyof typeof spendTimes
-  | keyof typeof spendCounts;
+type Key = SpendKey;
 
 export default function AlertConfiguration() {
   const { t } = useTranslation();
+  const reach = usePageScope("platform");
   const query = useQuery(alertConfigurationQuery);
   if (query.data === undefined || query.data.rev === undefined) {
     return (
       <PageBody>
-        <PageHead title={t("shell.nav.alertRules")} lede={t("alertConfig.description")} />
+        <PageHead title={t("shell.nav.alertRules")} scope={reach} />
         <DataState
           query={query}
           isEmpty={(view) => view.rev === undefined}
@@ -188,58 +185,48 @@ function useSpendDrafts(view: Config) {
 
 function Configuration({ view }: { view: Config }) {
   const { t } = useTranslation();
+  const reach = usePageScope("platform");
   const [edit, setEdit] = useState<Edit>();
   const close = () => setEdit(undefined);
   const spend = view.spend_detection;
   const drafts = useSpendDrafts(view);
   return (
-    <>
+    <PageScope.Provider value="platform">
       <PageBody>
         <PageHead
           title={t("shell.nav.alertRules")}
-          lede={t("alertConfig.description")}
+          scope={reach}
           actions={
             <ActionButton asChild>
               <Link to="/alert-events">{t("alertConfig.seeEvents")}</Link>
             </ActionButton>
           }
         />
-        <SettingsCard
-          scope="platform"
-          title={t("alertConfig.rules")}
-          actions={
-            <ActionButton size="sm" icon="pencil" onClick={() => setEdit({ kind: "configuration" })}>
-              {t("alertConfig.edit")}
-            </ActionButton>
-          }
-        >
-          <Rules rules={view.rules ?? []} />
-        </SettingsCard>
-        <ChannelsCard view={view} edit={setEdit} />
-        <BalanceLinesCard lines={view.low_balance_thresholds ?? []} onEdit={() => setEdit({ kind: "configuration" })} />
-        {spend ? (
-          <SettingsCard scope="platform" title={t("alertConfig.spend")}>
-            <SwitchSetting drafts={drafts} setting="alerts.spendOn" />
-            <SwitchSetting
-              drafts={drafts}
-              setting="alerts.spendNotify"
-              disabled={drafts.value("alerts.spendOn") !== true}
-            />
-            <NumberSetting drafts={drafts} setting="alerts.spendWindow" unit={t("unit.minute")} />
-            <NumberSetting drafts={drafts} setting="alerts.spendBaseline" unit={t("unit.hour")} />
-            <NumberSetting drafts={drafts} setting="alerts.spendRatio" unit={t("unit.ratio")} decimals={1} />
-            <NumberSetting drafts={drafts} setting="alerts.spendMin" unit={t("unit.credits")} />
-            <NumberSetting drafts={drafts} setting="alerts.spendRegion" unit={t("unit.times")} />
-            <NumberSetting drafts={drafts} setting="alerts.spendModel" unit={t("unit.times")} />
+        <SettingsLayout drafts={drafts} page="alerts">
+          <SettingsCard
+            scope="platform"
+            title={t("alertConfig.rules")}
+            actions={
+              <ActionButton size="sm" icon="pencil" onClick={() => setEdit({ kind: "configuration" })}>
+                {t("alertConfig.edit")}
+              </ActionButton>
+            }
+          >
+            <Rules rules={view.rules ?? []} />
           </SettingsCard>
-        ) : null}
-        <SettingsSubmit drafts={drafts} />
+          <ChannelsCard view={view} edit={setEdit} />
+          <BalanceLinesCard
+            lines={view.low_balance_thresholds ?? []}
+            onEdit={() => setEdit({ kind: "configuration" })}
+          />
+          {spend ? <SpendCard drafts={drafts} /> : null}
+        </SettingsLayout>
       </PageBody>
       {edit?.kind === "configuration" ? <Replace live={view} onClose={close} /> : null}
       {edit?.kind === "test" ? <TestChannel id={edit.id} onClose={close} /> : null}
       {edit?.kind === "add" ? <AddChannel live={view} onClose={close} /> : null}
       {edit?.kind === "secret" ? <Rotate channel={edit.channel} live={view} onClose={close} /> : null}
-    </>
+    </PageScope.Provider>
   );
 }
 
@@ -259,13 +246,13 @@ function Rules({ rules }: { rules: Rule[] }) {
             channel: rule.channel || t("alertConfig.noChannel"),
           })}
         >
-          <Tag
+          <StatusDot
             tone={
               rule.minimum_severity === "critical" ? "bad" : rule.minimum_severity === "warning" ? "warn" : "neutral"
             }
           >
             {t(`alertConfig.severity.${rule.minimum_severity ?? "info"}`)}
-          </Tag>
+          </StatusDot>
         </SettingRow>
       ))}
     </>
@@ -309,7 +296,8 @@ function Channels({ channels, edit }: { channels: Channel[]; edit: (value: Edit)
             title={channel.id}
             detail={
               <>
-                {kind ? <Tag>{t(`alertConfig.kind.${kind}`)}</Tag> : null} <Code>{destination}</Code>
+                {kind ? `${t(`alertConfig.kind.${kind}`)} ` : null}
+                <Code>{destination}</Code>
               </>
             }
           >

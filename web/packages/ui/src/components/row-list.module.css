@@ -18,7 +18,7 @@
   border-radius: 8px;
   color: inherit;
   text-decoration: none;
-  transition: background-color var(--dur) var(--ease);
+  transition: background-color var(--d-hover) var(--ease-in-water);
 }
 
 .link {
@@ -98,7 +98,7 @@
   flex: none;
   align-self: center;
   color: var(--t3);
-  transition: transform var(--dur) var(--ease);
+  transition: transform var(--d-base) var(--ease-tide);
 }
 
 .link:hover .arrow {
@@ -113,7 +113,7 @@
 }
 
 .more {
-  all: unset;
+  composes: moreButton from "./shared.module.css";
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -123,16 +123,6 @@
   margin: 0 12px 8px;
   border-radius: 8px;
   font-size: var(--fs12);
-  color: var(--t2);
-  cursor: pointer;
-  transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-
-.more:hover {
-  background: var(--hover);
-  color: var(--t1);
 }
 
 .more:focus-visible {

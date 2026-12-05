@@ -66,14 +66,30 @@ FROM accounts.tiers t JOIN accounts.sites s ON s.id = t.site_id WHERE t.site_id 
 -- Newest first: an ID is a UUIDv7, so its order is the order of making, and a page starts after the last ID of the one
 -- before. The prefix is matched literally (its % and _ are escaped by the caller) against the lower-cased email. A user
 -- who deactivated is also disabled, so the three states are told apart by deactivated_at: active, disabled (by an
--- administrator, not deactivated) and deactivated.
+-- administrator, not deactivated) and deactivated. The search is a prefix escaped the same way, of the email or of the
+-- user's name (their own account's), each through its own index; the union is at most what the prefix matches.
+-- Last active reads the live sessions through sessions_live_of_user and the account's keys through their account index,
+-- so a signed-out session no longer counts; the roles are the unrevoked grants through platform_grants_held.
 SELECT u.id, u.account_id, u.site_id, u.email, u.status, (u.mfa_enabled_at IS NOT NULL)::boolean AS mfa,
-    a.tier_id, t.name AS tier_name, uuid_extract_timestamp(u.id)::timestamptz AS created_at, u.deactivated_at
+    a.tier_id, t.name AS tier_name, uuid_extract_timestamp(u.id)::timestamptz AS created_at, u.deactivated_at,
+    a.name AS display_name,
+    greatest(
+        (SELECT max(s.last_seen_at) FROM accounts.sessions s
+            WHERE s.user_id = u.id AND s.site_id = u.site_id AND s.revoked_at IS NULL),
+        (SELECT max(k.last_used_at) FROM accounts.api_keys k WHERE k.account_id = u.account_id AND k.site_id = u.site_id)
+    )::timestamptz AS last_active_at,
+    ARRAY(SELECT r.name FROM accounts.platform_grants g JOIN accounts.roles r ON r.id = g.role_id
+        WHERE g.user_id = u.id AND g.site_id = u.site_id AND g.revoked_at IS NULL ORDER BY r.name)::text[] AS platform_roles
 FROM accounts.users u
 JOIN accounts.accounts a ON a.site_id = u.site_id AND a.id = u.account_id
 JOIN accounts.tiers t ON t.site_id = a.site_id AND t.id = a.tier_id
 WHERE (sqlc.narg(site_id)::uuid IS NULL OR u.site_id = sqlc.narg(site_id))
     AND (sqlc.narg(email_prefix)::text IS NULL OR u.email LIKE sqlc.narg(email_prefix) || '%')
+    AND (sqlc.narg(search)::text IS NULL OR u.id IN (
+        SELECT su.id FROM accounts.users su WHERE su.email LIKE sqlc.narg(search) || '%'
+        UNION
+        SELECT su.id FROM accounts.accounts sa JOIN accounts.users su ON su.account_id = sa.id
+        WHERE lower(sa.name) LIKE sqlc.narg(search) || '%'))
     AND (sqlc.narg(status)::text IS NULL
         OR (sqlc.narg(status)::text = 'active' AND u.status = 'active')
         OR (sqlc.narg(status)::text = 'disabled' AND u.status = 'disabled' AND u.deactivated_at IS NULL)
@@ -81,6 +97,34 @@ WHERE (sqlc.narg(site_id)::uuid IS NULL OR u.site_id = sqlc.narg(site_id))
     AND (sqlc.narg(after)::uuid IS NULL OR u.id < sqlc.narg(after))
 ORDER BY u.id DESC
 LIMIT @page_size::int;
+
+-- name: ListAccounts :many
+-- Newest first, in pages, as ListUsers. The search is an escaped prefix of the lower-cased name or of the email of the
+-- user whose own account it is, each through its own index. A team filter reads accounts_teams, a tier filter
+-- accounts_of_tier. Keys are those not deleted, as CountKeys counts them for the limit.
+SELECT a.id, a.site_id, a.name, a.kind, a.status, a.tier_id, t.name AS tier_name,
+    uuid_extract_timestamp(a.id)::timestamptz AS created_at, a.deactivated_at,
+    (SELECT count(*) FROM accounts.api_keys k WHERE k.account_id = a.id AND k.site_id = a.site_id AND k.deleted_at IS NULL)::bigint AS keys,
+    (SELECT count(*) FROM accounts.members m WHERE m.account_id = a.id AND m.site_id = a.site_id)::bigint AS members
+FROM accounts.accounts a
+JOIN accounts.tiers t ON t.site_id = a.site_id AND t.id = a.tier_id
+WHERE (sqlc.narg(site_id)::uuid IS NULL OR a.site_id = sqlc.narg(site_id))
+    AND (sqlc.narg(kind)::text IS NULL OR a.kind = sqlc.narg(kind))
+    AND (sqlc.narg(tier_id)::uuid IS NULL OR a.tier_id = sqlc.narg(tier_id))
+    AND (sqlc.narg(search)::text IS NULL OR a.id IN (
+        SELECT sa.id FROM accounts.accounts sa WHERE lower(sa.name) LIKE sqlc.narg(search) || '%'
+        UNION
+        SELECT su.account_id FROM accounts.users su WHERE su.email LIKE sqlc.narg(search) || '%'))
+    AND (sqlc.narg(after)::uuid IS NULL OR a.id < sqlc.narg(after))
+ORDER BY a.id DESC
+LIMIT @page_size::int;
+
+-- name: ListWorkspacesOf :many
+-- Every workspace of each (site, account) pair, deleted ones included, through the (site_id, account_id, id) key: what
+-- billing sums the accounts' spending over, as ListAccountWorkspaces gives it for one, each with the site and account
+-- that own it.
+SELECT w.site_id, w.account_id, w.id FROM accounts.workspaces w
+WHERE (w.site_id, w.account_id) IN (SELECT unnest(@sites::uuid[]), unnest(@accounts::uuid[]));
 
 -- name: ReadAccount :many
 -- The account with its tier and its owner: in M1 an account is a person's own, so the owner is its one member. The

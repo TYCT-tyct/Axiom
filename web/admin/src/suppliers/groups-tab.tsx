@@ -6,12 +6,12 @@ import {
   DataTable,
   EmptyState,
   LinkButton,
-  MetricStrip,
   Note,
+  Reminder,
   Switch,
-  Tag,
   Text,
   useFormat,
+  useSelection,
 } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { useState } from "react";
@@ -20,10 +20,13 @@ import { useLines } from "../lines";
 import { Code } from "../parts";
 import type { SupplierView } from "../queries";
 import { CostRatioDialog } from "./dialogs";
-import { NativeBalance, Rate, useTraffic } from "./parts";
+import { GroupsPicked } from "./groups-picked";
+import { Rate, useTraffic } from "./parts";
 import { Setup } from "./setup";
+import { groupMove } from "./supplier-account";
 import { AddKeysDialog, ConnectGroupDialog, PauseGroupDialog } from "./supplier-dialogs";
-import { credentialName, modeOf } from "./upstream";
+import { SupplierFigures } from "./supplier-figures";
+import { credentialName, modeOf, percentOf } from "./upstream";
 
 type Group = AdminSchemas["SupplierGroup"];
 type Credential = AdminSchemas["SupplierCredential"];
@@ -45,52 +48,10 @@ export default function GroupsTab({ detail }: { detail: SupplierView }) {
         <Note title={t(`suppliers.state.${supplier.status}`)}>{supplier.status_reason}</Note>
       ) : null}
       <Setup detail={detail} />
-      <Strip detail={detail} />
+      <SupplierFigures detail={detail} />
       {relay ? <GroupTable detail={detail} /> : <LineTable detail={detail} />}
     </>
   );
-}
-
-function Strip({ detail }: { detail: SupplierView }) {
-  const { t } = useTranslation();
-  const traffic = useTraffic();
-  const { supplier } = detail;
-  const own = traffic?.ofSupplier(supplier.id);
-  const days = supplier.balance_days;
-  const items = [
-    ...(own
-      ? [
-          {
-            key: "rate",
-            label: t("upstream.detail.rate"),
-            value: own.rate === undefined ? "—" : (own.rate * 100).toFixed(2),
-            suffix: own.rate === undefined ? undefined : "%",
-            note: own.calls === 0 ? t("upstream.detail.noTraffic") : undefined,
-          },
-          {
-            key: "share",
-            label: t("upstream.detail.share"),
-            value: (own.share * 100).toFixed(0),
-            suffix: "%",
-            note: t("upstream.detail.shareNote", { count: detail.groups.filter((group) => group.selected).length }),
-          },
-        ]
-      : []),
-    {
-      key: "balance",
-      label: t("upstream.detail.balance"),
-      value: modeOf(supplier) === "relay" ? <NativeBalance supplier={supplier} /> : t("upstream.detail.noBalance"),
-      note:
-        days === undefined ? undefined : days < 5 ? (
-          <Text as="span" tone="warn">
-            {t("upstream.detail.balanceShort", { count: days })}
-          </Text>
-        ) : (
-          t("upstream.detail.balanceDays", { count: days })
-        ),
-    },
-  ];
-  return <MetricStrip label={t("upstream.detail.strip")} items={items} />;
 }
 
 // The credential a group's calls go with, if it has one that is not erased.
@@ -103,13 +64,13 @@ function GroupTable({ detail }: { detail: SupplierView }) {
   const traffic = useTraffic();
   const manage = can(useSession(), "suppliers.manage") && detail.supplier.status !== "removed";
   const [open, setOpen] = useState<Open | null>(null);
+  const selection = useSelection(detail.supplier.id);
   const { groups, credentials } = detail;
   const toggle = (group: Group) => {
-    const token = credentialOf(credentials, group);
-    // A group with no token yet, which the sync would have to make one for, is connected with one in the same change;
-    // a node of an earlier release does not say how a group's key stands, and takes the plain choice.
-    const fresh = !group.selected && !token && group.key_state !== undefined && group.key_state !== "unavailable";
-    setOpen({ kind: fresh ? "connect" : "pause", group });
+    // A group with no token yet, which the sync would have to make one for, is connected with one in the same change
+    // (groupMove).
+    const move = groupMove(group, credentialOf(credentials, group) !== undefined, group.selected ? "off" : "on");
+    setOpen({ kind: move === "connect" ? "connect" : "pause", group });
   };
   const columns = groupColumns({
     t,
@@ -139,9 +100,16 @@ function GroupTable({ detail }: { detail: SupplierView }) {
           {t("suppliers.groups.empty.body")}
         </EmptyState>
       ) : (
-        <DataTable label={t("upstream.groups.title")} rows={groups} rowKey={(group) => group.id} columns={columns} />
+        <DataTable
+          label={t("upstream.groups.title")}
+          rows={groups}
+          rowKey={(group) => group.id}
+          columns={columns}
+          select={manage ? { selection, label: (group) => group.name } : undefined}
+        />
       )}
       <GroupDialogs detail={detail} open={open} onClose={() => setOpen(null)} />
+      {manage ? <GroupsPicked detail={detail} selection={selection} /> : null}
     </Card>
   );
 }
@@ -180,7 +148,7 @@ function groupColumns({ t, format, traffic, credentials, manage, toggle, paste }
           header: t("upstream.groups.col.share"),
           align: "end" as const,
           from: "md" as const,
-          cell: (group: Group) => (group.selected ? `${(traffic.ofGroup(group.id).share * 100).toFixed(0)}%` : "—"),
+          cell: (group: Group) => (group.selected ? percentOf(traffic.ofGroup(group.id).share) : "—"),
         },
       ]
     : [];
@@ -244,7 +212,7 @@ function GroupName({ group }: { group: Group }) {
       {fresh ? (
         <>
           {" "}
-          <Tag tone="accent">{t("upstream.groups.fresh")}</Tag>
+          <Reminder kind="new" />
         </>
       ) : null}
       {group.description ? (

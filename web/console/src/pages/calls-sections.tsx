@@ -8,7 +8,7 @@ import type { InfiniteData, UseInfiniteQueryResult, UseQueryResult } from "@tans
 import type { TFunction } from "i18next";
 import type { CallGroupBy } from "../queries";
 import { buildAggregateRows, buildSessionRows, buildSummaryItems } from "./calls-rows";
-import { CallsAlertBanner, CallsCardNotice, CallsQueryState, PlainBoardCell, segClickIndex } from "./calls-states";
+import { CallsAlertBanner, CallsCardNotice, CallsLoaded, PlainBoardCell, segClickIndex } from "./calls-states";
 import "../locales/lazy/calls";
 
 const groupOptions: readonly CallGroupBy[] = ["day", "model", "key"];
@@ -107,17 +107,22 @@ export function SummarySection(p: {
       />
     );
   }
-  if (p.report.isPending || p.report.isError) {
-    return (
-      <CallsQueryState
-        t={p.t}
-        error={p.report.error}
-        isPending={p.report.isPending}
-        onRetry={() => void p.report.refetch()}
-      />
-    );
-  }
-  const aggTable = buildAggregateRows(p.report.data, p.keyNames, p.groupBy, format, p.t, p.narrow);
+  return (
+    <CallsLoaded t={p.t} query={p.report}>
+      {() => p.report.data && <SummaryShown {...p} report={p.report.data} format={format} />}
+    </CallsLoaded>
+  );
+}
+
+function SummaryShown({
+  report,
+  format,
+  ...p
+}: Omit<Parameters<typeof SummarySection>[0], "report"> & {
+  report: Schemas["CallAggregates"];
+  format: ReturnType<typeof useFormat>;
+}) {
+  const aggTable = buildAggregateRows(report, p.keyNames, p.groupBy, format, p.t, p.narrow);
   return (
     <section aria-label={p.t("callsBoard.summary.title")}>
       {p.fellBackActive ? <CallsCardNotice message={p.t("callsBoard.summary.fallbackNote")} /> : null}
@@ -132,7 +137,7 @@ export function SummarySection(p: {
           summaryStyle: "margin-bottom: 8px;",
         }}
         rows={{
-          summaryItems0: summaryWindowItems(p.report.data, p.loadedCalls, p.loadedReady, format, p.t),
+          summaryItems0: summaryWindowItems(report, p.loadedCalls, p.loadedReady, format, p.t),
           headers0: [],
           rows0: [],
         }}
@@ -167,16 +172,30 @@ export function SessionsSection({
       />
     );
   }
-  if (sessions.isPending || sessions.isError) {
-    return (
-      <CallsQueryState
-        t={t}
-        error={sessions.error}
-        isPending={sessions.isPending}
-        onRetry={() => void sessions.refetch()}
-      />
-    );
-  }
+  return (
+    <CallsLoaded t={t} query={sessions}>
+      {() => (
+        <SessionsShown
+          t={t}
+          narrow={narrow}
+          sessions={sessions}
+          filtered={filtered}
+          onClear={onClear}
+          format={format}
+        />
+      )}
+    </CallsLoaded>
+  );
+}
+
+function SessionsShown({
+  t,
+  narrow,
+  sessions,
+  filtered,
+  onClear,
+  format,
+}: Omit<Parameters<typeof SessionsSection>[0], never> & { format: ReturnType<typeof useFormat> }) {
   const items = sessions.data?.pages.flatMap((p) => p.data ?? []) ?? [];
   if (items.length === 0) {
     return (
