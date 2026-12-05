@@ -2,6 +2,7 @@ import {
   type Ask,
   Globe,
   type Language,
+  LanguagePanel,
   type NavCounts,
   NavIcon,
   type NavPlace,
@@ -14,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { links } from "./links";
 import { Overlay } from "./overlay";
 import s from "./phone-menu.module.css";
-import { LanguagePanel, ThemeButton } from "./prefs-buttons";
+import { ThemeButton } from "./prefs-buttons";
 import { CloseIcon } from "./site-search";
 
 // PhoneMenu is the website's menu on a phone (topbar design 「手机菜单」): a sheet from the bottom titled 菜单 with a

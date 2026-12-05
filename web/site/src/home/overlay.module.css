@@ -31,7 +31,7 @@
   left: 50%;
   width: min(600px, calc(100vw - 32px));
   max-height: calc(100dvh - 160px);
-  border-radius: 14px;
+  border-radius: var(--r16);
   transform: translateX(-50%);
   animation: grow var(--d-base) var(--ease-in-water);
 }
@@ -52,6 +52,10 @@
   border-radius: var(--r16) var(--r16) 0 0;
   transform: none;
   animation: rise var(--d-slow) var(--ease-in-water);
+}
+
+.overlay[data-look="search"]::backdrop {
+  background: var(--scrim-search);
 }
 
 @media (width < 640px) {

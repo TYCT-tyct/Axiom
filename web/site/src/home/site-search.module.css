@@ -1,4 +1,4 @@
-/* The search panel inside its overlay (topbar design .hsp: .hspi, .hspb, .hspg, .hspr, .hspf, .hspe). */
+/* The search panel inside its overlay (topbar design .hsp: .hspi, .hspb, .hspc, .hchip, .hspg, .hspr, .hspf, .hspe). */
 .input {
   display: flex;
   flex: none;
@@ -47,6 +47,58 @@
   min-height: 0;
   padding: 4px 6px 8px;
   overflow-y: auto;
+}
+
+.hot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 10px 4px;
+}
+
+.hot > span {
+  margin-right: 4px;
+  font-size: var(--fs12);
+  line-height: var(--lh12);
+  color: var(--t2);
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--rPill);
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--bw) var(--line);
+  font: inherit;
+  font-size: var(--fs12);
+  color: var(--t1);
+  cursor: pointer;
+  transition: var(--tx-colour);
+}
+
+/* 28 high, reaching 36 for the pointer */
+.chip::before {
+  position: absolute;
+  inset: -4px 0;
+  content: "";
+}
+
+.chip:hover {
+  background: var(--hover);
+}
+
+.note {
+  margin: 0;
+  padding: 12px 10px;
+  font-size: var(--fs14);
+  line-height: var(--lh14);
+  color: var(--t2);
 }
 
 .head {
@@ -146,6 +198,7 @@
 }
 
 .ask:focus-visible,
+.chip:focus-visible,
 .close:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -179,6 +232,11 @@
 
   .row {
     min-height: 48px;
+  }
+
+  .chip {
+    height: 36px;
+    padding: 0 14px;
   }
 
   .ask {

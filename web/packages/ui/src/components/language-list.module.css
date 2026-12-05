@@ -107,3 +107,36 @@
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
+
+/* the list in a panel of its own; a phone's sheet takes the width of the window */
+.panel {
+  width: 288px;
+}
+
+/* the settings' select on the board's field (.qin): the language, and the arrow at the end */
+.select {
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs14);
+  cursor: pointer;
+  transition: var(--tx-colour);
+}
+
+.select:hover,
+.select[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 599px) {
+  .panel {
+    width: auto;
+  }
+}

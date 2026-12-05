@@ -1,4 +1,5 @@
-/* Anchored inline positioning and mount enter animation on top of the board's .pw/.pm/.pm.r (AxApp/regions.css). */
+/* Anchored inline positioning and mount enter animation on top of the board's .pw/.pm/.pm.r (AxApp/regions.css). A
+   floating panel comes from 4px up at 0.96 (MotionRules 浮层出现). */
 .root {
   position: relative;
   display: inline-flex;
@@ -27,13 +28,47 @@
 @keyframes leave {
   to {
     opacity: 0;
-    transform: translateY(-4px) scale(0.97);
+    transform: translateY(-4px) scale(0.96);
   }
 }
 
 @keyframes enter {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.97);
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+/* A phone's sheet (the board's .phn .pm, fixed to the window): it rises in 320ms and sinks in 200ms, a drawer's times. */
+@media (max-width: 599px) {
+  .sheet {
+    position: fixed;
+    top: auto;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    z-index: 60;
+    min-width: 0;
+    max-height: calc(100dvh - 24px);
+    padding: 8px 8px 16px;
+    overflow: auto;
+    border-radius: var(--r16);
+    animation: rise var(--d-slow) var(--ease-in-water);
+  }
+
+  .sheet.leaving {
+    animation: sink var(--d-base) var(--ease-out-water) both;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sink {
+  to {
+    transform: translateY(100%);
   }
 }

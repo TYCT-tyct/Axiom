@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { apps } from "./apps.ts";
-import { collectErrors } from "./collect-errors.ts";
+import { collectErrors, guestSessionErrors } from "./collect-errors.ts";
 import { mockConsole } from "./console-api.ts";
 import { delivered, sections } from "./fx-helpers.ts";
 import { knownEmail, knownPassword } from "./mock-auth.ts";
@@ -47,6 +47,7 @@ test("the website, wide: every screen, then the language and the theme, with no 
   page,
 }) => {
   const report = await watch(page);
+  const guest = guestSessionErrors(page);
   await openHome(page, 1440);
   await throughScreens(page);
 
@@ -79,7 +80,13 @@ test("the website, wide: every screen, then the language and the theme, with no 
   await page.getByRole("button", { name: /Switch to (dark|light)/ }).click();
   await throughScreens(page);
 
-  expect(await report()).toEqual({ violations: [], errors: [] });
+  // in English the page differs from the browser's Chinese, so the browser's language bubble reads the session, which
+  // answers a guest 401; the browser reports that response itself, and only that one is let through
+  const { violations, errors } = await report();
+  expect({ violations, errors: guest(errors) }).toEqual({
+    violations: [],
+    errors: [],
+  });
 });
 
 test("the website, narrow: every screen, with no violation or error", async ({ page }) => {

@@ -75,6 +75,7 @@
 }
 
 .panel {
+  composes: floating from "./shared.module.css";
   position: absolute;
   top: var(--top, 0);
   left: var(--left, 0);
@@ -83,21 +84,15 @@
   width: var(--width, 236px);
   height: var(--height, auto);
   padding: 6px;
-  border-radius: var(--r12);
-  background: var(--pop);
-  box-shadow:
-    0 0 0 var(--bw) var(--line2),
-    var(--floatSh);
-  color: var(--t1);
   overflow: hidden;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-4px) scale(0.97);
+  transform: translateY(-4px) scale(0.96);
   transform-origin: var(--origin, 24px 0);
   transition:
-    opacity var(--d-hover) var(--ease-in-water),
-    transform var(--d-hover) var(--ease-in-water),
-    visibility 0s var(--ease-in-water) var(--d-hover);
+    opacity var(--d-hover) var(--ease-out-water),
+    transform var(--d-hover) var(--ease-out-water),
+    visibility 0s var(--ease-out-water) var(--d-hover);
 }
 
 .panel[data-open] {
@@ -110,18 +105,19 @@
     visibility 0s;
 }
 
+/* Between the two entries the panel changes place (left, width, height on the tide) and its rows fade in from 0.2. */
 .panel[data-moved] {
   transition:
     opacity var(--d-base) var(--ease-in-water),
     transform var(--d-base) var(--ease-in-water),
-    left var(--d-base) var(--ease-in-water),
-    width var(--d-base) var(--ease-in-water),
-    height var(--d-base) var(--ease-in-water),
+    left var(--d-base) var(--ease-tide),
+    width var(--d-base) var(--ease-tide),
+    height var(--d-base) var(--ease-tide),
     visibility 0s;
 }
 
 .panel[data-moved] .rows {
-  animation: arrive var(--d-base) var(--ease-in-water);
+  animation: arrive var(--d-hover) var(--ease-in-water);
 }
 
 @keyframes arrive {
@@ -209,14 +205,16 @@
   background: var(--hover);
 }
 
+/* A fold opens in 200ms on the arriving curve and shuts in 160ms on the leaving one. */
 .foldBody {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows var(--d-base) var(--ease-in-water);
+  transition: grid-template-rows var(--d-collapse) var(--ease-out-water);
 }
 
 .foldBody[data-open] {
   grid-template-rows: 1fr;
+  transition: grid-template-rows var(--d-base) var(--ease-in-water);
 }
 
 .foldBody > div {

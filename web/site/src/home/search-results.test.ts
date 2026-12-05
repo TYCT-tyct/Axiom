@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { type SearchModel, searchResults } from "./search-results";
+import { byWeek, modelsNote, type SearchModel, searchResults } from "./search-results";
 
-const model = (id: string, name: string, author: string): SearchModel => ({ id, name, author });
-const models = Array.from({ length: 10 }, (_, i) => model(`acme/m${i}`, `Model ${i}`, "acme"));
+const model = (id: string, name: string, author: string, week?: number): SearchModel => ({ id, name, author, week });
+// ten models, each used this week, the first the most
+const models = Array.from({ length: 10 }, (_, i) => model(`acme/m${i}`, `Model ${i}`, "acme", 100 - i));
 const pages = [
   { key: "models", label: "全部模型" },
   { key: "lines", label: "线路" },
@@ -46,5 +47,43 @@ describe("the search's results", () => {
 
   it("keeps the models in the order they came", () => {
     expect(searchResults("", models, pages, docs).models.map((m) => m.id)).toEqual(models.slice(0, 5).map((m) => m.id));
+  });
+
+  it("with nothing typed lists only models with a figure for this week, never ranking the others", () => {
+    const list = [model("a/used", "Used", "a", 5), model("b/new", "New", "b"), model("c/idle", "Idle", "c", 0)];
+    expect(searchResults("", list, pages, docs).models.map((m) => m.id)).toEqual(["a/used", "c/idle"]);
+    expect(searchResults("e", list, pages, docs).models.map((m) => m.id)).toEqual(["a/used", "b/new", "c/idle"]);
+  });
+});
+
+describe("the models' order", () => {
+  it("puts the week's most used first, and the models without a figure after them by name", () => {
+    const list = [
+      model("x/b", "Beta", "x"),
+      model("x/c", "Gamma", "x", 3),
+      model("x/a", "Alpha", "x"),
+      model("x/d", "Delta", "x", 9),
+    ];
+    expect(byWeek(list).map((m) => m.name)).toEqual(["Delta", "Gamma", "Alpha", "Beta"]);
+  });
+});
+
+describe("what the models' group says instead of rows", () => {
+  it.each([
+    { name: "models on their way", query: "", models: "pending", week: "ready", want: "loading" },
+    { name: "models on their way, typed", query: "gpt", models: "pending", week: "ready", want: "loading" },
+    { name: "models failed", query: "gpt", models: "failed", week: "ready", want: "failed" },
+    {
+      name: "the week's figures on their way, nothing typed",
+      query: "",
+      models: "ready",
+      week: "pending",
+      want: "loading",
+    },
+    { name: "the week's figures failed, nothing typed", query: "", models: "ready", week: "failed", want: "failed" },
+    { name: "typed, the week only orders the models", query: "gpt", models: "ready", week: "failed", want: undefined },
+    { name: "all known", query: "", models: "ready", week: "ready", want: undefined },
+  ] as const)("$name", ({ query, models: m, week, want }) => {
+    expect(modelsNote(query, m, week)).toBe(want);
   });
 });

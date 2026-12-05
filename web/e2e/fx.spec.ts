@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { apps } from "./apps.ts";
-import { collectErrors } from "./collect-errors.ts";
+import { collectErrors, guestSessionErrors } from "./collect-errors.ts";
 import { mockConsole } from "./console-api.ts";
 import {
   delivered,
@@ -96,6 +96,7 @@ test("the sea rests only while the tab is hidden, and plays behind every screen"
 
 test("a sea that fails to load leaves the page working, with no unhandled error", async ({ page }) => {
   const errors = collectErrors(page);
+  const guest = guestSessionErrors(page);
   await page.route(sea, (route) => route.fulfill({ status: 404, body: "" }));
   const failed = page.waitForResponse(sea);
   await open(page);
@@ -106,7 +107,9 @@ test("a sea that fails to load leaves the page working, with no unhandled error"
   await page.getByRole("banner").getByRole("button", { name: "简体中文" }).click();
   await page.getByRole("option", { name: /English/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("One key for every model");
-  expect(errors.filter((error) => !error.includes("404"))).toEqual([]);
+  // the page now differs from the browser's Chinese, so the browser's language bubble reads the session, which
+  // answers a guest 401; the browser reports that response itself, and only that one is let through
+  expect(guest(errors.filter((error) => !error.includes("404")))).toEqual([]);
 });
 
 test("the language decodes in and the theme dives, each kept on reload, with no policy violation", async ({ page }) => {

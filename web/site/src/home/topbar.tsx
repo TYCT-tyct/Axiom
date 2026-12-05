@@ -1,6 +1,7 @@
 import {
   AccountMenu,
   type Ask,
+  boardMedia,
   LanguageToast,
   Logo,
   NavMenus,
@@ -9,6 +10,7 @@ import {
   Popover,
   searchKeys,
   shared,
+  useBoardMedia,
   usePreferences,
 } from "@axiom/ui";
 import { type MouseEvent, useState } from "react";
@@ -19,6 +21,9 @@ import { LanguageButton, ThemeButton } from "./prefs-buttons";
 import type { Visitor } from "./public-session";
 import { SearchIcon, usePublicModelList, useSiteSearch } from "./site-search";
 import s from "./topbar.module.css";
+
+// the width from which the bar shows the language button (.wideOnly)
+const wideBar = boardMedia("(width >= 640px)");
 
 // Topbar is the bar of the website's pages other than the home page (topbar design 「公共顶栏」): the mark on the left,
 // and on the right the search, 模型 ▾, 排行榜 ▾ and 文档, a rule, then for a guest the language, the theme and the
@@ -50,6 +55,8 @@ export function Topbar({
   const models = usePublicModelList(near || search.open);
   const counts = { models: models?.length };
   const member = visitor.status === "member";
+  // the language button is on the bar from 640px (.wideOnly); narrower, it is in the menu and the bubble is not mounted
+  const wide = useBoardMedia(wideBar);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the bar only notes that the visitor came near; its controls answer
     <header className={s.bar} onPointerEnter={wake} onFocus={wake} onClickCapture={wake}>
@@ -85,7 +92,12 @@ export function Topbar({
               <LanguageToast />
             </>
           ) : (
-            <Guest join={join} ask={ask} onSignIn={onSignIn} />
+            <Guest
+              join={join}
+              ask={ask}
+              bubble={visitor.status === "guest" && visitor.confirmed && wide}
+              onSignIn={onSignIn}
+            />
           )}
         </span>
         <PhoneMenu place={place} counts={counts} member={member} ask={ask} onSignIn={onSignIn} />
@@ -96,21 +108,24 @@ export function Topbar({
 }
 
 // A guest's end of the bar: the language and the theme, signing in as a text button and registering as the main one;
-// a site that takes nobody new makes signing in the main one. A phone keeps only the main way in.
+// a site that takes nobody new makes signing in the main one. A phone keeps only the main way in. bubble is whether the
+// browser's language may be offered under the language button: a guest the server confirmed, on a bar that shows it.
 function Guest({
   join,
   ask,
+  bubble,
   onSignIn,
 }: {
   join: boolean;
   ask?: Ask;
+  bubble: boolean;
   onSignIn: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { t } = useTranslation();
   return (
     <>
       <span className={s.wideOnly}>
-        <LanguageButton ask={ask} />
+        <LanguageButton ask={ask} bubble={bubble} />
         <ThemeButton />
         {join ? (
           <a href={links.signIn} className={s.quiet} onClick={onSignIn}>

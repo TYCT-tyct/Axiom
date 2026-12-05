@@ -7,8 +7,42 @@ import { useCallback, useEffect, useState } from "react";
 // waiting for its second step is not in yet; a failed read is taken for a guest, who can still sign in.
 export type Visitor =
   | { status: "pending" }
-  | { status: "guest" }
+  | { status: "guest"; confirmed: boolean }
   | { status: "member"; session: Schemas["Session"]; signOut: () => void };
+
+// What the session read came to: the session, or the error it failed with.
+type Read = { session: Schemas["Session"] } | { error: unknown };
+
+// visitorOf says who a read found. A guest is confirmed only when the server answered that there is no session (401);
+// a read that failed otherwise (a timeout, a 500) or a sign-in waiting for its second step is a guest to the bar, which
+// offers the ways in, but not one to be told things only a guest is told (the browser's language bubble).
+export function visitorOf(read: Read | undefined, signOut: () => void): Visitor {
+  if (!read) return { status: "pending" };
+  if ("error" in read)
+    return { status: "guest", confirmed: read.error instanceof ApiError && read.error.status === 401 };
+  return read.session.level === "pending_mfa"
+    ? { status: "guest", confirmed: false }
+    : { status: "member", session: read.session, signOut };
+}
+
+// readSession reads the session once; an abandoned read answers nothing.
+function readSession(signal: AbortSignal, onRead: (read: Read) => void) {
+  consoleAuth.session(signal).then(
+    (session) => onRead({ session }),
+    (error: unknown) => signal.aborted || onRead({ error }),
+  );
+}
+
+// confirmGuest reads the session once for a page that does not otherwise read it (the home page, when its language
+// bubble is due): true only when the server answers that there is no session (401).
+export function confirmGuest(signal: AbortSignal): Promise<boolean> {
+  return new Promise((resolve) =>
+    readSession(signal, (read) => {
+      const visitor = visitorOf(read, () => {});
+      resolve(visitor.status === "guest" && visitor.confirmed);
+    }),
+  );
+}
 
 // takeCsrfToken reads the session once for its CSRF token, for a write from a page that did not read the session (the
 // home page's search): a request that carries the session's cookie without the token is refused. A guest has no
@@ -22,32 +56,26 @@ export async function takeCsrfToken(): Promise<void> {
 }
 
 export function useVisitor(): Visitor {
-  const [session, setSession] = useState<Schemas["Session"] | null | undefined>(undefined);
+  const [read, setRead] = useState<Read>();
   useEffect(() => {
     const call = new AbortController();
-    consoleAuth.session(call.signal).then(
-      (found) => {
-        setCsrfToken(found.csrf_token);
-        setSession(found.level === "pending_mfa" ? null : found);
-      },
-      () => {
-        if (!call.signal.aborted) setSession(null);
-      },
-    );
+    readSession(call.signal, (found) => {
+      if ("session" in found) setCsrfToken(found.session.csrf_token);
+      setRead(found);
+    });
     return () => call.abort();
   }, []);
   const signOut = useCallback(() => {
     consoleAuth.signOut().then(
       () => {
         setCsrfToken("");
-        setSession(null);
+        setRead({ error: new ApiError(401, null) });
       },
       // a sign-out refused for want of a session leaves the visitor a guest all the same
       (error: unknown) => {
-        if (error instanceof ApiError && error.status === 401) setSession(null);
+        if (error instanceof ApiError && error.status === 401) setRead({ error });
       },
     );
   }, []);
-  if (session === undefined) return { status: "pending" };
-  return session ? { status: "member", session, signOut } : { status: "guest" };
+  return visitorOf(read, signOut);
 }
