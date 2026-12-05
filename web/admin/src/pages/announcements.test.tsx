@@ -31,13 +31,20 @@ const page = (data: Row[], next_cursor: string | null = null) => ({
 });
 const failure = { response: new Response(null, { status: 500 }) };
 
-// The list answers by the state asked for, as the server's filter does, and the rest as one page of what it is given.
-function serve(all: Row[], { showing, more }: { showing?: Promise<unknown>; more?: boolean } = {}) {
-  api.GET.mockImplementation((_: string, init: { params: { query: { state?: string } } }) => {
-    const state = init.params.query.state;
+// The list answers by the state asked for, as the server's filter does, 50 to a page. A state's second page is what
+// `second` says when it is given (a pending or failed read), else the rest.
+function serve(
+  all: Row[],
+  { showing, second, more }: { showing?: Promise<unknown>; second?: Promise<unknown>; more?: boolean } = {},
+) {
+  api.GET.mockImplementation((_: string, init: { params: { query: { state?: string; cursor?: string } } }) => {
+    const { state, cursor } = init.params.query;
     if (state === "showing" && showing) return showing;
+    if (state === "scheduled" && cursor && second) return second;
     const rows = all.filter((one) => !state || one.state === state);
-    return Promise.resolve(page(state ? rows : rows.slice(0, 50), more && !state ? "next" : null));
+    const from = cursor ? 50 : 0;
+    const left = rows.length > from + 50 || (more && !state);
+    return Promise.resolve(page(rows.slice(from, from + 50), left ? "next" : null));
   });
 }
 
@@ -102,3 +109,31 @@ it("turns a waiting announcement to showing, and a showing one to ended, when it
   expect(buttons(container)).not.toContain("Withdraw now");
   expect(container.textContent).toContain("No announcement is showing now");
 });
+
+const queue = (count: number) =>
+  Array.from({ length: count }, (_, n) => row(`s${n}`, "scheduled", 60 * minute + n * minute, 300 * minute));
+
+// The count and the soonest start are of every waiting announcement, not of the newest page of the list.
+it("counts every announcement waiting to start, past the first page", async () => {
+  serve(queue(60));
+  const container = await open();
+  await vi.waitFor(() => expect(container.textContent).toContain("60 wait to start showing at"));
+  expect(container.textContent).not.toContain("At least");
+});
+
+it("says at least while the waiting ones are not all in, and says nothing of none before they answer", async () => {
+  serve(queue(60), { second: new Promise(() => {}) });
+  const container = await open();
+  await vi.waitFor(() => expect(container.textContent).toContain("At least 50 wait to start showing"));
+  expect(container.textContent).not.toMatch(/\d+ wait to start showing at/);
+  expect(container.textContent).not.toContain("Once you publish one");
+});
+
+it("shows the failure of the waiting read, not a count", async () => {
+  api.GET.mockImplementation((_: string, init: { params: { query: { state?: string } } }) =>
+    Promise.resolve(init.params.query.state === "scheduled" ? failure : page(queue(3))),
+  );
+  const container = await open();
+  await vi.waitFor(() => expect(container.textContent).toContain("state.errorTitle"), { timeout: 15_000 });
+  expect(container.textContent).not.toMatch(/wait to start showing/);
+}, 20_000);
