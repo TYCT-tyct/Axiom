@@ -1,0 +1,46 @@
+# The merge train's queue-time check (docs/ops/merge-train.md「排队」): when a PR is labelled, try it against the base
+# and the PRs ahead of it, so a conflict reaches its author before a train is assembled. Its completion also starts a
+# train (train.yml's workflow_run), so a PR labelled after its checks went green does not wait for the schedule.
+#
+# A pull_request run, not pull_request_target: GitHub blocks pull_request_target on public repositories by default, and
+# such a run ends in startup_failure with no jobs and no notice. The run uses this file as it is in the PR, but the step
+# checks out and runs the base's scripts/train.py, never the PR's code. A same-repository PR gets the write token below;
+# one from a fork gets a read-only token, and the train never takes fork PRs anyway.
+name: train-precheck
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      number:
+        description: the PR number to check
+        type: string
+      base:
+        description: the branch the PR targets
+        type: string
+        default: main
+
+permissions: {}
+
+jobs:
+  precheck:
+    # hotfix runs it too, though it checks nothing without queue: the run's completion is what starts the train
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'queue' || github.event.label.name == 'hotfix'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 10
+    concurrency: train-precheck-${{ github.event.pull_request.number || inputs.number }}
+    permissions:
+      contents: read
+      issues: write # labels
+      pull-requests: write # comments
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1; the base branch, never the PR's code
+        with:
+          ref: ${{ github.event.pull_request.base.ref || inputs.base }}
+          fetch-depth: 0
+      - run: python3 scripts/train.py --base "$BASE" precheck "$NUMBER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.ref || inputs.base }}
+          NUMBER: ${{ github.event.pull_request.number || inputs.number }}
