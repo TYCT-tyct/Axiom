@@ -86,16 +86,16 @@ site/first                   Axiom CJK 400 normal: 115 chars in 1 files, 14956 b
 site/home                    AX Serif 600 normal: 96 chars in 1 files, 13160 bytes
 site/home                    AX Serif 600 normal: 98 chars in 1 files, 23784 bytes
 site/home                    AX Serif Latin 400 italic: 8 chars in 1 files, 3828 bytes
-site/home                    Axiom CJK 400 normal: 433 chars in 4 files, 71924 bytes
-site/home                    Axiom Mono 400 normal: 107 chars in 1 files, 16700 bytes
-site/home                    Axiom Sans 400 600 normal: 106 chars in 1 files, 20136 bytes; not in the font: ¹⁸≥⌘
+site/home                    Axiom CJK 400 normal: 436 chars in 4 files, 72268 bytes
+site/home                    Axiom Mono 400 normal: 108 chars in 1 files, 16700 bytes
+site/home                    Axiom Sans 400 600 normal: 107 chars in 1 files, 20136 bytes; not in the font: ¹⁸≥⌘
 site/model-pages             AX Serif 600 normal: 96 chars in 1 files, 13160 bytes
 site/model-pages             AX Serif 600 normal: 98 chars in 1 files, 23784 bytes
-site/model-pages             Axiom CJK Models 400 normal: 462 chars in 2 files, 56932 bytes
-site/model-pages             Axiom Mono 400 normal: 101 chars in 1 files, 16700 bytes
-site/model-pages             Axiom Sans 400 600 normal: 101 chars in 1 files, 20136 bytes; not in the font: ¹⁸≥⌘
+site/model-pages             Axiom CJK Models 400 normal: 463 chars in 2 files, 57144 bytes
+site/model-pages             Axiom Mono 400 normal: 102 chars in 1 files, 16700 bytes
+site/model-pages             Axiom Sans 400 600 normal: 102 chars in 1 files, 20136 bytes; not in the font: ¹⁸≥⌘
 site/models                  AX Serif 600 normal: 96 chars in 1 files, 13160 bytes
 site/models                  AX Serif 600 normal: 98 chars in 1 files, 23784 bytes
-site/models                  Axiom CJK Models 400 normal: 487 chars in 2 files, 60040 bytes
-site/models                  Axiom Mono 400 normal: 101 chars in 1 files, 16700 bytes
-site/models                  Axiom Sans 400 600 normal: 101 chars in 1 files, 20136 bytes; not in the font: ¹⁸≥⌘
+site/models                  Axiom CJK Models 400 normal: 487 chars in 2 files, 60020 bytes
+site/models                  Axiom Mono 400 normal: 102 chars in 1 files, 16700 bytes
+site/models                  Axiom Sans 400 600 normal: 102 chars in 1 files, 20136 bytes; not in the font: ¹⁸≥⌘
