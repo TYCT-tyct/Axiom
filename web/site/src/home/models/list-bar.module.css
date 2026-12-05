@@ -4,11 +4,13 @@
   --selected: var(--hover);
   position: relative;
   isolation: isolate;
+  /* the row takes what the bar leaves and wraps its tabs onto more lines rather than cut the last ones off; the block
+     follows a tab onto any line */
   display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
   gap: 4px;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .tab {
