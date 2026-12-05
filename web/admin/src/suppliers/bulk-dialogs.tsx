@@ -95,16 +95,7 @@ export function BulkDialog({ action, picked, all = false, linesOf, traffic, onDo
   const pause = action === "pause" ? pauseOf(t, targets, linesOf, traffic) : undefined;
   const said = (plan: Plan<Supplier, unknown>, replayed: boolean) => {
     onDone([...plan.refused.keys()]);
-    const done = targets.filter((supplier) => plan.answers.has(supplier.id));
-    const words = replayed ? t("change.replayedToast") : doneWords(t, action, done, plan);
-    const refused = targets
-      .filter((supplier) => plan.refused.has(supplier.id))
-      .map((supplier) =>
-        t("upstream.bulk.why", { name: supplier.name, why: errors.message(plan.refused.get(supplier.id)) }),
-      );
-    if (refused.length === 0) return words;
-    const not = t("upstream.bulk.refused", { names: refused.join("、") });
-    return done.length > 0 ? `${words}${t("upstream.bulk.sep.sentence")}${not}` : not;
+    return told(t, errors, action, targets, plan, replayed);
   };
   return (
     <ChangeDialog
@@ -162,6 +153,39 @@ function pauseOf(
   return { diff, warn: risky ? `${share}${t("upstream.bulk.pause.half")}` : share, risky };
 }
 
+// An account the run found no longer taking traffic is left alone (pauseOne): it is not one of those paused.
+const skippedPause = (plan: Plan<Supplier, unknown>, supplier: Supplier) =>
+  (plan.answers.get(supplier.id) as Paused | undefined)?.changed === false;
+
+// What the run came to, in a sentence each: what was done (a replayed answer says so, but a test still tells each
+// account's keys from the answer it replays), the accounts left alone, and the accounts the server turned down with why.
+function told(
+  t: TFunction<"admin">,
+  errors: ReturnType<typeof useErrors>,
+  action: BulkAction,
+  targets: readonly Supplier[],
+  plan: Plan<Supplier, unknown>,
+  replayed: boolean,
+) {
+  const names = (of: readonly string[]) => of.join("、");
+  const answered = targets.filter((supplier) => plan.answers.has(supplier.id));
+  const done = answered.filter((supplier) => !skippedPause(plan, supplier));
+  const skipped = answered.filter((supplier) => skippedPause(plan, supplier)).map((supplier) => supplier.name);
+  const refused = targets
+    .filter((supplier) => plan.refused.has(supplier.id))
+    .map((supplier) =>
+      t("upstream.bulk.why", { name: supplier.name, why: errors.message(plan.refused.get(supplier.id)) }),
+    );
+  const words = replayed && action !== "test" ? t("change.replayedToast") : doneWords(t, action, done, plan);
+  return [
+    done.length > 0 || (skipped.length === 0 && refused.length === 0) ? words : undefined,
+    skipped.length > 0 ? t("upstream.bulk.pause.skipped", { names: names(skipped) }) : undefined,
+    refused.length > 0 ? t("upstream.bulk.refused", { names: names(refused) }) : undefined,
+  ]
+    .filter((sentence) => sentence !== undefined)
+    .join(t("upstream.bulk.sep.sentence"));
+}
+
 // What was done, in words: for a test what each account's keys came to, for the rest how many accounts.
 function doneWords(
   t: TFunction<"admin">,
@@ -189,7 +213,9 @@ function tested(t: TFunction<"admin">, supplier: Supplier, checks: Checks | unde
 }
 
 // The inverse of a pause: every account it paused taken back in, each under a key of its own, and none it found paused
-// already. One the server turns down fails the undo, which then says it may not all be undone.
+// already. One the server turns down fails the undo, which then says it may not all be undone. Limit, accepted: another
+// admin who pauses an account between this run's read and its write is not told apart (the API does not say who changed
+// it), so the undo then puts that account back too.
 async function resume(paused: Plan<Supplier, unknown>, { reason }: { reason: string }) {
   const back = planOf(
     paused.steps.map((step) => step.item).filter((supplier) => (paused.answers.get(supplier.id) as Paused)?.changed),

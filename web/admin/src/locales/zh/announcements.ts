@@ -28,6 +28,7 @@ export default {
     noneHint: "发布一条之后，所有登录用户都会在这里看到。",
     until: "到 {{at}} 自动撤下，还有 {{left}}。",
     more: "同时还有 {{count}} 条在展示，横幅按发布时间依次显示。",
+    moreAtLeast: "同时至少还有 {{count}} 条在展示，横幅按发布时间依次显示。",
     waiting: "有 {{count}} 条等到 {{at}} 开始展示。",
     waitingAtLeast: "至少有 {{count}} 条等着开始展示。",
   },

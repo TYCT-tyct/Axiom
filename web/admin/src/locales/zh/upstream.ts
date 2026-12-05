@@ -87,6 +87,7 @@ export default {
       share: "它们现在一共占 {{share}}% 的流量，会换到路由里的其他线路。",
       half: "剩下的线路要接住一半以上的请求，先看一眼并发余量。",
       done: "{{count}} 个上游账号已暂停",
+      skipped: "没有暂停（已不在接流量）：{{names}}",
     },
   },
   byModel: {

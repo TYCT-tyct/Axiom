@@ -174,7 +174,8 @@ function TypedDialog({
 }) {
   const { t } = useTranslation();
   const direct = type.mode === "direct";
-  const connected = useAllSuppliers(direct).suppliers.filter((s) => modeOf(s) === "direct" && s.kind === type.kind);
+  const accounts = useAllSuppliers(direct);
+  const connected = accounts.suppliers.filter((s) => modeOf(s) === "direct" && s.kind === type.kind);
   const [choice, setChoice] = useState<Choice>({
     to: "",
     entry: type.entries[0]?.id ?? "",
@@ -196,21 +197,12 @@ function TypedDialog({
       verdict
       fields={(error) => (
         <>
-          {connected.length > 0 ? (
-            <Select
-              label={t("upstream.addDialog.to")}
-              name="to"
-              value={choice.to}
-              onChange={(event) => choose({ to: event.target.value })}
-            >
-              {connected.map((supplier) => (
-                <option key={supplier.id} value={supplier.id}>
-                  {supplier.name}
-                </option>
-              ))}
-              <option value="">{t("upstream.addDialog.newApi")}</option>
-            </Select>
-          ) : null}
+          <ConnectedAccounts
+            read={accounts.query}
+            connected={connected}
+            value={choice.to}
+            onChange={(to) => choose({ to })}
+          />
           {custom && choice.to === "" ? <ConnectionPaste /> : null}
           {choice.to === "" ? (
             <NewFields type={type} choice={choice} onChoose={choose} error={error} />
@@ -232,6 +224,44 @@ function TypedDialog({
 }
 
 // What more keys of a direct API connected already take: the keys, and the type's settings for them.
+// The accounts the keys can be added to, or the failure of reading them: leaving them out would look like there are none.
+function ConnectedAccounts({
+  read,
+  connected,
+  value,
+  onChange,
+}: {
+  read: ReturnType<typeof useAllSuppliers>["query"];
+  connected: AdminSchemas["Supplier"][];
+  value: string;
+  onChange: (to: string) => void;
+}) {
+  const { t } = useTranslation();
+  if (read.isError) {
+    return (
+      <DataState query={read} compact>
+        {() => null}
+      </DataState>
+    );
+  }
+  if (connected.length === 0) return null;
+  return (
+    <Select
+      label={t("upstream.addDialog.to")}
+      name="to"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {connected.map((supplier) => (
+        <option key={supplier.id} value={supplier.id}>
+          {supplier.name}
+        </option>
+      ))}
+      <option value="">{t("upstream.addDialog.newApi")}</option>
+    </Select>
+  );
+}
+
 const keysAndSettings = (type: SupplierType) =>
   [...(formOf(type)?.fields ?? []), ...type.fields].filter((field) => field.kind === "keys" || field.kind === "text");
 

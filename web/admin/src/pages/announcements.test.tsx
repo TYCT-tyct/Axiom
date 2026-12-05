@@ -40,7 +40,7 @@ function serve(
   api.GET.mockImplementation((_: string, init: { params: { query: { state?: string; cursor?: string } } }) => {
     const { state, cursor } = init.params.query;
     if (state === "showing" && showing) return showing;
-    if (state === "scheduled" && cursor && second) return second;
+    if (cursor && second) return second;
     const rows = all.filter((one) => !state || one.state === state);
     const from = cursor ? 50 : 0;
     const left = rows.length > from + 50 || (more && !state);
@@ -137,3 +137,28 @@ it("shows the failure of the waiting read, not a count", async () => {
   await vi.waitFor(() => expect(container.textContent).toContain("state.errorTitle"), { timeout: 15_000 });
   expect(container.textContent).not.toMatch(/wait to start showing/);
 }, 20_000);
+
+const live = (count: number, ends = 30 * minute) =>
+  Array.from({ length: count }, (_, n) => row(`l${n}`, "showing", -60 * minute - n * minute, ends));
+
+// What shows is counted over every page of its state, and "none" is said only of a whole read.
+it("counts every announcement showing, past the first page", async () => {
+  serve(live(51));
+  const container = await open();
+  await vi.waitFor(() => expect(container.textContent).toContain("50 more are showing"));
+  expect(container.textContent).not.toContain("At least");
+});
+
+it("says at least while the showing ones are not all in", async () => {
+  serve(live(51), { second: new Promise(() => {}) });
+  const container = await open();
+  await vi.waitFor(() => expect(container.textContent).toContain("At least 49 more are showing"));
+});
+
+it("does not say nothing is showing while pages of the showing ones are still to come", async () => {
+  serve(live(51, -minute), { second: new Promise(() => {}) });
+  const container = await open();
+  await vi.waitFor(() => expect(container.textContent).toContain("Title l0"));
+  await act(async () => {});
+  expect(container.textContent).not.toContain("No announcement is showing now");
+});

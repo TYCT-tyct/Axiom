@@ -58,6 +58,7 @@ function Current({ siteId }: { siteId: string }) {
   // Those waiting to start are counted from every page of their own state, not from the newest page of the list.
   const queued = useInfiniteQuery(announcementsQuery(siteId, "scheduled"));
   useEveryPage(queued);
+  useEveryPage(live);
   const read = list.data?.pages.flatMap((page) => page.data) ?? [];
   const pagesOf = (query: Live) => query.data?.pages.flatMap((page) => page.data) ?? [];
   const known = new Map([...read, ...pagesOf(live), ...pagesOf(queued)].map((one) => [one.id, one]));
@@ -212,7 +213,7 @@ function Preview({
       }
     >
       {shown ? (
-        <ShownNow shown={shown} more={showing.length - 1} now={now} />
+        <ShownNow shown={shown} more={showing.length - 1} partial={live.hasNextPage} now={now} />
       ) : (
         <NoneShowing live={live} noneWaiting={queued.isSuccess && !queued.hasNextPage && waiting.length === 0} />
       )}
@@ -238,7 +239,7 @@ function Preview({
 }
 
 // The announcement showing, with when it comes down: the minutes left, whole ones, as the clock moves them.
-function ShownNow({ shown, more, now }: { shown: Item; more: number; now: number }) {
+function ShownNow({ shown, more, partial, now }: { shown: Item; more: number; partial: boolean; now: number }) {
   const { t } = useTranslation();
   const format = useFormat();
   const duration = useDuration();
@@ -252,18 +253,27 @@ function ShownNow({ shown, more, now }: { shown: Item; more: number; now: number
           at: format.dateTime(new Date(shown.ends_at)),
           left: duration(Math.ceil(Math.max(0, Date.parse(shown.ends_at) - now) / 60_000) * 60),
         })}
-        {more > 0 ? ` ${t("announcements.preview.more", { count: more })}` : ""}
+        {more > 0
+          ? ` ${t(partial ? "announcements.preview.moreAtLeast" : "announcements.preview.more", { count: more })}`
+          : ""}
       </Text>
     </>
   );
 }
+
+// A paged read is whole when no page is left: until then it is still being read, and a later page that failed leaves it
+// failed, as far as "none" is concerned.
+const wholeRead = (read: Live): Live =>
+  read.hasNextPage && read.status === "success"
+    ? ({ ...read, status: read.isFetchNextPageError ? "error" : "pending" } as unknown as Live)
+    : read;
 
 // Nothing is said of what shows until the read of what shows has answered: loading is not none, and a failed read is a
 // failure.
 function NoneShowing({ live, noneWaiting }: { live: Live; noneWaiting: boolean }) {
   const { t } = useTranslation();
   return (
-    <DataState query={live}>
+    <DataState query={wholeRead(live)}>
       {() => (
         <>
           <Text tone="muted">{t("announcements.preview.none")}</Text>

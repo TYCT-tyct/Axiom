@@ -138,12 +138,32 @@ it("undoes a pause only for the accounts it paused, not one another admin had pa
     [...document.querySelectorAll<HTMLButtonElement>("[role=status] button")].find((b) => b.textContent === "Undo");
   await vi.waitFor(() => expect(undoButton()).toBeDefined());
   expect(api.PUT.mock.calls.map(([, init]) => init.params.path.supplier_id)).toEqual(["pacific"]);
+  // The one it left alone is not counted as paused, and is named.
+  const said =
+    [...document.querySelectorAll("[role=status]")].find((one) => one.querySelector("button"))?.textContent ?? "";
+  expect(said).toContain("1 upstream accounts paused");
+  expect(said).toContain("Not paused, no longer taking traffic: North");
   api.PUT.mockClear();
   await act(async () => undoButton()?.click());
   await vi.waitFor(() => expect(api.PUT).toHaveBeenCalledTimes(1));
   expect(api.PUT.mock.calls.map(([, init]) => [init.params.path.supplier_id, init.body.status])).toEqual([
     ["pacific", "active"],
   ]);
+});
+
+it("tells each account's key results from a replayed answer of a test", async () => {
+  const container = await page();
+  await tick(container, "North");
+  await press(container, "Test");
+  const checks = [{ outcome: "passed" }, { outcome: "failed", cause: "quota_exhausted" }];
+  api.POST.mockResolvedValue({
+    data: { data: checks, skipped: 0 },
+    response: new Response(null, { status: 201, headers: { "Idempotency-Replayed": "true" } }),
+  });
+  const form = dialog();
+  await typeInto(form.querySelector("textarea") as HTMLTextAreaElement, "Check");
+  await act(async () => form.querySelector<HTMLButtonElement>("button[type=submit]")?.click());
+  await vi.waitFor(() => expect(document.body.textContent).toContain("North: 1 keys work, 1 keys are out of quota"));
 });
 
 it("goes on past an account the server turns down and says so", async () => {
