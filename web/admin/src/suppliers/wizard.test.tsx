@@ -115,10 +115,10 @@ it("merges what a pasted curl command says into the fields, keeping what was typ
   await typeInto(field("name") as HTMLInputElement, "Relay by token");
   await typeInto(field("settlement_currency") as HTMLInputElement, "CNY");
   await paste(
-    "curl -H 'Referer: https://other.example' https://relay.example.cn/v1/chat -H 'Authorization: Bearer sk-live-abcdef123'",
+    "curl -H 'Referer: https://other.example' https://relay.example.cn/v1/chat -H 'Authorization: Bearer test-key-f'",
   );
   await vi.waitFor(() => expect((field("origin") as HTMLInputElement).value).toBe("https://relay.example.cn"));
-  expect((field("keys") as HTMLTextAreaElement).value).toBe("sk-live-abcdef123");
+  expect((field("keys") as HTMLTextAreaElement).value).toBe("test-key-f");
   expect((field("name") as HTMLInputElement).value).toBe("Relay by token");
   expect((field("settlement_currency") as HTMLInputElement).value).toBe("CNY");
   // keys alone change the keys and leave the address

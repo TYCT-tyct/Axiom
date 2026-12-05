@@ -18,29 +18,29 @@ describe("pasted connection info", () => {
       { origin: "https://api.example.com", keys: ["sk-abcdefgh1234"] },
     ],
     [
-      `curl https://relay.example.cn/v1/messages -H "x-api-key: rk-secret-1" -H 'content-type: application/json'`,
-      { origin: "https://relay.example.cn", keys: ["rk-secret-1"] },
+      `curl https://relay.example.cn/v1/messages -H "x-api-key: test-key-d" -H 'content-type: application/json'`,
+      { origin: "https://relay.example.cn", keys: ["test-key-d"] },
     ],
     [
-      "curl -s 'https://api.example.com:8443/v1/models' -H 'Authorization: Bearer sk-live-xyz123456'",
-      { origin: "https://api.example.com:8443", keys: ["sk-live-xyz123456"] },
+      "curl -s 'https://api.example.com:8443/v1/models' -H 'Authorization: Bearer test-key-a'",
+      { origin: "https://api.example.com:8443", keys: ["test-key-a"] },
     ],
     [
       // a header that holds an address, before the target: the target is the URL argument
-      `curl -H "Referer: https://other.example" -H "Authorization: Bearer sk-live-1" https://api.target.example/v1/chat`,
-      { origin: "https://api.target.example", keys: ["sk-live-1"] },
+      `curl -H "Referer: https://other.example" -H "Authorization: Bearer test-key-b" https://api.target.example/v1/chat`,
+      { origin: "https://api.target.example", keys: ["test-key-b"] },
     ],
     [
       `curl --url https://api.target.example/v1 -d '{"see":"https://other.example"}' -H 'x-api-key: k-1'`,
       { origin: "https://api.target.example", keys: ["k-1"] },
     ],
     [
-      `curl https://api.openai.com/v1/chat/completions \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer sk-proj-abc123" \\\n  -d '{"model": "gpt-4o", "messages": []}'`,
-      { origin: "https://api.openai.com", keys: ["sk-proj-abc123"] },
+      `curl https://api.openai.com/v1/chat/completions \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer test-key-c" \\\n  -d '{"model": "gpt-4o", "messages": []}'`,
+      { origin: "https://api.openai.com", keys: ["test-key-c"] },
     ],
     [
-      "curl -sS https://api.anthropic.com/v1/messages --header 'x-api-key: sk-ant-1' --header 'anthropic-version: 2023-06-01' --json '{}'",
-      { origin: "https://api.anthropic.com", keys: ["sk-ant-1"] },
+      "curl -sS https://api.anthropic.com/v1/messages --header 'x-api-key: test-key-e' --header 'anthropic-version: 2023-06-01' --json '{}'",
+      { origin: "https://api.anthropic.com", keys: ["test-key-e"] },
     ],
     ["curl https://a.example/v1 https://b.example/v1 -H 'x-api-key: k'", { problem: "curl" }],
     ["curl --proxy https://evil.example https://api.example.com/v1 -H 'x-api-key: k'", { problem: "curl" }],
