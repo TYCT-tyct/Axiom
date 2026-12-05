@@ -90,6 +90,7 @@ export default {
         write_lag: "调用记录写入积压",
         records_lost: "有调用记录丢失",
         archive_lag: "数据库归档落后",
+        spend_anomaly: "有账户花费异常",
       },
       queue: { discarded: "有后台任务被丢弃" },
       billing: {
@@ -98,6 +99,7 @@ export default {
         charge_correction_borne: "有一笔扣费校正由平台承担",
         closed_account_credit: "已关闭的账户收到了入账",
         exchange: { stale: "汇率没有按时更新" },
+        price: { review: "有模型的新售价需要复核" },
       },
       payments: {
         discrepancy: "有一笔支付和渠道的记录不一致",
@@ -140,7 +142,11 @@ export default {
         reconciliation_difference: "上游用量和扣费对不上",
       },
       alert: { channel_unavailable: "有告警渠道不可用" },
+      endpoint_offline: "有线路离线",
       endpoint_still_down: "有线路仍然不可用",
+      endpoint_fake: "有线路冒充别的模型回答",
+      model_unavailable: "有模型没有可用的线路",
+      probe_budget_exhausted: "线路探测的预算用完了",
       endpoint_removed: "有线路被上游移除",
       endpoint_restored: "有线路已恢复",
       owned_endpoint_removed: "有自有线路被移除",

@@ -102,6 +102,7 @@ export default {
         write_lag: "Call records are backing up before they are written",
         records_lost: "Call records were lost",
         archive_lag: "Database archiving is falling behind",
+        spend_anomaly: "An account is spending unusually",
       },
       queue: { discarded: "Background jobs were discarded" },
       billing: {
@@ -110,6 +111,7 @@ export default {
         charge_correction_borne: "The platform bore a charge correction",
         closed_account_credit: "A closed account was credited",
         exchange: { stale: "Exchange rates are out of date" },
+        price: { review: "A model's new sale price needs a review" },
       },
       payments: {
         discrepancy: "A payment differs from the channel's record",
@@ -152,7 +154,11 @@ export default {
         reconciliation_difference: "Upstream usage differs from what was charged",
       },
       alert: { channel_unavailable: "An alert channel is unavailable" },
+      endpoint_offline: "A line is offline",
       endpoint_still_down: "A line is still down",
+      endpoint_fake: "A line answers as another model",
+      model_unavailable: "A model has no line that works",
+      probe_budget_exhausted: "The line probes have used up their budget",
       endpoint_removed: "A line was removed upstream",
       endpoint_restored: "A line is back",
       owned_endpoint_removed: "An owned line was removed",
