@@ -59,3 +59,12 @@ it("draws as many switches while it reads as the node answered last time", async
   await vi.waitFor(() => expect(second.container.querySelector("[data-loading]")).not.toBeNull());
   expect(switches(second.container)).toBe(loaded);
 });
+
+// Before the page has seen any answer it draws the three switches every node has, not the newer ones too: an older node
+// is then not met by rows that vanish.
+it("draws only the switches every node has on a first visit", async () => {
+  localStorage.clear();
+  const { container } = await render(<Notifications />);
+  await vi.waitFor(() => expect(container.querySelector("[data-loading]")).not.toBeNull());
+  expect(switches(container)).toBe(3);
+});
