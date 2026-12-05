@@ -237,7 +237,14 @@ const shell = (board: string): Region => ({
     ...stays,
     // on a phone the account menu is a sheet across the window, as the topbar board's is
     ...(board === "AxApp"
-      ? { ".ov .sbar": "view-transition-name:ax-side" }
+      ? {
+          ".ov .sbar": "view-transition-name:ax-side",
+          // The drawing's side columns share what the search leaves and may be narrower than what they hold, which then
+          // spills over the search: the website's menus put into the bar (quick) and a long balance, wider in English,
+          // need more than half. Each side keeps at least its own width and the search takes what is left, up to the
+          // drawing's 400px, down to its icon and key hint; this replaces the drawing's narrower columns under 1101px.
+          ".ov .gbar.g11": "grid-template-columns:minmax(max-content,1fr) minmax(0,400px) minmax(max-content,1fr)",
+        }
       : { ...phoneTabs, ".ov .phn .qme": "width:auto" }),
   },
 });
