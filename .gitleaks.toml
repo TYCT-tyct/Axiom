@@ -115,5 +115,5 @@ regexes = ['''^GEZDGNBVGY3TQOJQ$''']
 [[allowlists]]
 description = "placeholder keys in the upstream wizard's curl paste tests"
 targetRules = ["curl-auth-header"]
-paths = ['''^web/admin/src/suppliers/wizard(-input)?\.test\.tsx?$''']
+paths = ['''^web/admin/src/suppliers/wizard\.test\.tsx$''', '''^web/admin/src/suppliers/wizard-input\.test\.ts$''']
 

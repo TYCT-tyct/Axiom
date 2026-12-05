@@ -9,16 +9,17 @@ export function fetchesMore(more: boolean, fetching: boolean, failed: boolean): 
 
 type Paged = {
   hasNextPage: boolean;
-  isFetchingNextPage: boolean;
+  isFetching: boolean;
   isFetchNextPageError: boolean;
   fetchNextPage: () => Promise<unknown>;
 };
 
 // useEveryPage reads every page of an infinite query, for what needs the whole list (a count, a sum, the lines' names),
-// stopping at a page that failed (fetchesMore).
+// stopping at a page that failed (fetchesMore). It waits for any read of the query, not only a next page: a retry after a
+// failed page refetches the pages already read, and asking for the next one then would cancel that retry.
 export function useEveryPage(query: Paged, enabled = true) {
-  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query;
+  const { hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } = query;
   useEffect(() => {
-    if (fetchesMore(enabled && hasNextPage, isFetchingNextPage, isFetchNextPageError)) void fetchNextPage();
-  }, [enabled, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+    if (fetchesMore(enabled && hasNextPage, isFetching, isFetchNextPageError)) void fetchNextPage();
+  }, [enabled, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
 }
