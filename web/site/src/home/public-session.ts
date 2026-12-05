@@ -33,20 +33,15 @@ function readSession(signal: AbortSignal, onRead: (read: Read) => void) {
   );
 }
 
-// useConfirmedGuest is whether the server says this visitor has no session, for a page that does not otherwise read
-// it (the home page), which asks only while active; false until the server has said so.
-export function useConfirmedGuest(active: boolean): boolean {
-  const [confirmed, setConfirmed] = useState(false);
-  useEffect(() => {
-    if (!active) return;
-    const call = new AbortController();
-    readSession(call.signal, (read) => {
+// confirmGuest reads the session once for a page that does not otherwise read it (the home page, when its language
+// bubble is due): true only when the server answers that there is no session (401).
+export function confirmGuest(signal: AbortSignal): Promise<boolean> {
+  return new Promise((resolve) =>
+    readSession(signal, (read) => {
       const visitor = visitorOf(read, () => {});
-      setConfirmed(visitor.status === "guest" && visitor.confirmed);
-    });
-    return () => call.abort();
-  }, [active]);
-  return confirmed;
+      resolve(visitor.status === "guest" && visitor.confirmed);
+    }),
+  );
 }
 
 // takeCsrfToken reads the session once for its CSRF token, for a write from a page that did not read the session (the

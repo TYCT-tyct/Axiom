@@ -12,54 +12,65 @@ import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import s from "./language-bubble.module.css";
+import { confirmGuest } from "./public-session";
 
 // How long after the page opens the bubble comes up (topbar design: 打开 0.9 秒后).
 export const bubbleDelay = 900;
 // Set once the bubble has been dismissed or used: it is offered once per browser.
 const seenKey = "axiom.languageBubble";
 
-// offerable is whether the bubble has anything to offer on a page in this language: the browser's first language the
-// page offers is another, and the bubble has not been dismissed in this browser. A page asks before it reads anything
-// for the bubble alone (the home page's session).
-export function offerable(page: Language): boolean {
-  const browser = browserLanguage();
-  return browser !== undefined && browser !== page && readStored(seenKey) === null;
+// useOffer is the language the bubble offers on a page in this language: the browser's first language the page offers,
+// when it is another and the bubble has not been dismissed in this browser, from 0.9s after the page opens and, with
+// confirm, once confirm (asked then, not before) says the visitor is a guest. said keeps the language for the way out.
+function useOffer(show: boolean, page: Language, confirm?: (signal: AbortSignal) => Promise<boolean>) {
+  const [offer, setOffer] = useState<Language>();
+  const [said, setSaid] = useState<Language>();
+  useEffect(() => {
+    setOffer(undefined);
+    const browser = browserLanguage();
+    if (!show || !browser || browser === page || readStored(seenKey) !== null) return;
+    const call = new AbortController();
+    const offerIt = () => {
+      setOffer(browser);
+      setSaid(browser);
+    };
+    const timer = window.setTimeout(() => {
+      if (!confirm) return offerIt();
+      void confirm(call.signal).then((guest) => guest && !call.signal.aborted && offerIt());
+    }, bubbleDelay);
+    return () => {
+      window.clearTimeout(timer);
+      call.abort();
+    };
+  }, [show, page, confirm]);
+  return { offer, said, close: () => setOffer(undefined) };
 }
 
 // LanguageBubble offers a guest the browser's first language the page offers when the page is in another (topbar
 // design 「没登录时的语言和深浅」): under the language button, in the browser's language, with a way to switch. A press
 // elsewhere or Escape dismisses it; either way it is not offered again in this browser, and nothing is kept before it has
-// been offered. show is true only for a guest the server confirmed, where the bubble is drawn. onSwitch is how the page changes its language; by default the bars' rewrite (switchLanguage).
+// been offered. show is true only where the bubble is drawn, for a guest the server confirmed or one confirm, asked when
+// the 0.9s are up, says is. onSwitch is how the page changes its language; by default the bars' rewrite (switchLanguage).
 export function LanguageBubble({
   show,
+  confirm,
   onSwitch = (to, from) => switchLanguage(to, from),
 }: {
   show: boolean;
+  confirm?: (signal: AbortSignal) => Promise<boolean>;
   onSwitch?: (to: Language, from: Language) => void;
 }) {
   const { t, i18n } = useTranslation();
   const page = i18n.language as Language;
-  const [offer, setOffer] = useState<Language>();
+  const { offer, said, close } = useOffer(show, page, confirm);
   const ref = useRef<HTMLDivElement>(null);
-  // the language stays for the way out, after the offer has gone
-  const [said, setSaid] = useState<Language>();
   const presence = usePresence(offer !== undefined, motion.ms.hover);
-  useEffect(() => {
-    setOffer(undefined);
-    const browser = browserLanguage();
-    if (!show || !browser || !offerable(page)) return;
-    const timer = window.setTimeout(() => {
-      setOffer(browser);
-      setSaid(browser);
-    }, bubbleDelay);
-    return () => window.clearTimeout(timer);
-  }, [show, page]);
   useEffect(() => {
     if (!offer) return;
     const dismiss = (event: Event) => {
       if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.contains(event.target as Node)) {
         writeStored(seenKey, "1");
-        setOffer(undefined);
+        close();
       }
     };
     document.addEventListener("pointerdown", dismiss);
@@ -87,7 +98,7 @@ export function LanguageBubble({
           className={s.go}
           onClick={() => {
             writeStored(seenKey, "1");
-            setOffer(undefined);
+            close();
             onSwitch(said, page);
           }}
         >
@@ -99,19 +110,20 @@ export function LanguageBubble({
 }
 
 // HomeLanguageBubble is the same bubble on the home page, whose bar is the board's: it is placed in the bar over the
-// board's language button (.bar .lang), and switches through the page's own engine (switches.ts). guest is whether the
-// server has said the visitor has no session. A layout that keeps its language in the menu has no button to stand
-// under, and mounts no bubble.
+// board's language button (.bar .lang), and switches through the page's own engine (switches.ts). The page does not
+// read the session otherwise, so it is read when the bubble is due (confirmGuest), and only where the button is shown:
+// a layout that keeps its language in the menu has no button to stand under, mounts no bubble and reads nothing.
+// below this width the bar is a phone's, too narrow to hang the bubble under the button alone (topbar design .tbbub)
+const narrowBar = 640;
+
 export function HomeLanguageBubble({
   root,
-  guest,
   onSwitch,
 }: {
   root: RefObject<HTMLElement | null>;
-  guest: boolean;
   onSwitch: (to: Language) => void;
 }) {
-  const [place, setPlace] = useState<{ bar: HTMLElement; box: DOMRect }>();
+  const [place, setPlace] = useState<{ bar: HTMLElement; box: DOMRect; narrow: boolean }>();
   useEffect(() => {
     const bar = root.current?.querySelector<HTMLElement>(".bar");
     const button = bar?.querySelector<HTMLElement>(".lang");
@@ -122,10 +134,14 @@ export function HomeLanguageBubble({
       setPlace(
         inner.width === 0
           ? undefined
-          : {
-              bar,
-              box: new DOMRect(inner.left - outer.left, inner.top - outer.top, inner.width, inner.height),
-            },
+          : outer.width < narrowBar
+            ? // a phone's bar: the bubble spans the bar 12px in from each side, under the button's row
+              { bar, narrow: true, box: new DOMRect(12, inner.top - outer.top, outer.width - 24, inner.height) }
+            : {
+                bar,
+                narrow: false,
+                box: new DOMRect(inner.left - outer.left, inner.top - outer.top, inner.width, inner.height),
+              },
       );
     };
     measure();
@@ -138,6 +154,7 @@ export function HomeLanguageBubble({
   return createPortal(
     <span
       className={s.anchor}
+      data-narrow={place.narrow || undefined}
       style={
         {
           "--top": `${box.y}px`,
@@ -147,7 +164,7 @@ export function HomeLanguageBubble({
         } as CSSProperties
       }
     >
-      <LanguageBubble show={guest} onSwitch={onSwitch} />
+      <LanguageBubble show confirm={confirmGuest} onSwitch={onSwitch} />
     </span>,
     place.bar,
   );

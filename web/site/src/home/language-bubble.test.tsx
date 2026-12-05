@@ -12,6 +12,9 @@ import { bubbleDelay, HomeLanguageBubble, LanguageBubble } from "./language-bubb
 
 const switchLanguage = vi.hoisted(() => vi.fn());
 vi.mock("@axiom/ui", async (load) => ({ ...(await load<typeof import("@axiom/ui")>()), switchLanguage }));
+// the home page's session read, which says whether the visitor is a guest the server confirmed
+const confirmGuest = vi.hoisted(() => vi.fn());
+vi.mock("./public-session", () => ({ confirmGuest }));
 
 const seen = "axiom.languageBubble";
 let host: HTMLElement;
@@ -143,14 +146,14 @@ describe("the browser's language bubble", () => {
 
 describe("the home page's bubble", () => {
   // the board's bar with its language button, as wide as the button the layout draws (0 when it keeps it in the menu)
-  function frame(width: number) {
+  function frame(width: number, barWidth: number) {
     const page = document.body.appendChild(document.createElement("div"));
     const bar = page.appendChild(document.createElement("header"));
     bar.className = "bar";
     const button = bar.appendChild(document.createElement("button"));
     button.className = "lang";
-    bar.getBoundingClientRect = () => new DOMRect(0, 0, 1440, 64);
-    button.getBoundingClientRect = () => new DOMRect(1200, 14, width, 36);
+    bar.getBoundingClientRect = () => new DOMRect(0, 0, barWidth, 64);
+    button.getBoundingClientRect = () => new DOMRect(barWidth === 1440 ? 1200 : 80, 14, width, 36);
     return page;
   }
 
@@ -165,28 +168,43 @@ describe("the home page's bubble", () => {
   });
 
   it.each([
-    { name: "hangs under the bar's language button, and switches through the page's engine", width: 80, guest: true },
-    { name: "has no button to stand under in the narrow layout, and keeps nothing", width: 0, guest: true },
-    { name: "is not offered until the server has said the visitor is a guest", width: 80, guest: false },
-  ])("$name", async ({ width, guest }) => {
+    {
+      name: "hangs under the bar's language button, and switches through the page's engine",
+      width: 80,
+      guest: true,
+      left: "1200px",
+    },
+    { name: "spans a phone's bar 12px in from each side", width: 44, bar: 360, guest: true, left: "12px" },
+    {
+      name: "has no button to stand under in the narrow layout: no session read, and keeps nothing",
+      width: 0,
+      guest: true,
+    },
+    { name: "is not offered when the server does not say the visitor is a guest", width: 80, guest: false },
+  ])("$name", async ({ width, bar = 1440, guest, left }) => {
     browser("en");
-    const page = frame(width);
+    confirmGuest.mockReset().mockResolvedValue(guest);
+    const page = frame(width, bar);
     const onSwitch = vi.fn();
     await act(async () =>
       root.render(
         <I18nextProvider i18n={i18next}>
-          <HomeLanguageBubble root={{ current: page }} guest={guest} onSwitch={onSwitch} />
+          <HomeLanguageBubble root={{ current: page }} onSwitch={onSwitch} />
         </I18nextProvider>,
       ),
     );
-    await wait(bubbleDelay);
+    // the session is read only when the 0.9s are up, once, and only where the button is shown
+    await wait(bubbleDelay - 1);
+    expect(confirmGuest).not.toHaveBeenCalled();
+    await wait(1);
+    expect(confirmGuest).toHaveBeenCalledTimes(width > 0 ? 1 : 0);
     const offer = page.querySelector<HTMLButtonElement>(".bar button:not(.lang)");
     expect(offer !== null).toBe(width > 0 && guest);
     if (offer) {
       expect(page.querySelector<HTMLElement>('.bar [role="status"]')?.textContent).toBe(
         "This page is also available in English.",
       );
-      expect((offer.closest("span") as HTMLElement).style.getPropertyValue("--left")).toBe("1200px");
+      expect((offer.closest("span") as HTMLElement).style.getPropertyValue("--left")).toBe(left);
       await act(async () => offer.click());
       expect(onSwitch).toHaveBeenCalledWith("en", "zh");
       expect(switchLanguage).not.toHaveBeenCalled();

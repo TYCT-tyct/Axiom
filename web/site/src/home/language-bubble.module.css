@@ -90,3 +90,10 @@
 .anchor > .bubble {
   pointer-events: auto;
 }
+
+/* a phone's bar: the bubble spans the anchor, 12px in from each side of the bar */
+.anchor[data-narrow] > .bubble {
+  left: 0;
+  width: auto;
+  max-width: none;
+}

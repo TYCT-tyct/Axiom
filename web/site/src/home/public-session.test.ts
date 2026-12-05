@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 import { ApiError, type Schemas } from "@axiom/api";
-import { act, createElement } from "react";
-import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
-import { useConfirmedGuest, visitorOf } from "./public-session";
+import { confirmGuest, visitorOf } from "./public-session";
 
 const read = vi.hoisted(() => vi.fn());
 vi.mock("@axiom/api/auth", () => ({ consoleAuth: { session: read } }));
@@ -30,24 +28,16 @@ describe("who the session read found", () => {
   });
 });
 
-// The home page reads the session only for the browser's language bubble, and only when it has something to offer.
+// The home page's check, read when its bubble is due: only a 401 makes a guest the server confirmed.
 describe("the home page's guest check", () => {
   it.each([
-    { name: "asks nothing while there is nothing to offer", active: false, status: 401, asked: false, want: false },
-    { name: "a 401 confirms a guest", active: true, status: 401, asked: true, want: true },
-    { name: "a 500 confirms nothing", active: true, status: 500, asked: true, want: false },
-  ])("$name", async ({ active, status, asked, want }) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    read.mockReset().mockRejectedValue(new ApiError(status, null));
-    let confirmed: boolean | undefined;
-    const Probe = () => {
-      confirmed = useConfirmedGuest(active);
-      return null;
-    };
-    const root = createRoot(document.createElement("div"));
-    await act(async () => root.render(createElement(Probe)));
-    expect(read.mock.calls.length > 0).toBe(asked);
-    expect(confirmed).toBe(want);
-    act(() => root.unmount());
+    { name: "a 401 confirms a guest", answer: () => Promise.reject(new ApiError(401, null)), want: true },
+    { name: "a 500 confirms nothing", answer: () => Promise.reject(new ApiError(500, null)), want: false },
+    { name: "the network failing confirms nothing", answer: () => Promise.reject(new TypeError("fetch")), want: false },
+    { name: "a session is no guest", answer: () => Promise.resolve(session("full")), want: false },
+  ])("$name", async ({ answer, want }) => {
+    read.mockReset().mockImplementation(answer);
+    expect(await confirmGuest(new AbortController().signal)).toBe(want);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });
