@@ -48,10 +48,9 @@ export const supplierTone = {
   removed: "neutral",
 } as const satisfies Record<AdminSchemas["SupplierStatus"], NonNullable<ComponentProps<typeof StatusDot>["tone"]>>;
 
-// SupplierState names where a supplier stands, and for one that needs a person, why. The reason is at most 200
-// characters in the contract, which a list still shows as its start (brief) to keep rows short; the supplier's page shows
-// all of it.
-export function SupplierState({ supplier, brief = false }: { supplier: AdminSchemas["Supplier"]; brief?: boolean }) {
+// SupplierState names where a supplier stands, and for one that needs a person, why, in full (at most 200 characters in
+// the contract).
+export function SupplierState({ supplier }: { supplier: AdminSchemas["Supplier"] }) {
   const { t } = useTranslation();
   return (
     <Stack gap={4}>
@@ -59,7 +58,7 @@ export function SupplierState({ supplier, brief = false }: { supplier: AdminSche
         <StatusDot tone={supplierTone[supplier.status]}>{t(`suppliers.state.${supplier.status}`)}</StatusDot>
       </div>
       {supplier.status_reason ? (
-        <Text size="sm" tone="muted" lines={brief ? 2 : undefined} title={brief ? supplier.status_reason : undefined}>
+        <Text size="sm" tone="muted">
           {supplier.status_reason}
         </Text>
       ) : null}

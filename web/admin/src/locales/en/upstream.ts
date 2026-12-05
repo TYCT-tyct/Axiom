@@ -84,6 +84,7 @@ export default {
       share: "Together they take {{share}}% of the traffic, which moves to the other lines of their routes. ",
       half: "The lines left must take over half of the requests: check their spare concurrency first.",
       done: "{{count}} upstream accounts paused",
+      skipped: "Not paused, no longer taking traffic: {{names}}",
     },
   },
   byModel: {

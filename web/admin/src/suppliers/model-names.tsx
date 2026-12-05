@@ -28,7 +28,7 @@ import { EndpointEnabledDialog } from "./dialogs";
 import { FamilyDialog } from "./intake-dialogs";
 import { MapDialog, type Unmatched } from "./map-dialog";
 import { supplierModelsQuery } from "./queries";
-import { type ModelState, modelState, modelStates, withdrawnOf } from "./supplier-account";
+import { accountNames, type ModelState, modelStates, nameKey } from "./supplier-account";
 import { modeOf } from "./upstream";
 
 type Name = AdminSchemas["SupplierModel"];
@@ -44,8 +44,6 @@ const tones = {
   outdated: "neutral",
   withdrawn: "neutral",
 } as const satisfies Record<ModelState, ComponentProps<typeof StatusDot>["tone"]>;
-
-const nameKey = (row: Pick<Name, "group_id" | "upstream_name">) => `${row.group_id}/${row.upstream_name}`;
 
 // What a group goes by on this page: its code name once it has one, as its endpoints' tests name it.
 export function groupLabel(groups: readonly AdminSchemas["SupplierGroup"][], id: string) {
@@ -85,10 +83,7 @@ export function ModelNames({ detail, rights }: { detail: SupplierView; rights: N
   const reading = reads.some((read) => read.isPending || read.hasNextPage);
   const endpoints = new Map((detail.endpoints ?? []).map((one) => [one.id, one] as const));
   const names = reads.flatMap((read) => read.data?.pages.flatMap((page) => page.data) ?? []);
-  const rows: Row[] = [
-    ...names.map((row) => ({ ...row, state: modelState(row, endpoints) })),
-    ...withdrawnOf(names, detail.endpoints ?? []).map((row) => ({ ...row, state: "withdrawn" as const })),
-  ];
+  const rows: Row[] = accountNames(names, detail.endpoints ?? []);
   const picking = rights.suppliers || rights.catalog;
   const shown = only === "all" ? rows : rows.filter((row) => row.state === only);
   if (failed) return <DataState query={failed}>{() => null}</DataState>;
@@ -361,9 +356,9 @@ function RouteDialog({
   const relay = modeOf(detail.supplier) === "relay";
   const groupName = (id: string) => groupLabel(detail.groups, id);
   const nameOf = (one: Endpoint) => labelOf(one, relay, groupName);
-  const said = (plan: Plan<Endpoint, unknown>) => {
+  const said = (plan: Plan<Endpoint, unknown>, replayed: boolean) => {
     onDone();
-    const words = t("upstream.names.bulk.routed", { count: plan.answers.size });
+    const words = replayed ? t("change.replayedToast") : t("upstream.names.bulk.routed", { count: plan.answers.size });
     const refused = endpoints
       .filter((one) => plan.refused.has(one.id))
       .map((one) => t("upstream.bulk.why", { name: nameOf(one), why: errors.message(plan.refused.get(one.id)) }));
@@ -396,6 +391,7 @@ function RouteDialog({
       }
       done={() => null}
       toast={said}
+      tellsReplay
       onClose={onClose}
     />
   );

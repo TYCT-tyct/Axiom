@@ -145,8 +145,10 @@ function publishAnnouncement({ body, state }: Ctx<"/api/admin/v1/announcements",
 
 function listAnnouncements({ query, state }: Ctx<"/api/admin/v1/announcements", "get">) {
   const site = query.get("site_id");
+  const only = query.get("state");
   const rows = [...policy(state).announcements.values()]
     .filter((row) => !site || row.site_id === site)
+    .filter((row) => !only || row.state === only)
     .toSorted((a, b) => b.starts_at.localeCompare(a.starts_at));
   return ok({ data: rows, next_cursor: null });
 }

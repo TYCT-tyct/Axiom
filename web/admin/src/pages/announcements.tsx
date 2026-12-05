@@ -15,12 +15,14 @@ import {
   TextArea,
   useFormat,
 } from "@axiom/ui";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { type InfiniteData, type UseInfiniteQueryResult, useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { stateAt, useClock } from "../announcement-clock";
 import { ChangeDialog, type Problem } from "../change";
 import { announcementsQuery } from "../content-queries";
 import { useDuration } from "../durations";
+import { useEveryPage } from "../every-page";
 import en from "../locales/en/announcements";
 import zh from "../locales/zh/announcements";
 import { Actions, Code, SubLine } from "../parts";
@@ -30,6 +32,7 @@ import { SiteContentPage } from "../site-content-page";
 export const messages = { zh: { announcements: zh }, en: { announcements: en } };
 
 type Item = AdminSchemas["AdminAnnouncement"];
+type Live = UseInfiniteQueryResult<InfiniteData<AdminSchemas["AdminAnnouncementList"]>>;
 
 const tones = { scheduled: "warn", showing: "ok", ended: "neutral", withdrawn: "neutral" } as const;
 
@@ -50,7 +53,19 @@ export default function Announcements() {
 function Current({ siteId }: { siteId: string }) {
   const { t } = useTranslation();
   const list = useInfiniteQuery(announcementsQuery(siteId));
-  const rows = list.data?.pages.flatMap((page) => page.data) ?? [];
+  // What shows now is asked for by its state: the list is newest start first, and a page of it can be all waiting ones.
+  const live = useInfiniteQuery(announcementsQuery(siteId, "showing"));
+  // Those waiting to start are counted from every page of their own state, not from the newest page of the list.
+  const queued = useInfiniteQuery(announcementsQuery(siteId, "scheduled"));
+  useEveryPage(queued);
+  useEveryPage(live);
+  const read = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const pagesOf = (query: Live) => query.data?.pages.flatMap((page) => page.data) ?? [];
+  const known = new Map([...read, ...pagesOf(live), ...pagesOf(queued)].map((one) => [one.id, one]));
+  // Where each stands follows the clock, not the moment it was read.
+  const now = useClock([...known.values()].flatMap((one) => [Date.parse(one.starts_at), Date.parse(one.ends_at)]));
+  const stand = (one: Item): Item => ({ ...one, state: stateAt(one, now) });
+  const rows = read.map(stand);
   const [edit, setEdit] = useState<Edit>();
   const publish = (
     <ActionButton variant="pri" icon="plus" onClick={() => setEdit({ kind: "publish" })}>
@@ -71,7 +86,13 @@ function Current({ siteId }: { siteId: string }) {
         <DataState query={list} isEmpty={() => rows.length === 0} empty={none}>
           {() => (
             <Stack>
-              <Preview rows={rows} onEdit={setEdit} />
+              <Preview
+                rows={[...known.values()].map(stand).toSorted((a, b) => b.starts_at.localeCompare(a.starts_at))}
+                live={live}
+                queued={queued}
+                now={now}
+                onEdit={setEdit}
+              />
               <Card title={t("announcements.listTitle")} layout="flush">
                 <AnnouncementTable rows={rows} onEdit={setEdit} />
                 <LoadMore list={list} />
@@ -152,11 +173,21 @@ function AnnouncementTable({ rows, onEdit }: { rows: Item[]; onEdit: (edit: Edit
 
 // What users see now, drawn as the console draws it. The list is newest start first, so the first one showing is the
 // newest; the others follow it in turn. One that has not started is not shown, only counted.
-function Preview({ rows, onEdit }: { rows: Item[]; onEdit: (edit: Edit) => void }) {
+function Preview({
+  rows,
+  live,
+  queued,
+  now,
+  onEdit,
+}: {
+  rows: Item[];
+  live: Live;
+  queued: Live;
+  now: number;
+  onEdit: (edit: Edit) => void;
+}) {
   const { t } = useTranslation();
   const format = useFormat();
-  const duration = useDuration();
-  const [now] = useState(() => Date.now());
   const showing = rows.filter((row) => row.state === "showing");
   const waiting = rows.filter((row) => row.state === "scheduled");
   const shown = showing[0];
@@ -182,34 +213,78 @@ function Preview({ rows, onEdit }: { rows: Item[]; onEdit: (edit: Edit) => void 
       }
     >
       {shown ? (
-        <Announcement title={shown.title}>
-          <Text tone="muted">{shown.body}</Text>
-        </Announcement>
+        <ShownNow shown={shown} more={showing.length - 1} partial={live.hasNextPage} now={now} />
       ) : (
-        <Text tone="muted">{t("announcements.preview.none")}</Text>
+        <NoneShowing live={live} noneWaiting={queued.isSuccess && !queued.hasNextPage && waiting.length === 0} />
       )}
-      {shown ? (
-        <Text size="sm" tone="faint">
-          {t("announcements.preview.until", {
-            at: format.dateTime(new Date(shown.ends_at)),
-            left: duration(Math.max(0, (Date.parse(shown.ends_at) - now) / 1000)),
-          })}
-          {showing.length > 1 ? ` ${t("announcements.preview.more", { count: showing.length - 1 })}` : ""}
-        </Text>
-      ) : waiting.length === 0 ? (
-        <Text size="sm" tone="faint">
-          {t("announcements.preview.noneHint")}
-        </Text>
-      ) : null}
-      {next ? (
-        <Text size="sm" tone="faint">
-          {t("announcements.preview.waiting", {
-            count: waiting.length,
-            at: format.dateTime(new Date(next.starts_at)),
-          })}
-        </Text>
-      ) : null}
+      <DataState query={queued}>
+        {() =>
+          queued.hasNextPage ? (
+            // The soonest start is in the pages not yet in, so only a count that can still grow is told.
+            <Text size="sm" tone="faint">
+              {t("announcements.preview.waitingAtLeast", { count: waiting.length })}
+            </Text>
+          ) : next ? (
+            <Text size="sm" tone="faint">
+              {t("announcements.preview.waiting", {
+                count: waiting.length,
+                at: format.dateTime(new Date(next.starts_at)),
+              })}
+            </Text>
+          ) : null
+        }
+      </DataState>
     </Card>
+  );
+}
+
+// The announcement showing, with when it comes down: the minutes left, whole ones, as the clock moves them.
+function ShownNow({ shown, more, partial, now }: { shown: Item; more: number; partial: boolean; now: number }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const duration = useDuration();
+  return (
+    <>
+      <Announcement title={shown.title}>
+        <Text tone="muted">{shown.body}</Text>
+      </Announcement>
+      <Text size="sm" tone="faint">
+        {t("announcements.preview.until", {
+          at: format.dateTime(new Date(shown.ends_at)),
+          left: duration(Math.ceil(Math.max(0, Date.parse(shown.ends_at) - now) / 60_000) * 60),
+        })}
+        {more > 0
+          ? ` ${t(partial ? "announcements.preview.moreAtLeast" : "announcements.preview.more", { count: more })}`
+          : ""}
+      </Text>
+    </>
+  );
+}
+
+// A paged read is whole when no page is left: until then it is still being read, and a later page that failed leaves it
+// failed, as far as "none" is concerned.
+const wholeRead = (read: Live): Live =>
+  read.hasNextPage && read.status === "success"
+    ? ({ ...read, status: read.isFetchNextPageError ? "error" : "pending" } as unknown as Live)
+    : read;
+
+// Nothing is said of what shows until the read of what shows has answered: loading is not none, and a failed read is a
+// failure.
+function NoneShowing({ live, noneWaiting }: { live: Live; noneWaiting: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <DataState query={wholeRead(live)}>
+      {() => (
+        <>
+          <Text tone="muted">{t("announcements.preview.none")}</Text>
+          {noneWaiting ? (
+            <Text size="sm" tone="faint">
+              {t("announcements.preview.noneHint")}
+            </Text>
+          ) : null}
+        </>
+      )}
+    </DataState>
   );
 }
 

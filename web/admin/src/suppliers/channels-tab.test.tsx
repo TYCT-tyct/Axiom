@@ -41,6 +41,7 @@ const refusal = (status: number) => ({
 });
 
 afterEach(() => {
+  for (const id of Object.keys(now)) delete now[id];
   for (const unmount of mounted.splice(0)) void unmount();
   vi.resetAllMocks();
 });
@@ -48,6 +49,8 @@ const mounted: (() => Promise<void>)[] = [];
 
 // The page with every read answered, but for an inbox summary given (a pending or failed reply) and a supplier whose
 // detail fails.
+// now is the status an account has at the server when its detail is read afresh, where it is not the listed one.
+const now: Record<string, Supplier["status"]> = {};
 async function page({ inbox, unread }: { inbox?: Promise<unknown>; unread?: string } = {}) {
   api.GET.mockImplementation((path: string, init?: { params?: { path?: { supplier_id?: string } } }) => {
     if (path === "/api/admin/v1/suppliers") return Promise.resolve(ok({ data: suppliers, next_cursor: null }));
@@ -56,7 +59,13 @@ async function page({ inbox, unread }: { inbox?: Promise<unknown>; unread?: stri
       if (id === unread) return Promise.resolve({ response: new Response(null, { status: 500 }) });
       const supplier = suppliers.find((one) => one.id === id);
       return Promise.resolve(
-        ok({ supplier, groups: [group(`${id}-g`)], credentials: [], unbound_keys: [], endpoints: [] }),
+        ok({
+          supplier: supplier && { ...supplier, status: now[id] ?? supplier.status },
+          groups: [group(`${id}-g`)],
+          credentials: [],
+          unbound_keys: [],
+          endpoints: [],
+        }),
       );
     }
     if (path === "/api/admin/v1/supplier-inbox/summary") return inbox ?? Promise.resolve(ok({ total: 0, kinds: {} }));
@@ -112,6 +121,49 @@ it("pauses only the picked accounts taking traffic, one request each under its o
     ["pacific", "paused"],
   ]);
   expect(new Set(sent.map((init) => init.params.header["Idempotency-Key"])).size).toBe(2);
+});
+
+it("undoes a pause only for the accounts it paused, not one another admin had paused by then", async () => {
+  const container = await page();
+  await tick(container, "North");
+  await tick(container, "Pacific");
+  await press(container, "Pause traffic");
+  const form = dialog();
+  // Another admin pauses North after the dialog opened: the pause then does nothing to it, and the server answers alike.
+  now.north = "paused";
+  api.PUT.mockImplementation((_, init) => Promise.resolve(ok({ ...north, status: init.body.status })));
+  await typeInto(form.querySelector("textarea") as HTMLTextAreaElement, "Maintenance");
+  await act(async () => form.querySelector<HTMLButtonElement>("button[type=submit]")?.click());
+  const undoButton = () =>
+    [...document.querySelectorAll<HTMLButtonElement>("[role=status] button")].find((b) => b.textContent === "Undo");
+  await vi.waitFor(() => expect(undoButton()).toBeDefined());
+  expect(api.PUT.mock.calls.map(([, init]) => init.params.path.supplier_id)).toEqual(["pacific"]);
+  // The one it left alone is not counted as paused, and is named.
+  const said =
+    [...document.querySelectorAll("[role=status]")].find((one) => one.querySelector("button"))?.textContent ?? "";
+  expect(said).toContain("1 upstream accounts paused");
+  expect(said).toContain("Not paused, no longer taking traffic: North");
+  api.PUT.mockClear();
+  await act(async () => undoButton()?.click());
+  await vi.waitFor(() => expect(api.PUT).toHaveBeenCalledTimes(1));
+  expect(api.PUT.mock.calls.map(([, init]) => [init.params.path.supplier_id, init.body.status])).toEqual([
+    ["pacific", "active"],
+  ]);
+});
+
+it("tells each account's key results from a replayed answer of a test", async () => {
+  const container = await page();
+  await tick(container, "North");
+  await press(container, "Test");
+  const checks = [{ outcome: "passed" }, { outcome: "failed", cause: "quota_exhausted" }];
+  api.POST.mockResolvedValue({
+    data: { data: checks, skipped: 0 },
+    response: new Response(null, { status: 201, headers: { "Idempotency-Replayed": "true" } }),
+  });
+  const form = dialog();
+  await typeInto(form.querySelector("textarea") as HTMLTextAreaElement, "Check");
+  await act(async () => form.querySelector<HTMLButtonElement>("button[type=submit]")?.click());
+  await vi.waitFor(() => expect(document.body.textContent).toContain("North: 1 keys work, 1 keys are out of quota"));
 });
 
 it("goes on past an account the server turns down and says so", async () => {

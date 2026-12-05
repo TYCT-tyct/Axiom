@@ -103,9 +103,11 @@ function GroupsDialog({
   // The plan is made once, so a send again after a refusal that stopped it keeps its keys and does only the rest.
   const [plan] = useState(() => planOf<Step>(steps));
   const names = steps.map((step) => step.group.name).join("、");
-  const said = (plan: Plan<Step, unknown>) => {
+  const said = (plan: Plan<Step, unknown>, replayed: boolean) => {
     onDone([...plan.refused.keys()]);
-    const done = t(`upstream.groupsBulk.${to}.done`, { count: plan.answers.size });
+    const done = replayed
+      ? t("change.replayedToast")
+      : t(`upstream.groupsBulk.${to}.done`, { count: plan.answers.size });
     const refused = steps
       .filter((step) => plan.refused.has(step.group.id))
       .map((step) =>
@@ -132,6 +134,7 @@ function GroupsDialog({
       explain={(error) => explainStopped<Step>(t, error, (step) => step.group.name, errors.message)}
       done={() => null}
       toast={said}
+      tellsReplay
       onClose={onClose}
     />
   );

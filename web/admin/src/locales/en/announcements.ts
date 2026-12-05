@@ -32,6 +32,9 @@ export default {
     noneHint: "Once you publish one, every signed-in user sees it here.",
     until: "Taken down by itself at {{at}}, in {{left}}.",
     more: "{{count}} more are showing at the same time; the banners show in the order they were published.",
+    moreAtLeast:
+      "At least {{count}} more are showing at the same time; the banners show in the order they were published.",
     waiting: "{{count}} wait to start showing at {{at}}.",
+    waitingAtLeast: "At least {{count}} wait to start showing.",
   },
 };

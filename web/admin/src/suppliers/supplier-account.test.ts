@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
-import { expect, it } from "vitest";
-import { groupMove, modelState, withdrawnOf } from "./supplier-account";
+import { describe, expect, it } from "vitest";
+import { accountNames, groupMove, modelState, withdrawnOf } from "./supplier-account";
 
 type Group = AdminSchemas["SupplierGroup"];
 const group = (over: Partial<Group>): Group => ({
@@ -63,4 +63,55 @@ it("names the endpoints no listed name points at as withdrawn", () => {
   });
   const rows = withdrawnOf([{ endpoint_id: "a" }, {}], [endpoint("a"), endpoint("b")]);
   expect(rows.map((row) => [row.upstream_name, row.endpoint_id])).toEqual([["b", "b"]]);
+});
+
+// The four piles are read one after another, so a name moved between them meanwhile is in two reads at once.
+describe("the names of an account", () => {
+  const name = (group: string, upstream: string, over: Partial<AdminSchemas["SupplierModel"]>) => ({
+    group_id: group,
+    upstream_name: upstream,
+    formats: ["chat"] as AdminSchemas["SupplierModel"]["formats"],
+    pile: "known" as const,
+    first_seen_at: "",
+    ...over,
+  });
+  const endpoint = (id: string, enabled: boolean): AdminSchemas["SupplierEndpoint"] => ({
+    id,
+    group_id: "g1",
+    model_id: "m",
+    upstream_name: "gpt",
+    formats: ["chat"],
+    cost_state: "known",
+    enabled,
+  });
+
+  it.each([
+    ["not listed read first, in routing after", [{ pile: "known" }, { pile: "listed", endpoint_id: "on" }], "inRoute"],
+    ["in routing read first, not listed after", [{ pile: "listed", endpoint_id: "on" }, { pile: "known" }], "inRoute"],
+    ["unmatched, then listed but off", [{ pile: "review" }, { pile: "listed", endpoint_id: "off" }], "listedOff"],
+    ["listed but off beats not listed", [{ pile: "listed", endpoint_id: "off" }, { pile: "known" }], "listedOff"],
+  ] as const)("shows a name read twice once, in its most advanced state: %s", (_, piles, want) => {
+    const rows = accountNames(
+      piles.map((over) => name("g1", "gpt", over)),
+      [endpoint("on", true), endpoint("off", false)],
+    );
+    expect(rows.map((row) => row.state)).toEqual([want]);
+  });
+
+  it("tells names of the same name in two groups apart, and keeps each name's own row", () => {
+    const rows = accountNames(
+      [name("g1", "gpt", {}), name("g2", "gpt", {}), name("g1", "claude", { pile: "review" })],
+      [],
+    );
+    expect(rows.map((row) => `${row.group_id}/${row.upstream_name}:${row.state}`)).toEqual([
+      "g1/gpt:unlisted",
+      "g2/gpt:unlisted",
+      "g1/claude:unmatched",
+    ]);
+  });
+
+  it("puts a withdrawn endpoint above the same name read before it was listed, and none twice", () => {
+    const rows = accountNames([name("g1", "gpt", {})], [endpoint("on", true)]);
+    expect(rows.map((row) => [row.upstream_name, row.state, row.endpoint_id])).toEqual([["gpt", "withdrawn", "on"]]);
+  });
 });

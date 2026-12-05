@@ -12,7 +12,7 @@ describe("a change to several items", () => {
   it.each([
     { case: "every one done", answers: ["ok", "ok", "ok"], done: ["a", "b", "c"], refused: [] },
     { case: "one moved under the page", answers: ["ok", 409, "ok"], done: ["a", "c"], refused: ["b"] },
-    { case: "one removed, one over a limit", answers: [404, 429, "ok"], done: ["c"], refused: ["a", "b"] },
+    { case: "one removed, one over its own limit", answers: [404, 422, "ok"], done: ["c"], refused: ["a", "b"] },
   ])("goes on past an item's own refusal: $case", async ({ answers, done, refused }) => {
     const items = ["a", "b", "c"];
     const plan = planOf<string, string>(items);
@@ -59,6 +59,7 @@ describe("a run that stops", () => {
   it.each([
     ["a lost session", refusal(401)],
     ["a missing permission", refusal(403)],
+    ["a rate limit met before the stored answer is looked up", refusal(429)],
     ["no answer", new ApiError(0, null)],
     ["a server failure", new ApiError(500, null, { body: { error: { code: "internal", message: "x" } } })],
   ])(
@@ -108,6 +109,24 @@ describe("a run that stops", () => {
     await runPlan(plan, id, send);
     expect(sent).toEqual([`a:${keys[0]}`, `b:${keys[1]}`, `b:${keys[1]}`, `c:${keys[2]}`]);
     expect([...plan.refused.keys()]).toEqual(["a"]);
+  });
+
+  // The server may have done A on the first try and lost its answer; the send again meets the rate limit, which is
+  // answered before the stored answer is looked up, so A is neither done nor refused as far as the page can know.
+  it("keeps an item unknown, not refused, when the send again meets a rate limit, and takes its stored answer later", async () => {
+    const plan = planOf<string, string>(["a"]);
+    const replies = [new ApiError(0, null), refusal(429), "stored"];
+    const send = async () => {
+      const reply = replies.shift();
+      if (reply instanceof ApiError) throw reply;
+      return { data: String(reply), replayed: true };
+    };
+    await expect(runPlan(plan, id, send)).rejects.toBeInstanceOf(StoppedRun);
+    await expect(runPlan(plan, id, send)).rejects.toMatchObject({ status: 429, stoppedAt: "a", refused: [] });
+    expect(plan.refused.size).toBe(0);
+    const out = await runPlan(plan, id, send);
+    expect(out).toMatchObject({ replayed: true });
+    expect(outcomeOf(plan, id).done).toEqual([{ item: "a", answer: "stored" }]);
   });
 
   it("does not wrap an error that is not an answer of the server", async () => {

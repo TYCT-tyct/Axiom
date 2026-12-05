@@ -51,7 +51,7 @@ export default function Notifications() {
 
 // The switches a node adds after the first three, which an older node leaves out. The page remembers which ones the node
 // last answered with, so its loading look has the rows the page will have and nothing under them jumps; before any
-// answer it assumes all of them, as a current node has.
+// answer it draws the three every node has, as an older node answers with those only.
 const newerSwitches = ["spend_anomaly", "new_location", "key_leak", "key_expiring"] as const;
 const switchesKey = "axiom.notifications.switches";
 
@@ -62,7 +62,7 @@ function rememberSwitches(preferences: Schemas["NotificationPreferences"]) {
 // What the page is drawn with in the loading look: the switches it last had, and values of a usual length.
 function loadingPreferences(): Schemas["NotificationPreferences"] {
   const stored = readStored(switchesKey)?.split(",");
-  const shown = newerSwitches.filter((key) => stored === undefined || stored.includes(key));
+  const shown = newerSwitches.filter((key) => stored?.includes(key));
   return {
     low_balance: true,
     top_up: true,

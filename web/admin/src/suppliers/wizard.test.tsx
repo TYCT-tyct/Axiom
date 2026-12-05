@@ -50,9 +50,15 @@ afterEach(async () => {
   for (const unmount of mounted.splice(0)) await unmount();
   vi.resetAllMocks();
 });
-async function wizard() {
+async function wizard(suppliers: unknown = ok({ data: [], next_cursor: null })) {
   api.GET.mockImplementation((path: string) =>
-    Promise.resolve(path.endsWith("/supplier-types") ? ok({ data: types }) : ok({ data: [], next_cursor: null })),
+    Promise.resolve(
+      path.endsWith("/supplier-types")
+        ? ok({ data: types })
+        : path.endsWith("/suppliers")
+          ? suppliers
+          : ok({ data: [], next_cursor: null }),
+    ),
   );
   const { container, unmount } = await renderInDom(
     <>
@@ -99,8 +105,8 @@ const submitWith = async (reason: string) => {
   await typeInto(reasonBox(), reason);
   await act(async () => dialog().querySelector<HTMLButtonElement>("button[type=submit]")?.click());
 };
-async function customApi() {
-  await wizard();
+async function customApi(suppliers?: unknown) {
+  await wizard(suppliers);
   await vi.waitFor(() => expect(dialog().textContent).toContain("Custom API"));
   await press(/^Custom API/);
   await vi.waitFor(() => expect(dialog().textContent).toContain("Step 2 of 2"));
@@ -292,3 +298,15 @@ it("shows why a first read needing a person failed, and where to fix it", async 
   expect(dialog().textContent).toContain("Replace the login");
   expect(dialog().textContent).not.toContain("no group to take in");
 });
+
+// The accounts a direct API's keys can be added to come from the supplier list: a list that could not be read is told, with
+// its retry, not left out so that the form looks as if there were none.
+it("offers the connected accounts, and tells a failed read of them instead of leaving them out", async () => {
+  const connected = { id: "s1", name: "Mine", kind: "compatible", mode: "direct", status: "active" };
+  await customApi(ok({ data: [connected], next_cursor: null }));
+  await vi.waitFor(() => expect(dialog().textContent).toContain("Add to which upstream account"));
+  for (const unmount of mounted.splice(0)) await unmount();
+  await customApi({ response: new Response(null, { status: 500 }) });
+  await vi.waitFor(() => expect(dialog().textContent).toContain("state.errorTitle"), { timeout: 15_000 });
+  expect(dialog().textContent).not.toContain("Add to which upstream account");
+}, 20_000);

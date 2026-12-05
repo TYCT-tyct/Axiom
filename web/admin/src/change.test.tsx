@@ -303,6 +303,33 @@ async function suspend(
   return { send, undoOffered: press !== undefined };
 }
 
+it.each([
+  ["a toast that does not take the replay in hand says the generic line", false, "Already in effect"],
+  ["a toast that takes it in hand is made for a replayed answer too", true, "Done, 1 refused"],
+])("%s", async (_, tellsReplay, said) => {
+  const { unmount } = await renderInDom(
+    <>
+      <ChangeDialog
+        title="Several"
+        operation={`change-replay-${Math.random()}`}
+        action="Go"
+        read={() => null}
+        send={vi.fn().mockResolvedValue({ data: "plan", replayed: true })}
+        done={() => "Done"}
+        toast={(_out, replayed) => (replayed ? "Done, 1 refused" : "fresh")}
+        tellsReplay={tellsReplay}
+        onClose={vi.fn()}
+      />
+      <Toasts />
+    </>,
+  );
+  mounted.push(unmount);
+  const { reason, submit } = parts();
+  await typeInto(reason, "Reason");
+  await act(async () => submit.click());
+  await vi.waitFor(() => expect(document.querySelector("[role=status]")?.textContent).toContain(said));
+});
+
 it("says a change in a toast and closes; undo sends the inverse at once with the reason marked as its own", async () => {
   const undo = vi.fn().mockResolvedValue(undefined);
   const { send } = await suspend(undo);
