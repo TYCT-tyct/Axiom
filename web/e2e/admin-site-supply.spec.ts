@@ -13,6 +13,21 @@ test.use({ baseURL: apps[2].url, timezoneId: "Asia/Shanghai" });
 const press = (page: Page, key: string, nth = 0) => page.getByRole("button", { name: words(key) }).nth(nth);
 
 test.describe("site brand, workspace and login limits", () => {
+  // A select without the browser's look draws its words at the top of its content box, where a text field centres
+  // them: the box must be one line tall inside its padding, or the words sit against the top edge.
+  test("a setting's select centres its words in its box", async ({ page }) => {
+    await open(page, "/settings/site");
+    const select = page.getByLabel(words("setting.site.billing"));
+    await expect(select).toBeVisible();
+    const fit = await select.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const content =
+        element.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom);
+      return { content, line: Number.parseFloat(style.lineHeight) };
+    });
+    expect(Math.abs(fit.content - fit.line)).toBeLessThanOrEqual(1);
+  });
+
   test("site brand previews light/dark accents with contrast, saves a new hex and clears to default", async ({
     page,
   }) => {
