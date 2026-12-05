@@ -14,7 +14,9 @@ export const systemRoutes = [
   shellPage("/rate-limits", () => loadTranslatedPage(import("../pages/rate-limits"))),
   settingsPage("/settings/site", () => loadTranslatedPage(import("../pages/settings-site"))),
   settingsPage("/settings/sign-in", () => loadTranslatedPage(import("../pages/settings-sign-in"))),
-  settingsPage("/settings/registration", () => loadTranslatedPage(import("../pages/settings-registration"))),
+  settingsPage("/settings/registration", () =>
+    loadTranslatedPage(import("../pages/settings-registration"), ["approvals"]),
+  ),
   settingsPage("/settings/sessions", () => loadTranslatedPage(import("../pages/settings-sessions"))),
   settingsPage("/settings/limits", () => loadTranslatedPage(import("../pages/settings-limits"))),
   settingsPage("/settings/payments", () => loadTranslatedPage(import("../pages/settings-payments"))),
