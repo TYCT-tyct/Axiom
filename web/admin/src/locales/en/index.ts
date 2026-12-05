@@ -195,12 +195,12 @@ export const initial = {
     default: "Default",
     noLimit: "No limit",
   },
-  models,
-  pricing,
-  approvals,
 } satisfies Messages<
   Omit<
     typeof zh,
+    | "approvals"
+    | "models"
+    | "pricing"
     | "operations"
     | "setting"
     | "scope"
@@ -238,6 +238,9 @@ export const initial = {
 const settingCatalog = /* @__PURE__ */ Object.assign({}, settingWords, settingPresets);
 
 export default /* @__PURE__ */ Object.assign({}, initial, settingCatalog, {
+  approvals,
+  models,
+  pricing,
   operations,
   settings,
   subscriptions,

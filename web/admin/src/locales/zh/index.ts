@@ -186,15 +186,15 @@ export const initial = {
     default: "默认值",
     noLimit: "不限",
   },
-  models,
-  pricing,
-  approvals,
 };
 
 // The complete catalog is for types and tooling; the app imports only initial.
 const settingCatalog = /* @__PURE__ */ Object.assign({}, settingWords, settingPresets);
 
 export default /* @__PURE__ */ Object.assign({}, initial, settingCatalog, {
+  approvals,
+  models,
+  pricing,
   operations,
   settings,
   subscriptions,

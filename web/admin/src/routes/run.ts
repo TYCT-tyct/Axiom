@@ -18,11 +18,13 @@ export const runRoutes = [
   shellPage("/alert-events", () => loadTranslatedPage(import("../pages/alert-events"))),
   shellPage(
     "/approvals",
-    () => import("../pages/approvals"),
+    () => loadTranslatedPage(import("../pages/approvals"), ["approvals", "models"]),
     (search) => ({
       state: approvalState(search.state),
       view: search.view === "done" ? ("done" as const) : undefined,
     }),
   ),
-  shellPage("/approvals/$approvalId", () => import("../pages/approval")),
+  shellPage("/approvals/$approvalId", () =>
+    loadTranslatedPage(import("../pages/approval"), ["approvals", "models", "pricing"]),
+  ),
 ] as const;

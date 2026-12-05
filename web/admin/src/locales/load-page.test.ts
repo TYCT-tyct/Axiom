@@ -60,6 +60,9 @@ it("loads complete deferred copy before returning a page and preserves both lang
   expect(await loadTranslatedPage(Promise.resolve(namespaced))).toBe(namespaced);
   expect(i18next.getFixedT("zh", "ops")("lines.title")).toBe("线路");
   expect(i18next.getFixedT("en", "ops")("lines.title")).toBe("Lines");
+  // The groups the routes name are the rest of the catalog.
+  expect(i18next.exists("approvals.description")).toBe(false);
+  await loadTranslatedPage(Promise.resolve({}), ["approvals", "models", "pricing"]);
   expect(i18next.getResourceBundle("en", "admin")).toEqual(en);
   expect(i18next.getResourceBundle("zh", "admin")).toEqual(zh);
   await i18next.changeLanguage("zh");
