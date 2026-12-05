@@ -1,4 +1,4 @@
-import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
+import { type AdminSchemas, adminApi, unwrap, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
 import type { TFunction } from "i18next";
 import { useState } from "react";
@@ -22,6 +22,24 @@ const statusOf = (supplier: Supplier, status: "active" | "paused", reason: strin
     }),
   );
 
+// The server answers a pause of an account already paused as it does one it made, so the run reads the account before
+// its first try (found: whether it was in use then) and takes for its own only the ones it found in use: those are all
+// its undo puts back. The read is kept across the sends again of the same plan, so a pause done whose answer was lost
+// still counts as this run's.
+type Paused = { changed: boolean };
+type Found = Map<string, boolean>;
+async function pauseOne(supplier: Supplier, reason: string, key: string, found: Found) {
+  if (!found.has(supplier.id)) {
+    const read = await unwrap(
+      adminApi.GET("/api/admin/v1/suppliers/{supplier_id}", { params: { path: { supplier_id: supplier.id } } }),
+    );
+    found.set(supplier.id, bulkActions.pause(read.supplier));
+  }
+  if (!found.get(supplier.id)) return { data: { changed: false } satisfies Paused, replayed: false };
+  const sent = await statusOf(supplier, "paused", reason, key);
+  return { data: { changed: true } satisfies Paused, replayed: sent.replayed };
+}
+
 const sends = {
   sync: (supplier: Supplier, reason: string, key: string) =>
     unwrapChange(
@@ -37,8 +55,7 @@ const sends = {
         body: { supplier_id: supplier.id, reason },
       }),
     ),
-  pause: (supplier: Supplier, reason: string, key: string) => statusOf(supplier, "paused", reason, key),
-} satisfies Record<BulkAction, (supplier: Supplier, reason: string, key: string) => Promise<unknown>>;
+} satisfies Partial<Record<BulkAction, (supplier: Supplier, reason: string, key: string) => Promise<unknown>>>;
 
 export const targetsOf = (action: BulkAction, picked: readonly Supplier[]) => picked.filter(bulkActions[action]);
 
@@ -70,18 +87,16 @@ export function BulkDialog({ action, picked, all = false, linesOf, traffic, onDo
   });
   // The plan is made once, so a send again after a refusal that stopped it keeps its keys and does only the rest.
   const [plan] = useState(() => planOf<Supplier>(targets));
+  const [found] = useState<Found>(() => new Map());
+  const send = (supplier: Supplier, reason: string, key: string) =>
+    action === "pause" ? pauseOne(supplier, reason, key, found) : sends[action](supplier, reason, key);
   const names = (of: readonly Supplier[]) => of.map((supplier) => supplier.name).join("、");
   const count = targets.length;
   const pause = action === "pause" ? pauseOf(t, targets, linesOf, traffic) : undefined;
-  const said = (plan: Plan<Supplier, unknown>) => {
+  const said = (plan: Plan<Supplier, unknown>, replayed: boolean) => {
     onDone([...plan.refused.keys()]);
     const done = targets.filter((supplier) => plan.answers.has(supplier.id));
-    const words =
-      action === "test"
-        ? done
-            .map((supplier) => tested(t, supplier, plan.answers.get(supplier.id) as Checks))
-            .join(t("upstream.bulk.sep.account"))
-        : t(`upstream.bulk.${action}.done`, { count: done.length });
+    const words = replayed ? t("change.replayedToast") : doneWords(t, action, done, plan);
     const refused = targets
       .filter((supplier) => plan.refused.has(supplier.id))
       .map((supplier) =>
@@ -112,10 +127,11 @@ export function BulkDialog({ action, picked, all = false, linesOf, traffic, onDo
       action={t(`upstream.bulk.${action}.action`)}
       danger={pause?.risky}
       read={() => plan}
-      send={(sent, { reason }) => runPlan(sent, idOf, (supplier, key) => sends[action](supplier, reason, key))}
+      send={(sent, { reason }) => runPlan(sent, idOf, (supplier, key) => send(supplier, reason, key))}
       explain={(error) => explainStopped<Supplier>(t, error, (supplier) => supplier.name, errors.message)}
       done={() => null}
       toast={said}
+      tellsReplay
       undo={action === "pause" ? resume : undefined}
       onClose={onClose}
     />
@@ -146,6 +162,19 @@ function pauseOf(
   return { diff, warn: risky ? `${share}${t("upstream.bulk.pause.half")}` : share, risky };
 }
 
+// What was done, in words: for a test what each account's keys came to, for the rest how many accounts.
+function doneWords(
+  t: TFunction<"admin">,
+  action: BulkAction,
+  done: readonly Supplier[],
+  plan: Plan<Supplier, unknown>,
+) {
+  if (action !== "test") return t(`upstream.bulk.${action}.done`, { count: done.length });
+  return done
+    .map((supplier) => tested(t, supplier, plan.answers.get(supplier.id) as Checks))
+    .join(t("upstream.bulk.sep.account"));
+}
+
 // What the test of one account's credentials found, in its words: each kind of result it had, or that it had no key to
 // test (tallyChecks).
 function tested(t: TFunction<"admin">, supplier: Supplier, checks: Checks | undefined) {
@@ -159,10 +188,12 @@ function tested(t: TFunction<"admin">, supplier: Supplier, checks: Checks | unde
   });
 }
 
-// The inverse of a pause: every account it paused taken back in, each under a key of its own. One the server turns down
-// fails the undo, which then says it may not all be undone.
+// The inverse of a pause: every account it paused taken back in, each under a key of its own, and none it found paused
+// already. One the server turns down fails the undo, which then says it may not all be undone.
 async function resume(paused: Plan<Supplier, unknown>, { reason }: { reason: string }) {
-  const back = planOf(paused.steps.map((step) => step.item).filter((supplier) => paused.answers.has(supplier.id)));
+  const back = planOf(
+    paused.steps.map((step) => step.item).filter((supplier) => (paused.answers.get(supplier.id) as Paused)?.changed),
+  );
   const out = await runPlan(back, idOf, (supplier, key) => statusOf(supplier, "active", reason, key));
   if (out.data.refused.size > 0) throw new Error("not every account was resumed");
 }

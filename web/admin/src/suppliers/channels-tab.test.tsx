@@ -41,6 +41,7 @@ const refusal = (status: number) => ({
 });
 
 afterEach(() => {
+  for (const id of Object.keys(now)) delete now[id];
   for (const unmount of mounted.splice(0)) void unmount();
   vi.resetAllMocks();
 });
@@ -48,6 +49,8 @@ const mounted: (() => Promise<void>)[] = [];
 
 // The page with every read answered, but for an inbox summary given (a pending or failed reply) and a supplier whose
 // detail fails.
+// now is the status an account has at the server when its detail is read afresh, where it is not the listed one.
+const now: Record<string, Supplier["status"]> = {};
 async function page({ inbox, unread }: { inbox?: Promise<unknown>; unread?: string } = {}) {
   api.GET.mockImplementation((path: string, init?: { params?: { path?: { supplier_id?: string } } }) => {
     if (path === "/api/admin/v1/suppliers") return Promise.resolve(ok({ data: suppliers, next_cursor: null }));
@@ -56,7 +59,13 @@ async function page({ inbox, unread }: { inbox?: Promise<unknown>; unread?: stri
       if (id === unread) return Promise.resolve({ response: new Response(null, { status: 500 }) });
       const supplier = suppliers.find((one) => one.id === id);
       return Promise.resolve(
-        ok({ supplier, groups: [group(`${id}-g`)], credentials: [], unbound_keys: [], endpoints: [] }),
+        ok({
+          supplier: supplier && { ...supplier, status: now[id] ?? supplier.status },
+          groups: [group(`${id}-g`)],
+          credentials: [],
+          unbound_keys: [],
+          endpoints: [],
+        }),
       );
     }
     if (path === "/api/admin/v1/supplier-inbox/summary") return inbox ?? Promise.resolve(ok({ total: 0, kinds: {} }));
@@ -112,6 +121,29 @@ it("pauses only the picked accounts taking traffic, one request each under its o
     ["pacific", "paused"],
   ]);
   expect(new Set(sent.map((init) => init.params.header["Idempotency-Key"])).size).toBe(2);
+});
+
+it("undoes a pause only for the accounts it paused, not one another admin had paused by then", async () => {
+  const container = await page();
+  await tick(container, "North");
+  await tick(container, "Pacific");
+  await press(container, "Pause traffic");
+  const form = dialog();
+  // Another admin pauses North after the dialog opened: the pause then does nothing to it, and the server answers alike.
+  now.north = "paused";
+  api.PUT.mockImplementation((_, init) => Promise.resolve(ok({ ...north, status: init.body.status })));
+  await typeInto(form.querySelector("textarea") as HTMLTextAreaElement, "Maintenance");
+  await act(async () => form.querySelector<HTMLButtonElement>("button[type=submit]")?.click());
+  const undoButton = () =>
+    [...document.querySelectorAll<HTMLButtonElement>("[role=status] button")].find((b) => b.textContent === "Undo");
+  await vi.waitFor(() => expect(undoButton()).toBeDefined());
+  expect(api.PUT.mock.calls.map(([, init]) => init.params.path.supplier_id)).toEqual(["pacific"]);
+  api.PUT.mockClear();
+  await act(async () => undoButton()?.click());
+  await vi.waitFor(() => expect(api.PUT).toHaveBeenCalledTimes(1));
+  expect(api.PUT.mock.calls.map(([, init]) => [init.params.path.supplier_id, init.body.status])).toEqual([
+    ["pacific", "active"],
+  ]);
 });
 
 it("goes on past an account the server turns down and says so", async () => {

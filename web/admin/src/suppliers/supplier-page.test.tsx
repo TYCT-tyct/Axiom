@@ -178,6 +178,32 @@ it.each([
   );
 });
 
+it("tells a refusal and drops the done from the pick when the send again is a replay", async () => {
+  answer(() => undefined);
+  const again = group("again", { key_state: "pending" });
+  const replay = {
+    data: { group: fresh },
+    response: new Response(null, { status: 202, headers: { "Idempotency-Replayed": "true" } }),
+  };
+  api.POST.mockImplementation((_, init) =>
+    Promise.resolve(
+      init.params.path.group_id === "again"
+        ? { error: { error: { code: "conflict", message: "no" } }, response: new Response(null, { status: 409 }) }
+        : replay,
+    ),
+  );
+  const container = await render(<GroupsTab detail={detail({ groups: [inUse, fresh, again] })} />);
+  await tick(container, "free");
+  await tick(container, "again");
+  await press(container, "Take in");
+  await submit("Rotation");
+  await vi.waitFor(() => expect(document.body.textContent).toContain("again (failed)"));
+  const picked = [...container.querySelectorAll("tbody tr")].filter(
+    (row) => row.querySelector("[role=checkbox]")?.getAttribute("aria-checked") === "true",
+  );
+  expect(picked.map((row) => row.textContent?.includes("again"))).toEqual([true]);
+});
+
 const name = (pile: AdminSchemas["SupplierModelPile"], upstream: string, over: object = {}) => ({
   group_id: "vip",
   upstream_name: upstream,

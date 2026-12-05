@@ -58,3 +58,33 @@ export function modelState(
     }
   }
 }
+
+export const nameKey = (row: Pick<SupplierModel, "group_id" | "upstream_name">) =>
+  `${row.group_id}/${row.upstream_name}`;
+
+// How far along a name is: a name moves from unmatched through not listed and listed to in routing.
+const advance: Record<ModelState, number> = {
+  outdated: 0,
+  unmatched: 0,
+  unlisted: 1,
+  withdrawn: 2,
+  listedOff: 3,
+  inRoute: 4,
+};
+
+// accountNames is every name of the account with its state, one row to a (group, name). The four piles are read one
+// after another, so a name moved from one to another in between is in two reads, or an endpoint made after the pile
+// that lacks it was read is in the withdrawn ones too: the row kept is the most advanced, in the place the name was first
+// read.
+export function accountNames(names: readonly SupplierModel[], endpoints: readonly Endpoint[]) {
+  const byId = new Map(endpoints.map((endpoint) => [endpoint.id, endpoint] as const));
+  const rows = new Map<string, SupplierModel & { state: ModelState }>();
+  for (const row of [
+    ...names.map((name) => ({ ...name, state: modelState(name, byId) })),
+    ...withdrawnOf(names, endpoints).map((name) => ({ ...name, state: "withdrawn" as const })),
+  ]) {
+    const was = rows.get(nameKey(row));
+    if (!was || advance[row.state] > advance[was.state]) rows.set(nameKey(row), row);
+  }
+  return [...rows.values()];
+}

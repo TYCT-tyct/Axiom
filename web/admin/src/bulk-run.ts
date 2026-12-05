@@ -9,9 +9,10 @@ import type { TFunction } from "i18next";
 //   stopped it, sends the same requests under the same keys, and only for the items not yet answered;
 // - an item the server refuses on its own (a 4xx with a code: it is no longer in a state for this, it was removed, a
 //   limit) is kept with its error and the rest go on, as one item moving under the page must not stop the others;
-// - a refusal of the session (401, 403) or an answer that is not a refusal (no answer, a server failure) stops the run
-//   with a StoppedRun: the error ChangeDialog classifies as it would the cause, which also says what was done, where it
-//   stopped and what was not sent. What was done stays done on the server.
+// - a refusal of the session (401, 403), a rate limit (429: whether the item was done is then not known) or an answer
+//   that is not a refusal (no answer, a server failure) stops the run with a StoppedRun: the error ChangeDialog
+//   classifies as it would the cause, which also says what was done, where it stopped and what was not sent. What was
+//   done stays done on the server.
 type Step<T> = { item: T; key: string };
 
 // What a run has answered so far, by the item's ID, and what the server refused with its error.
@@ -41,8 +42,10 @@ export class StoppedRun<T> extends ApiError {
   }
 }
 
+// A 429 is not the item's refusal: the rate limit answers before the stored answer of the item's key is looked up, so a
+// send again after a lost answer meets it for an item the server may already have done. It stops the run as no answer.
 const ownRefusal = (error: unknown): error is ApiError =>
-  refused(error) && error instanceof ApiError && error.status !== 401 && error.status !== 403;
+  refused(error) && error instanceof ApiError && error.status !== 401 && error.status !== 403 && error.status !== 429;
 
 // runPlan sends the steps the plan has not answered, one after another, and keeps each answer, and each refusal with its
 // error, in the plan. replayed is true when every request done was the stored answer of an earlier try.

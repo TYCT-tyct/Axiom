@@ -86,7 +86,11 @@ type Props<Input, Out> = {
   reload?: () => void;
   // Says the result in a toast and closes the dialog, in place of showing done: for a change whose result needs no
   // reading. A result shown once, such as a secret, keeps to done.
-  toast?: (out: Out) => string;
+  toast?: (out: Out, replayed: boolean) => string;
+  // A replayed answer gets the line that nothing was done twice, in place of the toast. A change whose toast also moves
+  // the page on from what it did (the bulk changes: the picked ones done leave the pick, the refused say why) sets this
+  // and gets its toast with replayed told, so the replay is no less told than a first answer.
+  tellsReplay?: boolean;
   // The change's inverse, offered in the toast for five seconds. It is sent at once, with a key of its own and the
   // change's reason marked as the undo's, and no dialog: an answer that does not say it was done says it may have been.
   // Not offered for the kinds of change that have none (keepsNoUndo).
@@ -542,7 +546,7 @@ function Result({ replayed, verdict, children }: { replayed: boolean; verdict?: 
 // useToastResult is what a change with a toast does once it is done: says so, with the undo when there is one, and closes
 // the dialog. The undo goes out at once with a key of its own; it is not resent, so an answer that does not prove it
 // was refused says it may have been done, and the person checks the page rather than undoing again.
-function useToastResult<Input, Out>({ toast, undo: inverse, operation, onClose }: Props<Input, Out>) {
+function useToastResult<Input, Out>({ toast, tellsReplay, undo: inverse, operation, onClose }: Props<Input, Out>) {
   const undo = keepsNoUndo(operation) ? undefined : inverse;
   const { t } = useTranslation();
   const errors = useErrors();
@@ -562,7 +566,7 @@ function useToastResult<Input, Out>({ toast, undo: inverse, operation, onClose }
   };
   return (made: Made<Out>) => {
     if (!toast) return;
-    const message = made.replayed ? t("change.replayedToast") : toast(made.data);
+    const message = made.replayed && !tellsReplay ? t("change.replayedToast") : toast(made.data, made.replayed);
     say(message, {
       kind: "ok",
       action: undo ? { label: t("change.undo"), onClick: () => reverse(made, undo) } : undefined,
