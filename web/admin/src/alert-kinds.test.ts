@@ -37,16 +37,26 @@ function goFiles(dir: string): string[] {
   });
 }
 
-// The text between the bracket just before `from` and the one that closes it, strings skipped.
-function enclosed(text: string, from: number, open: string, close: string) {
+// The index of the quote that closes the Go string opening at `at` (an interpreted "…" with escapes, or a raw `…`).
+function stringEnd(text: string, at: number) {
+  const quote = text[at];
+  let end = at + 1;
+  while (end < text.length && text[end] !== quote) end += quote === '"' && text[end] === "\\" ? 2 : 1;
+  return end;
+}
+
+const isQuote = (c: string | undefined) => c === '"' || c === "`";
+
+// How a character moves the bracket depth, for brackets of any kind.
+const depthStep = (c: string | undefined) => ("([{".includes(c ?? " ") ? 1 : ")]}".includes(c ?? " ") ? -1 : 0);
+
+// The text after `from` up to the bracket that closes the one just before it, strings skipped.
+function enclosed(text: string, from: number) {
   let depth = 1;
   let at = from;
   for (; at < text.length && depth > 0; at++) {
-    const c = text[at];
-    if (c === '"' || c === "`") {
-      for (at++; at < text.length && text[at] !== c; at++) if (c === '"' && text[at] === "\\") at++;
-    } else if (c === open) depth++;
-    else if (c === close) depth--;
+    if (isQuote(text[at])) at = stringEnd(text, at);
+    else depth += depthStep(text[at]);
   }
   return text.slice(from, at - 1);
 }
@@ -57,15 +67,11 @@ function parts(text: string) {
   let depth = 0;
   let start = 0;
   for (let at = 0; at < text.length; at++) {
-    const c = text[at] ?? "";
-    if (c === '"') {
-      for (at++; at < text.length && text[at] !== '"'; at++) if (text[at] === "\\") at++;
-    } else if ("([{".includes(c)) depth++;
-    else if (")]}".includes(c)) depth--;
-    else if (c === "," && depth === 0) {
+    if (isQuote(text[at])) at = stringEnd(text, at);
+    else if (text[at] === "," && depth === 0) {
       out.push(text.slice(start, at).trim());
       start = at + 1;
-    }
+    } else depth += depthStep(text[at]);
   }
   out.push(text.slice(start).trim());
   return out.filter(Boolean);
@@ -77,48 +83,49 @@ const files = [...goFiles(join(repo, "internal")), ...goFiles(join(repo, "cmd"))
 const sources = files.map((file) => ({ path: relative(repo, file), text: readFileSync(file, "utf8") }));
 
 // The program's string constants, by name (const X = "…", and the names in a const ( … ) block).
-const constants = new Map<string, string>();
-for (const { text } of sources) {
+function constantsOf(text: string) {
   const blocks = [...text.matchAll(/^const \(([\s\S]*?)^\)/gm)].map((block) => block[1] ?? "");
   const singles = [...text.matchAll(/^const (\w+[^\n]*)$/gm)].map((line) => line[1] ?? "");
-  for (const line of [...blocks, ...singles].join("\n").split("\n")) {
-    const found = line.match(/^\s*(\w+)\s*(?:string\s*)?=\s*"([^"]*)"/);
-    if (found?.[1]) constants.set(found[1], found[2] ?? "");
-  }
+  return [...blocks, ...singles]
+    .join("\n")
+    .split("\n")
+    .map((line) => line.match(/^\s*(\w+)\s*(?:string\s*)?=\s*"([^"]*)"/))
+    .filter((found) => found?.[1])
+    .map((found) => [found?.[1] ?? "", found?.[2] ?? ""] as const);
+}
+const constants = new Map(sources.flatMap(({ text }) => constantsOf(text)));
+
+// The Kind of each signal literal (alert.Signal{…}) in a file.
+function signalKinds(text: string) {
+  return [...text.matchAll(/alert\.Signal\{/g)]
+    .map((match) => parts(enclosed(text, (match.index ?? 0) + match[0].length)).find((f) => f.startsWith("Kind:")))
+    .flatMap((field) => (field ? [field.slice("Kind:".length).trim()] : []));
 }
 
-// Every place a kind is given: its file and the expression.
-function sites() {
-  const found: { path: string; expr: string }[] = [];
-  for (const { path, text } of sources) {
-    for (const match of text.matchAll(/alert\.Signal\{/g)) {
-      const fields = parts(enclosed(text, (match.index ?? 0) + match[0].length, "{", "}"));
-      const kind = fields.find((field) => field.startsWith("Kind:"));
-      if (kind) found.push({ path, expr: kind.slice("Kind:".length).trim() });
-    }
-    for (const match of text.matchAll(/\.(Raise|RaiseOnce|Resolve)\(/g)) {
-      const args = parts(enclosed(text, (match.index ?? 0) + match[0].length, "(", ")"));
-      const expr = args[match[1] === "RaiseOnce" ? 1 : 0];
-      if (expr) found.push({ path, expr });
-    }
-  }
-  return found;
+// The kind argument of each Raise, RaiseOnce (whose first argument is the source) and Resolve in a file.
+function callKinds(text: string) {
+  return [...text.matchAll(/\.(Raise|RaiseOnce|Resolve)\(/g)]
+    .map((match) => parts(enclosed(text, (match.index ?? 0) + match[0].length))[match[1] === "RaiseOnce" ? 1 : 0])
+    .flatMap((expr) => (expr ? [expr] : []));
 }
+
+// Every place a kind is given, as "<file> <expression>", and the kind when it is written as a string or a constant.
+const sites = sources.flatMap(({ path, text }) =>
+  [...signalKinds(text), ...callKinds(text)].map((expr) => ({
+    site: `${path} ${expr}`,
+    written: expr.match(/^"([^"]*)"$/)?.[1] ?? constants.get(expr.replace(/^\w+\./, "")),
+  })),
+);
 
 function raisedKinds() {
-  const kinds = new Set<string>();
-  const unlisted: string[] = [];
-  const used = new Set<string>();
-  for (const { path, expr } of sites()) {
-    const written = expr.match(/^"([^"]*)"$/)?.[1] ?? constants.get(expr.replace(/^\w+\./, ""));
-    const listed = computed[`${path} ${expr}`];
-    if (written !== undefined) kinds.add(written);
-    else if (listed) {
-      used.add(`${path} ${expr}`);
-      for (const kind of listed) kinds.add(kind);
-    } else unlisted.push(`${path} ${expr}`);
-  }
-  return { kinds: [...kinds].sort(), unlisted, stale: Object.keys(computed).filter((site) => !used.has(site)) };
+  const written = sites.flatMap((one) => (one.written === undefined ? [] : [one.written]));
+  const others = sites.filter((one) => one.written === undefined).map((one) => one.site);
+  const listed = others.flatMap((site) => computed[site] ?? []);
+  return {
+    kinds: [...new Set([...written, ...listed])].sort(),
+    unlisted: others.filter((site) => !computed[site]),
+    stale: Object.keys(computed).filter((site) => !others.includes(site)),
+  };
 }
 
 it("reads every kind the program raises, and every computed one is listed", () => {
