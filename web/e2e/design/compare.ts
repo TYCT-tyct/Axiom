@@ -109,8 +109,10 @@ async function canvasRects(page: Page, ruling: Ruling, side: "board" | "page"): 
 const placeTolerance = 1;
 
 // moved names the boxes of a glyphs ruling that are not where the board's are: a different count, or a box whose
-// corner or size is off by more than the tolerance.
-function moved(ruling: Ruling, board: Rect[], page: Rect[]): string | undefined {
+// corner or size is off by more than the tolerance. Only the boxes in the viewport count: the shots hold nothing else.
+function moved(ruling: Ruling, sides: readonly [Rect[], Rect[]], width: number, height: number): string | undefined {
+  const seen = (box: Rect) => box.x < width && box.y < height && box.x + box.width > 0 && box.y + box.height > 0;
+  const [board, page] = sides.map((boxes) => boxes.filter(seen)) as [Rect[], Rect[]];
   const off = (a: Rect, b: Rect) =>
     (["x", "y", "width", "height"] as const).some((side) => Math.abs(a[side] - b[side]) > placeTolerance);
   if (board.length === page.length && page.every((box, i) => !off(board[i] as Rect, box))) return undefined;
@@ -260,7 +262,7 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
         `ruling "${ruling.basis}" excuses ${(share * 100).toFixed(1)}% of the viewport, over the ${maxRulingShare * 100}% one ruling may: narrow it, give the mock the board's data, or say where the region is compared instead (wide)`,
       );
     }
-    const away = ruling.glyphs && moved(ruling, ...sides);
+    const away = ruling.glyphs && moved(ruling, sides, width, height);
     if (away) faults.push(away);
   }
   const canvases = (side: "board" | "page") =>
