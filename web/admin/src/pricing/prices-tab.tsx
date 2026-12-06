@@ -63,7 +63,7 @@ export function PricesTab({ selected, onRules }: { selected: string | undefined;
         {(data) =>
           data.data ? (
             <>
-              <Card layout="flush">
+              <Card layout="flush" foot={t("pricing.sale.unit")}>
                 <PricesTable
                   rows={data.data}
                   slugOf={slugOf}
@@ -138,14 +138,14 @@ function PricesTable({
           from: "lg",
           width: 160,
           header: t("pricing.sale.cost"),
-          cell: (row) => <OneOf rows={previewOf(row)}>{(found) => <Price schedule={found.cost} />}</OneOf>,
+          cell: (row) => <OneOf rows={previewOf(row)}>{(found) => <Price compact schedule={found.cost} />}</OneOf>,
         },
         {
           key: "current",
           from: "sm",
           width: 160,
           header: t("pricing.sale.current"),
-          cell: (row) => <Price schedule={row.current_schedule} />,
+          cell: (row) => <Price compact schedule={row.current_schedule} />,
         },
         { key: "new", width: 160, header: t("pricing.sale.new"), cell: (row) => <NewPrice row={row} /> },
         {
@@ -197,7 +197,7 @@ function NewPrice({ row }: { row: Publication }) {
       {t("pricing.sale.unchanged")}
     </Text>
   ) : (
-    <Price schedule={row.schedule} />
+    <Price compact schedule={row.schedule} />
   );
 }
 

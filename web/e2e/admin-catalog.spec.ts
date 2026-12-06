@@ -324,7 +324,7 @@ test.describe("pricing", () => {
     await expect(h1(page, zhText("nav.pricing"))).toBeVisible();
     const rules = page.getByRole("table", { name: words("pricing.rules.title") });
     await expect(rules.getByRole("row")).toHaveCount(state.rules.length + 1);
-    await expect(page.getByText(zhText("pricing.off")).first()).toBeVisible();
+    await expect(rules.getByRole("switch", { checked: false }).first()).toBeVisible();
 
     await press(page, "pricing.rule.new").click();
     await dialog(page).getByLabel(words("pricing.rule.target")).selectOption("author");
