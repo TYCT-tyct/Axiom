@@ -135,6 +135,30 @@ function once<T>(make: () => T): () => T {
   };
 }
 
+// shortMoments writes a moment as a list's older times are written, "11-23 13:41" or "Nov 23 13:41", the year first when it
+// is not the current one in that zone. No zone name: a list's column is one zone, and the full moment is in its title.
+function shortMoments(locale: string, zone: { timeZone: string }) {
+  const chinese = locale.startsWith("zh");
+  const parts = new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: chinese ? "2-digit" : "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    ...zone,
+  });
+  const fields = (value: Date) =>
+    Object.fromEntries(parts.formatToParts(value).map(({ type, value }) => [type, value])) as Record<string, string>;
+  return (value: Date, now: Date) => {
+    const { year, month, day, hour, minute } = fields(value);
+    const clock = `${hour}:${minute}`;
+    const dated = chinese ? `${month}-${day}` : `${month} ${Number(day)}`;
+    if (year === fields(now).year) return `${dated} ${clock}`;
+    return chinese ? `${year}-${dated} ${clock}` : `${dated}, ${year} ${clock}`;
+  };
+}
+
 // The formats a zone decides. A chart's axis and tooltip name a day or an hour, not a full moment, so they carry no zone
 // name; a tooltip that needs one uses dateTimeMinute.
 function zonedFormats(locale: string, timeZone: string) {
@@ -148,6 +172,8 @@ function zonedFormats(locale: string, timeZone: string) {
     times: dateTimes(locale, zone, true),
     // The same moment to the minute, for a list where seconds are noise; the page keeps the exact time in a title.
     minutes: dateTimes(locale, zone, false),
+    // Built when a list first writes a short moment: most pages never do.
+    shorts: once(() => shortMoments(locale, zone)),
     zoneName: (value: Date) => zones.formatToParts(value).find((part) => part.type === "timeZoneName")?.value,
   };
 }
@@ -253,6 +279,8 @@ function build(language: Language, timeZone: string | undefined) {
       const formats = at();
       return `${formats.minutes.format(value)} ${formats.zoneName(value)}`;
     },
+    // A moment as a list writes one that is not recent: "11-23 13:41", with the year when it is not this one.
+    shortDateTime: (value: Date, now = new Date()) => at().shorts()(value, now),
     // The short name of the zone dateTime uses, for a sentence that says which zone the page's times are in.
     zone: () => {
       const formats = at();
