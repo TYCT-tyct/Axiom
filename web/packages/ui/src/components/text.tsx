@@ -4,7 +4,8 @@ import { Icon, type IconName } from "./icon";
 import s from "./text.module.css";
 
 // Text is a run of words in one of the design's text styles, so a page names a style instead of writing one: its tone
-// (default --t1, muted --t2, faint --t3, or a state's text colour), its size (14px body or 12px small), medium weight
+// (default --t1, muted --t2, faint --t3, or a state's text colour), its size (14px body, 12px small, or the size of
+// what it sits in, a table row's 14px that is 12px on a phone), medium weight
 // for a sub-heading, tabular figures for numbers, and the element it is (a paragraph, a span, or an h3 under a card's
 // title), with an optional icon before the words. breaks keeps the line breaks a text came with; prose limits the line to a readable measure. Long values wrap anywhere rather than widen the page; lines cuts a
 // long text to two lines with an ellipsis, the whole of it still in the DOM for a screen reader and in title for hover.
@@ -24,7 +25,7 @@ export function Text({
 }: {
   as?: "p" | "span" | "h3" | "div";
   tone?: "default" | "muted" | "faint" | "ok" | "warn" | "bad";
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "inherit";
   medium?: boolean;
   numeric?: boolean;
   nowrap?: boolean;
@@ -40,7 +41,7 @@ export function Text({
       className={classes(
         s.root,
         s[tone],
-        s[size],
+        size === "inherit" ? undefined : s[size],
         medium && s.medium,
         numeric && s.numeric,
         nowrap && s.nowrap,

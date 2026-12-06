@@ -8,14 +8,15 @@ import {
   DataState,
   EmptyState,
   Field,
+  Grid,
   LinkButton,
   LoadMore,
   Select,
-  Sparkline,
   Stack,
   Table,
   Td,
   Text,
+  TrendFigure,
   useBoardMedia,
   useFormat,
 } from "@axiom/ui";
@@ -28,7 +29,6 @@ import { paymentCurrencies } from "../credit-read";
 import { exchangeHistoryQuery, exchangeRatesQuery } from "../finance-queries";
 import { Code, Head, Time } from "../parts";
 import { below, rateText, type Way, way } from "../pricing/rate-text";
-import s from "./exchange-rates.module.css";
 
 type Rate = AdminSchemas["ExchangeRate"];
 type Input = Omit<AdminSchemas["ExchangeRateInput"], "reason">;
@@ -97,7 +97,7 @@ function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (p
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <div className={s.cards}>
+    <Grid columns="1:1">
       {rows.map((row) => {
         const read = way(row);
         return (
@@ -122,7 +122,7 @@ function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (p
           </Card>
         );
       })}
-    </div>
+    </Grid>
   );
 }
 
@@ -142,32 +142,24 @@ function Recent({ rate, read, onHistory }: { rate: Rate; read: ReturnType<typeof
   const low = versions.reduce<Way | undefined>((a, b) => (a && !below(b, a) ? a : b), undefined);
   const high = versions.reduce<Way | undefined>((a, b) => (a && !below(a, b) ? a : b), undefined);
   return (
-    <>
-      <div className={s.rate}>
-        <b className={s.big}>{rateText(read.numerator, read.denominator)}</b>
-        {versions.length > 0 ? (
-          <Sparkline
-            values={versions.map((one) => Number(one.numerator) / Number(one.denominator))}
-            width={200}
-            height={44}
-          />
-        ) : null}
-      </div>
-      <div className={s.range}>
-        <span>
+    <TrendFigure
+      value={rateText(read.numerator, read.denominator)}
+      values={versions.map((one) => Number(one.numerator) / Number(one.denominator))}
+      start={
+        <>
           {versions.length > 0 ? `${t("exchangeRates.recent", { count: versions.length })} · ` : null}
           <LinkButton onClick={onHistory}>{t("exchangeRates.history")}</LinkButton>
-        </span>
-        {low && high ? (
-          <span>
-            {t("exchangeRates.range", {
+        </>
+      }
+      end={
+        low && high
+          ? t("exchangeRates.range", {
               low: rateText(low.numerator, low.denominator),
               high: rateText(high.numerator, high.denominator),
-            })}
-          </span>
-        ) : null}
-      </div>
-    </>
+            })
+          : undefined
+      }
+    />
   );
 }
 

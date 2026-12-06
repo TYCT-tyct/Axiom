@@ -2,6 +2,8 @@
    :disabled state on top of the board's .sw2.qsw (AxApp/regions.css). */
 .root {
   box-shadow: inset 0 0 0 1px var(--ctl-line);
+  /* On the middle of the line it sits in, as the board's .sw2 in a table row. */
+  vertical-align: middle;
 }
 
 .root::before {
@@ -21,9 +23,4 @@
 .root:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-/* In the admin's rows a switch sits on the middle of the line, as the board's .sw2. */
-:global([data-admin]) .root {
-  vertical-align: middle;
 }

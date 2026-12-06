@@ -1,0 +1,33 @@
+/* A figure with its recent line (the admin's .adfx body): the figure in large type beside the line, and under them two
+   notes, one at each end. */
+.figure {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.value {
+  display: flex;
+  align-items: baseline;
+  height: 36px;
+  font-size: 24px;
+  line-height: 36px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: var(--fs12);
+  color: var(--t2);
+}
+
+.foot > :last-child {
+  font-variant-numeric: tabular-nums;
+}

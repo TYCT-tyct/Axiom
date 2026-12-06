@@ -71,6 +71,7 @@ export { Glyph, type GlyphName } from "./components/glyph";
 export { Icon } from "./components/icon";
 export { Id, IdText } from "./components/id";
 export { ImageBox } from "./components/image-box";
+export { Initial } from "./components/initial";
 export { InlineError } from "./components/inline-error";
 export { type Ask, LanguagePanel, LanguageSelect } from "./components/language-list";
 export { LanguageToast } from "./components/language-toast";
@@ -83,6 +84,7 @@ export { Logo } from "./components/logo";
 export { Menu } from "./components/menu";
 export { Metric } from "./components/metric";
 export { MetricStrip, type StripItem } from "./components/metric-strip";
+export { ModelMark } from "./components/model-mark";
 export {
   ModelCatalog,
   ModelFilterForm,
@@ -170,6 +172,7 @@ export { Timeline, type TimelineStep } from "./components/timeline";
 export { Toast } from "./components/toast";
 export { Tooltip } from "./components/tooltip";
 export { TrendChart } from "./components/trend-chart";
+export { TrendFigure } from "./components/trend-figure";
 export { UnsavedBar } from "./components/unsaved-bar";
 export { LoadingSlot } from "./components/use-loading-timing";
 export { moneyInput, parseMoney, setViewerTimeZone, useFormat } from "./format";

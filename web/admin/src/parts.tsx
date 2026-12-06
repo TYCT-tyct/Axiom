@@ -17,14 +17,13 @@ import {
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatJSON } from "./lossless";
-import mark from "./model-mark.module.css";
 import named from "./named.module.css";
 import { shortId } from "./orders/states";
 
 export { toInstant, toLocalInput } from "@axiom/app";
 // Under the names the admin's pages use: a row of the things a page offers (Actions), what is known about one thing
 // (Facts), and an identifier or name the system gives (Code).
-export { Cluster as Actions, Facts, Mono as Code, PageBody } from "@axiom/ui";
+export { Cluster as Actions, Facts, ModelMark, Mono as Code, PageBody } from "@axiom/ui";
 
 // SubLine is a cell's second line: when, through which merchant, the quote beside an amount, a provider's reference.
 export function SubLine({ children }: { children: ReactNode }) {
@@ -58,18 +57,6 @@ export function Named({
         </span>
         {sub ? <span className={named.sub}>{sub}</span> : null}
       </span>
-    </span>
-  );
-}
-
-// ModelMark is a model in a list as the boards draw one: its square, then its slug in the mono face, with the tags that
-// mark it after.
-export function ModelMark({ slug, tags }: { slug: string; tags?: ReactNode }) {
-  return (
-    <span className={mark.model}>
-      <i aria-hidden="true" />
-      <Mono>{slug}</Mono>
-      {tags}
     </span>
   );
 }

@@ -294,6 +294,6 @@
 }
 
 /* The opener of a muted cell (the admin's td.mut: a list's order number) is muted with it. */
-:global([data-admin]) :global(.mut) > .opener {
+.muted > .opener {
   color: inherit;
 }
