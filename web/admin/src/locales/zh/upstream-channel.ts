@@ -251,7 +251,12 @@ export default {
     noEstimate: "没有算出来的",
   },
   settings: {
-    account: "上游账号",
+    connection: "连接",
+    origin: "站点地址",
+    money: "钱",
+    name: "名字",
+
+    account: "账号",
     login: "登录",
     loginNote: "{{account}}，用来读余额、分组和模型",
     loginAction: "更新登录",
@@ -267,7 +272,7 @@ export default {
     credential: "凭证",
     credentialNote: "{{account}}，{{count}} 个区域",
     replace: "更换凭证",
-    remove: "移除上游账号",
+    remove: "移除这个账号",
     removeNote: "线路、端点和上游 Key 会一起删掉，不能恢复。使用记录和成本账会保留",
     removeAction: "移除",
     facts: "基本信息",

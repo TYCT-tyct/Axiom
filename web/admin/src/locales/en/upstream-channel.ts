@@ -255,7 +255,12 @@ export default {
     noEstimate: "Nothing estimated",
   },
   settings: {
-    account: "Upstream account",
+    connection: "Connection",
+    origin: "Site address",
+    money: "Money",
+    name: "Name",
+
+    account: "Account",
     login: "Sign-in",
     loginNote: "{{account}}, used to read the balance, groups and models",
     loginAction: "Update the sign-in",
@@ -271,7 +276,7 @@ export default {
     credential: "Credential",
     credentialNote: "{{account}}, {{count}} regions",
     replace: "Replace the credential",
-    remove: "Remove the upstream account",
+    remove: "Remove this account",
     removeNote: "Its lines, endpoints and upstream keys go with it, for good. Usage records and cost entries stay",
     removeAction: "Remove",
     facts: "About",
