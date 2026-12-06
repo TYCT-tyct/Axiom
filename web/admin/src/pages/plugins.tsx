@@ -33,6 +33,7 @@ import { PageBody } from "../parts";
 import { type AdminPlugin, adminPlugins, notBuilt, pluginCallMatches } from "../plugins";
 import { adminCallsQuery, fileParserSettingsQuery, searchSettingsQuery } from "../queries";
 import { AddEngineButton, SearchSettings } from "../search-settings";
+import { usePageScope } from "../setting-rows";
 
 type Stat = AdminSchemas["PluginStat"];
 type Call = AdminSchemas["AdminCallSummary"];
@@ -58,10 +59,12 @@ export default function Plugins() {
   const router = useRouter();
   const pathname = useLocation({ select: (location) => location.pathname });
   const tab = tabs.find((item) => pathname.endsWith(item.to)) ?? tabs[0];
+  const reach = usePageScope("platform");
   return (
     <PageBody>
       <PageHead
         title={t("shell.nav.plugins")}
+        scope={tab.key === "overview" ? undefined : reach}
         actions={tab.key === "web" ? <AddEngineButton /> : tab.key === "file" ? <TestParserButton /> : undefined}
       />
       <PageTabs

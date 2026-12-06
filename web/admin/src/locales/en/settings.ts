@@ -129,8 +129,9 @@ export default {
       "People who sign in only with {{provider}} and set no password will not be able to sign in; they have to recover by email first.",
     domainWarn: "After the sign-in domain changes, every passkey that people have set up stops working.",
     providerConfigure: "Configure",
-    providerEdit: "Replace application",
-    providerRemove: "Turn off",
+    providerEdit: "Replace secret",
+    providerRemove: "Remove",
+    clientIdLine: "Client ID",
     providerDialog: "{{provider}} application",
     providerIntro:
       "The client ID and secret of the OAuth application this site registered with the provider. The secret is sealed on arrival and never shown again.",

@@ -9,11 +9,11 @@ import {
   Field,
   Fieldset,
   Grid,
+  Reminder,
   Select,
   SettingRow,
   Stack,
   Switch,
-  Tag,
   Text,
 } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -161,7 +161,17 @@ function Engines({ view, choose }: { view: Settings; choose: (open: Open) => voi
       {engines.map((engine) => (
         <SettingRow
           key={engine.id}
-          title={engine.name}
+          title={
+            <>
+              {engine.name}
+              {engine.default ? (
+                <>
+                  {" "}
+                  <Reminder kind="default" />
+                </>
+              ) : null}
+            </>
+          }
           detail={
             <>
               <Code>{engine.url}</Code>
@@ -174,7 +184,6 @@ function Engines({ view, choose }: { view: Settings; choose: (open: Open) => voi
             </>
           }
         >
-          {engine.default ? <Tag>{t("settings.search.default")}</Tag> : null}
           <Switch
             label={t(engine.enabled ? "settings.search.disableNamed" : "settings.search.enableNamed", {
               name: engine.name,

@@ -13,6 +13,8 @@ import {
   PageHead,
   Select,
   Stack,
+  Table,
+  Td,
   useFormat,
 } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -22,7 +24,7 @@ import { ChangeDialog } from "../change";
 import en from "../locales/en/rate-limits";
 import settingWords from "../locales/settings";
 import zh from "../locales/zh/rate-limits";
-import { Code, Facts, PageBody } from "../parts";
+import { Code, Head, PageBody } from "../parts";
 import { type RateTarget, rateLimitQuery, rateTargets } from "../policy-queries";
 import { PageScope, useCardScope, usePageScope } from "../setting-rows";
 
@@ -126,25 +128,49 @@ function Allowance({ path }: { path: RateTarget }) {
 function Current({ path, view }: { path: RateTarget; view: AdminSchemas["RateLimitView"] }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<"edit" | "remove">();
   const count = (value: number | null | undefined) =>
     value == null ? t("rateLimits.inherits") : value === 0 ? t("rateLimits.unlimited") : format.number(value);
   return (
     <>
-      <Facts
-        title={t("rateLimits.allowance")}
-        actions={
-          <ActionButton icon="pencil" onClick={() => setEditing(true)}>
-            {t("rateLimits.edit")}
-          </ActionButton>
-        }
-        rows={[
-          [t("rateLimits.id"), <Code key="id">{path.id}</Code>],
-          [t("rateLimits.own"), count(view.requests)],
-          [t("rateLimits.effective"), count(view.effective_requests)],
-        ]}
-      />
-      {editing ? <Edit path={path} own={view.requests} onClose={() => setEditing(false)} /> : null}
+      <Card title={t("rateLimits.allowance")} layout="flush">
+        <Table label={t("rateLimits.allowance")}>
+          <Head
+            cols={[
+              [t("rateLimits.id"), { main: true }],
+              t("rateLimits.target"),
+              [t("rateLimits.own"), { align: "end" }],
+              [t("rateLimits.effective"), { align: "end" }],
+            ]}
+            action
+          />
+          <tbody>
+            <tr>
+              <Td main>
+                <Code>{path.id}</Code>
+              </Td>
+              <Td>{t(`rateLimits.targets.${path.target}`)}</Td>
+              <Td align="end">{count(view.requests)}</Td>
+              <Td align="end">{count(view.effective_requests)}</Td>
+              <Td actions>
+                <ActionButton size="sm" onClick={() => setEditing("edit")}>
+                  {t("rateLimits.edit")}
+                </ActionButton>
+                <ActionButton
+                  size="sm"
+                  variant="gho"
+                  disabled={view.requests == null}
+                  onClick={() => setEditing("remove")}
+                >
+                  {t("rateLimits.remove")}
+                </ActionButton>
+              </Td>
+            </tr>
+          </tbody>
+        </Table>
+      </Card>
+      {editing === "edit" ? <Edit path={path} own={view.requests} onClose={() => setEditing(undefined)} /> : null}
+      {editing === "remove" ? <Remove path={path} own={view.requests} onClose={() => setEditing(undefined)} /> : null}
     </>
   );
 }
@@ -163,7 +189,7 @@ function Edit({ path, own, onClose }: { path: RateTarget; own?: number | null; o
   return (
     <ChangeDialog
       operation={`rate-limit:${path.target}:${path.id}`}
-      title={t("rateLimits.edit")}
+      title={t("rateLimits.editTitle")}
       action={t("rateLimits.save")}
       intro={<Code>{path.id}</Code>}
       fields={(error) => (
@@ -186,6 +212,32 @@ function Edit({ path, own, onClose }: { path: RateTarget; own?: number | null; o
       done={() => <p>{t("rateLimits.saved")}</p>}
       toast={() => t("rateLimits.saved")}
       // the inverse of a limit is the one it replaced
+      undo={(_, context) => put(path, own ?? null, context)}
+      onClose={onClose}
+    />
+  );
+}
+
+// Remove drops the limit set on the object, so it follows the one above it again; putting the old number back undoes it.
+function Remove({ path, own, onClose }: { path: RateTarget; own?: number | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <ChangeDialog
+      operation={`rate-limit:${path.target}:${path.id}:remove`}
+      title={t("rateLimits.remove")}
+      action={t("rateLimits.remove")}
+      intro={<Code>{path.id}</Code>}
+      diff={[
+        {
+          label: t("rateLimits.own"),
+          before: own === undefined || own === null ? "" : String(own),
+          after: t("rateLimits.inherits"),
+        },
+      ]}
+      read={() => ({})}
+      send={(_, context) => put(path, null, context)}
+      done={() => <p>{t("rateLimits.removed")}</p>}
+      toast={() => t("rateLimits.removed")}
       undo={(_, context) => put(path, own ?? null, context)}
       onClose={onClose}
     />

@@ -2,6 +2,7 @@ import { useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { DefaultsTab } from "../routing/defaults-tab";
 import { PresetsTab } from "../routing/presets-tab";
+import { usePageScope } from "../setting-rows";
 import { TabbedPage, useTabs } from "../tabbed-page";
 import SourceClasses from "./source-classes";
 
@@ -11,6 +12,7 @@ export default function Routing() {
   const { t } = useTranslation();
   const search = useSearch({ from: "/app/routing" });
   const tab: "presets" | "defaults" | "sources" = search.tab ?? "presets";
+  const reach = usePageScope("platform");
   const tabs = useTabs(
     "/routing",
     [
@@ -21,7 +23,12 @@ export default function Routing() {
     tab,
   );
   return (
-    <TabbedPage title={t("routingPresets.title")} label={t("routingPresets.tabs.label")} tabs={tabs}>
+    <TabbedPage
+      title={t("routingPresets.title")}
+      label={t("routingPresets.tabs.label")}
+      tabs={tabs}
+      scope={tab === "defaults" ? reach : undefined}
+    >
       {tab === "presets" ? <PresetsTab selected={search.preset} /> : null}
       {tab === "defaults" ? <DefaultsTab /> : null}
       {tab === "sources" ? <SourceClasses /> : null}

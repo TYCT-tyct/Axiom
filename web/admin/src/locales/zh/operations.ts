@@ -3,7 +3,7 @@ export default {
     cardLede: "每个 agent 一个凭证，决定它能读取和提出什么",
     unavailableTitle: "此节点不提供运营凭证",
     unavailableBody: "当前节点尚未启用运营凭证管理接口，请稍后再查看。",
-    listTitle: "凭证列表",
+    listTitle: "凭证",
     new: "新建凭证",
     emptyTitle: "还没有运营凭证",
     emptyBody: "新建凭证后，运营 agent 即可按所授权限与站点范围访问管理接口。",
@@ -72,7 +72,7 @@ export default {
     unavailable: "此节点不提供该项设置。",
     rev: "版本 {{rev}}",
     cap: {
-      title: "资金操作上限",
+      title: "资金上限",
       description:
         "控制供应商充值、账户加额度与订单退款的自主放行上限和硬上限；超出自主上限需人工审批，超出硬上限直接拒绝。",
       new: "新增上限",

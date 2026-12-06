@@ -20,7 +20,7 @@ export function SettingRow({
   flash = false,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   detail?: ReactNode;
   as?: "div" | "li";
   dirty?: boolean;

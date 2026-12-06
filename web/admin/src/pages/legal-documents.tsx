@@ -1,16 +1,17 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
-import { useErrors } from "@axiom/app";
+import { useErrors, useSession } from "@axiom/app";
 import { Dialog } from "@axiom/boards/ds";
 import { ActionButton, Card, DataState, EmptyState, LoadMore, Select, Table, Td, Text, TextArea } from "@axiom/ui";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "../change";
 import en from "../locales/en/legal-documents";
 import settingWords from "../locales/settings";
 import zh from "../locales/zh/legal-documents";
-import { Actions, Head, Time } from "../parts";
+import { Head, Time } from "../parts";
 import { legalDocumentQuery } from "../policy-queries";
+import { accountQuery } from "../queries";
 import { useCardScope } from "../setting-rows";
 import { SiteContentPage } from "../site-content-page";
 
@@ -22,31 +23,52 @@ export const messages = {
 
 type Document = AdminSchemas["LegalDocument"];
 
+const kinds = ["terms", "privacy"] as const;
+const languages = ["zh", "en"] as const;
+type Kind = (typeof kinds)[number];
+type Language = (typeof languages)[number];
+// What the publish dialog opens on: the document and language of the row it was opened from, or the first of each.
+type Target = { kind?: Kind; locale?: Language };
+
 export default function LegalDocuments() {
   const { t } = useTranslation();
+  const [publishing, setPublishing] = useState<Target>();
+  const site = useQuery(accountQuery(useSession().account));
   return (
-    <SiteContentPage title={t("shell.nav.legal")} scope="site">
-      {(siteId) => <History siteId={siteId} />}
+    <SiteContentPage
+      title={t("shell.nav.legal")}
+      scope="site"
+      actions={
+        site.isSuccess ? (
+          <ActionButton variant="pri" icon="plus" onClick={() => setPublishing({})}>
+            {t("legalDocs.publish")}
+          </ActionButton>
+        ) : undefined
+      }
+    >
+      {(siteId) => (
+        <>
+          <History siteId={siteId} publish={setPublishing} />
+          {publishing ? <Publish siteId={siteId} target={publishing} onClose={() => setPublishing(undefined)} /> : null}
+        </>
+      )}
     </SiteContentPage>
   );
 }
 
-function History({ siteId }: { siteId: string }) {
+function History({ siteId, publish }: { siteId: string; publish: (target: Target) => void }) {
   const { t } = useTranslation();
   const cardScope = useCardScope("site");
   const query = useInfiniteQuery(legalDocumentQuery(siteId));
   const [selected, setSelected] = useState<Document>();
-  const [publishing, setPublishing] = useState(false);
   const rows = query.data?.pages.flatMap((page) => page.documents) ?? [];
   return (
     <>
-      {query.isSuccess ? (
-        <Actions>
-          <ActionButton variant="pri" icon="plus" onClick={() => setPublishing(true)}>
-            {t("legalDocs.publish")}
-          </ActionButton>
-        </Actions>
-      ) : null}
+      <Card layout="flush" scope={cardScope}>
+        <DataState query={query}>
+          {() => <Current documents={rows} more={query.hasNextPage} select={setSelected} publish={publish} />}
+        </DataState>
+      </Card>
       <Card title={t("legalDocs.history")} layout="flush" scope={cardScope}>
         <DataState query={query} isEmpty={() => rows.length === 0} empty={<EmptyState title={t("legalDocs.empty")} />}>
           {() => <Versions documents={rows} select={setSelected} />}
@@ -65,8 +87,63 @@ function History({ siteId }: { siteId: string }) {
           </Text>
         </Dialog>
       ) : null}
-      {publishing ? <Publish siteId={siteId} onClose={() => setPublishing(false)} /> : null}
     </>
+  );
+}
+
+// The newest version of each document in each language (the board's table): the history is newest first, so the first
+// of a pair is its current one. A pair not among the loaded versions is unpublished only once every page is loaded.
+function Current({
+  documents,
+  more,
+  select,
+  publish,
+}: {
+  documents: Document[];
+  more: boolean;
+  select: (document: Document) => void;
+  publish: (target: Target) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Table label={t("legalDocs.current")}>
+      <Head
+        cols={[
+          [t("legalDocs.kind"), { main: true }],
+          t("legalDocs.locale"),
+          t("legalDocs.current"),
+          [t("legalDocs.publishedAt"), { from: "sm" }],
+        ]}
+        action
+      />
+      <tbody>
+        {kinds.flatMap((kind) =>
+          languages.map((locale) => {
+            const current = documents.find(
+              (document) => document.kind === kind && (document.locale ?? "zh") === locale,
+            );
+            return (
+              <tr key={`${kind}/${locale}`}>
+                <Td main>{t(`legalDocs.kinds.${kind}`)}</Td>
+                <Td>{t(`legalDocs.languages.${locale}`)}</Td>
+                <Td>{current?.version ?? (more ? "—" : t("legalDocs.unpublished"))}</Td>
+                <Td from="sm">{current ? <Time at={current.published_at} /> : "—"}</Td>
+                <Td actions>
+                  {current ? (
+                    <ActionButton size="sm" onClick={() => select(current)}>
+                      {t("legalDocs.read")}
+                    </ActionButton>
+                  ) : null}
+                  <ActionButton size="sm" onClick={() => publish({ kind, locale })}>
+                    {t("legalDocs.publish")}
+                  </ActionButton>
+                </Td>
+              </tr>
+            );
+          }),
+        )}
+      </tbody>
+    </Table>
   );
 }
 
@@ -104,7 +181,7 @@ function Versions({ documents, select }: { documents: Document[]; select: (docum
   );
 }
 
-function Publish({ siteId, onClose }: { siteId: string; onClose: () => void }) {
+function Publish({ siteId, target, onClose }: { siteId: string; target: Target; onClose: () => void }) {
   const { t } = useTranslation();
   return (
     <ChangeDialog
@@ -113,7 +190,7 @@ function Publish({ siteId, onClose }: { siteId: string; onClose: () => void }) {
       action={t("legalDocs.publish")}
       intro={<p>{t("legalDocs.publishIntro")}</p>}
       warn={t("legalDocs.publishWarn")}
-      fields={(error) => <PublishFields error={error} />}
+      fields={(error) => <PublishFields error={error} target={target} />}
       read={({ kind, locale, body }): Omit<AdminSchemas["LegalDocumentPublish"], "reason"> | Problem => {
         if ((kind !== "terms" && kind !== "privacy") || (locale !== "zh" && locale !== "en") || !body?.trim()) {
           return { problem: t("legalDocs.invalid") };
@@ -136,7 +213,7 @@ function Publish({ siteId, onClose }: { siteId: string; onClose: () => void }) {
   );
 }
 
-function PublishFields({ error }: { error: unknown }) {
+function PublishFields({ error, target }: { error: unknown; target: Target }) {
   const { t } = useTranslation();
   const errors = useErrors();
   return (
@@ -144,11 +221,13 @@ function PublishFields({ error }: { error: unknown }) {
       <Select
         label={t("legalDocs.kind")}
         name="kind"
+        defaultValue={target.kind}
         options={(["terms", "privacy"] as const).map((value) => ({ value, label: t(`legalDocs.kinds.${value}`) }))}
       />
       <Select
         label={t("legalDocs.locale")}
         name="locale"
+        defaultValue={target.locale}
         options={(["zh", "en"] as const).map((value) => ({ value, label: t(`legalDocs.languages.${value}`) }))}
       />
       <TextArea

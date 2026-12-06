@@ -16,12 +16,12 @@ export default {
   signIn: {
     domain: "域名和通行密钥",
     providers: "第三方登录",
-    providersLede: "用户可以用这些账号直接登录，第一次登录时自动建账号",
+    providersLede: "第一次登录时自动建账号",
   },
   registration: {
     entry: "注册入口",
     bot: "防止批量注册",
-    domains: "邮箱域名",
+    domains: "邮箱域名名单",
     domainsLede: "限制同一个域名的批量注册，或只允许指定域名的邮箱",
     codes: "注册码",
     codesLede: "仅限邀请时，注册要填一个有效的注册码",

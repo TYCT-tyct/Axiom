@@ -18,7 +18,7 @@ export default {
   signIn: {
     domain: "Domain and passkeys",
     providers: "Third-party sign-in",
-    providersLede: "People can sign in with these accounts directly; an account is made the first time",
+    providersLede: "An account is made the first time someone signs in",
   },
   registration: {
     entry: "Sign-up",
