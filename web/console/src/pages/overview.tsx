@@ -10,7 +10,7 @@ import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Announcements } from "../announcements";
-import { useWide } from "../board";
+import { useTabletUp } from "../board";
 import { useBoardData } from "./overview-data";
 import type { KeyAlert } from "./overview-key-alert";
 import { phoneYearOf, useYear } from "./overview-year-view";
@@ -25,7 +25,7 @@ export { warmOverview as warm } from "./overview-data";
 export default function Overview() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const wide = useWide();
+  const wide = useTabletUp();
   const format = useFormat();
   const utc = useFormat("UTC");
   const data = useBoardData(t);

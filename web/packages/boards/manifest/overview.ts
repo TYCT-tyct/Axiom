@@ -154,6 +154,8 @@ function overviewRegion(board: string): Region {
     ...(year ? { classes: { yearTipCls: ["on"] } } : {}),
     // The board draws the status dot green or idle; a bad last hour needs its own.
     css: {
+      // A narrow frame (the tablet's, with a scrollbar) squeezes the axis under the bars; a label stays on one line.
+      ".ov .qlvx span": "white-space:nowrap",
       ".ov .qlvd.bad": "background:color-mix(in srgb,var(--bad) 14%,transparent)",
       ".ov .qlvd.bad i": "background:var(--bad);animation:none",
       // The towers' faces take the colours the page gives each day (--yl, --yr, --yt on its group); the board's own

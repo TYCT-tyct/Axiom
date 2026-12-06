@@ -108,7 +108,7 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => () => Promise.resolve(),
   Link: (props: { children: ReactNode }) => props.children,
 }));
-vi.mock("../board", () => ({ useWide: () => true }));
+vi.mock("../board", () => ({ useTabletUp: () => true }));
 vi.mock("@axiom/app", async (importOriginal) => (await import("../testing")).everyPermission(importOriginal));
 
 setUpPages();
