@@ -34,17 +34,19 @@
   grid-column: 1 / -1;
 }
 
+/* In the rail a group's name gives way to 8 above its entries, and a line across the top of every group after the first
+   (.adapp.cold .adnvg > .adng, .adnvg + .adnvg). */
 .root[data-line] .label {
-  height: 12px;
+  height: 8px;
   color: transparent;
 }
 
 .root[data-line] .label::after {
   content: "";
   position: absolute;
-  top: 50%;
-  right: 10px;
-  left: 10px;
+  top: 0;
+  right: 0;
+  left: 0;
   height: var(--bw);
   background: var(--line);
 }

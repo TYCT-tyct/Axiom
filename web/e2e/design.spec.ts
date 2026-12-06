@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { type Browser, expect, type Page, type TestInfo, test } from "@playwright/test";
 import { adminUrl, apps } from "./apps.ts";
 import { type BoardScene, openBoard } from "./design/board.ts";
-import { type Comparison, compare, shot } from "./design/compare.ts";
+import { type Comparison, compare, covered, maxRulingShare, shot } from "./design/compare.ts";
 import { fontsLoaded, pageFonts } from "./design/fonts.ts";
 import { type Ruling, rulings } from "./design/rulings.ts";
 import { type Stage, settle, stage } from "./design/stage.ts";
@@ -56,7 +56,7 @@ async function readyBoard(browser: Browser, board: BoardScene, staged: Stage) {
 }
 
 // The page side: the scene's mocks and session, opened, with no request pending, its fonts loaded and settled.
-async function readyPage(page: Page, design: DesignScene, staged: Stage, language?: "zh" | "en") {
+async function readyPage(page: Page, design: DesignScene, staged: Stage, language?: "zh" | "en", board?: Page) {
   const scene = design.suite.scenes.find((s) => s.name === design.scene);
   if (!scene) throw new Error(`${design.suite.app} has no scene ${design.scene}`);
   await page.setViewportSize(staged.viewport);
@@ -64,7 +64,7 @@ async function readyPage(page: Page, design: DesignScene, staged: Stage, languag
   if (language) await page.addInitScript((value) => localStorage.setItem("axiom.language", value), language);
   await stage(page, staged);
   const state = await design.suite.prepare(page, scene);
-  design.account?.(state);
+  await design.account?.(state, board);
   await scene.open(page);
   // The shell reserves a stable scrollbar gutter (ui/css/base.css) that the boards, which scroll inside their frame,
   // never have: 15px of the page would be compared with the board's content. Set through the CSSOM, which the policy allows.
@@ -118,14 +118,14 @@ for (const design of designScenes) {
         const name = [design.name, width, scheme, languages.length > 1 && language].filter(Boolean).join(" ");
         const key = name.replaceAll(" ", "-");
         scenario(name, async ({ browser, page }, info) => {
-          const staged = view(Number(width), board.height, scheme);
+          const staged = { ...view(Number(width), board.height, scheme), time: design.time ?? demoTime };
           const opened = await readyBoard(
             browser,
             { ...board, props: { ...board.props, ...design.schemes[scheme] } },
             staged,
           );
           try {
-            await readyPage(page, design, staged, language);
+            await readyPage(page, design, staged, language, opened.page);
             const used = rulings.filter((ruling) => ruling.scene === (design.rulingsOf ?? design.name));
             await omit(opened.page, used);
             await design.prepareComparison?.(opened.page, page, language ?? "zh");
@@ -280,6 +280,35 @@ class Component extends DCLogic {
     const unruled = await compare(board.page, page.page, [], "tool-unruled", info);
     expect(unruled.error).toContain("pixels");
     expect(unruled.differentPixels).toBe(40 * 40);
+    await board.close();
+    await page.close();
+  });
+
+  test("fails a ruling that excuses more of the viewport than the cap, unless it names where it is compared", async ({
+    browser,
+  }, info) => {
+    // The union of a ruling's boxes, clipped to the viewport: two overlapping squares, and a box partly outside.
+    expect(
+      covered(
+        [
+          { x: 0, y: 0, width: 100, height: 100 },
+          { x: 48, y: 48, width: 100, height: 100 },
+          { x: 180, y: 0, width: 100, height: 20 },
+        ],
+        200,
+        200,
+      ),
+    ).toBe((10_000 + 10_000 - 52 * 52 + 20 * 20) / 40_000);
+    const board = await openFixture(browser, info, { props: { icon: "a" } });
+    const page = await openFixture(browser, info, { props: { icon: "b" } });
+    // A band 200px tall is 22% of the 1440x900 viewport; the icon inside it differs, and the band excuses it.
+    const band = { x: 0, y: 0, width: 1440, height: 200 };
+    const ruling = { scene: "", basis: "band", board: band, page: band };
+    const capped = await compare(board.page, page.page, [ruling], "tool-wide", info);
+    expect(capped.error).toContain(`over the ${maxRulingShare * 100}%`);
+    expect(capped.excusedShare).toBeCloseTo(200 / 900, 2);
+    const named = await compare(board.page, page.page, [{ ...ruling, wide: "elsewhere" }], "tool-wide-named", info);
+    expect(named.error).toBeUndefined();
     await board.close();
     await page.close();
   });

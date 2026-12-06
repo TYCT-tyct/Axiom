@@ -235,6 +235,12 @@
   background: var(--selected);
 }
 
+/* The board's tr.addim: the row's text, its names too, in --t2. */
+.dim > td,
+.dim > td :is(b, button) {
+  color: var(--t2);
+}
+
 /* A header with a tip on how it is worked out: its words underlined in dashes (the design's 列名下有一条虚线). */
 .hint {
   text-decoration: underline dashed var(--line3);

@@ -14,7 +14,22 @@ type Region = { selector: string } | { canvas: string } | { x: number; y: number
 // where the board's do, one for one.
 // omitted: the page leaves the board's region out and what follows closes up, so the comparison takes the region out of
 // the board's layout too (design.spec.ts) and compares what follows where the page puts it. Only for a board selector.
-export type Ruling = { scene: string; basis: string; board?: Region; page?: Region; glyphs?: true; omitted?: true };
+// columns: the ruling names a table column whose content is the product's, which in an auto-layout table shares out the
+// table's width differently and so moves every other column; the board's table then takes the page's column widths
+// (compare.ts), so the other columns, their rows and cells are still compared where the page draws them.
+// wide: where the region is compared instead, for a ruling whose boxes cover more of the viewport than compare.ts allows
+// one ruling (the console shell excuses the page in its frame, which each page's own scene compares). Without it such a
+// ruling fails the comparison: a region that large hides the drawing of everything in it.
+export type Ruling = {
+  scene: string;
+  basis: string;
+  board?: Region;
+  page?: Region;
+  glyphs?: true;
+  omitted?: true;
+  columns?: true;
+  wide?: string;
+};
 
 const spaceSwitch = ".gbar .qbc > .pw:first-child, .gbar > .qbcp";
 
@@ -150,7 +165,9 @@ export const rulings: Ruling[] = [
     scene: "console preferences",
     basis:
       "the language is the site's searchable list, not the board's two buttons, and the time zone a select with each zone's local time, not the board's picker of five (frontend.md「外观和语言」)",
-    ...both(".p-prefs .qrow:nth-child(2) .qrc, .p-prefs .qrow:nth-child(3) .qrc, .p-prefs .qrow:nth-child(3) .qrl span"),
+    ...both(
+      ".p-prefs .qrow:nth-child(2) .qrc, .p-prefs .qrow:nth-child(3) .qrc, .p-prefs .qrow:nth-child(3) .qrl span",
+    ),
   },
   ...accountShell("console security"),
   {

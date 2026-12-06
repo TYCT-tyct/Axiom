@@ -5,6 +5,7 @@ import { usePricePolicy } from "./admin-finance-api.ts";
 import { adminSuite } from "./admin-scenes.ts";
 import { subscriptionsOf } from "./admin-subscriptions-api.ts";
 import type { BoardScene } from "./design/board.ts";
+import { type BoardData, boardAccounts, boardData, boardNow, boardUsers } from "./design-admin-data.ts";
 import { type DesignScene, demoTime } from "./design-map.ts";
 
 // The admin's pages against the AxAdmin boards (docs/frontend.md「截图对比」). The three boards are one Component at three
@@ -77,24 +78,6 @@ function boardPlans(state: unknown) {
   }
 }
 
-// The people the board gives platform roles to (林知远 管理员, 陈雨桐 客服, 沈青 只读审计), among the mocked users.
-function boardPeople(state: unknown) {
-  const users = (state as AdminState).users;
-  const grants: [number, string[], number][] = [
-    [0, ["admin"], 0],
-    [1, ["support"], 8],
-    [2, ["viewer"], 160],
-  ];
-  for (const [at, roles, minutes] of grants) {
-    const user = users[at];
-    if (user)
-      Object.assign(user, {
-        platform_roles: roles,
-        last_active_at: new Date(Date.now() - minutes * 60_000).toISOString(),
-      });
-  }
-}
-
 // The paid batches the page asks for are those of its last day, by the page's clock, which a scene fixes at the boards' own
 // "today" (demoTime); the mocked batches are dated by this computer's, so they are moved to the page's day.
 function boardBatches(state: unknown) {
@@ -103,8 +86,13 @@ function boardBatches(state: unknown) {
   });
 }
 
+// What a scene changes in the mocked state: terms of its own, or the board's demo data put in by an adapter
+// (design-admin-data.ts), in which case both sides run at the board's own "now".
+type Terms = ((state: unknown) => void) | { board: (state: AdminState, ad: BoardData) => void };
+const fromBoard = (board: (state: AdminState, ad: BoardData) => void): Terms => ({ board });
+
 // [design scene, admin scene, the board's page, fonts.json page, the board's terms for the mocked state]
-const adminPages: [string, string, Go | { page: string }, string, ((state: unknown) => void)?][] = [
+const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
   ["admin pricing-policy", "pricing-policy", ["pricing", { tab: "policy" }], "admin/pages/pricing", boardPolicy],
   ["admin suppliers", "suppliers", ["suppliers", { tab: "list" }], "admin/pages/suppliers"],
   ["admin upstream-keys", "upstream-keys", ["suppliers", { tab: "keys" }], "admin/pages/suppliers"],
@@ -118,9 +106,9 @@ const adminPages: [string, string, Go | { page: string }, string, ((state: unkno
   ["admin plugins", "plugins", ["plugins", { tab: "all" }], "admin/pages/plugins"],
   ["admin monitor", "monitor", ["ops", { tab: "live" }], "admin/pages/monitor"],
   ["admin alert-events", "alert-events", ["ops", { tab: "alerts" }], "admin/pages/alert-events"],
-  ["admin users", "users", ["users", { tab: "users" }], "admin/pages/users", boardPeople],
-  ["admin user-accounts", "user-accounts", ["users", { tab: "accts" }], "admin/pages/users"],
-  ["admin user-roles", "user-roles", ["users", { tab: "grants" }], "admin/pages/users", boardPeople],
+  ["admin users", "users", ["users", { tab: "users" }], "admin/pages/users", fromBoard(boardUsers)],
+  ["admin user-accounts", "user-accounts", ["users", { tab: "accts" }], "admin/pages/users", fromBoard(boardAccounts)],
+  ["admin user-roles", "user-roles", ["users", { tab: "grants" }], "admin/pages/users", fromBoard(boardUsers)],
   [
     "admin subscription-plans",
     "subscription-plans",
@@ -151,7 +139,7 @@ const adminPages: [string, string, Go | { page: string }, string, ((state: unkno
   ["admin mfa", "mfa", { page: "两步验证" }, "admin/auth/mfa"],
 ];
 
-export const adminDesignScenes: DesignScene[] = adminPages.map(([name, scene, go, page, account]) => ({
+export const adminDesignScenes: DesignScene[] = adminPages.map(([name, scene, go, page, terms]) => ({
   name,
   suite: adminSuite,
   scene,
@@ -159,6 +147,13 @@ export const adminDesignScenes: DesignScene[] = adminPages.map(([name, scene, go
   boards: adminBoards(go),
   schemes,
   textRasterization: "unhinted",
-  account,
+  account:
+    terms &&
+    (async (state: unknown, board?: Page) => {
+      if (!("board" in terms)) return terms(state);
+      if (!board) throw new Error(`${name} reads the board's demo data: open the board first`);
+      terms.board(state as AdminState, await boardData(board));
+    }),
+  time: terms && "board" in terms ? boardNow : undefined,
   prepareComparison: inAdminFaces,
 }));

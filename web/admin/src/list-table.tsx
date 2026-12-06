@@ -27,6 +27,7 @@ export function ListTable<T, V extends string = string>({
   selected,
   onOpen,
   select,
+  dim,
   empty,
   narrowed,
   toolbarEnd,
@@ -51,6 +52,7 @@ export function ListTable<T, V extends string = string>({
   onOpen?: (row: T) => void;
   // A tick on each row, for a list the page does bulk work on.
   select?: ComponentProps<typeof DataTable<T>>["select"];
+  dim?: ComponentProps<typeof DataTable<T>>["dim"];
   empty: { title: string; body: string };
   // Whether a search or a filter is on, which is why a list with nothing in it has nothing in it.
   narrowed: boolean;
@@ -104,6 +106,7 @@ export function ListTable<T, V extends string = string>({
                 selected={selected}
                 onOpen={onOpen}
                 select={select}
+                dim={dim}
               />
             )}
           </DataState>

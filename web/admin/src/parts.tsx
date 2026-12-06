@@ -1,9 +1,23 @@
 import { can, readForm, useSession } from "@axiom/app";
 import { CodeBlock } from "@axiom/boards/ds";
-import { ActionButton, Card, Cluster, Grid, Mono, Select, Stack, StatusDot, Text, Th, useFormat } from "@axiom/ui";
+import {
+  ActionButton,
+  Avatar,
+  Card,
+  Cluster,
+  Grid,
+  Mono,
+  Select,
+  Stack,
+  StatusDot,
+  Text,
+  Th,
+  useFormat,
+} from "@axiom/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatJSON } from "./lossless";
+import named from "./named.module.css";
 import { shortId } from "./orders/states";
 
 export { toInstant, toLocalInput } from "@axiom/app";
@@ -17,6 +31,23 @@ export function SubLine({ children }: { children: ReactNode }) {
     <Text as="div" size="sm" tone="faint">
       {children}
     </Text>
+  );
+}
+
+// Named is a list's first cell for a person or an account: its avatar, the name with the tags that mark it, and a second
+// line under it (an email, a kind).
+export function Named({ name, tags, sub }: { name: string; tags?: ReactNode; sub?: ReactNode }) {
+  return (
+    <span className={named.named}>
+      <Avatar name={name} size="sm" />
+      <span className={named.lines}>
+        <span className={named.name}>
+          {name}
+          {tags}
+        </span>
+        {sub ? <span className={named.sub}>{sub}</span> : null}
+      </span>
+    </span>
   );
 }
 

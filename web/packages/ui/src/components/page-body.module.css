@@ -26,9 +26,29 @@
   }
 }
 
+@media (min-width: 600px) and (max-width: 1099px) {
+  /* A tablet's cells are 10 apart, 20 in from the card's edges (.ad-t .adt th, td), the ticks' column too. */
+  .root table :is(th, td) {
+    padding-inline: 10px;
+  }
+
+  .root table :is(th, td):first-child {
+    padding-left: 20px;
+  }
+
+  .root table :is(th, td):last-child {
+    padding-right: 20px;
+  }
+}
+
 @media (max-width: 599px) {
   .root {
     padding: 14px 16px 132px;
+  }
+
+  /* A phone's rows are 56 tall, for the finger (.ad-p .adt td). */
+  .root table td {
+    height: 56px;
   }
 
   /* A phone's head (only what is beside the title, which is in the bar) sits 12 above the tabs, and the tabs, which run

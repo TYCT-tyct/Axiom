@@ -32,8 +32,11 @@ export type DesignScene = {
   languages?: ("zh" | "en")[];
   // The scene whose rulings apply, when this one is another language of it (rulings.ts names scenes, not languages).
   rulingsOf?: string;
-  // What the scene's mocked API state is changed to, before the page opens, so it holds the board's demo terms.
-  account?: (state: unknown) => void;
+  // What the scene's mocked API state is changed to, before the page opens, so it holds the board's demo terms; the board's
+  // page, already open, is there to read its own demo data from.
+  account?: (state: unknown, board?: Page) => void | Promise<void>;
+  // The clock of both sides when the board's demo data is dated around another day than demoTime.
+  time?: Date;
   prepareComparison?: (board: Page, page: Page, language: "zh" | "en") => Promise<void>;
   textRasterization?: "grayscale" | "unhinted";
 };
