@@ -39,8 +39,6 @@ function Proxies({ manage }: { manage: boolean }) {
   const exits = useQuery(credentialExitsQuery);
   const [editing, setEditing] = useState<Editing>();
   const proxies = list.data?.data ?? [];
-  // Follow the proxy in the fetched list, so a dialog opened on one that was removed meanwhile is not left open.
-  const target = editing && editing.kind !== "create" ? proxies.find((p) => p.id === editing.id) : undefined;
   const add = manage ? (
     <ActionButton variant="pri" icon="plus" onClick={() => setEditing({ kind: "create" })}>
       {t("egress.create")}
@@ -70,20 +68,27 @@ function Proxies({ manage }: { manage: boolean }) {
           )}
         </DataState>
       </section>
-      {editing?.kind === "create" ? <CreateProxy proxies={proxies} onClose={() => setEditing(undefined)} /> : null}
-      {target && editing?.kind === "edit" ? (
-        <EditProxy key={target.id} proxy={target} proxies={proxies} onClose={() => setEditing(undefined)} />
-      ) : null}
-      {target && editing?.kind === "remove" ? (
-        <RemoveProxy
-          key={target.id}
-          proxy={target}
-          use={usage(target, proxies, exits.data ?? [])}
-          onClose={() => setEditing(undefined)}
-        />
-      ) : null}
+      {editing && <ProxyDialog editing={editing} proxies={proxies} exits={exits} close={() => setEditing(undefined)} />}
     </PageBody>
   );
+}
+
+function ProxyDialog({
+  editing,
+  proxies,
+  exits,
+  close,
+}: {
+  editing: Editing;
+  proxies: Proxy[];
+  exits: Exits;
+  close: () => void;
+}) {
+  if (editing.kind === "create") return <CreateProxy proxies={proxies} onClose={close} />;
+  const target = proxies.find((proxy) => proxy.id === editing.id);
+  if (!target) return null;
+  if (editing.kind === "edit") return <EditProxy key={target.id} proxy={target} proxies={proxies} onClose={close} />;
+  return <RemoveProxy key={target.id} proxy={target} use={usage(target, proxies, exits.data ?? [])} onClose={close} />;
 }
 
 function ProxyTable({
@@ -107,16 +112,7 @@ function ProxyTable({
         {
           key: "name",
           header: t("egress.name"),
-          cell: (proxy) => (
-            <>
-              <b className="adb">{proxy.name}</b> <Code>{proxy.id}</Code>
-              {proxy.fallback_id && (
-                <Text size="sm" tone="muted">
-                  {t("egress.fallbackIs", { id: proxy.fallback_id })}
-                </Text>
-              )}
-            </>
-          ),
+          cell: (proxy) => <ProxyName proxy={proxy} />,
         },
         { key: "scheme", header: t("egress.scheme"), cell: (proxy) => <Code>{proxy.scheme}</Code> },
         {
@@ -158,6 +154,20 @@ function ProxyTable({
           : []),
       ]}
     />
+  );
+}
+
+function ProxyName({ proxy }: { proxy: Proxy }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <b className="adb">{proxy.name}</b> <Code>{proxy.id}</Code>
+      {proxy.fallback_id && (
+        <Text size="sm" tone="muted">
+          {t("egress.fallbackIs", { id: proxy.fallback_id })}
+        </Text>
+      )}
+    </>
   );
 }
 
