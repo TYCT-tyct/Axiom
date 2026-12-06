@@ -64,6 +64,17 @@ function boardPolicy(state: unknown) {
 // [design scene, admin scene, the board's page, fonts.json page, the board's terms for the mocked state]
 const adminPages: [string, string, Go | { page: string }, string, ((state: unknown) => void)?][] = [
   ["admin pricing-policy", "pricing-policy", ["pricing", { tab: "policy" }], "admin/pages/pricing", boardPolicy],
+  ["admin suppliers", "suppliers", ["suppliers", { tab: "list" }], "admin/pages/suppliers"],
+  ["admin upstream-keys", "upstream-keys", ["suppliers", { tab: "keys" }], "admin/pages/suppliers"],
+  ["admin supplier", "supplier", ["supplier:harbor"], "admin/pages/supplier"],
+  ["admin routing-models", "routing", ["routing", { tab: "models" }], "admin/pages/routing"],
+  ["admin routing-presets", "routing-presets", ["routing", { tab: "presets" }], "admin/pages/routing"],
+  ["admin routing-sources", "routing-source-classes", ["routing", { tab: "sources" }], "admin/pages/routing"],
+  ["admin pricing", "pricing", ["pricing", { tab: "publish" }], "admin/pages/pricing"],
+  ["admin pricing-rules", "pricing-rules", ["pricing", { tab: "rules" }], "admin/pages/pricing"],
+  ["admin exchange-rates", "exchange-rates", ["pricing", { tab: "fx" }], "admin/pages/pricing"],
+  ["admin plugins", "plugins", ["plugins", { tab: "all" }], "admin/pages/plugins"],
+  ["admin monitor", "monitor", ["ops", { tab: "live" }], "admin/pages/monitor"],
   ["admin alert-events", "alert-events", ["ops", { tab: "alerts" }], "admin/pages/alert-events"],
   ["admin sign-in", "sign-in", { page: "登录" }, "admin/auth/sign-in"],
   ["admin mfa", "mfa", { page: "两步验证" }, "admin/auth/mfa"],
