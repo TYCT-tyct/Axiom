@@ -1,11 +1,11 @@
-import { Card, Table, Td, Th, Tick } from "@axiom/ui";
+import { Card, Table, Tick } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
+import s from "./role-matrix.module.css";
 
 // What each built-in platform role may do, as the baseline migration of the accounts module gives them
 // (internal/accounts/migrations/00049_baseline.sql, the rows of accounts.roles): the permission names each role holds.
-// No operation reads the roles, and a platform can edit a role or add one, so this is the roles as they are made, and the
-// page says so. A line of the table is a capability and the permissions that grant it; a role has the capability when it
-// holds all of them. The names match the contract's x-axiom-permission.
+// No operation reads the roles, so this is the roles as they are made. The names match the contract's
+// x-axiom-permission.
 const roles = {
   admin: [
     "users.view",
@@ -32,14 +32,15 @@ const roles = {
 type Role = keyof typeof roles;
 const columns = Object.keys(roles) as Role[];
 
+// The design's seven lines (用户管理, 平台角色): a line names several capabilities, and a role has the line when it holds
+// every permission they need, so a tick never claims more than the migration gives.
 const capabilities = [
+  { key: "read", needs: ["sites.manage", "calls.search", "audit.view"] },
   { key: "users", needs: ["users.view"] },
-  { key: "calls", needs: ["calls.search"] },
-  { key: "audit", needs: ["audit.view"] },
-  { key: "supply", needs: ["suppliers.view", "catalog.view", "pricing.view"] },
-  { key: "manageUsers", needs: ["users.manage", "credits.grant"] },
-  { key: "manageSupply", needs: ["suppliers.manage", "catalog.manage", "pricing.manage"] },
-  { key: "approve", needs: ["operations.approve", "operations.manage"] },
+  { key: "manageUsers", needs: ["credits.grant", "users.manage"] },
+  { key: "payments", needs: ["sites.manage"] },
+  { key: "manageSupply", needs: ["suppliers.manage", "catalog.manage", "pricing.manage", "sites.manage"] },
+  { key: "approve", needs: ["operations.approve"] },
   { key: "settings", needs: ["sites.manage", "platform_grants.manage"] },
 ] as const;
 
@@ -50,22 +51,26 @@ export const holds = (role: Role, needs: readonly string[]) =>
 export function RoleMatrix() {
   const { t } = useTranslation();
   return (
-    <Card title={t("users.roles.matrixTitle")} lede={t("users.roles.matrixLede")} layout="flush">
+    <Card title={t("users.roles.matrixTitle")} layout="flush">
       <Table label={t("users.roles.matrixTitle")}>
         <thead>
           <tr>
-            <Th />
+            <th />
             {columns.map((role) => (
-              <Th key={role}>{t(`users.roles.names.${role}`)}</Th>
+              <th key={role} className={s.role}>
+                {t(`users.roles.names.${role}`)}
+              </th>
             ))}
           </tr>
         </thead>
         <tbody>
           {capabilities.map((capability) => (
             <tr key={capability.key}>
-              <Td>{t(`users.roles.can.${capability.key}`)}</Td>
+              <td className={s.capability}>{t(`users.roles.can.${capability.key}`)}</td>
               {columns.map((role) => (
-                <Td key={role}>{holds(role, capability.needs) ? <Tick label={t("users.roles.yes")} /> : null}</Td>
+                <td key={role} className={s.role}>
+                  {holds(role, capability.needs) ? <Tick label={t("users.roles.yes")} /> : null}
+                </td>
               ))}
             </tr>
           ))}
