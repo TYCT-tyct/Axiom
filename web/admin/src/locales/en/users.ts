@@ -118,6 +118,8 @@ export default {
       manageSupply: "Change upstreams, models, routing and prices",
       approve: "Approve the operations agent’s proposals",
       settings: "Change settings, grant platform roles",
+      calls: "Search the usage log",
+      supply: "See upstreams, models and prices",
     },
   },
   col: {

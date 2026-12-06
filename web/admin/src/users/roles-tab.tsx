@@ -39,7 +39,7 @@ function roleColumns(t: TFunction, self: string, open: (user: User) => void): Co
     {
       key: "active",
       header: t("users.col.lastActive"),
-      from: "lg",
+      from: "sm",
       muted: true,
       cell: (user) => <ListTime at={user.last_active_at} />,
     },

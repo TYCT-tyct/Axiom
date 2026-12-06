@@ -175,7 +175,8 @@ const ways: Record<Way, (batch: Batch) => boolean> = {
 };
 
 // The design's columns of a paid batch: the batch, the account, what it gave and where it came from, an online batch's
-// order as the link that opens it. What is left of a batch and when it expires are not in the contract.
+// order as the link that opens it, and when it was paid where the design has its expiry. What is left of a batch and
+// when it expires are not in the contract.
 export function batchColumns(t: TFunction, format: Format): Columns<Batch> {
   return [
     { key: "id", header: t("orders.paidBatches.col.id"), cell: (batch) => <ShortId id={batch.id} /> },
@@ -205,6 +206,15 @@ export function batchColumns(t: TFunction, format: Format): Columns<Batch> {
         ) : (
           "—"
         ),
+    },
+    {
+      key: "at",
+      header: t("orders.paidBatches.col.at"),
+      align: "end",
+      from: "lg",
+      muted: true,
+      cell: (batch) => <ListTime at={batch.created_at} />,
+      sort: (batch) => Date.parse(batch.created_at),
     },
   ];
 }

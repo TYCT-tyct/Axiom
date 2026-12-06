@@ -32,9 +32,10 @@ const roles = {
 type Role = keyof typeof roles;
 const columns = Object.keys(roles) as Role[];
 
-// The design's seven lines (用户管理, 平台角色): a line names several capabilities, and a role has the line when it holds
-// every permission they need, so a tick never claims more than the migration gives.
-const capabilities = [
+// The design's seven lines (用户管理, 平台角色), then the two the built-in roles hold apart from them (support searches
+// calls, the viewer reads the supply): a line names several capabilities, and a role has the line when it holds every
+// permission they need, so a tick never claims more than the migration gives, nor leaves out what a role may do.
+export const capabilities = [
   { key: "read", needs: ["sites.manage", "calls.search", "audit.view"] },
   { key: "users", needs: ["users.view"] },
   { key: "manageUsers", needs: ["credits.grant", "users.manage"] },
@@ -42,6 +43,8 @@ const capabilities = [
   { key: "manageSupply", needs: ["suppliers.manage", "catalog.manage", "pricing.manage", "sites.manage"] },
   { key: "approve", needs: ["operations.approve"] },
   { key: "settings", needs: ["sites.manage", "platform_grants.manage"] },
+  { key: "calls", needs: ["calls.search"] },
+  { key: "supply", needs: ["suppliers.view", "catalog.view", "pricing.view"] },
 ] as const;
 
 export const holds = (role: Role, needs: readonly string[]) =>

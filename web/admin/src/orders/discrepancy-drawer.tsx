@@ -8,6 +8,7 @@ import { discrepancyQuery } from "../finance-queries";
 import { formatJSON } from "../lossless";
 import { Code, State } from "../parts";
 import { type IdDrawer, RowDrawer } from "../row-drawer";
+import { discrepancyKind } from "./discrepancy-kinds";
 import { shortId } from "./states";
 
 type Row = AdminSchemas["PaymentDiscrepancy"];
@@ -43,7 +44,7 @@ export function DiscrepancyDrawer({ id, keys, select }: IdDrawer) {
   return (
     <RowDrawer
       title={t("discrepancies.drawerTitle", { id: shortId(row.id) })}
-      subtitle={row.kind}
+      subtitle={discrepancyKind(t, row.kind)}
       keys={keys}
       selected={id}
       select={select}

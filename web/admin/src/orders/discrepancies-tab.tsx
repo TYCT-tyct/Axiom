@@ -9,6 +9,7 @@ import { type Columns, ListTable } from "../list-table";
 import { ListTime, ShortId, State } from "../parts";
 import { useSelected } from "../row-drawer";
 import { DiscrepancyDrawer } from "./discrepancy-drawer";
+import { discrepancyKind } from "./discrepancy-kinds";
 
 type Discrepancy = AdminSchemas["PaymentDiscrepancy"];
 type Standing = "all" | (typeof discrepancyStates)[number];
@@ -20,7 +21,7 @@ function discrepancyColumns(t: TFunction): Columns<Discrepancy> {
     { key: "id", from: "sm", header: t("discrepancies.col.id"), cell: (row) => <ShortId id={row.id} /> },
     { key: "order", from: "lg", header: t("discrepancies.col.order"), cell: (row) => <ShortId id={row.order_id} /> },
     { key: "account", header: t("discrepancies.col.account"), cell: (row) => <ShortId id={row.account_id} /> },
-    { key: "kind", header: t("discrepancies.kind"), cell: (row) => row.kind ?? "—" },
+    { key: "kind", header: t("discrepancies.kind"), cell: (row) => discrepancyKind(t, row.kind) },
     {
       key: "created",
       from: "lg",
@@ -34,7 +35,9 @@ function discrepancyColumns(t: TFunction): Columns<Discrepancy> {
       header: t("discrepancies.status"),
       cell: (row) =>
         row.state ? (
-          <State tone={row.state === "open" ? "warn" : "neutral"}>{t(`discrepancies.state.${row.state}`)}</State>
+          <State tone={row.state === "open" ? "warn" : "neutral"} tinted>
+            {t(`discrepancies.state.${row.state}`)}
+          </State>
         ) : (
           "—"
         ),

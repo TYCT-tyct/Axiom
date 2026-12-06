@@ -96,6 +96,10 @@ export function boardRefunds(state: AdminState, ad: BoardData) {
 
 const disputeStates: Record<string, Schemas["PaymentDiscrepancy"]["state"]> = { 待调查: "open", 已调查: "resolved" };
 
+// The code the payments module records for each of the board's differences (internal/payments/credit.go): a payment the
+// channel confirmed that credited nothing, and amounts that differ.
+const disputeKinds: Record<string, string> = { d0077: "unmatched_payment", d0076: "amount_mismatch" };
+
 // boardDiscrepancies puts the board's payment differences (订单, 支付差异) in place of the mocked one.
 export function boardDiscrepancies(state: AdminState, ad: BoardData) {
   useDiscrepancies(
@@ -105,7 +109,7 @@ export function boardDiscrepancies(state: AdminState, ad: BoardData) {
       site_id: state.siteId,
       account_id: boardAccount(row.acct),
       order_id: `ord_${pad(Number(row.order.replace(/\D/g, "")))}` as Schemas["OrderId"],
-      kind: row.kind,
+      kind: disputeKinds[row.id] ?? "amount_mismatch",
       state: disputeStates[row.st],
       created_at: at(row.at),
       detail: { note: row.detail },
@@ -172,11 +176,23 @@ const auditActions: Record<string, string> = {
   "修改运营 agent": "agent_limits.set",
 };
 
+// What a change is made to, by its action, as the API names it: a kind and an ID, never a name.
+function auditTarget(state: AdminState, action: string, n: number) {
+  const kind =
+    action.startsWith("site") || action.startsWith("rate_limit") || action.startsWith("agent_limits")
+      ? "site"
+      : action === "credit.add"
+        ? "account"
+        : action.split(".")[0];
+  const id = kind === "site" ? state.siteId : kind === "account" ? boardAccount("a3") : uuid(16, n + 1);
+  return { target_kind: kind, target_id: id };
+}
+
 // boardAudit puts the board's log (操作日志) in place of the mocked entries: the board's people by their user IDs, the
 // operations agent by its credential's.
 export function boardAudit(state: AdminState, ad: BoardData) {
   const people = new Map(ad.users.map((user, i) => [user.n, userId(i + 1)]));
-  state.audit = (ad.audit as unknown as BoardAudit[]).map((entry) => {
+  state.audit = (ad.audit as unknown as BoardAudit[]).map((entry, n) => {
     const agent = entry.who.includes("agent");
     return {
       id: boardUuid(12, entry.id),
@@ -184,8 +200,7 @@ export function boardAudit(state: AdminState, ad: BoardData) {
       actor_id: agent ? `opc_${pad(1)}` : (people.get(entry.who) ?? userId(9)),
       action: auditActions[entry.act] ?? entry.act,
       module: "admin",
-      target_kind: "",
-      target_id: entry.obj,
+      ...auditTarget(state, auditActions[entry.act] ?? "", n),
       reason: entry.why || undefined,
       at: at(entry.at),
       site_id: state.siteId,

@@ -9,10 +9,22 @@ import { refundTone } from "./states";
 type Refund = AdminSchemas["PaymentRefund"];
 
 // The refunds tab's columns, as the design's: the refund, the account, what was asked for, why, when, and where it
-// stands. The order, the channel and the cash are the drawer's.
+// stands; the refund keeps its order and channel under it, and the amount the cash, each cell two lines in the row.
 export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
   return [
-    { key: "refund", header: t("orders.refund.col.refund"), cell: (refund) => <ShortId id={refund.id} /> },
+    {
+      key: "refund",
+      header: t("orders.refund.col.refund"),
+      cell: (refund) => (
+        <span className={s.two}>
+          <ShortId id={refund.id} />
+          <span>
+            {t("orders.refund.col.order")} <ShortId id={refund.order_id} />
+            {refund.via === "offline" ? ` · ${t("orders.refund.viaOffline")}` : ""}
+          </span>
+        </span>
+      ),
+    },
     {
       key: "account",
       header: t("orders.refund.col.account"),
@@ -22,7 +34,12 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
       key: "amount",
       header: t("orders.refund.col.asked"),
       align: "end",
-      cell: (refund) => <span className={s.strong}>{refund.credits ? format.money(refund.credits) : "—"}</span>,
+      cell: (refund) => (
+        <span className={s.two}>
+          <span className={s.strong}>{refund.credits ? format.money(refund.credits) : "—"}</span>
+          {refund.amount ? <span>{format.pay(refund.amount)}</span> : null}
+        </span>
+      ),
     },
     {
       key: "reason",
@@ -45,7 +62,11 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
     {
       key: "state",
       header: t("orders.refund.col.state"),
-      cell: (refund) => <State tone={refundTone(refund)}>{refundStateText(t, refund)}</State>,
+      cell: (refund) => (
+        <State tone={refundTone(refund)} tinted>
+          {refundStateText(t, refund)}
+        </State>
+      ),
     },
   ];
 }
