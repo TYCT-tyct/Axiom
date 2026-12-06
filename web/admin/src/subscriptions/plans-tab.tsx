@@ -133,6 +133,29 @@ function Price({ text }: { text: string }) {
 
 const day = 86_400;
 
+// What share of all active subscriptions a plan holds: a bar as wide as the card, the percentage under its end.
+function ShareBar({ share }: { share: AdminSchemas["SubscriptionPlanShare"] }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  return (
+    <div className={s.share}>
+      <span
+        className={s.bar}
+        role="progressbar"
+        aria-label={t("subscriptions.plan.share")}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={share.share_bp / 100}
+      >
+        <i style={{ width: `${share.share_bp / 100}%` }} />
+      </span>
+      <Text size="sm" tone="muted" numeric>
+        {t("subscriptions.plan.shareOf", { percent: format.number(Math.round(share.share_bp / 100)) })}
+      </Text>
+    </div>
+  );
+}
+
 function PlanCard({
   plan,
   share,
@@ -182,23 +205,7 @@ function PlanCard({
             : []),
         ]}
       />
-      {share ? (
-        <div className={s.share}>
-          <span
-            className={s.bar}
-            role="progressbar"
-            aria-label={t("subscriptions.plan.share")}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={share.share_bp / 100}
-          >
-            <i style={{ width: `${share.share_bp / 100}%` }} />
-          </span>
-          <Text size="sm" tone="muted" numeric>
-            {t("subscriptions.plan.shareOf", { percent: format.number(Math.round(share.share_bp / 100)) })}
-          </Text>
-        </div>
-      ) : null}
+      {share ? <ShareBar share={share} /> : null}
       {onEdit ? (
         <div className={s.foot}>
           <ActionButton aria-label={t("subscriptions.editNamed", { name: plan.name })} onClick={onEdit}>
