@@ -25,6 +25,7 @@ export const core = {
     orders: "订单",
     statement: "额度流水",
     notifications: "通知",
+    preferences: "外观和语言",
     settings: "设置",
     security: "账户与安全",
     managementKeys: "管理 Key",

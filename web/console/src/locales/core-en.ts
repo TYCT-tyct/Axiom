@@ -25,6 +25,7 @@ export const core = {
     orders: "Orders",
     statement: "Statement",
     notifications: "Notifications",
+    preferences: "Appearance and language",
     settings: "Settings",
     security: "Account & security",
     managementKeys: "Management keys",

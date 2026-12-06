@@ -4,7 +4,7 @@
 import type { Messages } from "@axiom/ui";
 
 export const zh = {
-  description: "个人资料、外观语言与扣费偏好。",
+  description: "个人资料与扣费偏好。",
   profile: {
     avatarLabel: "头像",
     name: "名字",
@@ -36,30 +36,17 @@ export const zh = {
     registered: "注册时间",
   },
   appearance: {
-    title: "外观与语言",
-    description: "只影响你自己看到的界面；更改立即生效，时区、表格密度和路径图标只保存在这个浏览器里。",
     themeTitle: "外观",
     system: "跟随系统",
-    systemHint: "跟随操作系统深浅色",
     light: "浅色",
-    lightHint: "始终使用浅色界面",
     dark: "深色",
-    darkHint: "始终使用深色界面",
-    languageTitle: "语言",
-    zoneTitle: "时区（只改时间怎么显示，按天的统计仍按 UTC 日）",
+    zoneLabel: "时区",
+    zoneHint: "日志和图表里的时间；按天的统计仍按 UTC 日",
     zoneSystem: "跟随浏览器（{{zone}}）",
     densityTitle: "表格密度",
-    comfortable: "舒适",
-    comfortableHint: "表格行高较大，一行一行看得清",
+    comfortable: "舒展",
     compact: "紧凑",
-    compactHint: "表格行更矮，一屏看到更多行",
-    pathIconsTitle: "顶栏路径图标",
-    pathIconsOn: "显示图标",
-    pathIconsOnHint: "顶栏路径的每一步前面带图标",
-    pathIconsOff: "隐藏图标",
-    pathIconsOffHint: "顶栏路径只显示文字",
-    current: "当前",
-    select: "切换",
+    pathIconsTitle: "顶栏路径显示图标",
   },
   billing: {
     title: "扣费顺序",
@@ -94,7 +81,7 @@ export const zh = {
 };
 
 export const en: Messages<typeof zh> = {
-  description: "Profile, appearance, language, and funding preferences.",
+  description: "Your profile and how you are billed.",
   profile: {
     avatarLabel: "Avatar",
     name: "Name",
@@ -126,31 +113,17 @@ export const en: Messages<typeof zh> = {
     registered: "Registered",
   },
   appearance: {
-    title: "Appearance & language",
-    description:
-      "Only affects your view; choices apply immediately. Time zone, table density and path icons are kept in this browser only.",
     themeTitle: "Appearance",
     system: "System",
-    systemHint: "Follow your operating system theme",
     light: "Light",
-    lightHint: "Always use light mode",
     dark: "Dark",
-    darkHint: "Always use dark mode",
-    languageTitle: "Language",
-    zoneTitle: "Time zone (changes how times are shown; daily statistics still cut at UTC days)",
+    zoneLabel: "Time zone",
+    zoneHint: "Times in the log and charts; daily statistics still cut at UTC days",
     zoneSystem: "Follow the browser ({{zone}})",
     densityTitle: "Table density",
     comfortable: "Comfortable",
-    comfortableHint: "Taller table rows, easy to read line by line",
     compact: "Compact",
-    compactHint: "Shorter table rows, more of them on a screen",
-    pathIconsTitle: "Top bar path icons",
-    pathIconsOn: "Show icons",
-    pathIconsOnHint: "An icon before each step of the top bar's path",
-    pathIconsOff: "Hide icons",
-    pathIconsOffHint: "The top bar's path shows text only",
-    current: "Current",
-    select: "Select",
+    pathIconsTitle: "Show icons in the top bar path",
   },
   billing: {
     title: "Funding order",

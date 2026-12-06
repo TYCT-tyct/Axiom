@@ -81,11 +81,6 @@ const accountShell = (scene: string): Ruling[] =>
       basis: "§5.4: Chinese at 500 is drawn at 400 until the coverage crawl",
       ...both(".gbar .qbct, .qph h1"),
     },
-    {
-      basis:
-        "appearance and language are a card of the settings page (frontend.md), not a fourth entry of the folded rail",
-      board: { selector: "[data-pg=prefs]" },
-    },
   ].map((ruling) => ({ scene, ...ruling }));
 
 // The console's sign-in page against the Login board's email step (#747 S3, port design §9), with the page's words in

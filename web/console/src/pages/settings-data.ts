@@ -10,7 +10,7 @@ import { billingPreferenceChoice, billingPreferenceChoices } from "../billing-pr
 import { timeZones } from "../display-preferences";
 import { billingPreferenceQuery } from "../queries";
 import { ask, type Warm } from "../warm";
-import { type ThemeChoice, useBoardInputs } from "./account-board";
+import { useBoardInputs } from "./account-board";
 import "../locales/lazy/settings";
 
 export type DisplayNameState = {
@@ -177,29 +177,6 @@ export function buildProfileActionRows(opts: {
   return rows;
 }
 
-// buildChoiceRows is the rows of a card that picks one of a few choices kept in this browser: the chosen one shows a tag,
-// the others a button.
-export function buildChoiceRows(
-  t: TFunction,
-  choices: readonly { key: string; label: string; hint: string }[],
-  active: string,
-): SessionCardRows {
-  return choices.map(({ key, label, hint }) =>
-    key === active
-      ? { key, kind: "0", f0: "qses", f1: label, f2: hint, f3: "qtag ok", f4: t("settings.appearance.current") }
-      : {
-          key,
-          kind: "1",
-          f0: "qses",
-          f1: label,
-          f2: hint,
-          f3: "button",
-          f4: "btn sec sm ",
-          f5: t("settings.appearance.select"),
-        },
-  );
-}
-
 // zoneChoices is the system's zone first, then the zones the settings offer, each with the time it is there now.
 export function zoneChoices(t: TFunction, language: string, now: Date) {
   const at = (zone: string) =>
@@ -212,28 +189,9 @@ export function zoneChoices(t: TFunction, language: string, now: Date) {
     }).format(now);
   const system = new Intl.DateTimeFormat().resolvedOptions().timeZone;
   return [
-    { key: "", label: t("settings.appearance.zoneSystem", { zone: system }), hint: at("") },
-    ...timeZones.map((zone) => ({ key: zone, label: zone, hint: at(zone) })),
+    { key: "", label: `${t("settings.appearance.zoneSystem", { zone: system })} · ${at("")}` },
+    ...timeZones.map((zone) => ({ key: zone, label: `${zone} · ${at(zone)}` })),
   ];
-}
-
-export function buildThemeRows(t: TFunction, active: ThemeChoice): SessionCardRows {
-  return (["system", "light", "dark"] as const).map((theme) => {
-    const label = t(`settings.appearance.${theme}`);
-    const hint = t(`settings.appearance.${theme}Hint`);
-    return theme === active
-      ? { key: theme, kind: "0", f0: "qses", f1: label, f2: hint, f3: "qtag ok", f4: t("settings.appearance.current") }
-      : {
-          key: theme,
-          kind: "1",
-          f0: "qses",
-          f1: label,
-          f2: hint,
-          f3: "button",
-          f4: "btn sec sm ",
-          f5: t("settings.appearance.select"),
-        };
-  });
 }
 
 export function buildBillingRows(t: TFunction, data: Schemas["BillingPreference"]): SessionCardRows {

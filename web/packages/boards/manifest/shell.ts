@@ -3,7 +3,7 @@ import type { Region } from "../regions.ts";
 // The console's pages that the shell links to, by the board's page key. The shell's departures from the drawing are
 // holes the page fills: a region rendered with the drawing's own values is the drawing (boards.spec), and the console
 // supplies the document scroll, its fonts, and leaves out what is not built (#816), as values.
-const account = ["profile", "security", "notify"];
+const account = ["profile", "security", "notify", "prefs"];
 const pages = [
   "ov",
   "usage",
@@ -18,7 +18,7 @@ const pages = [
   "mkeys",
   ...account,
 ];
-const unbuiltPages = ["budget", "prefs"];
+const unbuiltPages = ["budget"];
 const link = (selector: string, pg: string) => ({
   [selector]: { tag: "link", set: { href: `{{to_${pg}}}`, hidden: `{{hide_${pg}}}` } },
 });

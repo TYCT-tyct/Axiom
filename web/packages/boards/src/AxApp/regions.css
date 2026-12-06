@@ -586,6 +586,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .pg-profile .qpg.p-profile{display:block}
 .ov .pg-security .qpg.p-security{display:block}
 .ov .pg-notify .qpg.p-notify{display:block}
+.ov .pg-prefs .qpg.p-prefs{display:block}
 .ov .wa0 .wv:not(.w0){display:none!important}
 .ov .wa1 .wv:not(.w1){display:none!important}
 .ov .wa2 .wv:not(.w2){display:none!important}
