@@ -65,7 +65,8 @@ test("exchange rates use exact terms and the current version and expose immutabl
   await send(page, "set the first EUR conversion");
   await expect(done(page)).toBeVisible();
   await close(page);
-  await expect(page.getByText("EUR / USD", { exact: true })).toBeVisible();
+  await expect(page.getByText("EUR → USD", { exact: true })).toBeVisible();
+  await expect(page.getByText("1.1000", { exact: true })).toBeVisible();
   if (process.env.AXIOM_ADMIN_SHOTS) {
     await freeze(page);
     await page.screenshot({ path: `${process.env.AXIOM_ADMIN_SHOTS}/exchange-rates.png` });
