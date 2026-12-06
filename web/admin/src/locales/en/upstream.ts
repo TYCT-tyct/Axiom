@@ -3,7 +3,7 @@ import type zh from "../zh/upstream";
 
 export default {
   title: "Upstreams",
-  tabs: { label: "Views of the upstreams", channels: "All", models: "By model", inbox: "To do", keys: "All keys" },
+  tabs: { label: "Views of the upstreams", channels: "All", inbox: "To do", keys: "All keys" },
   mode: { relay: "Relay", direct: "Custom API", cloud: "Cloud vendor" },
   all: "All",
   rows: "rows",
@@ -88,6 +88,15 @@ export default {
     },
   },
   byModel: {
+    strip: {
+      label: "By-model figures",
+      listed: "Models on sale",
+      thin: "Margin under 15%",
+      thinNone: "All above 15%",
+      single: "Only one line",
+      singleNone: "All have a standby",
+      unit: "",
+    },
     col: {
       model: "Model",
       lines: "Lines in use",
@@ -167,7 +176,7 @@ export default {
     unknownSupplier: "an upstream account",
   },
   keys: {
-    search: "Search upstream accounts or lines",
+    search: "Search keys, upstream accounts or lines",
     filter: "Way",
     strip: "Upstream accounts at a glance",
     accounts: "Keys",

@@ -4,11 +4,10 @@ import {
   Card,
   Cluster,
   DataState,
+  DataTable,
   EmptyState,
   Field,
   Grid,
-  Table,
-  Td,
   Text,
   TextArea,
   useFormat,
@@ -18,7 +17,7 @@ import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, isProblem, type Problem, useSnapshot } from "../change";
-import { Code, Head, State } from "../parts";
+import { Code, State, SubLine } from "../parts";
 import { sourceClassesQuery } from "../queries";
 import { ConditionRows, type Rules, readRules } from "../source-class-rules";
 
@@ -36,7 +35,7 @@ type EditorInput = {
 
 // SourceClassesPage is the routing page's tab of source classes, in recognition order. The fallback is still a class
 // like the others; it just has no conditions and is chosen when nothing matches.
-export default function SourceClassesPage() {
+export default function SourceClassesPage({ adding, onAdded }: { adding: boolean; onAdded: () => void }) {
   const { t } = useTranslation();
   const query = useQuery(sourceClassesQuery);
   // A node of the release before has no such operation. DataState would call that a missing page; say what it is.
@@ -47,7 +46,11 @@ export default function SourceClassesPage() {
       </Card>
     );
   }
-  return <DataState query={query}>{(view) => <Classes classes={view.classes} />}</DataState>;
+  return (
+    <DataState query={query}>
+      {(view) => <Classes classes={view.classes} adding={adding} onAdded={onAdded} />}
+    </DataState>
+  );
 }
 
 // Editing is the open editor: a new class, or an existing one by slug. Every slug is a valid name for a class, "new"
@@ -56,114 +59,121 @@ type Editing = { kind: "create" } | { kind: "edit"; slug: string } | null;
 
 // Classes is the list and the two dialogs it opens. The dialogs are mounted only while open, so each starts from the
 // class as it was read and a stale revision is refused rather than silently applied.
-export function Classes({ classes }: { classes: Class[] }) {
+export function Classes({
+  classes,
+  adding = false,
+  onAdded = () => undefined,
+}: {
+  classes: Class[];
+  // The page's 新建来源类别 was pressed: the create dialog is open until it closes (onAdded).
+  adding?: boolean;
+  onAdded?: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const chinese = i18n.language.startsWith("zh");
-  const [editing, setEditing] = useState<Editing>(null);
+  const [chosen, setEditing] = useState<Editing>(null);
+  const editing = chosen ?? (adding ? ({ kind: "create" } as const) : null);
   const [retiring, setRetiring] = useState<string | null>(null);
   // Follow the class in the fetched list: a refresh after a stale revision brings the revision the dialog must now
   // send. The dialog itself keeps the copy it was opened with until it is filled again (useSnapshot).
   const edited = editing?.kind === "edit" ? classes.find((item) => item.slug === editing.slug) : undefined;
   const retired = retiring === null ? undefined : classes.find((item) => item.slug === retiring);
-  const full = classes.length >= 32;
-  const add = (
-    <ActionButton
-      variant="pri"
-      onClick={() => setEditing({ kind: "create" })}
-      disabled={full}
-      title={full ? t("sourceClasses.limitReached") : undefined}
-    >
-      {t("sourceClasses.add")}
-    </ActionButton>
-  );
+  const close = () => {
+    setEditing(null);
+    onAdded();
+  };
   return (
     <>
-      <Card layout="flush" title={t("sourceClasses.listTitle")} lede={t("sourceClasses.intro")} actions={add}>
+      <Card layout="flush" foot={t("sourceClasses.intro")}>
         {classes.length === 0 ? (
-          <EmptyState title={t("sourceClasses.empty")} action={add} />
+          <EmptyState title={t("sourceClasses.empty")} />
         ) : (
-          <Table label={t("sourceClasses.listTitle")}>
-            <Head
-              cols={[
-                [t("sourceClasses.position"), { align: "end" }],
-                [t("sourceClasses.colName"), { main: true }],
-                [t("sourceClasses.colRules"), { from: "sm" }],
-                [t("sourceClasses.updated"), { from: "sm" }],
-              ]}
-              action
-            />
-            <tbody>
-              {classes.map((item) => (
-                <ClassRow
-                  key={item.slug}
-                  item={item}
-                  chinese={chinese}
-                  onEdit={() => setEditing({ kind: "edit", slug: item.slug })}
-                  onRetire={() => setRetiring(item.slug)}
-                />
-              ))}
-            </tbody>
-          </Table>
+          <DataTable<Class>
+            label={t("sourceClasses.listTitle")}
+            rows={classes}
+            rowKey={(item) => item.slug}
+            onOpen={(item) => setEditing({ kind: "edit", slug: item.slug })}
+            columns={classColumns(t, chinese, (slug) => setRetiring(slug))}
+          />
         )}
       </Card>
       {editing === null || (editing.kind === "edit" && edited === undefined) ? null : (
-        <Editor key={edited?.slug ?? ""} cls={edited} onClose={() => setEditing(null)} />
+        <Editor key={edited?.slug ?? ""} cls={edited} onClose={close} />
       )}
       {retired === undefined ? null : <Retire key={retired.slug} cls={retired} onClose={() => setRetiring(null)} />}
     </>
   );
 }
 
-// ClassRow is one line of the list: the class, what it recognizes, and the two things that can be done to it.
-function ClassRow({
-  item,
-  chinese,
-  onEdit,
-  onRetire,
-}: {
-  item: Class;
-  chinese: boolean;
-  onEdit: () => void;
-  onRetire: () => void;
-}) {
-  const { t } = useTranslation();
-  const format = useFormat();
-  return (
-    <tr>
-      <Td align="end">{item.position}</Td>
-      <Td main>
-        <Cluster>
-          <Text medium>{nameOf(item, chinese)}</Text>
-          <Code>{item.slug}</Code>
-          {item.system ? <State tone="neutral">{t("sourceClasses.system")}</State> : null}
-          {item.fallback ? <State tone="neutral">{t("sourceClasses.fallback")}</State> : null}
-        </Cluster>
-        <Text size="sm" tone="muted">
-          {item.description || t("sourceClasses.noDescription")}
-        </Text>
-      </Td>
-      <Td from="sm">
-        {item.rules.conditions.length === 0
+// The board's columns: the recognition order, the name with its English one under it, the slug, how its conditions
+// combine and how many there are. 线路 (the lines of each class) is not here: no operation says which class an endpoint
+// was recognised as. The row opens the editor; 停用 is the one thing a row's own button does.
+function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: string) => void) {
+  return [
+    { key: "position", header: t("sourceClasses.position"), width: 72, cell: (item: Class) => item.position },
+    {
+      key: "name",
+      header: t("sourceClasses.colName"),
+      cell: (item: Class) => (
+        <>
+          <Cluster gap={8}>
+            <Text medium>{nameOf(item, chinese)}</Text>
+            {item.system ? <State tone="neutral">{t("sourceClasses.system")}</State> : null}
+            {item.fallback ? <State tone="neutral">{t("sourceClasses.fallback")}</State> : null}
+          </Cluster>
+          <SubLine>
+            {chinese ? item.name : item.name_zh || item.description || t("sourceClasses.noDescription")}
+          </SubLine>
+        </>
+      ),
+    },
+    {
+      key: "slug",
+      header: t("sourceClasses.colSlug"),
+      from: "md" as const,
+      cell: (item: Class) => <Code>{item.slug}</Code>,
+    },
+    {
+      key: "match",
+      header: t("sourceClasses.colMatch"),
+      from: "sm" as const,
+      cell: (item: Class) =>
+        item.rules.conditions.length === 0
+          ? "—"
+          : t(item.rules.match === "any" ? "sourceClasses.matchAny" : "sourceClasses.matchAll"),
+    },
+    {
+      key: "rules",
+      header: t("sourceClasses.colRules"),
+      from: "sm" as const,
+      cell: (item: Class) =>
+        item.rules.conditions.length === 0
           ? t("sourceClasses.noRules")
-          : `${t("sourceClasses.rulesCount", { count: item.rules.conditions.length })} · ${
-              item.rules.match === "any" ? t("sourceClasses.matchAny") : t("sourceClasses.matchAll")
-            }`}
-      </Td>
-      <Td from="sm">{format.dateTime(new Date(item.updated_at))}</Td>
-      <Td actions>
-        <Cluster>
-          <ActionButton size="sm" onClick={onEdit}>
-            {t("sourceClasses.edit")}
+          : t("sourceClasses.rulesCount", { count: item.rules.conditions.length }),
+    },
+    {
+      key: "updated",
+      header: t("sourceClasses.updated"),
+      from: "lg" as const,
+      cell: (item: Class) => <Updated at={item.updated_at} />,
+    },
+    {
+      key: "act",
+      header: "",
+      align: "end" as const,
+      cell: (item: Class) =>
+        item.system ? null : (
+          <ActionButton size="sm" onClick={() => onRetire(item.slug)}>
+            {t("sourceClasses.retire")}
           </ActionButton>
-          {item.system ? null : (
-            <ActionButton size="sm" onClick={onRetire}>
-              {t("sourceClasses.retire")}
-            </ActionButton>
-          )}
-        </Cluster>
-      </Td>
-    </tr>
-  );
+        ),
+    },
+  ];
+}
+
+function Updated({ at }: { at: string }) {
+  const format = useFormat();
+  return <>{format.dateTime(new Date(at))}</>;
 }
 
 function nameOf(item: Class, chinese: boolean) {

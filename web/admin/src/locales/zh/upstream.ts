@@ -3,7 +3,7 @@ import type { AdminSchemas } from "@axiom/api";
 // The words of 上游 and of an upstream account's page (ADMIN_HOWTO 第八轮), the board's text where it shows the same.
 export default {
   title: "上游",
-  tabs: { label: "上游的看法", channels: "全部", models: "按模型", inbox: "待处理", keys: "全部 Key" },
+  tabs: { label: "上游的看法", channels: "全部", inbox: "待处理", keys: "全部 Key" },
   mode: { relay: "中转站", direct: "自定义接口", cloud: "云厂商" } satisfies Record<
     AdminSchemas["SupplierMode"],
     string
@@ -91,6 +91,15 @@ export default {
     },
   },
   byModel: {
+    strip: {
+      label: "按模型的几个数",
+      listed: "上架的模型",
+      thin: "毛利低于 15%",
+      thinNone: "都在 15% 以上",
+      single: "只有一条线路",
+      singleNone: "都有备用线路",
+      unit: "个",
+    },
     col: {
       model: "模型",
       lines: "在用的线路",
@@ -167,7 +176,7 @@ export default {
     unknownSupplier: "一个上游账号",
   },
   keys: {
-    search: "搜索上游账号或线路",
+    search: "搜索 Key、上游账号或线路",
     filter: "方式",
     strip: "上游账号概况",
     accounts: "Key",

@@ -1,0 +1,37 @@
+/* The board's .adplx: a card's hours as a row of small bars, the last one (this hour) in the data colour. */
+.row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.root {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  flex: 1;
+  max-width: 260px;
+  height: 48px;
+}
+
+.bar {
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px 2px 0 0;
+  background: var(--adData2);
+  transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bar:hover,
+.bar:last-child {
+  background: var(--adData);
+}
+
+/* The board's .adsh: the heading of a list under the cards. */
+.heading {
+  margin: 24px 0 12px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}

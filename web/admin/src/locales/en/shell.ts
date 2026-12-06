@@ -60,6 +60,7 @@ export default {
     upstreamKeys: "All keys",
     egressProxies: "Egress proxies",
     modelAuthors: "Authors",
+    routingPresets: "Routing presets",
     routingDefaults: "Defaults and limits",
     pricingRules: "Pricing rules",
     pricingPolicy: "Pricing policy",

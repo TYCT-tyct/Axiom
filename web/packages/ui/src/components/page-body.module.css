@@ -42,9 +42,15 @@
     margin: -2px -16px -4px;
   }
 
+  /* The head's buttons are 42 tall on the board's phone (.ad-p .qph .btn). */
+  .root > [data-page-head] > div:last-child :is(button, a):not([aria-label]) {
+    min-height: 42px;
+  }
+
   /* The phone's bar names the page (AdminShell), so its heading stays for screen readers only, and a head that is only
-     the heading with it. */
+     the heading with it. The block that holds only the heading goes too, or its gap would sit above the actions. */
   .root > [data-page-head] h1,
+  .root > [data-page-head] > div:first-child:has(> h1:only-child),
   .root > [data-page-head]:has(> div:only-child > h1:only-child) {
     position: absolute;
     width: 1px;

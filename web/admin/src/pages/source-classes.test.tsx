@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { expect, it, vi } from "vitest";
-import en from "../locales/en";
 import { i18n, renderInDom } from "../test-dom";
 import { Classes } from "./source-classes";
 
 vi.mock("@axiom/app", async (importOriginal) => (await import("../test-dom")).signedIn(importOriginal));
 
-// A class may be called "new": its edit button opens its editor, not the one that creates a class.
+// A class may be called "new": its row opens its editor, not the one that creates a class.
 it("edits a class whose slug is new", async () => {
   const cls = {
     slug: "new",
@@ -22,9 +21,8 @@ it("edits a class whose slug is new", async () => {
     rules: { match: "all" as const, conditions: [] },
   };
   const { container, unmount } = await renderInDom(<Classes classes={[cls]} />);
-  const edit = [...container.querySelectorAll("tbody tr button")].find((b) => b.textContent === en.sourceClasses.edit);
   await act(async () => {
-    (edit as HTMLButtonElement).click();
+    (container.querySelector("tbody tr") as HTMLElement).click();
   });
   expect(document.body.textContent).toContain(i18n.t("sourceClasses.editTitle", { name: "New supply" }));
   expect(document.querySelector('input[name="slug"]')).toBeNull();

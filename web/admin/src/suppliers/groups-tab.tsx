@@ -86,7 +86,6 @@ function GroupTable({ detail }: { detail: SupplierView }) {
       layout="flush"
       foot={t("upstream.groups.foot")}
       title={t("upstream.groups.title")}
-      lede={t("upstream.groups.lede")}
       actions={
         groups.length === 0 ? undefined : (
           <Text as="span" size="sm" tone="faint" numeric>
@@ -138,8 +137,8 @@ type Columns = {
   paste: () => void;
 };
 
-// The groups table's columns (adPg_supplier's adgt): the switch, the name, the ratio and its change, the models, the
-// token, how it does and its traffic, which only a session that may read the monitor has.
+// The groups table's columns (adPg_supplier's adgt): the name, the ratio and its change, the models, the token, how it
+// does and its traffic, which only a session that may read the monitor has, and the switch at the end.
 function groupColumns({ t, format, traffic, credentials, manage, toggle, paste }: Columns) {
   const share = traffic
     ? [
@@ -153,18 +152,6 @@ function groupColumns({ t, format, traffic, credentials, manage, toggle, paste }
       ]
     : [];
   return [
-    {
-      key: "on",
-      header: t("upstream.groups.col.on"),
-      cell: (group: Group) => (
-        <Switch
-          label={t(group.selected ? "upstream.groups.switchOff" : "upstream.groups.switchOn", { name: group.name })}
-          checked={group.selected}
-          disabled={!manage || (!group.selected && !group.present)}
-          onChange={() => toggle(group)}
-        />
-      ),
-    },
     { key: "name", header: t("upstream.groups.col.name"), cell: (group: Group) => <GroupName group={group} /> },
     {
       key: "ratio",
@@ -200,6 +187,18 @@ function groupColumns({ t, format, traffic, credentials, manage, toggle, paste }
       cell: (group: Group) => <GroupState group={group} rate={traffic?.ofGroup(group.id).rate} />,
     },
     ...share,
+    {
+      key: "on",
+      header: t("upstream.groups.col.on"),
+      cell: (group: Group) => (
+        <Switch
+          label={t(group.selected ? "upstream.groups.switchOff" : "upstream.groups.switchOn", { name: group.name })}
+          checked={group.selected}
+          disabled={!manage || (!group.selected && !group.present)}
+          onChange={() => toggle(group)}
+        />
+      ),
+    },
   ];
 }
 

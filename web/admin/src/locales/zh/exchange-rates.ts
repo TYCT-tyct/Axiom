@@ -2,11 +2,10 @@ export default {
   description: "查看当前汇率和历史，按版本更新平台汇率。",
   empty: "没有汇率",
   emptyHistory: "没有历史版本",
-  pair: "币种对",
   rate: "汇率",
   rateValue: "1 {{base}} = {{numerator}} / {{denominator}} {{quote}}",
   version: "版本",
-  source: "来源",
+  versionOf: "第 {{version}} 版，{{source}}",
   sources: {
     manual: "手动",
     ecb: "欧洲央行",

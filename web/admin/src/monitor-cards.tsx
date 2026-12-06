@@ -22,6 +22,7 @@ import { adminCallsQuery } from "./queries";
 
 const phone = boardMedia("(max-width: 599px)");
 
+// A window with no request has no points to draw: the two charts say so rather than draw a floor of zeros.
 // RequestsCard is the calls of each minute or hour, the part that failed in red at the bottom (the board's 请求量). The
 // last hour on a phone has two minutes to a bar, and the card says so.
 export function RequestsCard({ monitor }: { monitor: Monitor }) {
@@ -38,7 +39,7 @@ export function RequestsCard({ monitor }: { monitor: Monitor }) {
           { key: "failed", label: t("requests.failed"), colour: "bad" },
           { key: "ok", label: t("requests.ok"), colour: "data" },
         ]}
-        points={buckets.map((bucket) => ({
+        points={(monitor.calls === 0 ? [] : buckets).map((bucket) => ({
           at: new Date(bucket.at),
           values: { failed: bucket.failures, ok: Math.max(0, bucket.calls - bucket.failures) },
         }))}
@@ -65,7 +66,7 @@ export function FirstTokenCard({ monitor }: { monitor: Monitor }) {
           { key: "p95", label: t("firstTokenChart.p95"), colour: "data3" },
           { key: "p50", label: t("firstTokenChart.p50"), colour: "data" },
         ]}
-        points={monitor.buckets.map((bucket) => ({
+        points={(monitor.calls === 0 ? [] : monitor.buckets).map((bucket) => ({
           at: new Date(bucket.at),
           values: {
             ...(bucket.first_token_ms_p50 === undefined ? {} : { p50: bucket.first_token_ms_p50 }),

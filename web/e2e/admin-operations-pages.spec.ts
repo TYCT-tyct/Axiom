@@ -196,6 +196,15 @@ test.describe("the operations monitor", () => {
     ).toBeVisible();
   });
 
+  test("keeps every card when the window has no request, each saying it has no data", async ({ page }) => {
+    await open(page, "/monitor", "empty");
+    await expect(card(page, "monitor:requests.title")).toContainText(zhText("monitor:requests.empty"));
+    await expect(card(page, "monitor:firstTokenChart.title")).toContainText(zhText("monitor:requests.empty"));
+    await expect(card(page, "monitor:spread.title").getByText(zhText("monitor:spread.none"))).toBeVisible();
+    await expect(card(page, "monitor:causes.title").getByText(zhText("monitor:causes.none"))).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
   test("moves to the last 24 hours in the address, and between its two tabs", async ({ page }) => {
     await open(page, "/monitor");
     await page.getByText(zhText("monitor:window.24h"), { exact: true }).click();

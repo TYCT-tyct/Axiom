@@ -61,7 +61,6 @@ export default {
   },
   groups: {
     title: "Groups",
-    lede: "Each group switched on is a line. The others stay here, to switch on whenever you like",
     inUse: "{{count}} / {{all}} in use",
     col: {
       on: "On",
@@ -80,7 +79,7 @@ export default {
     paste: "Paste a token",
     switchOn: "Take in {{name}}",
     switchOff: "Stop {{name}}",
-    foot: "The system makes a token for each group at the supplier and keeps track of which is which. Where the supplier does not let it, the row asks you to paste one.",
+    foot: "Each group switched on is a line. The others stay here, to switch on whenever you like. The system makes a token for each group at the supplier and keeps track of which is which. Where the supplier does not let it, the row asks you to paste one.",
   },
   groupsBulk: {
     unit: "groups",
@@ -222,7 +221,7 @@ export default {
     },
     last: "{{what}}; it last worked {{at}}",
     never: "{{what}}; it has not worked yet",
-    now: "Sync now",
+    now: "Sync",
     nowTitle: "Sync {{name}} now",
     nowBody:
       "Every part of the sync is queued at once and starts within 15 seconds. What changed shows below once it has run.",

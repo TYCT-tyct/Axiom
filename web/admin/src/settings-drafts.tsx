@@ -384,12 +384,16 @@ function Outcomes<K extends SettingKey>({ drafts }: { drafts: SettingDrafts<K> }
   return <Stack gap={8}>{lines}</Stack>;
 }
 
+const searchTab = (location: { search: unknown }) => (location.search as { tab?: string }).tab;
+
 // LeaveGuard asks before the page is left while it holds drafts: by a link of the admin, through the router, or by
-// closing or reloading the tab, through the browser's own question. A change of the page's own search is not leaving.
+// closing or reloading the tab, through the browser's own question. A change of the page's own search is not leaving,
+// except to another tab of it: the tab's drafts are gone with it.
 function LeaveGuard({ dirty }: { dirty: boolean }) {
   const { t } = useTranslation();
   const blocker = useBlocker({
-    shouldBlockFn: ({ current, next }) => dirty && current.pathname !== next.pathname,
+    shouldBlockFn: ({ current, next }) =>
+      dirty && (current.pathname !== next.pathname || searchTab(current) !== searchTab(next)),
     enableBeforeUnload: () => dirty,
     withResolver: true,
   });

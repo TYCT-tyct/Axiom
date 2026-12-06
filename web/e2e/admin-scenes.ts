@@ -245,7 +245,6 @@ const scenes: Scene[] = [
   view("supplier", supplier(1)),
   view("supplier-setup", supplier(2)),
   view("supplier-attention", supplier(3)),
-  view("upstream-models", "suppliers?tab=models"),
   view("upstream-inbox", "suppliers?tab=inbox"),
   view("upstream-keys", "suppliers?tab=keys"),
   view("supplier-models", supplier(1, "models")),
@@ -285,6 +284,7 @@ const scenes: Scene[] = [
   view("legal-documents", "legal-documents"),
   rateLimit,
   view("routing", "routing"),
+  view("routing-presets", "routing?tab=presets"),
   view("routing-source-classes", "routing?tab=sources"),
   routingSwitch("routing-preset-create", false, "", "routingPresets.createTitle.platform"),
   // The first preset with a name to open is the system's; the second is a default with keys bound (admin-routing.ts), so

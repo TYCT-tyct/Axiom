@@ -32,13 +32,33 @@ const tones = {
 } as const satisfies Record<Row["status"], "good" | "warn" | "bad">;
 
 // The two prices people compare first, input and output, as they read them: per million tokens.
-export function Price({ schedule }: { schedule: AdminSchemas["PriceSchedule"] | undefined }) {
+// compact is the sale table's way (the board's "¥9.00 / ¥72.00"): the two numbers and the currency, the table saying what
+// they are.
+export function Price({
+  schedule,
+  compact = false,
+}: {
+  schedule: AdminSchemas["PriceSchedule"] | undefined;
+  compact?: boolean;
+}) {
   const { t } = useTranslation();
   const { decimal } = useFormat();
   if (!schedule) {
     return <>{"—"}</>;
   }
   const shown = billingItems.filter((item) => item === "input" || item === "output");
+  if (compact) {
+    return (
+      <Text as="span" numeric nowrap>
+        {shown
+          .map((item) => (schedule.rates[item] === undefined ? "—" : decimal(showRate(item, schedule.rates[item]))))
+          .join(" / ")}{" "}
+        <Text as="span" size="sm" tone="faint">
+          {schedule.currency}
+        </Text>
+      </Text>
+    );
+  }
   return (
     <Cluster gap={8}>
       {shown.map((item) => {

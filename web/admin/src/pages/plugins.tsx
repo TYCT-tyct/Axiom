@@ -2,14 +2,13 @@ import type { AdminSchemas } from "@axiom/api";
 import { can, LoadMore, useSession } from "@axiom/app";
 import {
   ActionButton,
-  BarChart,
   Card,
+  Cluster,
   DataState,
   DataTable,
   DrawerFacts,
   EmptyState,
   Grid,
-  Metric,
   PageHead,
   PageTabs,
   SegmentedControl,
@@ -18,7 +17,7 @@ import {
   TableToolbar,
   useFormat,
 } from "@axiom/ui";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,12 +26,17 @@ import { CallDrawer } from "../call-drawer";
 import { pluginStatsQuery } from "../content-queries";
 import { FileParserSettings } from "../file-parser-settings";
 import { emptyOf } from "../loaded-search";
+import enMonitor from "../locales/en/monitor";
+import zhMonitor from "../locales/zh/monitor";
+import { Freshness } from "../monitor-tabs";
 import { lastDay } from "../overview";
 import { usePanelSteps } from "../panel-steps";
 import { PageBody } from "../parts";
 import { type AdminPlugin, adminPlugins, notBuilt, pluginCallMatches } from "../plugins";
 import { adminCallsQuery, fileParserSettingsQuery, searchSettingsQuery } from "../queries";
 import { SearchSettings } from "../search-settings";
+import { PluginTotal } from "./plugin-bars";
+import bars from "./plugin-bars.module.css";
 
 type Stat = AdminSchemas["PluginStat"];
 type Call = AdminSchemas["AdminCallSummary"];
@@ -46,6 +50,9 @@ const tabs = [
   { key: "file", to: "/plugins/file" },
 ] as const;
 
+// The refresh button's words are the monitor's.
+export const namespaces = { monitor: { zh: zhMonitor, en: enMonitor } };
+
 const settingsOf = { web: "/plugins/web", "file-parser": "/plugins/file" } as const;
 
 // Which of the loaded requests the list shows: all, or those a plugin run failed in.
@@ -54,13 +61,19 @@ type Result = (typeof results)[number];
 
 export default function Plugins() {
   const { t } = useTranslation();
+  const [anchor] = useState(() => new Date());
+  const window = useMemo(() => lastDay(anchor), [anchor]);
+  const stats = useQuery(pluginStatsQuery(window.since, window.until));
   const navigate = useNavigate();
   const router = useRouter();
   const pathname = useLocation({ select: (location) => location.pathname });
   const tab = tabs.find((item) => pathname.endsWith(item.to)) ?? tabs[0];
   return (
     <PageBody>
-      <PageHead title={t("shell.nav.plugins")} />
+      <PageHead
+        title={t("shell.nav.plugins")}
+        actions={tab.key === "overview" ? <Freshness readAt={stats.dataUpdatedAt} read="plugin-stats" /> : undefined}
+      />
       <PageTabs
         label={t("plugins.tabsLabel")}
         items={tabs.map((item) => ({
@@ -70,7 +83,13 @@ export default function Plugins() {
           onSelect: () => void navigate({ to: item.to }),
         }))}
       />
-      {tab.key === "web" ? <SearchSettings /> : tab.key === "file" ? <FileParserSettings /> : <Overview />}
+      {tab.key === "web" ? (
+        <SearchSettings />
+      ) : tab.key === "file" ? (
+        <FileParserSettings />
+      ) : (
+        <Overview stats={stats} />
+      )}
     </PageBody>
   );
 }
@@ -78,11 +97,8 @@ export default function Plugins() {
 // How the plugins were used over the last 24 hours, and the requests that used one. The window is fixed when the page
 // opens, so the cards and the list describe the same hours. A part the node cannot answer yet (501) is left out
 // without a word; when both are, the page says what it says before any request has used a plugin.
-function Overview() {
+function Overview({ stats }: { stats: UseQueryResult<AdminSchemas["PluginStats"]> }) {
   const { t } = useTranslation();
-  const [anchor] = useState(() => new Date());
-  const window = useMemo(() => lastDay(anchor), [anchor]);
-  const stats = useQuery(pluginStatsQuery(window.since, window.until));
   const canSearch = can(useSession(), "calls.search");
   const hasStats = !notBuilt(stats.error);
   return (
@@ -130,28 +146,23 @@ function PluginCard({ stat }: { stat: Stat }) {
   const format = useFormat();
   const setup = useSetup(stat.plugin);
   const name = t(`calls.plugin.${stat.plugin}`);
-  const points = stat.hours.map((hour) => ({ at: new Date(hour.at), values: { calls: hour.calls } }));
+  const points = stat.hours.map((hour) => ({ at: new Date(hour.at), calls: hour.calls }));
   return (
     <Card
       title={name}
       lede={t(`plugins.what.${stat.plugin}`)}
       actions={
-        <ActionButton asChild size="sm">
-          <Link to={settingsOf[stat.plugin]}>{t("plugins.settings")}</Link>
-        </ActionButton>
+        setup ? (
+          <StatusDot tone={setup.name ? "ok" : "warn"}>{setup.name ? t("plugins.ok") : t("plugins.notSet")}</StatusDot>
+        ) : undefined
       }
     >
       <Stack>
-        <Metric bare label={t("plugins.requests")} value={stat.calls} />
-        <BarChart
+        <PluginTotal
+          requests={t("plugins.requests")}
+          total={stat.calls}
           label={`${name}: ${t("plugins.hourly")}`}
-          empty={t("plugins.noHours")}
-          series={[{ key: "calls", label: t("plugins.requests"), colour: "data" }]}
-          points={points}
-          unit="count"
-          step="hour"
-          current={points.length - 1}
-          zero
+          hours={points}
         />
         <DrawerFacts
           rows={[
@@ -171,16 +182,14 @@ function PluginCard({ stat }: { stat: Stat }) {
             [t(`plugins.uses.${stat.plugin}`), format.number(stat.uses)],
             [t("plugins.revenue"), stat.revenue ? format.money(stat.revenue) : "—"],
             [t("plugins.cost"), stat.cost ? format.money(stat.cost) : "—"],
-            ...(setup
-              ? [
-                  [
-                    t(`plugins.setup.${stat.plugin}`),
-                    <StatusDot tone={setup.name ? "ok" : "warn"}>{setup.name ?? t("plugins.notSet")}</StatusDot>,
-                  ] as const,
-                ]
-              : []),
+            ...(setup?.name ? [[t(`plugins.setup.${stat.plugin}`), setup.name] as const] : []),
           ]}
         />
+        <Cluster>
+          <ActionButton asChild>
+            <Link to={settingsOf[stat.plugin]}>{t("plugins.settings")}</Link>
+          </ActionButton>
+        </Cluster>
       </Stack>
     </Card>
   );
@@ -240,6 +249,7 @@ function Recent() {
   if (notBuilt(calls.error)) return null;
   return (
     <>
+      <h2 className={bars.heading}>{t("plugins.recent")}</h2>
       <TableToolbar<Result>
         label={t("plugins.recent")}
         search={{ label: t("plugins.searchLabel"), value: text, onChange: setText }}
@@ -259,7 +269,7 @@ function Recent() {
           options={adminPlugins.map((item) => ({ value: item, label: t(`calls.plugin.${item}`) }))}
         />
       </TableToolbar>
-      <Card title={t("plugins.recent")} layout="flush">
+      <Card layout="flush">
         <DataState
           query={calls}
           isEmpty={() => rows.length === 0}

@@ -62,7 +62,6 @@ export default {
   },
   groups: {
     title: "分组",
-    lede: "开关打开的分组各是一条线路。没接的留在这里，以后随时可以开",
     inUse: "{{count}} / {{all}} 个在用",
     col: { on: "接入", name: "分组", ratio: "倍率", models: "模型", token: "令牌", rate: "成功率", share: "流量" },
     notTaken: "没有接入",
@@ -73,7 +72,7 @@ export default {
     paste: "贴一把令牌",
     switchOn: "接入 {{name}}",
     switchOff: "停掉 {{name}}",
-    foot: "令牌是系统在对方站上为每个分组建的，自己记着对应关系。对方不让建的时候，这一行会让你贴一把。",
+    foot: "开关打开的分组各是一条线路。没接的留在这里，以后随时可以开。令牌是系统在对方站上为每个分组建的，自己记着对应关系。对方不让建的时候，这一行会让你贴一把。",
   },
   groupsBulk: {
     unit: "分组",
@@ -219,7 +218,7 @@ export default {
     },
     last: "{{what}}，上一次成功是 {{at}}",
     never: "{{what}}，还没有成功过",
-    now: "现在同步",
+    now: "同步",
     nowTitle: "现在同步 {{name}}",
     nowBody: "让每一项同步马上排队，15 秒内开始。读完之后有变化的会列在下面。",
     nowAction: "同步",

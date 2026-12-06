@@ -13,11 +13,6 @@ export default {
   windowLabel: "Time range",
   window: { "1h": "Last hour", "24h": "Last 24 hours" },
   none: "—",
-  empty: {
-    title: "No requests yet",
-    body: "There were no requests in this period. Once there are, the request volume, latency and failures show up here.",
-    action: "View upstream accounts",
-  },
   notBuilt: {
     title: "The monitor summary is not available yet",
     body: "This node does not provide the monitor's summary. After it is updated, the health score, request volume and failure causes appear here.",

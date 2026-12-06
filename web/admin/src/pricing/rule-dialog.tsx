@@ -113,3 +113,35 @@ export function RuleDialog({ rule: live, onClose }: { rule?: PricingRule; onClos
     />
   );
 }
+
+// 启用 on a rule's row: the rule as it is with only `enabled` turned over, as of its revision. Constraints go as none,
+// which a stored rule that still has one needs (api/admin.yaml PricingConstraints).
+export function RuleEnabledDialog({ rule, onClose }: { rule: PricingRule; onClose: () => void }) {
+  const { t } = useTranslation();
+  const next = !rule.enabled;
+  const mode = next ? "enable" : "disable";
+  return (
+    <ChangeDialog
+      operation={`pricing-rule:${rule.id}:${mode}`}
+      title={t(`pricing.rule.${mode}.title`)}
+      intro={<p>{t(`pricing.rule.${mode}.body`)}</p>}
+      action={t(`pricing.rule.${mode}.action`)}
+      danger={!next}
+      read={() => next}
+      send={(enabled, { reason, key }) =>
+        unwrapChange(
+          adminApi.PUT("/api/admin/v1/pricing/rules/{rule_id}", {
+            params: { path: { rule_id: rule.id }, header: { "Idempotency-Key": key } },
+            body: {
+              rev: rule.rev,
+              rule: { enabled, target: rule.target, audience: rule.audience, method: rule.method, constraints: {} },
+              reason,
+            },
+          }),
+        )
+      }
+      done={(saved) => <p>{t("pricing.rule.saved", { state: saved.enabled ? t("pricing.on") : t("pricing.off") })}</p>}
+      onClose={onClose}
+    />
+  );
+}

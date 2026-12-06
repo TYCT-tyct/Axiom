@@ -62,19 +62,16 @@ export function PricesTab({ selected, onRules }: { selected: string | undefined;
       >
         {(data) =>
           data.data ? (
-            <>
-              <Summary rows={data.data} />
-              <Card layout="flush">
-                <PricesTable
-                  rows={data.data}
-                  slugOf={slugOf}
-                  previewOf={previewOf}
-                  manage={manage}
-                  onOpen={(row) => open(publicationKey(row))}
-                  onPublish={(row) => setPublishing(publicationKey(row))}
-                />
-              </Card>
-            </>
+            <Card layout="flush" foot={t("pricing.sale.unit")}>
+              <PricesTable
+                rows={data.data}
+                slugOf={slugOf}
+                previewOf={previewOf}
+                manage={manage}
+                onOpen={(row) => open(publicationKey(row))}
+                onPublish={(row) => setPublishing(publicationKey(row))}
+              />
+            </Card>
           ) : (
             <Text tone="faint">{t("pricing.publish.unavailable")}</Text>
           )
@@ -139,14 +136,14 @@ function PricesTable({
           from: "lg",
           width: 160,
           header: t("pricing.sale.cost"),
-          cell: (row) => <OneOf rows={previewOf(row)}>{(found) => <Price schedule={found.cost} />}</OneOf>,
+          cell: (row) => <OneOf rows={previewOf(row)}>{(found) => <Price compact schedule={found.cost} />}</OneOf>,
         },
         {
           key: "current",
           from: "sm",
           width: 160,
           header: t("pricing.sale.current"),
-          cell: (row) => <Price schedule={row.current_schedule} />,
+          cell: (row) => <Price compact schedule={row.current_schedule} />,
         },
         { key: "new", width: 160, header: t("pricing.sale.new"), cell: (row) => <NewPrice row={row} /> },
         {
@@ -181,27 +178,6 @@ function PricesTable({
   );
 }
 
-// What waits, in a line under the title's: how many models have a new price to publish, how many a price below the floor
-// to settle. A new price does not apply before it is published.
-function Summary({ rows }: { rows: readonly Publication[] }) {
-  const { t } = useTranslation();
-  const standings = rows.map(standingOf);
-  const waiting = standings.filter((standing) => standing === "waiting").length;
-  const low = standings.filter((standing) => standing === "floor").length;
-  return (
-    <Text tone="muted">
-      {waiting + low === 0
-        ? t("pricing.sale.allCurrent")
-        : [
-            waiting > 0 ? t("pricing.sale.waiting", { count: waiting }) : null,
-            low > 0 ? t("pricing.sale.low", { count: low }) : null,
-          ]
-            .filter((part) => part !== null)
-            .join(t("pricing.sale.join")) + t("pricing.sale.notYet")}
-    </Text>
-  );
-}
-
 // A cost or a margin is of one endpoint. A model that runs on several has one for each, which its drawer lists; here
 // they are told apart from none.
 function OneOf({ rows, children }: { rows: readonly PreviewRow[]; children: (row: PreviewRow) => ReactNode }) {
@@ -219,7 +195,7 @@ function NewPrice({ row }: { row: Publication }) {
       {t("pricing.sale.unchanged")}
     </Text>
   ) : (
-    <Price schedule={row.schedule} />
+    <Price compact schedule={row.schedule} />
   );
 }
 

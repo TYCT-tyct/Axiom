@@ -1,8 +1,8 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { DataState, FilterBar, type PanelSteps, Stack, StatusDot, successTone, Text, useFormat } from "@axiom/ui";
+import { DataState, type PanelSteps, Stack, StatusDot, successTone, TableToolbar, Text, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { monitorQuery, notBuilt } from "../monitor-queries";
 import { type Mode, modes, trafficOf } from "./upstream";
@@ -116,35 +116,35 @@ export function ModeFilter({
   values,
   onChange,
   count,
+  children,
 }: {
   search: string;
   values: ModeFilters;
   onChange: (values: ModeFilters) => void;
   // Absent while the list's total is not known.
   count?: { shown: number; total: number };
+  // What sits at the end of the row, such as 全部检测.
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
-    <FilterBar
+    <TableToolbar<ModeFilters["mode"]>
       label={search}
-      filters={[
-        { key: "q", kind: "search", label: search, initial: "" },
-        {
-          key: "mode",
-          kind: "segmented",
-          label: t("upstream.channels.filter"),
-          initial: "all",
-          options: [
-            { value: "all", label: t("upstream.all") },
-            ...modes.map((mode) => ({ value: mode, label: t(`upstream.mode.${mode}`) })),
-          ],
-        },
-      ]}
-      values={values}
-      onChange={(key, value) => onChange({ ...values, [key]: value })}
-      onClear={() => onChange({ q: "", mode: "all" })}
-      count={count ? { ...count, unit: t("upstream.rows") } : undefined}
-    />
+      search={{ label: search, value: values.q, onChange: (q) => onChange({ ...values, q }) }}
+      filter={{
+        label: t("upstream.channels.filter"),
+        value: values.mode,
+        options: [
+          { value: "all", label: t("upstream.all") },
+          ...modes.map((mode) => ({ value: mode, label: t(`upstream.mode.${mode}`) })),
+        ],
+        onChange: (mode) => onChange({ ...values, mode }),
+      }}
+      count={count}
+      unit={t("upstream.rows")}
+    >
+      {children}
+    </TableToolbar>
   );
 }
 

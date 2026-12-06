@@ -1,6 +1,15 @@
 export default {
   title: "Routing",
-  tabs: { label: "Routing sections", presets: "Presets", defaults: "Defaults and limits", sources: "Source classes" },
+  tabs: {
+    label: "Routing sections",
+    models: "By model",
+    presets: "Presets",
+    defaults: "Defaults and limits",
+    sources: "Source classes",
+  },
+  arrow: "→",
+  search: "Search presets",
+  unit: "presets",
   scope: { label: "Scope", all: "All", platform: "Platform", site: "This site" },
   open: "Open {{name}}",
   version: "Version {{version}}",
