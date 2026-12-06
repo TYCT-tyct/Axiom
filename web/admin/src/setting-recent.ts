@@ -58,6 +58,8 @@ type WriteOperation = Extract<
   | "setRoutingPresetLimits"
   | "setFileParserSettings"
   | "setSearchSettings"
+  | "publishLegalDocument"
+  | "setRateLimit"
 >;
 
 // Every change a page can make, the rows in its cards and the dialogs of its other cards alike.
@@ -89,6 +91,8 @@ export const pageWrites: Record<SettingsPage, readonly WriteOperation[]> = {
     "setOperationsCapPolicy",
     "repairOperationsCapCounters",
   ],
+  legal: ["publishLegalDocument"],
+  rateLimits: ["setRateLimit"],
 };
 
 // The audit entries a write leaves, by the action's name in the backend (the `Action` of its audit.Event).
@@ -135,6 +139,8 @@ export const operationAudit: Record<WriteOperation, readonly Source[]> = {
   setRoutingPresetLimits: [{ action: "routing.limits.update" }],
   setFileParserSettings: [{ action: "file_parser_config.update" }],
   setSearchSettings: [{ action: "search_engines.update" }],
+  publishLegalDocument: [{ action: "site_legal_document.publish", of: "site" }],
+  setRateLimit: [{ action: "rate_limit.update" }],
 };
 
 const sourcesOfPage = (page: SettingsPage): Source[] => {

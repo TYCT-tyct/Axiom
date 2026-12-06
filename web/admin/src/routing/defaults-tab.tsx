@@ -183,7 +183,7 @@ function LimitRows({ drafts, readOnly }: { drafts: SettingDrafts<Key>; readOnly:
   const unit = (field: LimitField) =>
     field.key === "routing.globalBytes" ? "MiB" : field.key === "routing.kept" ? t("unit.versions") : t("unit.count");
   return (
-    <SettingsCard scope="platform" title={t("routingPresets.limits.title")} lede={t("routingPresets.limits.lede")}>
+    <SettingsCard scope="platform" title={t("routingPresets.limits.title")}>
       {shownOrder.map((field) => (
         <NumberSetting
           key={field.key}

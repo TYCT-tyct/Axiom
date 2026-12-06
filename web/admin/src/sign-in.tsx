@@ -21,6 +21,7 @@ export function Providers({ siteId, providers }: { siteId: AdminSchemas["SiteId"
         scope="site"
         title={t("settings.pages.signIn.providers")}
         lede={t("settings.pages.signIn.providersLede")}
+        items={providers.length}
       >
         {providers.map((entry) => (
           <ProviderLine
@@ -65,7 +66,11 @@ function ProviderLine({
       }
     >
       <Cluster>
-        {provider.configured ? <StatusDot tone="ok">{t("settings.signIn.providerOn")}</StatusDot> : null}
+        {provider.configured ? (
+          <StatusDot tone="ok" small>
+            {t("settings.signIn.providerOn")}
+          </StatusDot>
+        ) : null}
         <ActionButton size="sm" onClick={onEdit}>
           {provider.configured ? t("settings.signIn.providerEdit") : t("settings.signIn.providerConfigure")}
         </ActionButton>

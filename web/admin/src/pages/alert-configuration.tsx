@@ -215,11 +215,11 @@ function Configuration({ view }: { view: Config }) {
             <Rules rules={view.rules ?? []} />
           </SettingsCard>
           <ChannelsCard view={view} edit={setEdit} />
+          {spend ? <SpendCard drafts={drafts} /> : null}
           <BalanceLinesCard
             lines={view.low_balance_thresholds ?? []}
             onEdit={() => setEdit({ kind: "configuration" })}
           />
-          {spend ? <SpendCard drafts={drafts} /> : null}
         </SettingsLayout>
       </PageBody>
       {edit?.kind === "configuration" ? <Replace live={view} onClose={close} /> : null}
@@ -243,16 +243,25 @@ function Rules({ rules }: { rules: Rule[] }) {
           detail={t("alertConfig.ruleSummary", {
             threshold: format.number(rule.threshold ?? 1),
             seconds: format.number(rule.duration_seconds ?? 0),
-            channel: rule.channel || t("alertConfig.noChannel"),
           })}
+          meta={
+            <>
+              <StatusDot
+                tone={
+                  rule.minimum_severity === "critical"
+                    ? "bad"
+                    : rule.minimum_severity === "warning"
+                      ? "warn"
+                      : "neutral"
+                }
+              >
+                {t(`alertConfig.severity.${rule.minimum_severity ?? "info"}`)}
+              </StatusDot>
+              {rule.channel ? t("alertConfig.sentTo", { channel: rule.channel }) : t("alertConfig.noChannel")}
+            </>
+          }
         >
-          <StatusDot
-            tone={
-              rule.minimum_severity === "critical" ? "bad" : rule.minimum_severity === "warning" ? "warn" : "neutral"
-            }
-          >
-            {t(`alertConfig.severity.${rule.minimum_severity ?? "info"}`)}
-          </StatusDot>
+          {null}
         </SettingRow>
       ))}
     </>

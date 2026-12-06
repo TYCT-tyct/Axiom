@@ -146,11 +146,8 @@ export default {
     },
     parser: {
       url: "Parser address",
-      urlDetail:
-        "Base address of the Docling serve that turns PDF, Word and sheets into text, e.g. http://docling:5001. Clear both to turn file parsing off",
+      urlDetail: "The service that turns PDF, Word and sheets into text",
       key: "Access key",
-      keyDetail:
-        "Needed only when the Docling serve sets DOCLING_SERVE_API_KEY. Empty keeps the saved key, which is never shown",
     },
     registration: {
       mode: "Who can sign up",

@@ -3,7 +3,7 @@ import { useErrors, useSession } from "@axiom/app";
 import { Dialog } from "@axiom/boards/ds";
 import { ActionButton, Card, DataState, EmptyState, LoadMore, Select, Table, Td, Text, TextArea } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "../change";
 import en from "../locales/en/legal-documents";
@@ -13,12 +13,14 @@ import { Head, Time } from "../parts";
 import { legalDocumentQuery } from "../policy-queries";
 import { accountQuery } from "../queries";
 import { useCardScope } from "../setting-rows";
+import { useSettingDrafts } from "../settings-drafts";
+import { SettingsLayout } from "../settings-layout";
 import { SiteContentPage } from "../site-content-page";
 
-// The scope label of the card is a word of the settings.
+// The settings' words: the card's scope and the side column.
 export const messages = {
-  zh: { legalDocs: zh, scope: settingWords.zh.scope },
-  en: { legalDocs: en, scope: settingWords.en.scope },
+  zh: { legalDocs: zh, ...settingWords.zh },
+  en: { legalDocs: en, ...settingWords.en },
 };
 
 type Document = AdminSchemas["LegalDocument"];
@@ -47,12 +49,22 @@ export default function LegalDocuments() {
       }
     >
       {(siteId) => (
-        <>
+        <Frame siteId={siteId}>
           <History siteId={siteId} publish={setPublishing} />
           {publishing ? <Publish siteId={siteId} target={publishing} onClose={() => setPublishing(undefined)} /> : null}
-        </>
+        </Frame>
       )}
     </SiteContentPage>
+  );
+}
+
+// The page sits in the settings' frame, whose side column says what was published last; it has no rows to draft.
+function Frame({ siteId, children }: { siteId: string; children: ReactNode }) {
+  const drafts = useSettingDrafts<never>({ scope: `settings:legal:${siteId}`, saved: {}, writes: {} });
+  return (
+    <SettingsLayout drafts={drafts} page="legal" siteId={siteId}>
+      {children}
+    </SettingsLayout>
   );
 }
 
@@ -66,7 +78,7 @@ function History({ siteId, publish }: { siteId: string; publish: (target: Target
     <>
       <Card layout="flush" scope={cardScope}>
         <DataState query={query}>
-          {() => <Current documents={rows} more={query.hasNextPage} select={setSelected} publish={publish} />}
+          {() => <Current documents={rows} more={query.hasNextPage} publish={publish} />}
         </DataState>
       </Card>
       <Card title={t("legalDocs.history")} layout="flush" scope={cardScope}>
@@ -92,16 +104,15 @@ function History({ siteId, publish }: { siteId: string; publish: (target: Target
 }
 
 // The newest version of each document in each language (the board's table): the history is newest first, so the first
-// of a pair is its current one. A pair not among the loaded versions is unpublished only once every page is loaded.
+// of a pair is its current one. A pair not among the loaded versions is unpublished only once every page is loaded. A
+// version's text is read in the history below.
 function Current({
   documents,
   more,
-  select,
   publish,
 }: {
   documents: Document[];
   more: boolean;
-  select: (document: Document) => void;
   publish: (target: Target) => void;
 }) {
   const { t } = useTranslation();
@@ -129,11 +140,6 @@ function Current({
                 <Td>{current?.version ?? (more ? "—" : t("legalDocs.unpublished"))}</Td>
                 <Td from="sm">{current ? <Time at={current.published_at} /> : "—"}</Td>
                 <Td actions>
-                  {current ? (
-                    <ActionButton size="sm" onClick={() => select(current)}>
-                      {t("legalDocs.read")}
-                    </ActionButton>
-                  ) : null}
                   <ActionButton size="sm" onClick={() => publish({ kind, locale })}>
                     {t("legalDocs.publish")}
                   </ActionButton>

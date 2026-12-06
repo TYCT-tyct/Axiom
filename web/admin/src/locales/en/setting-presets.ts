@@ -65,6 +65,8 @@ export default {
     // The actions the settings pages write, by the audit log's own name (kept whole as the key, as in audit-events.ts).
     // The audit log's full list is the audit page's; these few are here so a settings page does not load all of it.
     events: {
+      "site_legal_document.publish": "Published a legal document",
+      "rate_limit.update": "Changed a rate limit",
       "site_system.update": "Changed the site's details",
       "site_brand.update": "Changed the site's brand",
       "site_settings.update": "Changed the site's settings",

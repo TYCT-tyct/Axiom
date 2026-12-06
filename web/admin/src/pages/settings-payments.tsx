@@ -89,7 +89,7 @@ function Rows({ siteId, currency, view }: { siteId: SiteId; currency: string; vi
       <SettingsCard scope="site" title={t("settings.pages.payments.top")}>
         <SwitchSetting drafts={drafts} setting="payments.open" />
         <NumberSetting drafts={drafts} setting="payments.min" prefix={currency} />
-        <NumberSetting drafts={drafts} setting="payments.max" prefix={currency} />
+        <NumberSetting drafts={drafts} setting="payments.max" prefix={currency} width={104} />
         {bufferKnown ? (
           <NumberSetting drafts={drafts} setting="payments.buffer" unit={t("unit.percent")} decimals={1} />
         ) : null}
