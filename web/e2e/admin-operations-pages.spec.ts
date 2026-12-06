@@ -190,7 +190,7 @@ test.describe("the operations monitor", () => {
     await expect(causes.getByText(zhText("monitor:causes.kind.upstream_error"))).toBeVisible();
     await expect(causes.getByText(zhText("monitor:causes.upstream"), { exact: true })).toBeVisible();
     await expect(causes.getByText(zhText("monitor:causes.own"), { exact: true })).toBeVisible();
-    await expect(card(page, "monitor:spread.title").getByText(/1–2 秒/)).toBeVisible();
+    await expect(card(page, "monitor:spread.title").getByText(/1 到 2 秒/)).toBeVisible();
     await expect(
       card(page, "ops:lines.title").getByRole("columnheader", { name: zhText("ops:lines.busy") }),
     ).toBeVisible();
