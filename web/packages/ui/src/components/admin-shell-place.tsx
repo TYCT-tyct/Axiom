@@ -6,10 +6,12 @@ import { useShownTitle } from "./page-title";
 const hereOf = ({ groups, settings }: AdminShellProps) =>
   [...groups, ...(settings?.groups ?? [])].flatMap((group) => group.entries).find((entry) => entry.current);
 
-// Where the page is (the board's .qbc): 管理后台, back to the first page, then the open page's name in the navigation.
+// Where the page is (the board's .qbc, adBc): 管理后台, back to the first page; for a settings page 系统设置, to the
+// settings' first page; then the open page's name in the navigation.
 export function Crumbs(props: AdminShellProps) {
-  const { homeHref, link: Link, text } = props;
+  const { homeHref, link: Link, text, settings } = props;
   const here = hereOf(props);
+  const inSettings = settings?.groups.some((group) => group.entries.some((entry) => entry.current));
   const sep = (
     <span className={a.qbcs} aria-hidden="true">
       {"/"}
@@ -22,6 +24,16 @@ export function Crumbs(props: AdminShellProps) {
           <b>{text.root}</b>
         </span>
       </Link>
+      {settings && inSettings && (
+        <>
+          {sep}
+          <Link href={settings.entry.href} className={a.up}>
+            <span className={a.qbci}>
+              <b>{settings.entry.label}</b>
+            </span>
+          </Link>
+        </>
+      )}
       {here && (
         <>
           {sep}
