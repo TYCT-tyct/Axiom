@@ -294,6 +294,12 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
       const region = ruling[side];
       return region && "canvas" in region ? [region.canvas] : [];
     });
+  // Both sides unblanked too, beside the comparison's shots, for people to look at side by side (the gallery); the
+  // comparison itself is on the blanked ones.
+  const shots = dirname(info.snapshotPath(key, "board.png"));
+  mkdirSync(shots, { recursive: true });
+  writeFileSync(join(shots, "board-raw.png"), await shot(board, [], canvases("board")));
+  writeFileSync(join(shots, "page-raw.png"), await shot(page, [], canvases("page")));
   const reference = await shot(board, blanks, canvases("board"));
   const actual = await shot(page, blanks, canvases("page"));
   const result = await compareShots(reference, actual, key, info, scene, page);
