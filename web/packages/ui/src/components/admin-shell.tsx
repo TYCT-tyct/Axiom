@@ -3,6 +3,7 @@ import { board } from "../board-classes";
 import { classes } from "../classes";
 import type { Theme } from "../preferences";
 import s from "./admin-shell.module.css";
+import { Crumbs, PhoneTitle } from "./admin-shell-place";
 import { Avatar } from "./avatar";
 import { BoardMark, usePreferences } from "./board-shell";
 import { Dialog, SidePanel } from "./dialog";
@@ -35,6 +36,9 @@ export type AdminShellText = {
   navigation: string;
   settingsNavigation: string;
   home: string;
+  // The breadcrumb's first step (管理后台), back to the first page, and its label for screen readers.
+  root: string;
+  location: string;
   search: string;
   searchHint: string;
   alerts: string;
@@ -46,6 +50,7 @@ export type AdminShellText = {
   help: string;
   shortcuts: string;
   reportProblem: string;
+  version: (version: string) => string;
   account: string;
   myLogin: string;
   openConsole: string;
@@ -74,6 +79,8 @@ export type AdminShellProps = {
   // consoleHref is the user console, which is on another address (adA_toconsole); absent when it is not known.
   account: { name: string; email: string; href?: string; consoleHref?: string };
   shortcuts: readonly Shortcut[];
+  // The version of the program this build ships in, last in the help menu; absent when the build is not stamped.
+  version?: string;
   onSearch: () => void;
   // 报告问题 in the help menu (adA_report); the app draws the dialog.
   onReport?: () => void;
@@ -115,7 +122,7 @@ export function AdminShell(props: AdminShellProps) {
   const { phone, rail, toggle } = useLayout();
   const settingsOpen = Boolean(props.settings?.groups.some((group) => group.entries.some((entry) => entry.current)));
   return (
-    <div className={classes(board.board, board.ax, board.ov)}>
+    <div className={classes(board.board, board.ax, board.ov)} data-admin="">
       <div className={classes(board.fr, s.root)} data-shell="app" data-rail={!phone && rail ? "" : undefined}>
         <TopBar {...props} phone={phone} />
         <div className={s.body} data-shell="body">
@@ -135,11 +142,14 @@ function TopBar(props: AdminShellProps & { phone: boolean }) {
   const keys = searchKeys();
   return (
     <header className={s.bar}>
-      <Link href={props.homeHref} className={s.logo} aria-label={text.home}>
-        <span className={s.mark}>
-          <BoardMark name={props.brand.name} logoUrl={props.brand.logoUrl} />
-        </span>
-      </Link>
+      <div className={s.start}>
+        <Link href={props.homeHref} className={s.logo} aria-label={text.home}>
+          <span className={s.mark}>
+            <BoardMark name={props.brand.name} logoUrl={props.brand.logoUrl} />
+          </span>
+        </Link>
+        {props.phone ? <PhoneTitle {...props} /> : <Crumbs {...props} />}
+      </div>
       {props.phone ? (
         <span className={s.spacer} />
       ) : (
@@ -157,7 +167,7 @@ function TopBar(props: AdminShellProps & { phone: boolean }) {
           </button>
         ) : null}
         {props.alerts ? <Bell {...props} alerts={props.alerts} /> : null}
-        <Help text={text} shortcuts={props.shortcuts} onReport={props.onReport} />
+        <Help text={text} shortcuts={props.shortcuts} version={props.version} onReport={props.onReport} />
         <Account {...props} />
       </div>
     </header>
@@ -210,14 +220,16 @@ function Bell({ alerts, link: Link, text }: AdminShellProps & { alerts: NonNulla
   );
 }
 
-// Help holds the keyboard shortcuts, in a dialog of their own (adA_keys).
+// Help: reporting a problem, the keyboard shortcuts in a dialog of their own (adA_keys), and the version running.
 function Help({
   text,
   shortcuts,
+  version,
   onReport,
 }: {
   text: AdminShellText;
   shortcuts: readonly Shortcut[];
+  version?: string;
   onReport?: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -234,17 +246,6 @@ function Help({
       >
         {(close) => (
           <div className={s.menu}>
-            <button
-              type="button"
-              className={s.item}
-              onClick={() => {
-                close();
-                setOpen(true);
-              }}
-            >
-              <Glyph name="search" />
-              {text.shortcuts}
-            </button>
             {onReport ? (
               <button
                 type="button"
@@ -257,6 +258,26 @@ function Help({
                 <Glyph name="report" />
                 {text.reportProblem}
               </button>
+            ) : null}
+            <button
+              type="button"
+              className={s.item}
+              onClick={() => {
+                close();
+                setOpen(true);
+              }}
+            >
+              <Glyph name="search" />
+              {text.shortcuts}
+            </button>
+            {version ? (
+              <>
+                <i className={s.rule} />
+                <span className={classes(s.item, s.static)}>
+                  <Glyph name="status" />
+                  {text.version(version)}
+                </span>
+              </>
             ) : null}
           </div>
         )}
@@ -403,7 +424,6 @@ function Sidebar(props: AdminShellProps & { rail: boolean; settingsOpen: boolean
         onClick={props.onToggle}
       >
         <Glyph name="collapse" size={20} />
-        <span className={s.label}>{rail ? text.expand : text.collapse}</span>
       </button>
     </aside>
   );

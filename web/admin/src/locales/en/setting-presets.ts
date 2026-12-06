@@ -81,6 +81,7 @@ export default {
       "alert_configuration.update": "Changed the alert rules",
       "agent_limits.set": "Set the operations agent's limits",
       "price_envelope.set": "Set a price envelope",
+      "price_policy.update": "Changed the pricing policy",
       "site_oauth_provider.set": "Set up a third-party sign-in",
       "site_oauth_provider.delete": "Removed a third-party sign-in",
       "site_logo.update": "Changed the site's logo",

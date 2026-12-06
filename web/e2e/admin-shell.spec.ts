@@ -31,7 +31,7 @@ test("the bell opens an unresolved alert, and the settings swap the sidebar unti
   await page.getByRole("button", { name: "告警，1 条未解决" }).click();
   await page.getByRole("link", { name: /node_unhealthy/ }).click();
   await expect(page).toHaveURL(new RegExp(`/alert-events\\?event=${uuid(31, 1)}$`));
-  await expect(page.getByRole("dialog", { name: words("alertEvents.details") })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /node_unhealthy/ })).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.getByRole("link", { name: zhText("shell.nav.settings") }).click();
@@ -102,8 +102,11 @@ for (const width of [1440, 820, 390]) {
     for (const path of ["/", "/suppliers", "/users"]) {
       await open(page, path);
       const card = await edges(page.locator("main .qcard").first());
-      const title = await edges(page.getByRole("heading", { level: 1 }));
-      expect(title.left, path).toBe(card.left);
+      // A phone's bar names the page, and its heading stays for screen readers only (docs/frontend.md 后台外壳).
+      if (width >= 600) {
+        const title = await edges(page.getByRole("heading", { level: 1 }));
+        expect(title.left, path).toBe(card.left);
+      }
       if (path === "/suppliers" && width >= 768) {
         const add = await edges(page.getByRole("button", { name: zhText("upstream.add") }));
         expect(add.right, path).toBe(card.right);

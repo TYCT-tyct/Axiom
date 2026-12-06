@@ -43,6 +43,7 @@ type WriteOperation = Extract<
   | "setRetention"
   | "setAlertConfiguration"
   | "rotateAlertWebhookSecret"
+  | "updatePricePolicy"
   | "setOperationsAgentLimits"
   | "setOperationsPriceEnvelope"
   | "createOperationsCredential"
@@ -62,6 +63,7 @@ export const pageWrites: Record<SettingsPage, readonly WriteOperation[]> = {
   limits: ["updateSiteKeyLimits", "updateSiteWorkspaceLimit", "updateSiteSettings"],
   payments: ["setPaymentSettings", "createMerchant", "updateMerchant", "disableMerchant"],
   mail: ["setMailSettings"],
+  pricing: ["updatePricePolicy"],
   gateway: ["setSegmentSettings", "setQualityProbeSettings", "setRetention"],
   alerts: ["setAlertConfiguration", "rotateAlertWebhookSecret"],
   agent: [
@@ -105,6 +107,7 @@ export const operationAudit: Record<WriteOperation, readonly Source[]> = {
   setRetention: [{ action: "retention.update" }],
   setAlertConfiguration: [{ action: "alert_configuration.update" }],
   rotateAlertWebhookSecret: [{ action: "alert_channel.rotate_secret" }],
+  updatePricePolicy: [{ action: "price_policy.update" }],
   setOperationsAgentLimits: [{ action: "agent_limits.set" }],
   setOperationsPriceEnvelope: [{ action: "price_envelope.set", of: "object" }],
   createOperationsCredential: [{ action: "operations_credential.create" }],

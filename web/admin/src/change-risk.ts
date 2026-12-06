@@ -52,7 +52,6 @@ const kinds: Record<string, Kind> = {
   "model-price": { risk: "money" },
   "model-price-source": { risk: "money" },
   "price-publication": { risk: "money" },
-  "price-publication-policy": { risk: "money" },
   "pricing-rule": { risk: "money" },
   "exchange-rate": { risk: "money" },
   "ops-envelope": { risk: "money" },

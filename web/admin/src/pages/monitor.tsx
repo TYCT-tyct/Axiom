@@ -1,17 +1,5 @@
-import { accountKey } from "@axiom/app";
-import {
-  ActionButton,
-  Cluster,
-  DataState,
-  EmptyState,
-  Grid,
-  PageHead,
-  SegmentedControl,
-  Stack,
-  Text,
-  useFormat,
-} from "@axiom/ui";
-import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ActionButton, Cluster, DataState, EmptyState, Grid, PageHead, SegmentedControl, Stack } from "@axiom/ui";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { LinesCard } from "../lines-card";
@@ -24,7 +12,7 @@ import { CausesCard, FailedCard, FirstTokenCard, RequestsCard, SpreadCard } from
 import { Figures } from "../monitor-figures";
 import { HealthCard } from "../monitor-health";
 import { type MonitorWindow, monitorQuery, notBuilt } from "../monitor-queries";
-import { MonitorTabs } from "../monitor-tabs";
+import { Freshness, MonitorTabs } from "../monitor-tabs";
 import { PageBody } from "../parts";
 import { BalancesCard } from "../upstream-balances";
 
@@ -38,25 +26,10 @@ const windows: readonly MonitorWindow[] = ["1h", "24h"];
 // The page's controls: when the window was read, a button to read it again, and the window itself.
 function Controls({ window, readAt }: { window: MonitorWindow; readAt: number }) {
   const { t } = useTranslation("monitor");
-  const format = useFormat();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const fetching = useIsFetching({ queryKey: [accountKey, "operations-monitor"] }) > 0;
   return (
     <Cluster gap={8}>
-      {readAt ? (
-        <Text as="span" size="sm" tone="faint" numeric>
-          {t("updated", { time: format.hour(new Date(readAt)) })}
-        </Text>
-      ) : null}
-      <ActionButton
-        variant="gho"
-        size="sm"
-        icon="refresh"
-        aria-label={t("refresh")}
-        pending={fetching}
-        onClick={() => void queryClient.invalidateQueries({ queryKey: [accountKey] })}
-      />
+      <Freshness readAt={readAt} read="operations-monitor" />
       <SegmentedControl<MonitorWindow>
         label={t("windowLabel")}
         value={window}

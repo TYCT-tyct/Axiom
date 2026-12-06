@@ -1,16 +1,57 @@
+/* The board's .pin.adpin: a column at most 1180 wide in the middle of the page's panel. Its blocks are 16px apart; the
+   head keeps the board's 20 below it, and a row of tabs under it sits 16 below the head and 16 above what follows. */
 .root {
   display: flex;
   flex-direction: column;
   gap: 16px;
   box-sizing: border-box;
   width: 100%;
-  max-width: 1240px;
+  max-width: 1180px;
   min-width: 0;
-  padding: 28px 40px 96px;
+  margin: 0 auto;
+  padding: 30px 40px 120px;
 }
 
-@media (max-width: 767px) {
+.root > [data-page-head] {
+  margin-bottom: 4px;
+}
+
+.root > [role="tablist"] {
+  margin: -4px 0 0;
+}
+
+@media (max-width: 1099px) {
   .root {
-    padding: 12px 16px 120px;
+    padding: 26px 28px 120px;
+  }
+}
+
+@media (max-width: 599px) {
+  .root {
+    padding: 14px 16px 132px;
+  }
+
+  /* A phone's head (only what is beside the title, which is in the bar) sits 12 above the tabs, and the tabs, which run
+     to the screen's edges, 12 above what follows (.ad-p .adph, .adtabs). */
+  .root > [data-page-head] {
+    min-height: 24px;
+    margin-bottom: -4px;
+  }
+
+  .root > [role="tablist"] {
+    margin: -2px -16px -4px;
+  }
+
+  /* The phone's bar names the page (AdminShell), so its heading stays for screen readers only, and a head that is only
+     the heading with it. */
+  .root > [data-page-head] h1,
+  .root > [data-page-head]:has(> div:only-child > h1:only-child) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

@@ -26,7 +26,7 @@ function collectErrors(page: Page) {
 async function signIn(page: Page, email: string, password = knownPassword) {
   await page.getByLabel("邮箱").fill(email);
   await page.getByLabel("密码").fill(password);
-  await page.getByRole("button", { name: "登录", exact: true }).click();
+  await page.getByRole("button", { name: "继续", exact: true }).click();
 }
 
 const h1 = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
@@ -36,17 +36,21 @@ test.describe("signing in", () => {
     const errors = collectErrors(page);
     const state = await mockAdmin(page);
     await page.goto("/");
-    await expect(h1(page, "登录")).toBeVisible();
-    await expect(page).toHaveTitle("登录 · Axiom");
+    await expect(h1(page, "登录管理后台")).toBeVisible();
+    await expect(page).toHaveTitle("登录管理后台 · Axiom");
 
     await signIn(page, mfaEmail, "wrong");
     await expect(page.getByRole("alert")).toHaveText(/邮箱或密码不对/);
     await signIn(page, mfaEmail);
     await expect(h1(page, "两步验证")).toBeVisible();
-    await page.getByLabel("验证码或恢复码").fill("000000");
+    await page.getByLabel("6 位数字").fill("000000");
     await page.getByRole("button", { name: "验证" }).click();
     await expect(page.getByRole("alert")).toHaveText(/验证码不对/);
-    await page.getByLabel("验证码或恢复码").fill("123456");
+    // Without the phone, the same field takes a recovery code, and back.
+    await page.getByRole("button", { name: "手机不在身边，用恢复码" }).click();
+    await expect(page.getByLabel("恢复码")).toBeVisible();
+    await page.getByRole("button", { name: "用验证器上的数字" }).click();
+    await page.getByLabel("6 位数字").fill("123456");
     await page.getByRole("button", { name: "验证" }).click();
 
     await expect(h1(page, zhText("dashboard:title"))).toBeVisible();
@@ -62,18 +66,18 @@ test.describe("signing in", () => {
     await signIn(page, mfaEmail);
     await expect(h1(page, "两步验证")).toBeVisible();
     for (let i = 0; i < 5; i++) {
-      await page.getByLabel("验证码或恢复码").fill("000000");
+      await page.getByLabel("6 位数字").fill("000000");
       await page.getByRole("button", { name: "验证" }).click();
       await expect(page.getByRole("alert")).toHaveText(/验证码不对/);
     }
     // a right code once the attempts are spent: the server answers that the sign-in is over
-    await page.getByLabel("验证码或恢复码").fill("123456");
+    await page.getByLabel("6 位数字").fill("123456");
     await page.getByRole("button", { name: "验证" }).click();
-    await expect(h1(page, "登录")).toBeVisible();
+    await expect(h1(page, "登录管理后台")).toBeVisible();
     await expect(page.getByText("上一次登录已经失效，请重新登录。")).toBeVisible();
     expect(state.level).toBe("none");
     await page.reload();
-    await expect(h1(page, "登录")).toBeVisible();
+    await expect(h1(page, "登录管理后台")).toBeVisible();
   });
 
   test("a second step that passed but whose session could not be read offers only that read again", async ({
@@ -87,10 +91,10 @@ test.describe("signing in", () => {
     });
     await page.goto("/");
     await signIn(page, mfaEmail);
-    await page.getByLabel("验证码或恢复码").fill("123456");
+    await page.getByLabel("6 位数字").fill("123456");
     await page.getByRole("button", { name: "验证" }).click();
     await expect(page.getByText("验证已通过，但没能读取登录状态。")).toBeVisible();
-    await expect(page.getByLabel("验证码或恢复码")).toHaveCount(0);
+    await expect(page.getByLabel("6 位数字")).toHaveCount(0);
     unreadable = false;
     await page.getByRole("button", { name: "重试" }).click();
     await expect(h1(page, zhText("dashboard:title"))).toBeVisible();
@@ -105,11 +109,11 @@ test.describe("signing in", () => {
     const state = await mockAdmin(page);
     await page.goto("/");
     await signIn(page, mfaEmail);
-    await page.getByLabel("验证码或恢复码").fill("123456");
+    await page.getByLabel("6 位数字").fill("123456");
     // the pending session runs out on the server: the code and the session read are refused alike (401)
     state.level = "none";
     await page.getByRole("button", { name: "验证" }).click();
-    await expect(h1(page, "登录")).toBeVisible();
+    await expect(h1(page, "登录管理后台")).toBeVisible();
     await expect(page.getByText("上一次登录已经失效，请重新登录。")).toBeVisible();
     expect(state.log.filter((line) => line === "POST /auth/sign-out")).toEqual([]);
   });
@@ -128,17 +132,17 @@ test.describe("signing in", () => {
     await page.goto("/");
     await signIn(page, mfaEmail);
     for (let i = 0; i < 5; i++) {
-      await page.getByLabel("验证码或恢复码").fill("000000");
+      await page.getByLabel("6 位数字").fill("000000");
       await page.getByRole("button", { name: "验证" }).click();
       await expect(page.getByRole("alert")).toHaveText(/验证码不对/);
     }
-    await page.getByLabel("验证码或恢复码").fill("123456");
+    await page.getByLabel("6 位数字").fill("123456");
     await page.getByRole("button", { name: "验证" }).click();
     await expect(page.getByText("这次登录已经失效，请重新登录。")).toBeVisible();
     await expect(page.getByRole("alert")).toContainText("你仍在登录状态");
-    await expect(page.getByLabel("验证码或恢复码")).toHaveCount(0);
+    await expect(page.getByLabel("6 位数字")).toHaveCount(0);
     await page.getByRole("button", { name: "重新登录" }).click();
-    await expect(h1(page, "登录")).toBeVisible();
+    await expect(h1(page, "登录管理后台")).toBeVisible();
     await expect(page.getByText("上一次登录已经失效，请重新登录。")).toBeVisible();
   });
 
@@ -186,10 +190,10 @@ test.describe("signing in", () => {
     await counted;
     state.level = "none";
     await page.getByRole("link", { name: zhText("shell.nav.suppliers") }).click();
-    await expect(h1(page, "登录")).toBeVisible();
+    await expect(h1(page, "登录管理后台")).toBeVisible();
     state.mfaEnabled = true;
     await signIn(page, mfaEmail);
-    await page.getByLabel("验证码或恢复码").fill("123456");
+    await page.getByLabel("6 位数字").fill("123456");
     await page.getByRole("button", { name: "验证" }).click();
     await expect(h1(page, zhText("upstream.title"))).toBeVisible();
     expect(new URL(page.url()).pathname).toBe("/suppliers");

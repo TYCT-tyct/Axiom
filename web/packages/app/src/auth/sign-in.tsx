@@ -6,23 +6,33 @@ import { readForm } from "../forms";
 import { Gate, useSignIn, useSignInEnded } from "../session";
 import { AuthFrame, type Brand } from "./frame";
 
-// SignInPage is the page of an app's guests; what it says about the app's purpose is the app's (description).
-export function SignInPage({ description, brand }: { description: string; brand?: Brand }) {
+// What an app says on its sign-in page: what it is for (description), and optionally its own title and button, a note
+// under the form, and its line under the card (AuthFrame).
+type Words = { description: string; title?: string; submit?: string; note?: string; colophon?: string };
+
+// SignInPage is the page of an app's guests, in the app's words.
+export function SignInPage({ brand, ...words }: Words & { brand?: Brand }) {
   return (
     <Gate stage="guest">
-      <SignInForm description={description} brand={brand} />
+      <SignInForm words={words} brand={brand} />
     </Gate>
   );
 }
 
-function SignInForm({ description, brand }: { description: string; brand?: Brand }) {
+function SignInForm({ words, brand }: { words: Words; brand?: Brand }) {
   const { t } = useTranslation("common");
   const errors = useErrors();
   const [missing, setMissing] = useState(false);
   const signIn = useSignIn();
   const ended = useSignInEnded();
   return (
-    <AuthFrame title={t("auth.signIn.title")} description={ended ? t("auth.signIn.ended") : description} brand={brand}>
+    <AuthFrame
+      title={words.title ?? t("auth.signIn.title")}
+      description={ended ? t("auth.signIn.ended") : words.description}
+      note={words.note}
+      colophon={words.colophon}
+      brand={brand}
+    >
       <form
         noValidate
         onSubmit={(event) => {
@@ -41,7 +51,7 @@ function SignInForm({ description, brand }: { description: string; brand?: Brand
           <TextField label={t("auth.email")} name="email" autoComplete="username" inputMode="email" />
           <TextField label={t("auth.password")} name="password" type="password" autoComplete="current-password" />
           <SubmitButton pending={signIn.isPending} wide>
-            {t("auth.signIn.submit")}
+            {words.submit ?? t("auth.signIn.submit")}
           </SubmitButton>
         </Stack>
       </form>

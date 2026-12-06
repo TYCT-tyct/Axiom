@@ -90,4 +90,24 @@
     width: 100%;
     height: 44px;
   }
+
+  /* The admin's phone toolbar (.ad-p .adtool): the filter fills the second row beside the count, its options 36 high,
+     and the search has no / to press. */
+  :global([data-admin]) .root > [role="radiogroup"] {
+    flex: 1;
+  }
+
+  :global([data-admin]) .root > [role="radiogroup"] label {
+    height: 36px;
+  }
+
+  :global([data-admin]) .search kbd {
+    display: none;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1099px) {
+  :global([data-admin]) .search {
+    width: 220px;
+  }
 }

@@ -1,4 +1,4 @@
-import { AuthPage, Button, useBrandStyle } from "@axiom/ui";
+import { AuthPage, LinkButton, useBrandStyle } from "@axiom/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SignOutError } from "../parts";
@@ -10,22 +10,35 @@ import { useSignOut } from "../session";
 export type Brand = { name?: string; logo_url?: string; brand_color?: string } | undefined;
 
 // AuthFrame is the page around a sign-in or two-step form (@axiom/ui AuthPage), in the site's brand.
+// colophon is the app's line under the card, its name and version.
 export function AuthFrame({
   title,
   description,
+  note,
   footer,
+  colophon,
   brand,
   children,
 }: {
   title: string;
   description?: string;
+  note?: string;
   footer?: ReactNode;
+  colophon?: string;
   brand?: Brand;
   children: ReactNode;
 }) {
   useBrandStyle(brand?.brand_color);
   return (
-    <AuthPage title={title} description={description} footer={footer} name={brand?.name} logoUrl={brand?.logo_url}>
+    <AuthPage
+      title={title}
+      description={description}
+      note={note}
+      footer={footer}
+      colophon={colophon}
+      name={brand?.name}
+      logoUrl={brand?.logo_url}
+    >
       {children}
     </AuthPage>
   );
@@ -37,9 +50,9 @@ export function OtherAccount() {
   const signOut = useSignOut();
   return (
     <>
-      <Button variant="ghost" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
+      <LinkButton onClick={() => signOut.mutate()} disabled={signOut.isPending}>
         {t("auth.mfa.otherAccount")}
-      </Button>
+      </LinkButton>
       <SignOutError error={signOut.error} />
     </>
   );

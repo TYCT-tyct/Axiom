@@ -96,6 +96,16 @@ export default {
       spendRegion: "新地区至少多少次调用才提醒",
       spendModel: "新模型至少多少次调用才提醒",
     },
+    pricing: {
+      floor: "售价不能低于成本的",
+      floorDetail: "发布时低于这条线会被拦住，除非明确选择突破",
+      change: "参考价变动超过多少才生成新售价",
+      changeDetail: "小幅波动不生成",
+      up: "一次最多上调",
+      upDetail: "超过的部分要分几次发布",
+      byok: "自带 Key 的服务费",
+      byokDetail: "用户用自己的上游 Key 时，按上游费用的比例收取",
+    },
     agent: {
       requests: "每分钟最多多少次请求",
       moneyMinute: "每分钟最多几次资金操作",

@@ -253,7 +253,6 @@ const scenes: Scene[] = [
   view("pricing", "pricing"),
   view("pricing-rules", "pricing?tab=rules"),
   view("pricing-policy", "pricing?tab=policy"),
-  dialog("price-policy", "pricing?tab=policy", "pricePolicy.edit"),
   view("exchange-rates", "pricing?tab=rates"),
   dialog("exchange-rate-history", "pricing?tab=rates", "exchangeRates.history"),
   view("payment-discrepancies", "orders/discrepancies"),

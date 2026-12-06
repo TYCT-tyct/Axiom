@@ -51,7 +51,14 @@ export const initial = {
   },
   shell,
   drawerSteps: { previous: "上一条", next: "下一条" },
-  signIn: { description: "管理后台只对运营人员开放，登录后还要完成两步验证。" },
+  signIn: {
+    title: "登录管理后台",
+    description: "管理后台和用户控制台分开登录。",
+    submit: "继续",
+    note: "登录之后还要做两步验证。连续输错多次，这个邮箱要等 15 分钟。",
+    colophon: "{{name}} 管理后台",
+    colophonVersion: "{{name}} 管理后台　版本 {{version}}",
+  },
   overview: {
     targets: {
       month: "目标月份",

@@ -90,6 +90,10 @@ it("classes the settings the design says touch money, access or what everyone se
     "agent.dailyChange": "money",
     "agent.dailyChanges": "money",
     "agent.dailyModels": "money",
+    "pricing.floor": "money",
+    "pricing.change": "money",
+    "pricing.up": "money",
+    "pricing.byok": "money",
   });
 });
 

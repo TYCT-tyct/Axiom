@@ -22,7 +22,7 @@ export function PageHead({
   usePageTitle(title);
   const heading = <h1 className={s.title}>{title}</h1>;
   return (
-    <div className={s.root}>
+    <div className={s.root} data-page-head="">
       <div>
         {tag || scope ? (
           <div className={s.named}>

@@ -13,6 +13,7 @@ import { withLastMonth } from "./console-calls-data.ts";
 import type { MockState } from "./console-data.ts";
 import { consoleSuite, requestPresetPrompts } from "./console-scenes.ts";
 import type { BoardScene } from "./design/board.ts";
+import { adminDesignScenes } from "./design-admin.ts";
 import type { Suite } from "./scene.ts";
 import { siteSuite } from "./site-scenes.ts";
 
@@ -571,4 +572,5 @@ export const designScenes: DesignScene[] = [
     languages: ["zh", "en"],
     prepareComparison: prepareModelsComparison,
   },
+  ...adminDesignScenes,
 ];
