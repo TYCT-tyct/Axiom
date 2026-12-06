@@ -778,11 +778,12 @@ func (q *Queries) LockGroup(ctx context.Context, db DBTX, arg LockGroupParams) (
 }
 
 const lockSupplierForChange = `-- name: LockSupplierForChange :many
-SELECT id, kind, status, config_gen FROM suppliers.suppliers WHERE id = $1 FOR UPDATE
+SELECT id, name, kind, status, config_gen FROM suppliers.suppliers WHERE id = $1 FOR UPDATE
 `
 
 type LockSupplierForChangeRow struct {
 	ID        uuid.UUID
+	Name      string
 	Kind      string
 	Status    string
 	ConfigGen int64
@@ -800,6 +801,7 @@ func (q *Queries) LockSupplierForChange(ctx context.Context, db DBTX, id uuid.UU
 		var i LockSupplierForChangeRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.Name,
 			&i.Kind,
 			&i.Status,
 			&i.ConfigGen,

@@ -97,7 +97,7 @@ func (a *Admin) SetCostRatio(ctx context.Context, tx pg.Tx, actor audit.Actor, s
 	if err := q.BumpConfigGen(ctx, tx, supplier); err != nil {
 		return Supplier{}, fmt.Errorf("raise the generation: %w", err)
 	}
-	if err := a.record(ctx, tx, actor, "supplier.cost_ratio", supplier, reason, map[string]any{
+	if err := a.record(ctx, tx, actor, "supplier.cost_ratio", supplierTarget(supplier, s.Name), reason, map[string]any{
 		"before": before, "after": text, "priced_endpoints": priced,
 	}); err != nil {
 		return Supplier{}, err

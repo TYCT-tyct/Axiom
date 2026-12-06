@@ -21,6 +21,7 @@ type Entry struct {
 	Module     string     `json:"module"`
 	TargetKind string     `json:"target_kind"`
 	TargetID   string     `json:"target_id"`
+	TargetName *string    `json:"target_name,omitempty"`
 	Site       *uuid.UUID `json:"site_id,omitempty"`
 	Account    *uuid.UUID `json:"account_id,omitempty"`
 	Reason     string     `json:"reason"`
@@ -36,7 +37,7 @@ type Search struct {
 }
 
 const (
-	entryColumns = `id,at,actor_kind,actor_id,request_id,action,module,target_kind,target_id,site_id,account_id,coalesce(reason,''),detail`
+	entryColumns = `id,at,actor_kind,actor_id,request_id,action,module,target_kind,target_id,detail->>'target_name',site_id,account_id,coalesce(reason,''),detail`
 	searchSQL    = `SELECT ` + entryColumns + ` FROM platform.audit_log
  WHERE (at,id) < ($1::timestamptz,$2::uuid) AND at >= $3 AND at < $4
  AND ($5::text='' OR site_id=nullif($5,'')::uuid)
@@ -107,6 +108,6 @@ func Get(ctx context.Context, tx pg.Tx, id uuid.UUID) (Entry, error) {
 // scan reads one row of entryColumns.
 func scan(row interface{ Scan(...any) error }) (Entry, error) {
 	var e Entry
-	err := row.Scan(&e.ID, &e.At, &e.ActorKind, &e.ActorID, &e.RequestID, &e.Action, &e.Module, &e.TargetKind, &e.TargetID, &e.Site, &e.Account, &e.Reason, &e.Detail)
+	err := row.Scan(&e.ID, &e.At, &e.ActorKind, &e.ActorID, &e.RequestID, &e.Action, &e.Module, &e.TargetKind, &e.TargetID, &e.TargetName, &e.Site, &e.Account, &e.Reason, &e.Detail)
 	return e, err
 }

@@ -323,7 +323,7 @@ func (a *Admin) CreateCloud(ctx context.Context, tx pg.Tx, actor audit.Actor, sn
 	detail := cloudAudit(p)
 	detail["origin"], detail["settlement_currency"], detail["models"], detail["priced_endpoints"] = p.origin, p.r.Currency.String(), models, priced
 	detail["ratio"] = ratioText(p.ratio)
-	if err := a.record(ctx, tx, actor, "supplier.cloud_connect", id, p.r.Reason, detail); err != nil {
+	if err := a.record(ctx, tx, actor, "supplier.cloud_connect", supplierTarget(id, p.r.Name), p.r.Reason, detail); err != nil {
 		return Connected{}, err
 	}
 	s, err := a.view(ctx, tx, id, EveryOwner)

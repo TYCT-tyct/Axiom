@@ -6,6 +6,7 @@ package audit
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 	"uuid"
 
@@ -48,6 +49,7 @@ func (a Actor) UserID() (id uuid.UUID, ok bool) {
 // for site data, neither for platform and public data. The pair must be registered (RegisterSite, RegisterAccount).
 type Target struct {
 	Module, Kind, ID string
+	Name             string    // the target's name at the time of the change, when known; ignored for users
 	Site, Account    uuid.UUID // the zero UUID is none
 }
 
@@ -66,7 +68,7 @@ type Event struct {
 // change: an unrecorded change is not allowed to stand. The table's constraints refuse what is missing or malformed,
 // and its policy a transaction outside the platform scope. The request ID comes from ctx, when a request has one.
 func Record(ctx context.Context, tx pg.Tx, event Event) error {
-	detail, err := jsonx.MarshalCanonical(event.Detail)
+	detail, err := event.encodeDetail()
 	if err != nil {
 		return fmt.Errorf("audit %s: encode the detail: %w", event.Action, err)
 	}
@@ -87,6 +89,22 @@ func Record(ctx context.Context, tx pg.Tx, event Event) error {
 		return fmt.Errorf("audit %s: %w", event.Action, err)
 	}
 	return nil
+}
+
+// encodeDetail reserves target_name on every write, including writes that have no name.
+func (e Event) encodeDetail() ([]byte, error) {
+	const key = "target_name"
+	if _, exists := e.Detail[key]; exists {
+		return nil, fmt.Errorf("%s is reserved", key)
+	}
+	detail := e.Detail
+	if name := strings.TrimSpace(e.Target.Name); name != "" && e.Target.Kind != "user" {
+		runes := []rune(name)
+		detail = make(map[string]any, len(e.Detail)+1)
+		maps.Copy(detail, e.Detail)
+		detail[key] = string(runes[:min(len(runes), 200)])
+	}
+	return jsonx.MarshalCanonical(detail)
 }
 
 // optional spells id for the query, which reads the empty string as none.

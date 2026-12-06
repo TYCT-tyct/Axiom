@@ -230,7 +230,8 @@ func (a *Admin) ClearBasePrices(ctx context.Context, tx pg.Tx, actor audit.Actor
 // afterBases locks the supplier, after its state as a step takes them, checks the sync runs for it, raises the
 // generation and records the change.
 func (a *Admin) afterBases(ctx context.Context, tx pg.Tx, actor audit.Actor, supplier uuid.UUID, action, reason string, items []map[string]any) error {
-	if _, err := a.locked(ctx, tx, supplier); err != nil {
+	locked, err := a.locked(ctx, tx, supplier)
+	if err != nil {
 		return err
 	}
 	if err := synced(ctx, tx, supplier); err != nil {
@@ -239,7 +240,7 @@ func (a *Admin) afterBases(ctx context.Context, tx pg.Tx, actor audit.Actor, sup
 	if err := store.New().BumpConfigGen(ctx, tx, supplier); err != nil {
 		return fmt.Errorf("raise the generation: %w", err)
 	}
-	return a.record(ctx, tx, actor, action, supplier, reason, map[string]any{"items": items})
+	return a.record(ctx, tx, actor, action, supplierTarget(supplier, locked.Name), reason, map[string]any{"items": items})
 }
 
 // stillUnpriced checks an item against the name's mapping now, aliases at their current revision included, and the locked

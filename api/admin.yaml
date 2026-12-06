@@ -8200,6 +8200,10 @@ components:
         module: *admin_schema_id001
         target_kind: *admin_schema_id001
         target_id: *admin_schema_id001
+        target_name:
+          type: string
+          maxLength: 200
+          description: The target's name when the action happened. When absent, display target_id.
         reason: *admin_schema_id001
         at:
           type: string
@@ -8215,7 +8219,7 @@ components:
           description: >-
             What the module that made the change recorded about it, kept as written: small and structured, such as
             the IDs and names involved and the values before and after; never a secret, a password, a key, call
-            content or personal data beyond IDs. Its members are the `action`'s own and change with the module that
+            content or personal data beyond IDs. Apart from the reserved `target_name`, its members belong to the action and change with the module that
             writes it, so they are not typed here (one schema per action would be a second registry of every change
             every module makes); show it as a tree of labelled values and decide nothing from it. Large integers are
             written as they were, so read it with a parser that keeps them exact.

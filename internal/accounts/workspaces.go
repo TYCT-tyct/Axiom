@@ -189,7 +189,7 @@ func (s *Service) CreateWorkspace(ctx context.Context, tx pg.Tx, actor audit.Act
 	if err != nil {
 		return WorkspaceInfo{}, fmt.Errorf("make a workspace: %w", workspaceErr(err))
 	}
-	if err := recordWorkspace(ctx, tx, actor, "workspace.create", id, uuid.UUID(site), account, map[string]any{"name": name}); err != nil {
+	if err := recordWorkspace(ctx, tx, actor, "workspace.create", id, name, uuid.UUID(site), account, map[string]any{"name": name}); err != nil {
 		return WorkspaceInfo{}, err
 	}
 	return WorkspaceInfo{ID: id, Name: name}, nil
@@ -232,7 +232,7 @@ func (s *Service) UpdateWorkspace(ctx context.Context, tx pg.Tx, actor audit.Act
 	if err := s.queries.UpdateWorkspace(ctx, tx, UpdateWorkspaceParams{ID: uuid.UUID(id), Name: name, Status: status, Description: after.Description, Icon: after.Icon, Color: after.Color}); err != nil {
 		return WorkspaceInfo{}, fmt.Errorf("change a workspace: %w", workspaceErr(err))
 	}
-	if err := recordWorkspace(ctx, tx, actor, "workspace.update", id, before.SiteID, account, c.detail()); err != nil {
+	if err := recordWorkspace(ctx, tx, actor, "workspace.update", id, after.Name, before.SiteID, account, c.detail()); err != nil {
 		return WorkspaceInfo{}, err
 	}
 	return after, nil
@@ -267,7 +267,7 @@ func (s *Service) SetWorkspaceBudget(ctx context.Context, tx pg.Tx, actor audit.
 	if err != nil {
 		return WorkspaceInfo{}, fmt.Errorf("set a workspace's budget: %w", err)
 	}
-	if err := recordWorkspace(ctx, tx, actor, "workspace.update", id, before.SiteID, account, c.detail()); err != nil {
+	if err := recordWorkspace(ctx, tx, actor, "workspace.update", id, after.Name, before.SiteID, account, c.detail()); err != nil {
 		return WorkspaceInfo{}, err
 	}
 	return after, nil
@@ -319,9 +319,9 @@ func workspaceErr(err error) error {
 	return err
 }
 
-func recordWorkspace(ctx context.Context, tx pg.Tx, actor audit.Actor, action string, id WorkspaceID, site uuid.UUID, account AccountID, detail map[string]any) error {
+func recordWorkspace(ctx context.Context, tx pg.Tx, actor audit.Actor, action string, id WorkspaceID, name string, site uuid.UUID, account AccountID, detail map[string]any) error {
 	return audit.Record(ctx, tx, audit.Event{Actor: actor, Action: action, Detail: detail, Target: audit.Target{
-		Module: "accounts", Kind: "workspace", ID: id.TypeID(), Site: site, Account: uuid.UUID(account),
+		Module: "accounts", Kind: "workspace", ID: id.TypeID(), Name: name, Site: site, Account: uuid.UUID(account),
 	}})
 }
 

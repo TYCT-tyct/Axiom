@@ -215,7 +215,7 @@ func publishIn(ctx context.Context, tx pg.Tx, r PublishPriceRequest, n newPrice)
 	}
 	id, err := appendPrice(ctx, tx, row.ID, n.currency(), r.Source, &n, supersedes)
 	return outcome{
-		targetKind: "model", subject: r.Model.String(), changesSnapshot: Status(row.Status) == StatusListed,
+		targetKind: "model", targetName: row.Slug, subject: r.Model.String(), changesSnapshot: Status(row.Status) == StatusListed,
 		before:   map[string]any{"price_id": r.Base},
 		after:    map[string]any{"price_id": id.String(), "currency": n.currency(), "schedule": jsonx.Raw(n.canonical)},
 		evidence: r.Evidence,
@@ -303,7 +303,7 @@ func switchIn(ctx context.Context, tx pg.Tx, r SelectPriceSourceRequest, news ma
 	if err := checkSwitch(row, spec, heads, news, r.ConfirmBasisChange); err != nil {
 		return outcome{}, err
 	}
-	o := outcome{targetKind: "model", subject: r.Model.String(), before: summary(row), changesSnapshot: Status(row.Status) == StatusListed}
+	o := outcome{targetKind: "model", targetName: row.Slug, subject: r.Model.String(), before: summary(row), changesSnapshot: Status(row.Status) == StatusListed}
 	row.PriceSource = string(r.Source)
 	saved, err := saveModel(ctx, tx, row)
 	if err != nil {

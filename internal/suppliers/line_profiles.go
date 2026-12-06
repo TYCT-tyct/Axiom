@@ -97,7 +97,7 @@ func (*Admin) SetLineProfile(ctx context.Context, tx pg.Tx, actor audit.Actor, p
 	}
 	if err := audit.Record(ctx, tx, audit.Event{
 		Actor: actor, Action: "supplier_group.profile", Reason: reason,
-		Target: audit.Target{Module: "suppliers", Kind: "supplier", ID: rows[0].SupplierID.String()}, Detail: detail,
+		Target: supplierTarget(rows[0].SupplierID, rows[0].SupplierName), Detail: detail,
 	}); err != nil {
 		return LineProfile{}, err
 	}

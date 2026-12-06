@@ -274,21 +274,19 @@ func (*Admin) locked(ctx context.Context, tx pg.Tx, id uuid.UUID, from ...Status
 	return rows[0], nil
 }
 
-func (*Admin) record(ctx context.Context, tx pg.Tx, actor audit.Actor, action string, id uuid.UUID, reason string, detail map[string]any) error {
-	return audit.Record(ctx, tx, audit.Event{
-		Actor: actor, Action: action, Reason: reason,
-		Target: audit.Target{Module: "suppliers", Kind: "supplier", ID: id.String()}, Detail: detail,
-	})
+func supplierTarget(id uuid.UUID, name string) audit.Target {
+	return audit.Target{Module: "suppliers", Kind: "supplier", ID: id.String(), Name: name}
 }
 
-// recordByok is record for a row an account owns: the audit row must carry the tenant, because the account's own
-// transaction is what writes it and platform.audit_log's row-level security refuses a row with no scope.
-func (*Admin) recordByok(ctx context.Context, tx pg.Tx, actor audit.Actor, action string, site, account, id uuid.UUID, reason string, detail map[string]any) error {
-	return audit.Record(ctx, tx, audit.Event{
-		Actor: actor, Action: action, Reason: reason,
-		Target: audit.Target{Module: "suppliers", Kind: "supplier", ID: id.String(), Site: site, Account: account},
-		Detail: detail,
-	})
+func (*Admin) record(ctx context.Context, tx pg.Tx, actor audit.Actor, action string, target audit.Target, reason string, detail map[string]any) error {
+	return audit.Record(ctx, tx, audit.Event{Actor: actor, Action: action, Target: target, Reason: reason, Detail: detail})
+}
+
+// byokTarget carries the tenant of an account-owned supplier so its audit entry has the same scope as the change.
+func byokTarget(site, account, id uuid.UUID, name string) audit.Target {
+	target := supplierTarget(id, name)
+	target.Site, target.Account = site, account
+	return target
 }
 
 // SetStatus pauses a supplier that is in use or resumes one that is paused; another change of status is the sync's, or
@@ -306,7 +304,7 @@ func (a *Admin) SetStatus(ctx context.Context, tx pg.Tx, actor audit.Actor, id u
 		if err := store.New().SetSupplierStatusBumpingConfigGen(ctx, tx, store.SetSupplierStatusBumpingConfigGenParams{ID: id, Status: string(to)}); err != nil {
 			return Supplier{}, fmt.Errorf("set the status: %w", err)
 		}
-		if err := a.record(ctx, tx, actor, action, id, reason, map[string]any{"from": row.Status, "to": string(to)}); err != nil {
+		if err := a.record(ctx, tx, actor, action, supplierTarget(id, row.Name), reason, map[string]any{"from": row.Status, "to": string(to)}); err != nil {
 			return Supplier{}, err
 		}
 	}
@@ -342,7 +340,7 @@ func (a *Admin) Remove(ctx context.Context, tx pg.Tx, actor audit.Actor, id uuid
 	if err := q.EraseCredentialsOf(ctx, tx, id); err != nil {
 		return Supplier{}, fmt.Errorf("erase the keys: %w", err)
 	}
-	if err := a.record(ctx, tx, actor, "supplier.remove", id, reason, map[string]any{"from": row.Status, "keys_to_revoke_count": len(creds)}); err != nil {
+	if err := a.record(ctx, tx, actor, "supplier.remove", supplierTarget(id, row.Name), reason, map[string]any{"from": row.Status, "keys_to_revoke_count": len(creds)}); err != nil {
 		return Supplier{}, err
 	}
 	return a.view(ctx, tx, id, EveryOwner)
@@ -374,7 +372,7 @@ func (a *Admin) SetEndpointQuantization(ctx context.Context, tx pg.Tx, actor aud
 	}
 	if err := audit.Record(ctx, tx, audit.Event{
 		Actor: actor, Action: "supplier.endpoint.quantization", Reason: reason,
-		Target: audit.Target{Module: "suppliers", Kind: "endpoint", ID: endpointID.String()},
+		Target: audit.Target{Module: "suppliers", Kind: "endpoint", ID: endpointID.String(), Name: e.UpstreamName},
 		Detail: map[string]any{"supplier": supplierID.String(), "from": string(from), "to": string(to)},
 	}); err != nil {
 		return Endpoint{}, err
@@ -402,7 +400,7 @@ func (a *Admin) SetEndpointEnabled(ctx context.Context, tx pg.Tx, actor audit.Ac
 	}
 	if err := audit.Record(ctx, tx, audit.Event{
 		Actor: actor, Action: "supplier.endpoint.enabled", Reason: reason,
-		Target: audit.Target{Module: "suppliers", Kind: "endpoint", ID: endpointID.String()},
+		Target: audit.Target{Module: "suppliers", Kind: "endpoint", ID: endpointID.String(), Name: e.UpstreamName},
 		Detail: map[string]any{"supplier": supplierID.String(), "from": e.Enabled, "to": enabled},
 	}); err != nil {
 		return Endpoint{}, err

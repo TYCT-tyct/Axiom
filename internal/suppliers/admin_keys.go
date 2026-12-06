@@ -123,7 +123,7 @@ func (a *Admin) connected(ctx context.Context, tx pg.Tx, actor audit.Actor, supp
 	if err := store.New().BumpConfigGen(ctx, tx, supplier); err != nil {
 		return Group{}, fmt.Errorf("raise the generation: %w", err)
 	}
-	if err := a.record(ctx, tx, actor, "supplier_group.connect", supplier, reason, detail); err != nil {
+	if err := a.record(ctx, tx, actor, "supplier_group.connect", supplierTarget(supplier, ""), reason, detail); err != nil {
 		return Group{}, err
 	}
 	if err := persist.ObserveInbox(ctx, tx, supplier, a.now(), persist.InboxGroups, false); err != nil {
@@ -241,7 +241,8 @@ func (a *Admin) AddKeys(ctx context.Context, tx pg.Tx, actor audit.Actor, suppli
 	if !limits.valid() {
 		return nil, ErrLimits
 	}
-	if _, err := a.locked(ctx, tx, supplier); err != nil {
+	locked, err := a.locked(ctx, tx, supplier)
+	if err != nil {
 		return nil, err
 	}
 	if _, err := a.group(ctx, tx, supplier, group); err != nil {
@@ -266,7 +267,7 @@ func (a *Admin) AddKeys(ctx context.Context, tx pg.Tx, actor audit.Actor, suppli
 	if len(stored) == 0 {
 		return checks, nil
 	}
-	if err := a.record(ctx, tx, actor, "credential.paste", supplier, reason, map[string]any{
+	if err := a.record(ctx, tx, actor, "credential.paste", supplierTarget(supplier, locked.Name), reason, map[string]any{
 		"group": group.String(), "credentials": stored,
 	}); err != nil {
 		return nil, err
@@ -279,7 +280,8 @@ func (a *Admin) AddKeys(ctx context.Context, tx pg.Tx, actor audit.Actor, suppli
 // credential a person disabled or erased since the check was sent keeps its status, and its check is recorded. The
 // queue is brought in line every time, so a check also mends an item a failed write of a call's refusal left out.
 func (a *Admin) RecordCheck(ctx context.Context, tx pg.Tx, actor audit.Actor, supplier uuid.UUID, check KeyCheck, reason string) (Credential, error) {
-	if _, err := a.locked(ctx, tx, supplier); err != nil {
+	locked, err := a.locked(ctx, tx, supplier)
+	if err != nil {
 		return Credential{}, err
 	}
 	q := store.New()
@@ -302,7 +304,7 @@ func (a *Admin) RecordCheck(ctx context.Context, tx pg.Tx, actor audit.Actor, su
 	if err := q.RecordCredentialCheck(ctx, tx, params); err != nil {
 		return Credential{}, fmt.Errorf("record the check: %w", err)
 	}
-	if err := a.record(ctx, tx, actor, "credential.test", supplier, reason, map[string]any{
+	if err := a.record(ctx, tx, actor, "credential.test", supplierTarget(supplier, locked.Name), reason, map[string]any{
 		"credential": check.Credential.String(), "outcome": string(check.Outcome), "cause": string(check.Cause), "from": from, "to": to,
 	}); err != nil {
 		return Credential{}, err
@@ -385,7 +387,7 @@ func (a *Admin) SetCredentialEnabled(ctx context.Context, tx pg.Tx, actor audit.
 	if enabled {
 		action = "credential.enable"
 	}
-	if err := a.record(ctx, tx, actor, action, supplier, reason, map[string]any{"credential": credential.String(), "from": from, "to": to}); err != nil {
+	if err := a.record(ctx, tx, actor, action, supplierTarget(supplier, ""), reason, map[string]any{"credential": credential.String(), "from": from, "to": to}); err != nil {
 		return Credential{}, err
 	}
 	if err := persist.ObserveInbox(ctx, tx, supplier, a.now(), persist.InboxKeys, false); err != nil {
@@ -423,7 +425,7 @@ func (a *Admin) erase(ctx context.Context, tx pg.Tx, actor audit.Actor, supplier
 		}
 		erased[i] = map[string]string{"credential": r.ID.String(), "upstream_key_ref": r.UpstreamKeyRef, "from": r.Status}
 	}
-	if err := a.record(ctx, tx, actor, action, supplier, reason, map[string]any{"credentials": erased}); err != nil {
+	if err := a.record(ctx, tx, actor, action, supplierTarget(supplier, ""), reason, map[string]any{"credentials": erased}); err != nil {
 		return err
 	}
 	return persist.ObserveInbox(ctx, tx, supplier, a.now(), persist.InboxKeys, false)

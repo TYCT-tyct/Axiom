@@ -182,7 +182,7 @@ func (s *Service) createKey(ctx context.Context, tx pg.Tx, actor audit.Actor, r 
 	if err = s.insertKey(ctx, tx, &key, site.Currency, r.Preset); err != nil {
 		return CreatedKey{}, err
 	}
-	if err = recordKey(ctx, tx, actor, "api_key.create", id, uuid.UUID(r.Site), uuid.UUID(r.Account), presetDetail(key.PresetID)); err != nil {
+	if err = recordKey(ctx, tx, actor, "api_key.create", id, key.Name, uuid.UUID(r.Site), uuid.UUID(r.Account), presetDetail(key.PresetID)); err != nil {
 		return CreatedKey{}, err
 	}
 	return CreatedKey{id, secret.New(text)}, nil
@@ -375,13 +375,13 @@ func (s *Service) DeleteKey(ctx context.Context, tx pg.Tx, actor audit.Actor, ke
 	if len(rows) == 0 {
 		return ErrKeyNotFound
 	}
-	return recordKey(ctx, tx, actor, "api_key.delete", key, rows[0].SiteID, rows[0].AccountID, nil)
+	return recordKey(ctx, tx, actor, "api_key.delete", key, rows[0].Name, rows[0].SiteID, rows[0].AccountID, nil)
 }
 
 // recordKey records a change to key, which belongs to account of site, with what it replaced.
-func recordKey(ctx context.Context, tx pg.Tx, actor audit.Actor, action string, key KeyID, site, account uuid.UUID, detail map[string]any) error {
+func recordKey(ctx context.Context, tx pg.Tx, actor audit.Actor, action string, key KeyID, name string, site, account uuid.UUID, detail map[string]any) error {
 	return audit.Record(ctx, tx, audit.Event{Actor: actor, Action: action, Detail: detail, Target: audit.Target{
-		Module: "accounts", Kind: "api_key", ID: key.TypeID(), Site: site, Account: account,
+		Module: "accounts", Kind: "api_key", ID: key.TypeID(), Name: name, Site: site, Account: account,
 	}})
 }
 

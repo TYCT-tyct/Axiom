@@ -176,7 +176,7 @@ func UpdatePlan(ctx context.Context, tx pg.Tx, id uuid.UUID, rev int32, p PlanIn
 func auditPlan(ctx context.Context, tx pg.Tx, actor audit.Actor, action string, p Plan, reason string) error {
 	return audit.Record(ctx, tx, audit.Event{
 		Actor: actor, Action: action, Reason: reason,
-		Target: audit.Target{Module: "billing", Kind: "subscription_plan", ID: p.ID.String()},
+		Target: audit.Target{Module: "billing", Kind: "subscription_plan", ID: p.ID.String(), Name: p.Name},
 		Detail: map[string]any{
 			"name": p.Name, "currency": p.Currency.String(), "price": p.Price, "quota": p.Quota,
 			"window_seconds": p.WindowSeconds, "term_seconds": p.TermSeconds, "active": p.Active,

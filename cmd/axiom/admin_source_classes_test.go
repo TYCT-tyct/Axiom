@@ -85,6 +85,11 @@ func TestAdminSourceClasses(t *testing.T) {
 		t.Fatalf("after retire: %s", rec.Body)
 	}
 
+	if names := f.text(`SELECT string_agg(detail->>'target_name', ',' ORDER BY id)
+		FROM platform.audit_log WHERE target_kind='source_class' AND target_id='pool'`); names != "Pool,Account pool,Account pool" {
+		t.Errorf("names at create, rename and retirement: %s", names)
+	}
+
 	// The slug stays reserved after retirement.
 	expectAdmin(t, "reuse a retired slug", f.change(s, http.MethodPost, path,
 		`{"slug":"pool","name":"Again","rules":{"match":"all","conditions":[]},"reason":"reuse"}`, newKey()), 409, codeConflict)

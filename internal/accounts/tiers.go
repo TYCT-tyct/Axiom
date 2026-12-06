@@ -56,7 +56,7 @@ func (*Service) CreateTier(ctx context.Context, tx pg.Tx, actor audit.Actor, sit
 		uuid.UUID(tier.ID), uuid.UUID(site), name); err != nil {
 		return Tier{}, tierErr(err)
 	}
-	return tier, recordTier(ctx, tx, actor, "tier.create", tier.ID, site, reason, map[string]any{"name": name})
+	return tier, recordTier(ctx, tx, actor, "tier.create", tier, site, reason, map[string]any{"name": name})
 }
 
 // UpdateTier renames, disables or enables a tier. Disabling the site's default tier is ErrDefaultTier; a change to
@@ -92,7 +92,7 @@ func (*Service) UpdateTier(ctx context.Context, tx pg.Tx, actor audit.Actor, id 
 		uuid.UUID(id), after.Name, after.Disabled); err != nil {
 		return Tier{}, tierErr(err)
 	}
-	return after, recordTier(ctx, tx, actor, "tier.update", id, site, reason, map[string]any{
+	return after, recordTier(ctx, tx, actor, "tier.update", after, site, reason, map[string]any{
 		"before": map[string]any{"name": before.Name, "disabled": before.Disabled},
 		"after":  map[string]any{"name": after.Name, "disabled": after.Disabled},
 	})
@@ -126,7 +126,7 @@ func (*Service) SetDefaultTier(ctx context.Context, tx pg.Tx, actor audit.Actor,
 	if _, err := tx.Exec(ctx, `UPDATE accounts.sites SET default_tier_id = $2 WHERE id = $1`, uuid.UUID(site), uuid.UUID(tier)); err != nil {
 		return fmt.Errorf("set the default tier: %w", err)
 	}
-	return recordTier(ctx, tx, actor, "site.default_tier_change", tier, site, reason, map[string]any{"before": before, "after": target.Name})
+	return recordTier(ctx, tx, actor, "site.default_tier_change", target, site, reason, map[string]any{"before": before, "after": target.Name})
 }
 
 // tierSite is the site of a tier, which never changes; ErrNotFound for a tier the scope cannot see.
@@ -176,8 +176,8 @@ func tierErr(err error) error {
 	return fmt.Errorf("write the tier: %w", err)
 }
 
-func recordTier(ctx context.Context, tx pg.Tx, actor audit.Actor, action string, id TierID, site SiteID, reason string, detail map[string]any) error {
+func recordTier(ctx context.Context, tx pg.Tx, actor audit.Actor, action string, tier Tier, site SiteID, reason string, detail map[string]any) error {
 	return audit.Record(ctx, tx, audit.Event{Actor: actor, Action: action, Reason: reason, Detail: detail, Target: audit.Target{
-		Module: "accounts", Kind: "tier", ID: id.TypeID(), Site: uuid.UUID(site),
+		Module: "accounts", Kind: "tier", ID: tier.ID.TypeID(), Name: tier.Name, Site: uuid.UUID(site),
 	}})
 }

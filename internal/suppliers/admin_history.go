@@ -42,7 +42,7 @@ func (a *Admin) RequestSync(ctx context.Context, tx pg.Tx, actor audit.Actor, su
 	if err := synced(ctx, tx, supplier); err != nil {
 		return nil, err
 	}
-	if err := a.record(ctx, tx, actor, "supplier.sync_request", supplier, reason, map[string]any{"status": row.Status}); err != nil {
+	if err := a.record(ctx, tx, actor, "supplier.sync_request", supplierTarget(supplier, row.Name), reason, map[string]any{"status": row.Status}); err != nil {
 		return nil, err
 	}
 	return tasks, nil

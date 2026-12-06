@@ -27,4 +27,4 @@ UPDATE suppliers.supplier_groups g SET public_name = nullif(@public_name::text, 
     trains_on_requests = @trains_on_requests, retention_days = @retention_days
 FROM suppliers.suppliers s
 WHERE s.id = g.supplier_id AND g.codename = @codename::text AND s.owner_scope <> 'account'
-RETURNING g.id, g.supplier_id;
+RETURNING g.id, g.supplier_id, s.name AS supplier_name;

@@ -4041,7 +4041,7 @@ type AuditEntry struct {
 	ActorKind *string    `json:"actor_kind,omitempty"`
 	At        *time.Time `json:"at,omitempty"`
 
-	// Detail What the module that made the change recorded about it, kept as written: small and structured, such as the IDs and names involved and the values before and after; never a secret, a password, a key, call content or personal data beyond IDs. Its members are the `action`'s own and change with the module that writes it, so they are not typed here (one schema per action would be a second registry of every change every module makes); show it as a tree of labelled values and decide nothing from it. Large integers are written as they were, so read it with a parser that keeps them exact.
+	// Detail What the module that made the change recorded about it, kept as written: small and structured, such as the IDs and names involved and the values before and after; never a secret, a password, a key, call content or personal data beyond IDs. Apart from the reserved `target_name`, its members belong to the action and change with the module that writes it, so they are not typed here (one schema per action would be a second registry of every change every module makes); show it as a tree of labelled values and decide nothing from it. Large integers are written as they were, so read it with a parser that keeps them exact.
 	Detail    *jsonx.Raw `json:"detail,omitempty"`
 	Id        *string    `json:"id,omitempty"`
 	Module    *string    `json:"module,omitempty"`
@@ -4052,6 +4052,9 @@ type AuditEntry struct {
 	SiteId     *SiteId `json:"site_id,omitempty"`
 	TargetId   *string `json:"target_id,omitempty"`
 	TargetKind *string `json:"target_kind,omitempty"`
+
+	// TargetName The target's name when the action happened. When absent, display target_id.
+	TargetName *string `json:"target_name,omitempty"`
 }
 
 // AuditEntryList defines model for AuditEntryList.

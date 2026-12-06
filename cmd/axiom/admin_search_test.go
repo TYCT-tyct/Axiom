@@ -13,6 +13,7 @@ import (
 	"axiom/internal/observability"
 
 	"axiom/internal/platform/adminapi"
+	"axiom/internal/platform/audit"
 	"axiom/internal/platform/jsonx"
 )
 
@@ -197,5 +198,35 @@ func TestAPendingCallsSummaryHasNoPrice(t *testing.T) {
 		if err != nil || (body.Price == nil) != pending {
 			t.Errorf("pending %v: price %v (%v)", pending, body.Price, err)
 		}
+	}
+}
+
+func TestAuditBodyTargetName(t *testing.T) {
+	for _, tc := range []struct {
+		label  string
+		name   *string
+		detail jsonx.Raw
+	}{
+		{"legacy", nil, jsonx.Raw("{}")},
+		{"named", new("Model A"), jsonx.Raw(`{"target_name":"Model A"}`)},
+	} {
+		t.Run(tc.label, func(t *testing.T) {
+			body, err := auditBody(audit.Entry{TargetID: "m", TargetName: tc.name, Detail: tc.detail})
+			if err != nil {
+				t.Fatal(err)
+			}
+			data, err := jsonx.MarshalCanonical(body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var fields map[string]any
+			if err := jsonx.Unmarshal(data, &fields); err != nil {
+				t.Fatal(err)
+			}
+			name, found := fields["target_name"]
+			if fields["target_id"] != "m" || found != (tc.name != nil) || found && name != *tc.name {
+				t.Fatalf("unexpected audit entry: %s", data)
+			}
+		})
 	}
 }

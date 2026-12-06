@@ -458,7 +458,7 @@ func recordPreset(ctx context.Context, tx pg.Tx, actor audit.Actor, reason, acti
 	}
 	detail["scope"], detail["version"], detail["rules_sha256"] = p.Scope.String(), p.Version, digest(string(p.Rules))
 	return audit.Record(ctx, tx, audit.Event{Actor: actor, Action: action, Reason: reason, Detail: detail, Target: audit.Target{
-		Module: "routing", Kind: "preset", ID: uuid.UUID(p.ID).String(), Site: uuid.UUID(p.Site), Account: uuid.UUID(p.Account),
+		Module: "routing", Kind: "preset", ID: uuid.UUID(p.ID).String(), Name: p.Name, Site: uuid.UUID(p.Site), Account: uuid.UUID(p.Account),
 	}})
 }
 

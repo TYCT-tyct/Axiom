@@ -244,7 +244,7 @@ func (a *Admin) SetCredentialEgress(ctx context.Context, tx pg.Tx, actor audit.A
 	if err := store.New().SetCredentialEgress(ctx, tx, store.SetCredentialEgressParams{EgressID: to, SupplierID: supplier, ID: credential}); err != nil {
 		return Credential{}, fmt.Errorf("set the credential's exit: %w", err)
 	}
-	if err := a.record(ctx, tx, actor, "credential.egress", supplier, reason, map[string]any{
+	if err := a.record(ctx, tx, actor, "credential.egress", supplierTarget(supplier, ""), reason, map[string]any{
 		"credential": credential.String(), "from": exitName(from), "to": exitName(egressID),
 	}); err != nil {
 		return Credential{}, err
