@@ -23,6 +23,9 @@ export type Comparison = {
   // The pixels that differ outside the ruled regions, and their share of the shot; -1 when the sizes differ.
   differentPixels: number;
   differentRatio: number;
+  // The share of the viewport the rulings excuse: the union of every ruled box of both sides, all of which are blanked
+  // on both shots, and of the ruled canvases.
+  excusedShare: number;
   rulings: string[];
   error?: string;
 };
@@ -50,6 +53,42 @@ async function rects(page: Page, ruling: Ruling, side: "board" | "page"): Promis
     throw new Error(`ruling "${ruling.basis}": ${region.selector} matches nothing on the ${side}`);
   }
   return boxes;
+}
+
+// The most of the viewport one ruling may excuse unless it says where its region is compared instead (Ruling.wide). The
+// e2e mocks hold other data than the boards' demo, and a ruling that excuses a whole table or section for it hides every
+// row height, padding, dot and word inside: a narrow ruling (one column, one value) or the board's data in the mock
+// keeps them compared. 12% is about a 1440 board's settings card.
+export const maxRulingShare = 0.12;
+
+// covered is the share of a width x height viewport that the union of boxes covers, counted by the centres of 4px cells:
+// within a percent of the exact area, enough to hold a cap of whole percents.
+export function covered(boxes: Rect[], width: number, height: number) {
+  const cell = 4;
+  const columns = Math.ceil(width / cell);
+  const rows = Math.ceil(height / cell);
+  const grid = new Uint8Array(columns * rows);
+  // The cells whose centre lies in [start, end), clamped to the viewport.
+  const span = (start: number, end: number, count: number) =>
+    [start, end].map((at) => Math.min(count, Math.max(0, Math.ceil((at - cell / 2) / cell)))) as [number, number];
+  for (const box of boxes) {
+    const [left, right] = span(box.x, box.x + box.width, columns);
+    const [top, bottom] = span(box.y, box.y + box.height, rows);
+    for (let row = top; row < bottom && left < right; row++) grid.fill(1, row * columns + left, row * columns + right);
+  }
+  return grid.reduce((sum, cellCovered) => sum + cellCovered, 0) / grid.length;
+}
+
+// The boxes of a ruling's canvases on one side: they excuse the canvas's own pixels, so they count toward its share.
+async function canvasRects(page: Page, ruling: Ruling, side: "board" | "page"): Promise<Rect[]> {
+  const region = ruling[side];
+  if (!region || !("canvas" in region)) return [];
+  return page.locator(region.canvas).evaluateAll((elements) =>
+    elements.map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x, y, width, height };
+    }),
+  );
 }
 
 // How far an excused box may sit from the board's: the sides lay out the same text in the same face, so only rounding
@@ -157,12 +196,23 @@ async function diffLocations(page: Page, diff: string) {
 // caller decides after recording it.
 export async function compare(board: Page, page: Page, scene: Ruling[], key: string, info: TestInfo) {
   const blanks: Rect[] = [];
-  const misplaced: string[] = [];
+  const excused: Rect[] = [];
+  const faults: string[] = [];
+  const { width, height } = page.viewportSize() as { width: number; height: number };
   for (const ruling of scene) {
     const sides = [await rects(board, ruling, "board"), await rects(page, ruling, "page")] as const;
     blanks.push(...sides[0], ...sides[1]);
+    const boxes = [...sides[0], ...sides[1], ...(await canvasRects(board, ruling, "board"))];
+    boxes.push(...(await canvasRects(page, ruling, "page")));
+    excused.push(...boxes);
+    const share = covered(boxes, width, height);
+    if (share > maxRulingShare && !ruling.wide) {
+      faults.push(
+        `ruling "${ruling.basis}" excuses ${(share * 100).toFixed(1)}% of the viewport, over the ${maxRulingShare * 100}% one ruling may: narrow it, give the mock the board's data, or say where the region is compared instead (wide)`,
+      );
+    }
     const away = ruling.glyphs && moved(ruling, ...sides);
-    if (away) misplaced.push(away);
+    if (away) faults.push(away);
   }
   const canvases = (side: "board" | "page") =>
     scene.flatMap((ruling) => {
@@ -172,7 +222,8 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
   const reference = await shot(board, blanks, canvases("board"));
   const actual = await shot(page, blanks, canvases("page"));
   const result = await compareShots(reference, actual, key, info, scene, page);
-  if (misplaced.length) result.error = [result.error, ...misplaced].filter(Boolean).join("\n");
+  result.excusedShare = covered(excused, width, height);
+  if (faults.length) result.error = [result.error, ...faults].filter(Boolean).join("\n");
   return result;
 }
 
@@ -197,6 +248,7 @@ async function compareShots(
     page: join(dirname(reference), "page.png"),
     differentPixels: 0,
     differentRatio: 0,
+    excusedShare: 0,
     rulings: scene.map((ruling) => ruling.basis),
   };
   mkdirSync(dirname(reference), { recursive: true });
