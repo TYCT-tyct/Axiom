@@ -49,6 +49,7 @@ export function SettingsCard({
   note,
   items,
   lines,
+  layout = "rows",
   children,
 }: {
   scope: Scope;
@@ -61,6 +62,8 @@ export function SettingsCard({
   // column says in their place as the design does (adRailSync: N 项, N 行).
   items?: number;
   lines?: number;
+  // A card of a table is flush, its rows reaching the card's edges.
+  layout?: "rows" | "flush";
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -74,7 +77,7 @@ export function SettingsCard({
   useCardRegistration({ id, title, note: note ?? count });
   return (
     <CardIdContext.Provider value={id}>
-      <Card id={id} layout="rows" title={title} lede={lede} actions={actions} scope={useCardScope(scope)}>
+      <Card id={id} layout={layout} title={title} lede={lede} actions={actions} scope={useCardScope(scope)}>
         {children}
       </Card>
     </CardIdContext.Provider>
@@ -124,8 +127,9 @@ export function NumberSetting<K extends SettingKey>({
   decimals,
   min,
   max,
+  width,
   disabled,
-}: Props<K> & { unit?: string; prefix?: string; decimals?: number; min?: number; max?: number }) {
+}: Props<K> & { unit?: string; prefix?: string; decimals?: number; min?: number; max?: number; width?: number }) {
   const show = (value: SettingValue) => [prefix, value, unit].filter(Boolean).join(" ");
   const note = useRecommended(drafts, setting, show);
   return (
@@ -139,6 +143,7 @@ export function NumberSetting<K extends SettingKey>({
         decimals={decimals}
         min={min}
         max={max}
+        width={width}
         invalid={drafts.invalid(setting)}
         disabled={disabled}
       />

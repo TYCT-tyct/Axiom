@@ -17,12 +17,17 @@
 .input {
   composes: input from "./number-field.module.css";
   font-variant-numeric: normal;
-  text-align: left;
   text-overflow: ellipsis;
+}
+
+/* Doubled so the left alignment wins over the number box's right, whichever sheet comes later in the bundle. */
+.input.input {
+  text-align: left;
 }
 
 .mono .input {
   font-family: "Axiom Mono", "Axiom CJK", monospace;
+  font-size: var(--fs12);
 }
 
 .swatch {
@@ -42,5 +47,12 @@
 @media (max-width: 599px) {
   .root.root {
     width: auto;
+  }
+}
+
+/* A phone's field is 16px, mono or not, as the number box's: smaller text zooms the page on focus. */
+@media (max-width: 599px) {
+  .mono .input {
+    font-size: var(--fs16);
   }
 }

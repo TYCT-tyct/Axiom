@@ -6,6 +6,10 @@
   white-space: nowrap;
 }
 
+.small {
+  font-size: var(--fs12);
+}
+
 .dot {
   flex: none;
   width: 6px;

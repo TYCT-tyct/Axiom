@@ -16,6 +16,11 @@
   width: 104px;
 }
 
+/* A width of the setting's own, for a number longer than the box holds (adCtl's f.w). */
+.sized {
+  width: var(--w);
+}
+
 .root:focus-within {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -34,15 +39,16 @@
   font-size: var(--fs14);
   color: var(--t1);
   font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 
 .prefix + .input {
   padding-left: 4px;
 }
 
+/* A number with a unit after it stands against the unit; one alone or after a prefix reads from the left (.adinp). */
 .input:has(+ .unit) {
   padding-right: 6px;
+  text-align: right;
 }
 
 .prefix,

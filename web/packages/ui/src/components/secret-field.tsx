@@ -48,7 +48,9 @@ export function SecretField({
   return (
     <>
       <span className={s.state}>
-        <StatusDot tone={isSet ? "ok" : "neutral"}>{isSet ? setLabel : unsetLabel}</StatusDot>
+        <StatusDot tone={isSet ? "ok" : "neutral"} small>
+          {isSet ? setLabel : unsetLabel}
+        </StatusDot>
       </span>
       <ActionButton size="sm" disabled={disabled} onClick={() => setReplacing(true)}>
         {replaceLabel}
