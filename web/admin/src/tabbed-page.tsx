@@ -37,6 +37,7 @@ export function TabbedPage({
   lede,
   actions,
   tag,
+  scope,
   label,
   tabs,
   children,
@@ -45,13 +46,15 @@ export function TabbedPage({
   lede?: string;
   actions?: ReactNode;
   tag?: ReactNode;
+  // How far the open tab's changes reach, when it is a tab of settings (PageHead's scope).
+  scope?: { label: string; tip: string };
   label: string;
   tabs: readonly PageTab[];
   children: ReactNode;
 }) {
   return (
     <PageBody>
-      <PageHead title={title} lede={lede} actions={actions} tag={tag} />
+      <PageHead title={title} lede={lede} actions={actions} tag={tag} scope={scope} />
       <PageTabs label={label} items={tabs} />
       {children}
     </PageBody>

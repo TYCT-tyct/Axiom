@@ -81,6 +81,7 @@ export default {
       "alert_configuration.update": "修改告警规则",
       "agent_limits.set": "设置运营 agent 的上限",
       "price_envelope.set": "设置价格包络",
+      "price_policy.update": "修改定价策略",
       "site_oauth_provider.set": "设置第三方登录",
       "site_oauth_provider.delete": "移除第三方登录",
       "site_logo.update": "修改站点 logo",

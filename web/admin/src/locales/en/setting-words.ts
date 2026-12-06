@@ -101,6 +101,16 @@ export default {
       spendRegion: "Calls from a new region before reminding",
       spendModel: "Calls of a new model before reminding",
     },
+    pricing: {
+      floor: "Sale price at least this times cost",
+      floorDetail: "Publishing below this line is stopped unless you choose to go below it",
+      change: "Reference price change before a new sale price",
+      changeDetail: "Smaller moves make none",
+      up: "Largest increase at a time",
+      upDetail: "The rest goes out over later publications",
+      byok: "Fee on bring-your-own-key calls",
+      byokDetail: "When a user's own upstream key serves a call, charged as a share of the upstream cost",
+    },
     agent: {
       requests: "Requests per minute at most",
       moneyMinute: "Money actions per minute at most",

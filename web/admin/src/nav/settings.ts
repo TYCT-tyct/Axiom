@@ -15,7 +15,8 @@ export const settingsRoutes = {
   gateway: { to: "/settings/gateway", nav: "gateway" },
   alerts: { to: "/alert-configuration", nav: "alertRules" },
   agent: { to: "/settings/agent", nav: "agent" },
-} as const satisfies Record<SettingsPage, { to: string; nav: keyof typeof shell.nav }>;
+  pricing: { to: "/pricing", nav: "pricing", search: { tab: "policy" } },
+} as const satisfies Record<SettingsPage, { to: string; nav: keyof typeof shell.nav; search?: { tab: string } }>;
 
 export const settingsEntry: NavEntry = {
   key: "settings",

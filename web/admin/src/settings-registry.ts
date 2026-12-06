@@ -14,7 +14,8 @@ export type SettingsPage =
   | "mail"
   | "gateway"
   | "alerts"
-  | "agent";
+  | "agent"
+  | "pricing";
 
 type Words = ParseKeys<"admin">;
 
@@ -33,6 +34,17 @@ export type SettingEntry = {
   label: Words;
   detail?: Words;
 };
+
+// The pricing policy's rows (pricing/price-policy.tsx): all money, all one write.
+const pricing = <K extends "floor" | "change" | "up" | "byok">(key: K) =>
+  ({
+    page: "pricing",
+    operation: "updatePricePolicy",
+    plain: true,
+    risk: "money",
+    label: `setting.pricing.${key}`,
+    detail: `setting.pricing.${key}Detail`,
+  }) as const;
 
 // Every setting edited in place on a settings page is declared once here (adF in admin_set.js): the page draws its row
 // from it, the palette finds it by name, and the submit dialog names it in the before and after and sends it by its
@@ -479,6 +491,10 @@ export const settingsRegistry = {
     risk: "money",
     label: "setting.agent.dailyModels",
   },
+  "pricing.floor": pricing("floor"),
+  "pricing.change": pricing("change"),
+  "pricing.up": pricing("up"),
+  "pricing.byok": pricing("byok"),
 } as const satisfies Record<string, SettingEntry>;
 
 export type SettingKey = keyof typeof settingsRegistry;

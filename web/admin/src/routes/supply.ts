@@ -44,7 +44,12 @@ export const supplyRoutes = [
   shellPage(
     "/pricing",
     () => loadTranslatedPage(import("../pages/pricing"), ["pricing", "models"]),
-    (search) => ({ tab: tabOf(search.tab, ["rules", "rates", "policy"] as const), price: text(search.price) }),
+    (search) => ({
+      tab: tabOf(search.tab, ["rules", "rates", "policy"] as const),
+      price: text(search.price),
+      // the policy's row the palette led here to (settings-drafts.tsx)
+      setting: text(search.setting),
+    }),
   ),
   // The pages the design folded into tabs and drawers keep their addresses: a link, a bookmark or the bell's old
   // target lands on the tab or the open row that has them now.
