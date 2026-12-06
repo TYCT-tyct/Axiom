@@ -97,7 +97,7 @@ it("shows a pricing rule change and why it waits", async () => {
   );
   const text = container.textContent ?? "";
   for (const want of [
-    "1.6× the reference price",
+    "1.60× the reference price",
     "anthropic/claude-opus-5-5",
     "Change 6.67%",
     "this model's change today before it 1%",

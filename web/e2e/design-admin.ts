@@ -15,6 +15,7 @@ import {
   boardRefunds,
   boardRoles,
 } from "./design-admin-data-lists.ts";
+import { boardCatalog, boardPrices, boardRates, boardRules, boardSources } from "./design-admin-data-supply.ts";
 import type { DesignScene } from "./design-map.ts";
 
 // The admin's pages against the AxAdmin boards (docs/frontend.md「截图对比」). The three boards are one Component at three
@@ -76,6 +77,12 @@ function boardPolicy(state: unknown) {
 // (design-admin-data.ts), in which case both sides run at the board's own "now".
 type Terms = ((state: unknown) => void) | { board: (state: AdminState, ad: BoardData) => void };
 const fromBoard = (board: (state: AdminState, ad: BoardData) => void): Terms => ({ board });
+// A pricing tab carries the sale tab's count, so its scene holds the board's prices too.
+const both =
+  (...adapters: ((state: AdminState, ad: BoardData) => void)[]) =>
+  (state: AdminState, ad: BoardData) => {
+    for (const adapt of adapters) adapt(state, ad);
+  };
 
 // [design scene, admin scene, the board's page, fonts.json page, the board's terms for the mocked state]
 const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
@@ -85,10 +92,28 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
   ["admin supplier", "supplier", ["supplier:harbor"], "admin/pages/supplier"],
   ["admin routing-models", "routing", ["routing", { tab: "models" }], "admin/pages/routing"],
   ["admin routing-presets", "routing-presets", ["routing", { tab: "presets" }], "admin/pages/routing"],
-  ["admin routing-sources", "routing-source-classes", ["routing", { tab: "sources" }], "admin/pages/routing"],
-  ["admin pricing", "pricing", ["pricing", { tab: "publish" }], "admin/pages/pricing"],
-  ["admin pricing-rules", "pricing-rules", ["pricing", { tab: "rules" }], "admin/pages/pricing"],
-  ["admin exchange-rates", "exchange-rates", ["pricing", { tab: "fx" }], "admin/pages/pricing"],
+  [
+    "admin routing-sources",
+    "routing-source-classes",
+    ["routing", { tab: "sources" }],
+    "admin/pages/routing",
+    fromBoard(boardSources),
+  ],
+  ["admin pricing", "pricing", ["pricing", { tab: "publish" }], "admin/pages/pricing", fromBoard(boardPrices)],
+  [
+    "admin pricing-rules",
+    "pricing-rules",
+    ["pricing", { tab: "rules" }],
+    "admin/pages/pricing",
+    fromBoard(both(boardRules, boardPrices)),
+  ],
+  [
+    "admin exchange-rates",
+    "exchange-rates",
+    ["pricing", { tab: "fx" }],
+    "admin/pages/pricing",
+    fromBoard(both(boardRates, boardPrices)),
+  ],
   ["admin plugins", "plugins", ["plugins", { tab: "all" }], "admin/pages/plugins"],
   ["admin monitor", "monitor", ["ops", { tab: "live" }], "admin/pages/monitor"],
   [
@@ -131,8 +156,14 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
   ],
   ["admin audit", "audit", ["audit"], "admin/pages/audit", fromBoard(boardAudit)],
   ["admin calls", "calls", ["calls"], "admin/pages/calls", fromBoard(boardCalls)],
-  ["admin models", "models", ["models", { tab: "catalog" }], "admin/pages/models"],
-  ["admin model-authors", "model-authors", ["models", { tab: "authors" }], "admin/pages/models"],
+  ["admin models", "models", ["models", { tab: "catalog" }], "admin/pages/models", fromBoard(boardCatalog)],
+  [
+    "admin model-authors",
+    "model-authors",
+    ["models", { tab: "authors" }],
+    "admin/pages/models",
+    fromBoard(boardCatalog),
+  ],
   ["admin routing-defaults", "routing-defaults", ["routing", { tab: "defaults" }], "admin/pages/routing"],
   ["admin plugins-web", "plugins-web", ["plugins", { tab: "web" }], "admin/pages/plugins"],
   ["admin plugins-file", "plugins-file", ["plugins", { tab: "file" }], "admin/pages/plugins"],

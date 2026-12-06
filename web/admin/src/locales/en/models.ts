@@ -7,7 +7,7 @@ export default {
   rowsUnit: "models",
   search: "Search model slugs",
   col: {
-    slug: "Slug",
+    slug: "Model",
     status: "Status",
     basis: "Version basis",
     source: "Reference price from",
@@ -19,7 +19,6 @@ export default {
   state: { draft: "Draft", listed: "On sale", retired: "Retired" },
   basis: { dated: "Fixed version", floating: "Vendor moves it" },
   source: { litellm: "LiteLLM sync", openrouter: "OpenRouter sync", official: "Official price", manual: "Manual" },
-  open: "Open {{slug}}",
   unit: {
     token: "Per token",
     image: "Per image",
@@ -81,7 +80,7 @@ export default {
     title: "Draft a model",
     intro: "A draft is seen by the platform only, and goes on sale after it passes review.",
     action: "Draft",
-    slug: "Slug",
+    slug: "Model",
     slugHint:
       "`<author>/<model>`, with `@<version>` when the vendor gives one; lower case, such as anthropic/claude-sonnet-4.",
     slugInvalid: "The slug isn’t in the right form: lower-case `<author>/<model>`, optionally with `@<version>`.",
@@ -95,7 +94,7 @@ export default {
     title: "Authors",
     add: "Add author",
     empty: "No authors yet",
-    slug: "Slug",
+    slug: "Model",
     slugHint: "Lower-case letters, digits and hyphens. It is the first part of a model’s slug and never changes.",
     name: "Display name",
     rename: "Edit {{name}}",

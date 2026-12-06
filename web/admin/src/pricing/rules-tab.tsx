@@ -1,10 +1,10 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { Card, Cluster, DataState, DataTable, EmptyState, LinkButton, Switch, Text } from "@axiom/ui";
+import { Card, DataState, DataTable, EmptyState, Switch } from "@axiom/ui";
 import { usePrefetchQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Code, ListTime, useShownAfter } from "../parts";
+import { Code } from "../parts";
 import { listedModelsQuery, rulesQuery, tiersQuery } from "../queries";
 import { MethodSummary } from "./describe";
 import { PreviewPanel } from "./preview-panel";
@@ -17,14 +17,25 @@ type Rule = AdminSchemas["PricingRule"];
 export const newRule = "new";
 
 // RulesTab is how a sale price is made from the reference price (adPg_pricing's rules tab): the rules, the one that
-// names the most specific target winning, and a preview of what the stored rules sell the listed models for.
-export function RulesTab({ editing, onEdit }: { editing: string | null; onEdit: (id: string | null) => void }) {
+// names the most specific target winning, and, from the page's 预览售价, a preview of what the stored rules sell the
+// listed models for.
+export function RulesTab({
+  editing,
+  onEdit,
+  previewing,
+  onPreviewClose,
+}: {
+  editing: string | null;
+  onEdit: (id: string | null) => void;
+  previewing: boolean;
+  onPreviewClose: () => void;
+}) {
   const { t } = useTranslation();
   const rules = useQuery(rulesQuery);
-  // The preview appears last but its lists are asked for with the rules, so it does not wait a round of its own.
+  // The preview's lists are asked for with the rules, so the dialog does not wait a round of its own; so are the tiers
+  // an audience is named by.
   usePrefetchQuery(listedModelsQuery);
   usePrefetchQuery(tiersQuery());
-  const previewShown = useShownAfter(rules.isPending);
   const manage = can(useSession(), "pricing.manage");
   const current = rules.data?.data.find((rule) => rule.id === editing);
   const [switching, setSwitching] = useState<string>();
@@ -46,7 +57,7 @@ export function RulesTab({ editing, onEdit }: { editing: string | null; onEdit: 
           )}
         </DataState>
       </Card>
-      {previewShown ? <PreviewPanel /> : null}
+      {previewing ? <PreviewPanel onClose={onPreviewClose} /> : null}
       {editing ? <RuleDialog rule={current} onClose={() => onEdit(null)} /> : null}
       {switched ? <RuleEnabledDialog rule={switched} onClose={() => setSwitching(undefined)} /> : null}
     </>
@@ -69,16 +80,19 @@ function RulesTable({
       label={t("pricing.rules.title")}
       rows={rules}
       rowKey={(rule) => rule.id}
+      onOpen={onEdit}
+      dim={(rule) => !rule.enabled}
       columns={[
         {
           key: "target",
+          from: "sm",
           width: 240,
           header: t("pricing.rules.target"),
-          cell: (rule) => <RuleTarget rule={rule} onEdit={onEdit} />,
+          cell: (rule) => <RuleTarget rule={rule} />,
         },
         {
           key: "audience",
-          from: "lg",
+          from: "sm",
           width: 220,
           header: t("pricing.rules.audience"),
           cell: (rule) => <Audience rule={rule} />,
@@ -96,43 +110,38 @@ function RulesTable({
           align: "end",
           cell: (rule) => <RuleSwitch rule={rule} onSwitch={onSwitch} />,
         },
-        {
-          key: "updated",
-          from: "lg",
-          width: 170,
-          header: t("pricing.rules.updated"),
-          muted: true,
-          cell: (rule) => <ListTime at={rule.updated_at} />,
-        },
       ]}
     />
   );
 }
 
+// Whom a rule prices for, as the board names it: every account, a tier by its name, or one account by its ID.
 function Audience({ rule }: { rule: Rule }) {
   const { t } = useTranslation();
+  const tiers = useQuery(tiersQuery());
+  const { kind, id } = rule.audience;
+  const tier = kind === "tier" ? tiers.data?.data.find((ref) => ref.id === id) : undefined;
+  if (tier) return <>{t("pricing.audience.tierNamed", { name: tier.name })}</>;
   return (
     <>
-      <Text as="span">{t(`pricing.audience.${rule.audience.kind}`)}</Text>
-      {rule.audience.id ? <Code>{rule.audience.id}</Code> : null}
+      {t(`pricing.audience.${kind}`)}
+      {id ? <Code>{` ${id}`}</Code> : null}
     </>
   );
 }
 
-function RuleTarget({ rule, onEdit }: { rule: Rule; onEdit: ((rule: Rule) => void) | undefined }) {
+// What a rule prices: every model, a model by its slug, or another kind of target by its ID. The row is the button
+// that opens the rule, so the cell holds text alone.
+function RuleTarget({ rule }: { rule: Rule }) {
   const { t } = useTranslation();
-  const target = t(`pricing.target.${rule.target.kind}`);
+  const models = useQuery(listedModelsQuery);
+  const { kind, id } = rule.target;
+  if (kind === "model") return <Code>{models.data?.data.find((model) => model.id === id)?.slug ?? id}</Code>;
   return (
-    <Cluster gap={8}>
-      {onEdit ? (
-        <LinkButton label={t("pricing.rules.edit", { target })} onClick={() => onEdit(rule)}>
-          {target}
-        </LinkButton>
-      ) : (
-        target
-      )}
-      {rule.target.id ? <Code>{rule.target.id}</Code> : null}
-    </Cluster>
+    <>
+      {t(`pricing.target.${kind}`)}
+      {id ? <Code>{` ${id}`}</Code> : null}
+    </>
   );
 }
 

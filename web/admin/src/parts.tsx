@@ -17,6 +17,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatJSON } from "./lossless";
+import mark from "./model-mark.module.css";
 import named from "./named.module.css";
 import { shortId } from "./orders/states";
 
@@ -35,7 +36,7 @@ export function SubLine({ children }: { children: ReactNode }) {
 }
 
 // Named is a list's first cell for a person or an account: its avatar, the name with the tags that mark it, and a second
-// line under it (an email, a kind). lead takes the avatar's place for a row that is not someone (an alert's dot).
+// line under it (an email, a kind). lead takes the avatar's place for a row that is not someone: an alert's dot, or nothing for a source class.
 export function Named({
   name,
   tags,
@@ -57,6 +58,18 @@ export function Named({
         </span>
         {sub ? <span className={named.sub}>{sub}</span> : null}
       </span>
+    </span>
+  );
+}
+
+// ModelMark is a model in a list as the boards draw one: its square, then its slug in the mono face, with the tags that
+// mark it after.
+export function ModelMark({ slug, tags }: { slug: string; tags?: ReactNode }) {
+  return (
+    <span className={mark.model}>
+      <i aria-hidden="true" />
+      <Mono>{slug}</Mono>
+      {tags}
     </span>
   );
 }
@@ -225,15 +238,4 @@ export function NewButton({
       {open ? children(() => setOpen(false)) : null}
     </>
   );
-}
-
-// Whether a section may appear: once what is above it has first had an answer, and from then on, so a retry or a new
-// filter above it never unmounts the section and loses what it holds. Sections that appeared before the answer came
-// were pushed down the screen when it grew (#747).
-export function useShownAfter(pending: boolean) {
-  const [shown, setShown] = useState(false);
-  if (!shown && !pending) {
-    setShown(true);
-  }
-  return shown;
 }

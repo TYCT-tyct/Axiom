@@ -1,0 +1,46 @@
+/* The pairs' cards, two to a row on a wide window and one under another below 1100px, as the board's .adg11. */
+.cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1100px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* A rate's card body, as the board's .adfx: the rate in large figures beside the line of its last versions, and under
+   them how many versions and their range. */
+.rate {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.big {
+  display: flex;
+  align-items: baseline;
+  height: 36px;
+  font-size: 24px;
+  line-height: 36px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.range {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: var(--fs12);
+  color: var(--t2);
+}
+
+.range > :last-child {
+  font-variant-numeric: tabular-nums;
+}

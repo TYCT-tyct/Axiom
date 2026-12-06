@@ -83,35 +83,14 @@ const authCard = (scene: string): Ruling[] => [
   },
 ];
 
-// A list page's rows are the mocked API's, not the board's demo: what they say, how many there are, and the tabs' counts of
-// what is waiting (the mocked queues', docs/frontend.md:40). The columns' headers, the toolbar and the card are compared.
-const listData = (scene: string): Ruling[] => [
-  {
-    scene,
-    basis: "the rows are the mocked API's data (names, amounts, times, how many), not the board's demo",
-    board: { selector: ".qtw tbody, .adcnt, .adtabs em" },
-    page: { selector: "#main tbody, #main search [role=status], #main [role=tablist] em" },
-  },
-];
-
 // A board with a toolbar (a box and a segment) draws them in the 0.5px line, the page in the control's own.
 const toolbar = (scene: string): Ruling =>
   controlEdges(scene, ".adsrch, .adseg", "#main search label, #main [role=radiogroup]");
-
-const listScenes = ["admin models", "admin model-authors"];
 
 const tiersTab = (scene: string): Ruling => ({
   scene,
   basis: "docs/frontend.md:46: the 等级 tab is a feature of the product the board lacks",
   page: { selector: "#main [role=tablist] > :nth-child(4)" },
-});
-
-// The columns the API cannot fill are left out of a table, so its headers are not the board's.
-const headers = (scene: string, basis: string): Ruling => ({
-  scene,
-  basis,
-  board: { selector: ".qtw thead" },
-  page: { selector: "#main thead" },
 });
 
 // The board tints each person's or account's avatar with one of its five demo colours; the API has no colour for either,
@@ -178,20 +157,6 @@ const pageRulings: Ruling[] = [
   },
   tiersTab("admin users"),
   tiersTab("admin user-accounts"),
-  headers(
-    "admin models",
-    "ModelSummary carries no context length, capabilities or price (api/admin.yaml:ModelSummary): 上下文, 能力 and 售价 are left out, and 状态 and 版本依据 are the product's",
-  ),
-  headers(
-    "admin model-authors",
-    "Author is a slug and a name (api/admin.yaml:Author): no model count, so no 模型 column",
-  ),
-  {
-    scene: "admin models",
-    basis:
-      "docs/frontend.md:44: 从公开价目表导入 is the model library's, which shows when its backend is there, beside 新建模型",
-    page: { selector: "#main [data-page-head] > div:last-child > :first-child" },
-  },
 ];
 
 // The routing and plugins tabs sit in the normal sidebar; the settings pages in the settings' own (design-admin.ts).
@@ -224,12 +189,10 @@ export const adminRulings: Ruling[] = [
     "admin users",
     "admin user-accounts",
     ...listsScenes,
-    ...listScenes,
     ...supplyScenes,
     ...tabScenes,
   ].flatMap(adminFrame),
-  ...listScenes.flatMap(listData),
-  ...["admin users", "admin user-accounts", "admin models"].map(toolbar),
+  ...["admin users", "admin user-accounts"].map(toolbar),
   ...settingsPages.flatMap(settingsFrame),
   ...["admin settings-registration", "admin settings-limits", "admin alert-configuration", "admin settings-agent"].map(
     levelThumb,

@@ -35,7 +35,6 @@ export default {
   tabs: { label: "定价的分页", prices: "售价", rules: "价格规则", rates: "汇率", policy: "定价策略" },
   sale: {
     empty: "还没有可以定价的模型",
-    open: "打开 {{model}} 的售价",
     cost: "成本",
     current: "当前售价",
     new: "新售价",
@@ -65,13 +64,11 @@ export default {
   rules: {
     title: "定价规则",
     target: "对象",
-    audience: "人群",
-    method: "方法",
+    audience: "适用账户",
+    method: "算法",
     state: "状态",
     enabled: "启用",
     toggle: "启用“{{target}}”规则",
-    updated: "更新时间",
-    edit: "修改“{{target}}”规则",
   },
   target: {
     all: "所有模型",
@@ -82,11 +79,11 @@ export default {
     endpoint: "某个端点",
     source_type: "某类来源",
   },
-  audience: { all: "所有人", tier: "某个等级", account: "某个账户" },
+  audience: { all: "所有账户", tier: "某个等级", tierNamed: "{{name}}等级", account: "某个账户" },
   describe: {
     markup: "成本加价 {{percent}}%",
     margin: "毛利率 {{percent}}%",
-    reference: "参考价的 {{multiplier}} 倍",
+    reference: "参考价 × {{multiplier}}",
     tiered: "全部账户售价 × {{multiplier}}",
     fixed: "固定价（{{currency}}）",
   },
@@ -154,6 +151,7 @@ export default {
     refMax: "不高于参考价的",
   },
   preview: {
+    open: "预览售价",
     current: "当前实收价",
     title: "预览",
     intro: "看这些模型按现有规则对某类用户卖多少钱、毛利多少。预览不会保存任何东西。",

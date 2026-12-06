@@ -112,8 +112,11 @@ function Catalog({ search }: { search: Search }) {
         query={models}
         rows={rows}
         loaded={rows.length}
-        columns={catalogColumns({ t, rows, authors: names, lines, onOpen: selected })}
+        columns={catalogColumns({ t, rows, authors: names, lines })}
         rowKey={(row) => row.id}
+        onOpen={(row) => selected(row.id)}
+        selected={search.model}
+        dim={(row) => row.status !== "listed"}
         narrowed={Object.values(filters).some(Boolean)}
         empty={{ title: t("models.empty.title"), body: t("models.empty.body") }}
         {...more}

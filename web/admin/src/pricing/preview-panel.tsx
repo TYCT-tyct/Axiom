@@ -2,9 +2,9 @@ import type { AdminSchemas } from "@axiom/api";
 import { readForm } from "@axiom/app";
 import {
   ActionButton,
-  Card,
   CheckField,
   DataState,
+  Dialog,
   EmptyState,
   Field,
   Fieldset,
@@ -72,15 +72,16 @@ function requestOf(values: Record<string, string>, models: Model[]): PreviewRequ
   };
 }
 
-// PreviewPanel answers "what would these models sell for, to this audience, with what margin" under the stored rules.
-export function PreviewPanel() {
+// PreviewPanel answers "what would these models sell for, to this audience, with what margin" under the stored rules,
+// in a dialog over the rules (the board's rules tab has the table alone).
+export function PreviewPanel({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const models = useQuery(listedModelsQuery);
   const tiers = useQuery(tiersQuery());
   const [request, setRequest] = useState<PreviewRequest | null>(null);
   const [none, setNone] = useState(false);
   return (
-    <Card title={t("pricing.preview.title")}>
+    <Dialog title={t("pricing.preview.title")} onClose={onClose}>
       <Stack>
         <Text tone="muted">{t("pricing.preview.intro")}</Text>
         <DataState
@@ -130,6 +131,6 @@ export function PreviewPanel() {
         </DataState>
         <PreviewResult request={request} />
       </Stack>
-    </Card>
+    </Dialog>
   );
 }

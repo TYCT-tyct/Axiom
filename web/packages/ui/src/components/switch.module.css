@@ -22,3 +22,8 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* In the admin's rows a switch sits on the middle of the line, as the board's .sw2. */
+:global([data-admin]) .root {
+  vertical-align: middle;
+}

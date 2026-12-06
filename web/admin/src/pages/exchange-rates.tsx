@@ -8,9 +8,9 @@ import {
   DataState,
   EmptyState,
   Field,
-  Grid,
   LoadMore,
   Select,
+  Sparkline,
   Stack,
   Table,
   Td,
@@ -18,12 +18,15 @@ import {
   useFormat,
 } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem, useSnapshot } from "../change";
 import { paymentCurrencies } from "../credit-read";
 import { exchangeHistoryQuery, exchangeRatesQuery } from "../finance-queries";
-import { Actions, Code, Head, Time } from "../parts";
+import { Code, Head, Time } from "../parts";
+import { below, rateText, type Way, way } from "../pricing/rate-text";
+import s from "./exchange-rates.module.css";
 
 type Rate = AdminSchemas["ExchangeRate"];
 type Input = Omit<AdminSchemas["ExchangeRateInput"], "reason">;
@@ -34,23 +37,27 @@ const samePair = (a: Pair, b: Pair) => a.base === b.base && a.quote === b.quote;
 const kinds = ["initial", "adjustment", "correction"] as const;
 const pairName = ({ base, quote }: Pair) => `${base} / ${quote}`;
 
-// ExchangeRates is the pricing page's tab of the rates costs in a foreign currency are turned into the site's with.
-export default function ExchangeRates() {
+// ExchangeRates is the pricing page's tab of the rates costs in a foreign currency are turned into the site's with. The
+// page's head holds 添加汇率 (adding), which opens the dialog until it closes (onAdded).
+export default function ExchangeRates({
+  adding = false,
+  onAdded = () => undefined,
+}: {
+  adding?: boolean;
+  onAdded?: () => void;
+}) {
   const { t } = useTranslation();
   const manage = can(useSession(), "pricing.manage");
   const query = useQuery(exchangeRatesQuery);
-  const [panel, setPanel] = useState<Panel>();
-  const close = () => setPanel(undefined);
+  const [chosen, setPanel] = useState<Panel>();
+  const panel = chosen ?? (adding ? ({ kind: "add" } as const) : undefined);
+  const close = () => {
+    setPanel(undefined);
+    onAdded();
+  };
   const current = panel?.kind === "edit" ? query.data?.data.find((rate) => samePair(rate, panel.pair)) : undefined;
   return (
     <>
-      {manage && query.isSuccess ? (
-        <Actions>
-          <ActionButton variant="pri" icon="plus" onClick={() => setPanel({ kind: "add" })}>
-            {t("exchangeRates.add")}
-          </ActionButton>
-        </Actions>
-      ) : null}
       <DataState
         query={query}
         isEmpty={(list) => list.data.length === 0}
@@ -65,41 +72,91 @@ export default function ExchangeRates() {
   );
 }
 
-// A card for each pair, as the board draws them: the pair, which version it is and where it came from, the rate itself,
-// and 设置汇率 (here 修改) with the history. The board's line of the last ten versions and their range are not drawn:
-// a rate is an exact fraction, and a line or a range would turn it into a decimal that is not the rate.
+// A card for each pair, as the board draws them (adPg_pricing's fx tab): the pair the way it reads, which version it is,
+// who set it when and from where, the rate itself with the line of its last ten versions and their range, and 设置汇率,
+// beside 历史 for every version with its reason.
 function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (panel: Panel) => void }) {
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <Grid columns={2}>
-      {rows.map((row) => (
-        <Card
-          key={row.id}
-          title={pairName(row)}
-          lede={t("exchangeRates.versionOf", {
-            version: format.number(row.version),
-            source:
-              row.source === "manual" || row.source === "ecb" ? t(`exchangeRates.sources.${row.source}`) : row.source,
-          })}
-          actions={
-            <Cluster gap={8}>
-              <ActionButton size="sm" onClick={() => open({ kind: "history", pair: row })}>
-                {t("exchangeRates.history")}
-              </ActionButton>
-              {manage ? (
-                <ActionButton size="sm" onClick={() => open({ kind: "edit", pair: row })}>
-                  {t("exchangeRates.edit")}
+    <div className={s.cards}>
+      {rows.map((row) => {
+        const read = way(row);
+        return (
+          <Card
+            key={row.id}
+            title={`${read.from} → ${read.to}`}
+            lede={t("exchangeRates.versionOf", {
+              version: format.number(row.version),
+              by: row.created_by,
+              at: format.shortDateTime(new Date(row.created_at)),
+              source: sourceName(t, row.source),
+            })}
+            actions={
+              <Cluster gap={8}>
+                <ActionButton size="sm" onClick={() => open({ kind: "history", pair: row })}>
+                  {t("exchangeRates.history")}
                 </ActionButton>
-              ) : null}
-            </Cluster>
-          }
-        >
-          <RateValue rate={row} />
-        </Card>
-      ))}
-    </Grid>
+                {manage ? (
+                  <ActionButton size="sm" onClick={() => open({ kind: "edit", pair: row })}>
+                    {t("exchangeRates.edit")}
+                  </ActionButton>
+                ) : null}
+              </Cluster>
+            }
+          >
+            <Recent rate={row} read={read} />
+          </Card>
+        );
+      })}
+    </div>
   );
+}
+
+const recentCount = 10;
+
+// Recent is the rate in large figures beside the line of the pair's last ten versions, read the same way, and under
+// them how many versions the line has and their lowest and highest. The line waits for the history, and says nothing
+// when it could not be read.
+function Recent({ rate, read }: { rate: Rate; read: ReturnType<typeof way> }) {
+  const { t } = useTranslation();
+  const history = useInfiniteQuery(exchangeHistoryQuery({ base: rate.base, quote: rate.quote }));
+  const versions = (history.data?.pages[0]?.data ?? [])
+    .slice(0, recentCount)
+    .reverse()
+    .map((row) => way({ ...row, base: rate.base, quote: rate.quote }))
+    .map((one) => (one.from === read.from ? one : { ...one, numerator: one.denominator, denominator: one.numerator }));
+  const low = versions.reduce<Way | undefined>((a, b) => (a && !below(b, a) ? a : b), undefined);
+  const high = versions.reduce<Way | undefined>((a, b) => (a && !below(a, b) ? a : b), undefined);
+  return (
+    <>
+      <div className={s.rate}>
+        <b className={s.big}>{rateText(read.numerator, read.denominator)}</b>
+        {versions.length > 0 ? (
+          <Sparkline
+            values={versions.map((one) => Number(one.numerator) / Number(one.denominator))}
+            width={200}
+            height={44}
+          />
+        ) : null}
+      </div>
+      {low && high ? (
+        <div className={s.range}>
+          <span>{t("exchangeRates.recent", { count: versions.length })}</span>
+          <span>
+            {t("exchangeRates.range", {
+              low: rateText(low.numerator, low.denominator),
+              high: rateText(high.numerator, high.denominator),
+            })}
+          </span>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function sourceName(t: TFunction<"admin">, source: string) {
+  return source === "manual" || source === "ecb" ? t(`exchangeRates.sources.${source}`) : source;
 }
 
 function RateValue({ rate }: { rate: Rate }) {
