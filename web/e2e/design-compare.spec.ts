@@ -27,17 +27,25 @@ const glyphs: Ruling[] = [
 ];
 
 test.describe("a ruling of glyphs", () => {
-  for (const { name, text, style, fails } of [
+  for (const { name, text, style, fails, boardStyle = "" } of [
     { name: "excuses other glyphs in the same box", text: "EM", style: "", fails: false },
     { name: "fails a control whose fill changed", text: "EN", style: "background:#b00000", fails: true },
     { name: "fails a control whose border changed", text: "EN", style: "border-color:#b00000", fails: true },
     { name: "fails a box that moved", text: "EN", style: "margin-left:36px", fails: true },
     { name: "fails text that moved inside a control that did not", text: "EN", style: "text-indent:12px", fails: true },
+    // the shots hold only the viewport: a box below it on both sides is neither shot nor placed
+    {
+      name: "passes boxes outside the view, wherever they are",
+      text: "EN",
+      style: "margin-top:160px",
+      boardStyle: "margin-top:120px",
+      fails: false,
+    },
   ]) {
     test(name, async ({ context }, info) => {
       const board = await context.newPage();
       const page = await context.newPage();
-      await link(board, "EN");
+      await link(board, "EN", boardStyle);
       await link(page, text, style);
       const result = await compare(board, page, glyphs, `glyphs-${info.title.replace(/\W+/g, "-")}`, info);
       if (fails) expect(result.error).toBeDefined();
