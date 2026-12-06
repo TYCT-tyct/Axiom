@@ -62,18 +62,16 @@ export function PricesTab({ selected, onRules }: { selected: string | undefined;
       >
         {(data) =>
           data.data ? (
-            <>
-              <Card layout="flush" foot={t("pricing.sale.unit")}>
-                <PricesTable
-                  rows={data.data}
-                  slugOf={slugOf}
-                  previewOf={previewOf}
-                  manage={manage}
-                  onOpen={(row) => open(publicationKey(row))}
-                  onPublish={(row) => setPublishing(publicationKey(row))}
-                />
-              </Card>
-            </>
+            <Card layout="flush" foot={t("pricing.sale.unit")}>
+              <PricesTable
+                rows={data.data}
+                slugOf={slugOf}
+                previewOf={previewOf}
+                manage={manage}
+                onOpen={(row) => open(publicationKey(row))}
+                onPublish={(row) => setPublishing(publicationKey(row))}
+              />
+            </Card>
           ) : (
             <Text tone="faint">{t("pricing.publish.unavailable")}</Text>
           )

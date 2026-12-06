@@ -76,12 +76,14 @@ export function overviewExtras(
 
 type Bucket = Schemas["MonitorBucket"];
 
-function buckets(window: "1h" | "24h", now: number): Bucket[] {
+// A site with no calls has an hour or a day of buckets with nothing in them.
+function buckets(window: "1h" | "24h", now: number, quiet: boolean): Bucket[] {
   const count = window === "1h" ? 60 : 24;
   const step = window === "1h" ? 60_000 : 3_600_000;
   const end = Math.floor(now / step) * step;
   return Array.from({ length: count }, (_, i) => {
-    const calls = 10 + (i % 7);
+    const calls = quiet ? 0 : 10 + (i % 7);
+    if (quiet) return { at: new Date(end - (count - 1 - i) * step).toISOString(), calls, failures: 0, tokens: 0 };
     return {
       at: new Date(end - (count - 1 - i) * step).toISOString(),
       calls,
@@ -96,7 +98,8 @@ function buckets(window: "1h" | "24h", now: number): Bucket[] {
 function getMonitor({ query, state }: Ctx<"/api/admin/v1/reports/monitor", "get">) {
   const window = query.get("window") === "24h" ? ("24h" as const) : ("1h" as const);
   const now = Date.now();
-  const series = buckets(window, now);
+  const quiet = state.calls.length === 0;
+  const series = buckets(window, now, quiet);
   const sum = (pick: (bucket: Bucket) => number) => series.reduce((total, bucket) => total + pick(bucket), 0);
   const failures = sum((bucket) => bucket.failures);
   const [first, second] = state.suppliers;
@@ -112,17 +115,21 @@ function getMonitor({ query, state }: Ctx<"/api/admin/v1/reports/monitor", "get"
     switched_calls: 3,
     first_token_ms: { p50: 430, p90: 900, p95: 1200, p99: 2500 },
     total_ms: { p50: 4200, p90: 9000, p95: 12000, p99: 30000 },
-    durations: [
-      { below_ms: 1000, calls: 10 },
-      { below_ms: 2000, calls: 30 },
-      { below_ms: 5000, calls: 40 },
-      { below_ms: 10000, calls: 15 },
-      { calls: 5 },
-    ],
-    failure_causes: [
-      { error_kind: "upstream_error", upstream: true, calls: Math.max(0, failures - 1) },
-      { error_kind: "invalid_request", upstream: false, calls: Math.min(1, failures) },
-    ],
+    durations: quiet
+      ? [{ below_ms: 1000, calls: 0 }, { calls: 0 }]
+      : [
+          { below_ms: 1000, calls: 10 },
+          { below_ms: 2000, calls: 30 },
+          { below_ms: 5000, calls: 40 },
+          { below_ms: 10000, calls: 15 },
+          { calls: 5 },
+        ],
+    failure_causes: quiet
+      ? []
+      : [
+          { error_kind: "upstream_error", upstream: true, calls: Math.max(0, failures - 1) },
+          { error_kind: "invalid_request", upstream: false, calls: Math.min(1, failures) },
+        ],
     lines: [
       {
         supplier_id: first?.supplier.id ?? "",
