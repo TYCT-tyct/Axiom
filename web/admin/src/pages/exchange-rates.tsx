@@ -4,9 +4,11 @@ import { Dialog } from "@axiom/boards/ds";
 import {
   ActionButton,
   Card,
+  Cluster,
   DataState,
   EmptyState,
   Field,
+  Grid,
   LoadMore,
   Select,
   Stack,
@@ -49,15 +51,13 @@ export default function ExchangeRates() {
           </ActionButton>
         </Actions>
       ) : null}
-      <Card layout="flush">
-        <DataState
-          query={query}
-          isEmpty={(list) => list.data.length === 0}
-          empty={<EmptyState title={t("exchangeRates.empty")} />}
-        >
-          {({ data }) => <Rates rows={data} manage={manage} open={setPanel} />}
-        </DataState>
-      </Card>
+      <DataState
+        query={query}
+        isEmpty={(list) => list.data.length === 0}
+        empty={<EmptyState title={t("exchangeRates.empty")} />}
+      >
+        {({ data }) => <Rates rows={data} manage={manage} open={setPanel} />}
+      </DataState>
       {panel?.kind === "history" ? <History pair={panel.pair} onClose={close} /> : null}
       {panel?.kind === "add" ? <EditRate onClose={close} /> : null}
       {current ? <EditRate live={current} onClose={close} /> : null}
@@ -65,34 +65,25 @@ export default function ExchangeRates() {
   );
 }
 
+// A card for each pair, as the board draws them: the pair, which version it is and where it came from, the rate itself,
+// and 设置汇率 (here 修改) with the history. The board's line of the last ten versions and their range are not drawn:
+// a rate is an exact fraction, and a line or a range would turn it into a decimal that is not the rate.
 function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (panel: Panel) => void }) {
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <Table label={t("pricing.tabs.rates")}>
-      <Head
-        cols={[
-          [t("exchangeRates.pair"), { main: true }],
-          t("exchangeRates.rate"),
-          [t("exchangeRates.version"), { from: "sm" }],
-          [t("exchangeRates.source"), { from: "sm" }],
-        ]}
-        action
-      />
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.id}>
-            <Td main>
-              <Code>{pairName(row)}</Code>
-            </Td>
-            <Td>
-              <RateValue rate={row} />
-            </Td>
-            <Td from="sm">{format.number(row.version)}</Td>
-            <Td from="sm">
-              {row.source === "manual" || row.source === "ecb" ? t(`exchangeRates.sources.${row.source}`) : row.source}
-            </Td>
-            <Td actions>
+    <Grid columns={2}>
+      {rows.map((row) => (
+        <Card
+          key={row.id}
+          title={pairName(row)}
+          lede={t("exchangeRates.versionOf", {
+            version: format.number(row.version),
+            source:
+              row.source === "manual" || row.source === "ecb" ? t(`exchangeRates.sources.${row.source}`) : row.source,
+          })}
+          actions={
+            <Cluster gap={8}>
               <ActionButton size="sm" onClick={() => open({ kind: "history", pair: row })}>
                 {t("exchangeRates.history")}
               </ActionButton>
@@ -101,11 +92,13 @@ function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (p
                   {t("exchangeRates.edit")}
                 </ActionButton>
               ) : null}
-            </Td>
-          </tr>
-        ))}
-      </tbody>
-    </Table>
+            </Cluster>
+          }
+        >
+          <RateValue rate={row} />
+        </Card>
+      ))}
+    </Grid>
   );
 }
 

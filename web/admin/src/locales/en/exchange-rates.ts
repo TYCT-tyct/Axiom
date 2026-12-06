@@ -2,11 +2,10 @@ export default {
   description: "View current rates and history and update platform rates by version.",
   empty: "No exchange rates",
   emptyHistory: "No versions in history",
-  pair: "Currency pair",
   rate: "Rate",
   rateValue: "1 {{base}} = {{numerator}} / {{denominator}} {{quote}}",
   version: "Version",
-  source: "Source",
+  versionOf: "Version {{version}}, {{source}}",
   sources: {
     manual: "Manual",
     ecb: "European Central Bank",
