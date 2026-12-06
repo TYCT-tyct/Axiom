@@ -1,11 +1,14 @@
-import type { Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Locator, Page } from "@playwright/test";
 import { adminBoard, tabsOf } from "../../scripts/boards/admin-board.ts";
 import { JSDOM } from "../../scripts/boards/template.ts";
 import type { Kept } from "./structure-kept.ts";
 
 // A screen's structure: the words that make it the screen it is, with no data in them (docs/frontend.md「截图对比」).
-// The board's own page functions run in node (scripts/boards/admin-board.ts), so no browser renders a board; the product side reads the same fields from
-// the page in the browser. Equal after whitespace normalisation is the only match.
+// The board's own page functions run in node (scripts/boards/admin-board.ts); each side is then read in the browser under the
+// admin's stylesheet, so what the screen hides (a folded group, a draft bar waiting for a change) is left out of both alike.
+// Equal after whitespace normalisation is the only match.
 export type Outline = {
   title: string[];
   tabs: string[];
@@ -26,7 +29,10 @@ const fieldSelectors: Record<OutlineField, { board: string; page: string }> = {
   title: { board: "h1", page: "h1" },
   tabs: { board: ".adtabs [role=tab]", page: "[role=tab]" },
   columns: { board: "thead th", page: "thead th, [role=columnheader]" },
-  options: { board: ".adseg button, select option", page: "[role=radiogroup] label, select option" },
+  options: {
+    board: ".adseg button, .adpseg button, select option",
+    page: ".adseg button, .adpseg button, [role=radiogroup] label, select option",
+  },
   buttons: { board: "button.btn", page: "button.btn" },
   sections: { board: "h2, h3", page: "h2, h3" },
   fields: { board: "dt, label, .qrl b", page: "dt, label, .qrl b" },
@@ -58,19 +64,41 @@ function outlineOf(root: ParentNode, side: "board" | "page"): Outline {
   return outline;
 }
 
-// The page's main area, read as the board's page function's output is: from its markup, so one extraction serves both.
+// visibleHtml is an element's markup without what the person cannot see.
+function visibleHtml(element: Locator) {
+  return element.evaluate((root) => {
+    const copy = root.cloneNode(true) as Element;
+    const copies = [...copy.querySelectorAll("*")];
+    [...root.querySelectorAll("*")].forEach((node, i) => {
+      if (!node.checkVisibility({ opacityProperty: true, visibilityProperty: true })) copies[i]?.remove();
+    });
+    return copy.outerHTML;
+  });
+}
+
+// The page's main area.
 export async function pageOutline(page: Page): Promise<Outline> {
-  const html = await page
-    .locator("main")
-    .first()
-    .evaluate((main) => main.outerHTML);
-  return outlineOf(new JSDOM(html).window.document, "page");
+  return outlineOf(new JSDOM(await visibleHtml(page.locator("main").first())).window.document, "page");
+}
+
+// The stylesheets the admin's shell loads, which are the board's own rules (scripts/boards/admin-sheet.ts).
+const boards = join(import.meta.dirname, "../../packages/boards/src");
+const sheets = ["AxApp/regions.css", "AxAdmin/admin.css"]
+  .map((file) => readFileSync(join(boards, file), "utf8"))
+  .join("\n");
+
+// A board view's content as the screen shows it: its markup, drawn in node, laid out in the browser under those sheets.
+export async function boardOutline(page: Page, html: string): Promise<Outline> {
+  await page.setContent(`<style>${sheets}</style>${html}`);
+  const content = page.locator("main, .adauth").first();
+  return outlineOf(new JSDOM(await visibleHtml(content)).window.document, "board");
 }
 
 // A board view is named by its route and tab ("pricing:policy"), or by its route alone when the page has no tabs. The
 // pages of one record carry its id ("supplier:harbor", then "supplier:harbor:models"), and a sign-in screen is the route the
 // board gives it: login, mfa, enrol.
-export type BoardView = { view: string; outline: Outline };
+// outline is read from the markup alone (for the report of views not compared); html is the whole board, to lay out.
+export type BoardView = { view: string; outline: Outline; html: string };
 
 const authScreens = [
   ["login", "登录"],
@@ -87,7 +115,7 @@ export function boardOutlines(html: string): BoardView[] {
   const views: BoardView[] = [];
   const draw = (view: string, route: string, tab?: string, props?: Record<string, string>) => {
     board.show(1440, route, tab, props);
-    views.push({ view, outline: outlineOf(contentOf(board.root), "board") });
+    views.push({ view, outline: outlineOf(contentOf(board.root), "board"), html: board.root.outerHTML });
   };
   for (const route of board.routes) {
     for (const tab of tabsOf(board, route)) draw(tab ? `${route}:${tab}` : route, route, tab);

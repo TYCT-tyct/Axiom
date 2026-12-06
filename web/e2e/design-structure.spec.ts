@@ -6,7 +6,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { readBoard } from "../packages/boards/source.ts";
 import { adminSuite } from "./admin-scenes.ts";
 import { adminUrl } from "./apps.ts";
-import { boardOutlines, diffOutlines, type Outline, pageOutline } from "./design/structure.ts";
+import { boardOutline, boardOutlines, diffOutlines, type Outline, pageOutline } from "./design/structure.ts";
 import { kept } from "./design/structure-kept.ts";
 import { adminPages } from "./design-admin.ts";
 import { pageHeading } from "./page-heading.ts";
@@ -105,7 +105,9 @@ for (const [view, { scene: shown, page: name }] of compared) {
     // A run killed by the timeout leaves this marker and no result.
     record(view, { status: "started" });
     let actual: Outline;
+    let want: Outline;
     try {
+      want = await boardOutline(page, reference.html);
       await page.addInitScript(() => localStorage.setItem("axiom.language", "zh"));
       await adminSuite.prepare(page, shown);
       await shown.open(page);
@@ -119,11 +121,11 @@ for (const [view, { scene: shown, page: name }] of compared) {
       throw error;
     }
     const differences = diffOutlines(
-      reference.outline,
+      want,
       actual,
       kept.filter((entry) => entry.view === view && entry.kind !== "not-compared"),
     );
-    record(view, { status: "compared", page: name, board: reference.outline, actual, differences });
+    record(view, { status: "compared", page: name, board: want, actual, differences });
     expect(differences, `${name} differs from the board's ${view}`).toEqual([]);
   });
 }
