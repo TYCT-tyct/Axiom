@@ -137,7 +137,7 @@ export default {
     title: "付费充值",
     emptyTitle: "这个时间范围内没有付费充值",
     emptyBody: "付费充值入账时，会按充值批次创建的时间出现在这里。",
-    col: { id: "批次", account: "账户", amount: "发放", channel: "来自" },
+    col: { id: "批次", at: "时间", account: "账户", amount: "发放", channel: "来自" },
     offline: "线下：{{channel}}",
   },
   cash: {

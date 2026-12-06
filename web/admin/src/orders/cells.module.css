@@ -12,3 +12,22 @@
 .strong {
   font-weight: 500;
 }
+
+/* A cell of two lines (the refund with its order, the amount with its cash) in the row's 52px, as a name with its second
+   line is (named.module.css): two 22px lines 2px apart, the cell with no padding above or below. */
+td:has(> .two),
+td:has(> button > .two) {
+  padding-block: 0;
+}
+
+.two {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 22px;
+}
+
+.two > :last-child {
+  font-size: var(--fs12);
+  color: var(--t3);
+}
