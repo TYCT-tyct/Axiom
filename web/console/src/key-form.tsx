@@ -4,6 +4,7 @@ import {
   Button,
   CheckField,
   Cluster,
+  Disclosure,
   FormError,
   Grid,
   moneyInput,
@@ -368,6 +369,68 @@ function ExpiresField({ apiKey, error, invalid, management }: Section & { invali
   );
 }
 
+// MoreFields is what a key has besides its name and limit. The board's create dialog asks for those two and folds the
+// rest under 更多限制; the folded fields are still the form's, and one that holds a mistake opens the fold.
+function MoreFields({
+  apiKey,
+  error,
+  invalid,
+  management,
+  creating,
+  presetScope,
+}: Section & { invalid: Invalid; management: boolean; creating: boolean; presetScope: string | undefined }) {
+  const { t } = useTranslation();
+  const fields = (
+    <>
+      {management ? null : <PresetField key={presetScope} apiKey={apiKey} error={error} scope={presetScope} />}
+      {management ? null : <RateField apiKey={apiKey} error={error} invalid={invalid} />}
+      <Restrictions apiKey={apiKey} error={error} />
+      <ExpiresField apiKey={apiKey} error={error} invalid={invalid} management={management} />
+    </>
+  );
+  if (!creating) {
+    return fields;
+  }
+  return (
+    <Disclosure
+      summary={t("keys.form.more")}
+      open={invalid === "rate" || invalid === "expires" || Boolean(error) || undefined}
+    >
+      <Stack>{fields}</Stack>
+    </Disclosure>
+  );
+}
+
+// Footer holds the form's buttons; a new key's also says that Enter makes it, as the board's create dialog does.
+function Footer({
+  creating,
+  saving,
+  pending,
+  onCancel,
+}: {
+  creating: boolean;
+  saving: boolean;
+  pending: boolean;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Cluster justify={creating ? "between" : "end"}>
+      {creating ? (
+        <Text size="sm" tone="faint">
+          {t("keys.form.enter")}
+        </Text>
+      ) : null}
+      <Cluster justify="end">
+        <Button size="md" onClick={onCancel}>
+          {t("cancel", { ns: "common" })}
+        </Button>
+        <SubmitButton pending={pending}>{saving ? t("keys.form.save") : t("keys.form.create")}</SubmitButton>
+      </Cluster>
+    </Cluster>
+  );
+}
+
 // KeyForm is the settings of a key, for making one (no key) and for changing one (filled with its current settings,
 // because the contract replaces them all, the expiry among them: emptied, it is removed). The workspace is asked once,
 // when the key is made; workspace is the one the form starts on. The presets offered are those of the key's workspace,
@@ -397,6 +460,7 @@ export function KeyForm({
   const scope = useWorkspaces().scopeOf(apiKey?.workspace_id);
   const presetScope = apiKey ? scope : choice.scope;
   const management = (apiKey?.kind ?? kind) === "management";
+  const creating = !apiKey && !management;
   return (
     <form
       noValidate
@@ -413,6 +477,7 @@ export function KeyForm({
         {error ? <FormError>{errors.message(error)}</FormError> : null}
         <TextField
           label={t("keys.form.name")}
+          hint={creating ? t("keys.form.nameHint") : undefined}
           name="name"
           maxLength={100}
           defaultValue={apiKey?.name}
@@ -421,10 +486,14 @@ export function KeyForm({
         />
         {apiKey || management ? null : <WorkspaceField choice={choice} />}
         <Limit apiKey={apiKey} error={error} invalid={invalid} management={management} {...currency} />
-        {management ? null : <PresetField key={presetScope} apiKey={apiKey} error={error} scope={presetScope} />}
-        {management ? null : <RateField apiKey={apiKey} error={error} invalid={invalid} />}
-        <Restrictions apiKey={apiKey} error={error} />
-        <ExpiresField apiKey={apiKey} error={error} invalid={invalid} management={management} />
+        <MoreFields
+          apiKey={apiKey}
+          error={error}
+          invalid={invalid}
+          management={management}
+          creating={creating}
+          presetScope={presetScope}
+        />
         {apiKey ? (
           <CheckField
             label={t("keys.form.disable")}
@@ -433,12 +502,7 @@ export function KeyForm({
             defaultChecked={apiKey.disabled}
           />
         ) : null}
-        <Cluster justify="end">
-          <Button size="md" onClick={onCancel}>
-            {t("cancel", { ns: "common" })}
-          </Button>
-          <SubmitButton pending={pending}>{apiKey ? t("keys.form.save") : t("keys.form.create")}</SubmitButton>
-        </Cluster>
+        <Footer creating={creating} saving={Boolean(apiKey)} pending={pending} onCancel={onCancel} />
       </Stack>
     </form>
   );

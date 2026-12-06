@@ -14,7 +14,7 @@ import {
   Icon,
   Mono,
   PageFrame,
-  PageHeader,
+  PageHead,
   Stack,
   Table,
   Td,
@@ -53,15 +53,18 @@ export default function ManagementKeys() {
   return (
     <PageFrame>
       <Stack>
-        <PageHeader title={t("keys.management.title")} description={t("keys.management.description")} />
-        {manage ? (
-          <Cluster>
-            <Button variant="primary" size="md" onClick={() => setDialog({ kind: "create" })}>
-              <Icon name="plus" />
-              {t("keys.management.create")}
-            </Button>
-          </Cluster>
-        ) : null}
+        <PageHead
+          title={t("keys.management.title")}
+          lede={t("keys.management.description")}
+          actions={
+            manage ? (
+              <Button variant="primary" size="md" onClick={() => setDialog({ kind: "create" })}>
+                <Icon name="plus" />
+                {t("keys.management.create")}
+              </Button>
+            ) : undefined
+          }
+        />
         {/* Without api_keys.view the list is never asked for, so it would wait forever: say why instead. */}
         {view ? (
           <Keys manage={manage} setDialog={setDialog} />
@@ -85,7 +88,11 @@ function Keys({ manage, setDialog }: { manage: boolean; setDialog: (dialog: Dial
     <DataState
       query={keys}
       isEmpty={(data) => data.pages.every((page) => page.data.length === 0)}
-      empty={<EmptyState title={t("keys.management.empty.title")}>{t("keys.management.empty.body")}</EmptyState>}
+      empty={
+        <EmptyState compact icon="key" title={t("keys.management.empty.title")}>
+          {t("keys.management.empty.body")}
+        </EmptyState>
+      }
     >
       {(data) => (
         <>

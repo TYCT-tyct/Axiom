@@ -14,7 +14,7 @@ export const core = {
     models: "模型与价格",
     overview: "概览",
     usage: "用量",
-    keys: "API key",
+    keys: "API Keys",
     providerKeys: "供应商 key",
     plugins: "插件",
     observe: "可观测",
@@ -27,7 +27,7 @@ export const core = {
     notifications: "通知",
     settings: "设置",
     security: "账户与安全",
-    managementKeys: "管理 key",
+    managementKeys: "管理 Key",
     requestPresets: "命名预设",
   },
   overview: {

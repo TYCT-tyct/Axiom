@@ -190,7 +190,7 @@ test.describe("API keys", () => {
     page.on("request", (request) => {
       if (/\/axiom-cjk-400\.[\w-]+\.woff2$/.test(request.url())) siteFaces.push(request.url());
     });
-    await page.getByRole("button", { name: "创建 key", exact: true }).click();
+    await page.getByRole("button", { name: "新建 Key", exact: true }).click();
     const title = page.getByRole("dialog").getByRole("heading").first();
     await expect(title).toBeVisible();
     expect(await title.evaluate((element) => getComputedStyle(element).fontFamily)).toContain('"Axiom CJK Console"');
@@ -204,9 +204,9 @@ test.describe("API keys", () => {
     const state = await mockConsole(page);
     signedInAs(state);
     await page.goto("/console/keys");
-    const open = page.getByRole("button", { name: "创建 key", exact: true });
+    const open = page.getByRole("button", { name: "新建 Key", exact: true });
     await open.click();
-    const dialog = page.getByRole("dialog", { name: "创建 key" });
+    const dialog = page.getByRole("dialog", { name: "新建 Key" });
     await expect(dialog).toBeVisible();
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Animation.enable");
@@ -226,13 +226,15 @@ test.describe("API keys", () => {
     await page.goto("/console/keys");
     await expect(page.getByText("Laptop")).toBeVisible();
 
-    await page.getByRole("button", { name: "创建 key" }).click();
-    await page.getByRole("dialog", { name: "创建 key" }).getByLabel("名称").fill("Deploy bot");
+    await page.getByRole("button", { name: "新建 Key" }).click();
+    await page.getByRole("dialog", { name: "新建 Key" }).getByLabel("名称").fill("Deploy bot");
     await page.getByLabel(/花费上限/).fill("2.5");
+    // the models are among the limits the dialog folds under 更多限制
+    await page.getByText("更多限制", { exact: true }).click();
     await page.getByLabel("可用模型").fill("openai/gpt-5\nanthropic/claude-sonnet-4");
     await page.getByRole("button", { name: "创建", exact: true }).click();
 
-    const secret = page.getByRole("dialog", { name: "复制你的 key" });
+    const secret = page.getByRole("dialog", { name: "复制你的 Key" });
     await expect(secret).toBeVisible();
     const text = (await secret.locator("code").textContent()) ?? "";
     expect(text).toMatch(/^sk-ax-v1-x{45}\d{4}$/);
@@ -288,10 +290,10 @@ test.describe("API keys", () => {
     await page.goto("/console/keys");
     // A key opens from its row in the list, as the board draws it.
     await page.getByRole("row", { name: /^Laptop / }).click();
-    const dialog = page.getByRole("dialog", { name: "修改 key" });
+    const dialog = page.getByRole("dialog", { name: "修改 Key" });
     await expect(dialog.getByLabel(/花费上限/)).toHaveValue("20");
     await dialog.getByLabel("名称").fill("Laptop (work)");
-    await dialog.getByLabel("停用这个 key").check();
+    await dialog.getByLabel("停用这个 Key").check();
     await dialog.getByRole("button", { name: "保存" }).click();
     await expect(dialog).toHaveCount(0);
 
@@ -312,7 +314,7 @@ test.describe("API keys", () => {
     const limitOf = (name: string) => state.keys.find((key) => key.name === name)?.spend_limit;
     async function editLimit(name: string, amount: string) {
       await page.getByRole("row", { name: new RegExp(`^${name} `) }).click();
-      const dialog = page.getByRole("dialog", { name: "修改 key" });
+      const dialog = page.getByRole("dialog", { name: "修改 Key" });
       const limit = dialog.getByLabel("花费上限（USD）");
       await expect(limit).toBeEnabled();
       await limit.fill(amount);
@@ -334,7 +336,7 @@ test.describe("API keys", () => {
     await page.route("**/api/console/v1/balance", (route) => route.fulfill({ status: 403 }));
     await page.goto("/console/keys");
     await page.getByRole("row", { name: /^CI runner / }).click();
-    const dialog = page.getByRole("dialog", { name: "修改 key" });
+    const dialog = page.getByRole("dialog", { name: "修改 Key" });
     await expect(dialog.getByText("没能取得账户的币种")).toBeVisible();
     await expect(dialog.getByLabel(/花费上限/)).toBeDisabled();
     // The rest of the key can still be changed.
@@ -349,14 +351,14 @@ test.describe("API keys", () => {
     signedInAs(state);
     await page.goto("/console/keys");
     await page.getByRole("row", { name: /^CI runner / }).click();
-    await page.getByRole("dialog", { name: "修改 key" }).getByRole("button", { name: "删除 CI runner" }).click();
-    const dialog = page.getByRole("dialog", { name: "删除 key" });
+    await page.getByRole("dialog", { name: "修改 Key" }).getByRole("button", { name: "删除 CI runner" }).click();
+    const dialog = page.getByRole("dialog", { name: "删除 Key" });
     await dialog.getByRole("button", { name: "取消" }).click();
     expect(state.keys).toHaveLength(3);
 
     await page.getByRole("row", { name: /^CI runner / }).click();
-    await page.getByRole("dialog", { name: "修改 key" }).getByRole("button", { name: "删除 CI runner" }).click();
-    await page.getByRole("dialog", { name: "删除 key" }).getByRole("button", { name: "删除" }).click();
+    await page.getByRole("dialog", { name: "修改 Key" }).getByRole("button", { name: "删除 CI runner" }).click();
+    await page.getByRole("dialog", { name: "删除 Key" }).getByRole("button", { name: "删除" }).click();
     await expect(page.getByText("CI runner")).toHaveCount(0);
     expect(state.keys.map((key) => key.name)).toEqual(["Laptop", "Old key"]);
   });
@@ -366,7 +368,7 @@ test.describe("API keys", () => {
     signedInAs(state);
     await page.goto("/console/keys");
     await expect(page.getByText("Laptop")).toBeVisible();
-    await expect(page.getByRole("button", { name: "创建 key" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "新建 Key" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^修改/ })).toHaveCount(0);
     // The sidebar leaves out what the account cannot open.
     await expect(page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "日志" })).toHaveCount(0);
@@ -377,8 +379,8 @@ test.describe("API keys", () => {
     signedInAs(state);
     await page.addInitScript(() => localStorage.setItem("axiom.language", "en"));
     await page.goto("/console/keys");
-    await expect(page.getByRole("heading", { name: "No keys yet" })).toBeVisible();
-    await page.getByRole("button", { name: "Create key" }).click();
+    await expect(page.getByRole("heading", { name: "No API keys yet" })).toBeVisible();
+    await page.getByRole("button", { name: "New key" }).click();
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByText("Give the key a name.")).toBeVisible();
   });

@@ -29,7 +29,7 @@ test("the frame keeps its place whether the page scrolls or a dialog is open", a
 
   await page.setViewportSize({ width: 1280, height: 400 });
   const before = await edges(page);
-  await page.getByRole("button", { name: "创建 key" }).click();
-  await expect(page.getByRole("dialog", { name: "创建 key" })).toBeVisible();
+  await page.getByRole("button", { name: "新建 Key" }).click();
+  await expect(page.getByRole("dialog", { name: "新建 Key" })).toBeVisible();
   expect(await edges(page)).toEqual(before);
 });

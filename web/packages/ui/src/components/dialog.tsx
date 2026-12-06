@@ -123,17 +123,19 @@ function ModalShell({
 // non-dismissible dialog ignores Escape and the backdrop and hides its close button.
 export function Dialog({
   title,
+  subtitle,
   onClose,
   dismissible = true,
   children,
 }: {
   title: string;
+  subtitle?: string;
   onClose: () => void;
   dismissible?: boolean;
   children: ReactNode;
 }) {
   return (
-    <ModalShell title={title} look={boardLook(false)} dismissible={dismissible} onClose={onClose}>
+    <ModalShell title={title} subtitle={subtitle} look={boardLook(false)} dismissible={dismissible} onClose={onClose}>
       {children}
     </ModalShell>
   );

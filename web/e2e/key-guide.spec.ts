@@ -3,15 +3,15 @@ import { mockConsole, signedInAs } from "./console-api.ts";
 
 const labels = {
   zh: {
-    create: "创建 key",
+    create: "新建 Key",
     name: "名称",
     submit: "创建",
-    title: "复制你的 key",
+    title: "复制你的 Key",
     error: "接入地址加载失败",
     retry: "重试",
   },
   en: {
-    create: "Create key",
+    create: "New key",
     name: "Name",
     submit: "Create",
     title: "Copy your key",

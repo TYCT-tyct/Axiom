@@ -13,13 +13,23 @@ import {
   Note,
   Notice,
   PageFrame,
+  PageHead,
   pressBoardButton,
   useFormat,
   usePageTitle,
 } from "@axiom/ui";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
-import { type MouseEvent, type Ref, useCallback, useImperativeHandle, useMemo, useRef, useState } from "react";
+import {
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { CreateKeyDialog, DeleteKeyDialog, SecretDialog } from "../key-dialogs";
 import { keyFiltersApplied } from "../key-filters";
@@ -212,34 +222,63 @@ function Retired({ keys }: { keys: Key[] }) {
   return <Note title={t("keys.retiredModels", { models: retired.join(", ") })} />;
 }
 
-// EmptyList says why the list is empty and what to do about it: no key yet, or no match for the filters.
+// EmptyList says why the list is empty and what to do about it: no key yet, or no match for the filters. Either way the
+// page keeps its heading and its new-key button, as the board's empty list does.
 function EmptyList({ filtered, manage, onCreate }: { filtered: boolean; manage: boolean; onCreate: () => void }) {
   const { t } = useTranslation();
-  const actions = (
-    <>
-      <Button size="md" asChild>
-        <Link to="/keys" search={noFilters}>
-          {t("keys.filter.reset")}
-        </Link>
-      </Button>
-      {manage ? (
-        <Button size="md" variant="primary" onClick={onCreate}>
-          {t("keys.create")}
-        </Button>
-      ) : null}
-    </>
+  const reset = (
+    <Button size="md" asChild>
+      <Link to="/keys" search={noFilters}>
+        {t("keys.filter.reset")}
+      </Link>
+    </Button>
   );
   if (filtered) {
     return (
-      <EmptyState page title={t("keys.noMatch")} action={actions}>
-        {t("keys.noMatchBody")}
-      </EmptyState>
+      <Head manage={manage} onCreate={onCreate}>
+        <EmptyState icon="key" title={t("keys.noMatch")} action={reset}>
+          {t("keys.noMatchBody")}
+        </EmptyState>
+      </Head>
     );
   }
   return (
-    <EmptyState page title={t("keys.empty.title")} action={manage ? actions : undefined}>
-      {t("keys.empty.body")}
-    </EmptyState>
+    <Head manage={manage} onCreate={onCreate}>
+      <EmptyState
+        icon="key"
+        title={t("keys.empty.title")}
+        action={
+          manage ? (
+            <Button size="md" variant="primary" onClick={onCreate}>
+              {t("keys.empty.create")}
+            </Button>
+          ) : undefined
+        }
+      >
+        {t("keys.empty.body")}
+      </EmptyState>
+    </Head>
+  );
+}
+
+// The heading and the new-key button of a page with no list to carry them.
+function Head({ manage, onCreate, children }: { manage: boolean; onCreate: () => void; children: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <PageHead
+        title={t("nav.keys")}
+        actions={
+          manage ? (
+            <Button size="md" variant="primary" onClick={onCreate}>
+              <Icon name="plus" />
+              {t("keys.create")}
+            </Button>
+          ) : undefined
+        }
+      />
+      {children}
+    </>
   );
 }
 
@@ -248,26 +287,21 @@ function EmptyList({ filtered, manage, onCreate }: { filtered: boolean; manage: 
 function FiltersUnavailable({ manage, onCreate }: { manage: boolean; onCreate: () => void }) {
   const { t } = useTranslation();
   return (
-    <EmptyState
-      page
-      title={t("keys.filtersUnavailable.title")}
-      action={
-        <>
+    <Head manage={manage} onCreate={onCreate}>
+      <EmptyState
+        icon="key"
+        title={t("keys.filtersUnavailable.title")}
+        action={
           <Button size="md" asChild>
             <Link to="/keys" search={noFilters}>
               {t("keys.filter.reset")}
             </Link>
           </Button>
-          {manage ? (
-            <Button size="md" variant="primary" onClick={onCreate}>
-              {t("keys.create")}
-            </Button>
-          ) : null}
-        </>
-      }
-    >
-      {t("keys.filtersUnavailable.body")}
-    </EmptyState>
+        }
+      >
+        {t("keys.filtersUnavailable.body")}
+      </EmptyState>
+    </Head>
   );
 }
 
