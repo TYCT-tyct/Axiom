@@ -1,6 +1,6 @@
 export default {
   cardTitle: "单独的上限",
-  cardLede: "给某个账户或某个 Key 单独设每分钟的请求数，优先于全站默认值",
+  cardLede: "优先于全站默认值",
   target: "限制对象",
   targets: {
     tier: "等级",

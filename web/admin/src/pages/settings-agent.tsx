@@ -1,7 +1,7 @@
-import type { AdminSchemas } from "@axiom/api";
+import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Card, Text } from "@axiom/ui";
-import { useQuery } from "@tanstack/react-query";
+import { ActionButton, Card } from "@axiom/ui";
+import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -37,30 +37,40 @@ export default function AgentSettings() {
   );
 }
 
+// A view the page can draw with: read, or missing on a node of the release before (OptionalView).
+const settled = (query: UseQueryResult) =>
+  query.data !== undefined || (query.error instanceof ApiError && query.error.status === 404);
+
+// The cards above the agent's limits sit in the limits' settings frame, beside its side column, once the limits are read;
+// until then, or when they fail, the stop, the credentials and the caps are drawn on their own so they are always there.
 function Sections({ siteId, currency }: { siteId: AdminSchemas["SiteId"]; currency: string }) {
   const session = useSession();
   const caps = useQuery(operationsCapPoliciesQuery);
   const limits = useQuery(operationsAgentLimitsQuery);
   const envelopes = useQuery(operationsPriceEnvelopesQuery);
-  return (
+  const top = (
     <>
       {can(session, "operations.manage") ? <StopCard /> : null}
       <CredentialsCard />
       <CapPoliciesCard query={caps} siteId={siteId} currency={currency} />
-      <OptionalView query={limits}>
-        {(limitsView) => (
-          <OptionalView query={envelopes}>
-            {(envelopesView) => (
-              <AgentLimitsRows
-                siteId={siteId}
-                limits={limitsView}
-                envelope={envelopesView?.data.find((entry) => entry.site_id === siteId)}
-                envelopesKnown={envelopesView !== undefined}
-              />
-            )}
-          </OptionalView>
-        )}
-      </OptionalView>
+    </>
+  );
+  if (settled(limits) && settled(envelopes)) {
+    return (
+      <AgentLimitsRows
+        siteId={siteId}
+        limits={limits.data}
+        envelope={envelopes.data?.data.find((entry) => entry.site_id === siteId)}
+        envelopesKnown={envelopes.data !== undefined}
+      >
+        {top}
+      </AgentLimitsRows>
+    );
+  }
+  return (
+    <>
+      {top}
+      <OptionalView query={limits}>{() => <OptionalView query={envelopes}>{() => null}</OptionalView>}</OptionalView>
     </>
   );
 }
@@ -78,12 +88,12 @@ function StopCard() {
         lede={t("operations.limits.stop.description")}
         scope={cardScope}
         actions={
-          <ActionButton variant="sec" onClick={() => setOpen(true)}>
+          <ActionButton variant="dan" onClick={() => setOpen(true)}>
             {t("operations.limits.stop.open")}
           </ActionButton>
         }
       >
-        <Text tone="muted">{t("operations.limits.stop.cardNote")}</Text>
+        {null}
       </Card>
       {open ? <StopAgentDialog onClose={() => setOpen(false)} /> : null}
     </>

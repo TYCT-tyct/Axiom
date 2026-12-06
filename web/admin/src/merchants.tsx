@@ -1,23 +1,12 @@
 import { type AdminSchemas, ApiError, adminApi, unwrapChange } from "@axiom/api";
-import {
-  ActionButton,
-  Cluster,
-  DataState,
-  EmptyState,
-  Mono,
-  SettingRow,
-  Stack,
-  StatusDot,
-  Text,
-  useFormat,
-} from "@axiom/ui";
+import { ActionButton, Cluster, DataState, EmptyState, SettingRow, Stack, StatusDot, Tag, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, useSnapshot } from "./change";
 import { MerchantFields } from "./merchant-form";
-import { Facts, NewButton, State } from "./parts";
-import { formatPercent, readMerchant } from "./payment-read";
+import { Facts, NewButton } from "./parts";
+import { readMerchant } from "./payment-read";
 import { merchantsQuery } from "./queries";
 import { SettingsCard } from "./setting-rows";
 
@@ -33,8 +22,9 @@ export function MerchantsCard({ siteId, currency }: { siteId: AdminSchemas["Site
     <SettingsCard
       scope="site"
       title={t("settings.payments.merchants")}
+      items={query.data?.data?.length}
       actions={
-        <NewButton permission="sites.manage" label={t("settings.payments.add")}>
+        <NewButton permission="sites.manage" label={t("settings.payments.add")} inCard>
           {(close) => <MerchantDialog siteId={siteId} currency={currency} onClose={close} />}
         </NewButton>
       }
@@ -80,12 +70,21 @@ function MerchantRow({
   siteId: AdminSchemas["SiteId"];
   currency: string;
 }) {
+  const { t } = useTranslation();
   const [read, reload] = useSnapshot(merchant);
   const [edit, setEdit] = useState(false);
   const [test, setTest] = useState(false);
   const [disable, setDisable] = useState(false);
   return (
-    <SettingRow title={merchant.name ?? merchant.id ?? ""} detail={<MerchantDetails merchant={merchant} />}>
+    <SettingRow
+      title={
+        <>
+          {merchant.name ?? merchant.id ?? ""}
+          {merchant.enabled ? null : <Tag>{t("settings.payments.disabled")}</Tag>}
+        </>
+      }
+      detail={<MerchantDetails merchant={merchant} />}
+    >
       <MerchantActions
         merchant={merchant}
         onTest={() => setTest(true)}
@@ -128,102 +127,36 @@ function MerchantActions({
       <ActionButton size="sm" onClick={onTest}>
         {t("settings.payments.test")}
       </ActionButton>
-      <ActionButton size="sm" onClick={onEdit} icon="pencil">
+      <ActionButton size="sm" onClick={onEdit}>
         {t("settings.payments.editMerchant")}
       </ActionButton>
-      <ActionButton size="sm" variant="dan" disabled={!merchant.enabled} onClick={onDisable}>
-        {t("settings.payments.disable")}
-      </ActionButton>
-    </Cluster>
-  );
-}
-
-function MerchantDetails({ merchant }: { merchant: Merchant }) {
-  const { t } = useTranslation();
-  const format = useFormat();
-  const money = (value: AdminSchemas["Money"] | undefined) =>
-    value ? format.money(value) : t("settings.payments.none");
-  const line = (label: string, value: ReactNode) => (
-    <Text as="div" size="sm" tone="muted">
-      <Text as="span" size="sm" tone="faint">
-        {label}
-      </Text>{" "}
-      {value}
-    </Text>
-  );
-  return (
-    <Stack gap={4}>
-      <Cluster>
-        <State tone={merchant.enabled ? "good" : "neutral"}>
-          {t(merchant.enabled ? "settings.payments.enabled" : "settings.payments.disabled")}
-        </State>
-        <Mono>{merchant.kind}</Mono>
-        <Text as="span" size="sm" tone="faint">
-          {merchant.currency}
-        </Text>
-      </Cluster>
-      {line(
-        t("settings.payments.methods"),
-        (merchant.methods ?? []).length === 0 ? (
-          t("settings.payments.noMethods")
-        ) : (
-          <Stack gap={4}>
-            {(merchant.methods ?? []).map((method) => (
-              <MethodLine key={method.method} method={method} money={money} />
-            ))}
-          </Stack>
-        ),
-      )}
-      {line(
-        t("settings.payments.ttl"),
-        t("settings.payments.ttlValue", { seconds: format.number(merchant.ttl_seconds ?? 0) }),
-      )}
-      {line(
-        t("settings.payments.refunds"),
-        t("settings.payments.refundValue", {
-          automatic: merchant.refund_enabled ? t("settings.payments.yes") : t("settings.payments.no"),
-          user: merchant.user_refund ? t("settings.payments.yes") : t("settings.payments.no"),
-        }),
-      )}
-      {line(t("settings.payments.revision"), <Mono>{merchant.rev ?? "—"}</Mono>)}
-    </Stack>
-  );
-}
-
-function MethodLine({
-  method,
-  money,
-}: {
-  method: AdminSchemas["MerchantMethod"];
-  money: (value: AdminSchemas["Money"] | undefined) => string;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Cluster gap={12}>
-      <Mono>{method.method}</Mono>
-      <Text as="span" size="sm" tone="faint">
-        {t("settings.payments.upstreamValue", { code: method.upstream })}
-      </Text>
-      <span>
-        {t("settings.payments.feeValue", {
-          percent: formatPercent(method.fee_ppm ?? 0),
-          fixed: money(method.fee_fixed),
-        })}
-      </span>
-      <Text as="span" size="sm" tone="faint">
-        {t("settings.payments.methodLimits", {
-          min: money(method.single_min),
-          max: money(method.single_max),
-          daily: t("settings.payments.daily", { amount: money(method.daily_limit) }),
-        })}
-      </Text>
-      {method.enabled === false ? (
-        <Text as="span" size="sm" tone="faint">
-          {t("settings.payments.methodOff")}
-        </Text>
+      {merchant.enabled ? (
+        <ActionButton size="sm" variant="gho" onClick={onDisable}>
+          {t("settings.payments.disable")}
+        </ActionButton>
       ) : null}
     </Cluster>
   );
+}
+
+// MerchantDetails is the row's one line, as the design writes a merchant (adPg_s_pay): its channel, the methods it offers,
+// its currency, how long an order stays payable and whether a refund goes back the way it came.
+function MerchantDetails({ merchant }: { merchant: Merchant }) {
+  const { t } = useTranslation();
+  const ttl = merchant.ttl_seconds ?? 0;
+  const methods = (merchant.methods ?? []).filter((method) => method.enabled !== false).map((method) => method.method);
+  const kind = merchant.kind ?? "";
+  return [
+    t(`settings.payments.kinds.${kind}`, { defaultValue: kind }),
+    methods.length ? methods.join(t("settings.payments.methodsJoin")) : t("settings.payments.noMethods"),
+    merchant.currency,
+    ttl % 60 === 0
+      ? t("settings.payments.ttlMinutes", { count: ttl / 60 })
+      : t("settings.payments.ttlSeconds", { count: ttl }),
+    merchant.refund_enabled ? t("settings.payments.refundBack") : undefined,
+  ]
+    .filter(Boolean)
+    .join(t("settings.payments.detailsJoin"));
 }
 
 function MerchantDialog({

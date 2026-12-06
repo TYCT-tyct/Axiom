@@ -136,10 +136,11 @@ test("the legal page reads history and publishes a version in the chosen languag
   await send(page, "publish the reviewed translation");
   await expect(done(page)).toBeVisible();
   await close(page);
-  // The version just published is now the current one of its row.
+  // The version just published is the newest of its document in the history, where a version's text is read.
   await page
+    .getByRole("table", { name: words("legalDocs.history") })
     .getByRole("row")
-    .nth(4)
+    .nth(1)
     .getByRole("button", { name: words("legalDocs.read") })
     .click();
   await expect(page.getByText("Version reviewed for publication.", { exact: false })).toBeVisible();

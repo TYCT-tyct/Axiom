@@ -1,7 +1,8 @@
 export default {
   seeEvents: "See alerts",
-  ruleSummary: "Threshold {{threshold}}, lasting {{seconds}} s, sent to {{channel}}",
-  noChannel: "no one",
+  ruleSummary: "Threshold {{threshold}}, lasting {{seconds}} s",
+  sentTo: " · sent to {{channel}}",
+  noChannel: " · sent to no one",
   severity: { info: "Info", warning: "Warning", critical: "Critical" },
   rotateWarn: "After the change, the receiver has to switch to the new secret too, or its signature check fails.",
   unavailable: "No alert configuration available",

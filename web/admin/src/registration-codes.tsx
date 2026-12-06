@@ -107,7 +107,7 @@ export function RegistrationCodes({ siteId }: { siteId: AdminSchemas["SiteId"] }
       title={t("settings.pages.registration.codes")}
       lede={t("settings.pages.registration.codesLede")}
       actions={
-        <NewButton permission="sites.manage" label={t("settings.registration.codes.create")}>
+        <NewButton permission="sites.manage" label={t("settings.registration.codes.create")} inCard>
           {(close) => <CreateDialog siteId={siteId} onClose={close} />}
         </NewButton>
       }

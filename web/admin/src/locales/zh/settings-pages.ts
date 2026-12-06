@@ -22,6 +22,7 @@ export default {
     entry: "注册入口",
     bot: "防止批量注册",
     domains: "邮箱域名名单",
+    verification: "邮箱验证",
     codes: "注册码",
     codesLede: "仅限邀请时，注册要填一个有效的注册码",
   },
@@ -40,7 +41,6 @@ export default {
   },
   mail: {
     service: "发信服务",
-    serviceLede: "验证码、余额提醒、告警和订阅到期通知都从这里发",
   },
   gateway: {
     reserve: "额度预留",

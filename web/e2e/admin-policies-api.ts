@@ -23,7 +23,7 @@ export function useAlertEvents(state: AdminState, events: Schemas["AlertEvent"][
   policy(state).alerts = events;
 }
 
-function policy(state: AdminState) {
+export function policy(state: AdminState) {
   const current = states.get(state);
   if (!current) throw new Error("missing admin policy fixtures");
   return current;

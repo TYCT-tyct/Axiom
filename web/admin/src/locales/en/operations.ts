@@ -3,7 +3,6 @@ import type zh from "../zh/operations";
 
 export default {
   credentials: {
-    cardLede: "One credential per agent, which decides what it can read and propose",
     unavailableTitle: "Operations credentials are not available on this node",
     unavailableBody: "This node does not serve the operations credentials API yet.",
     listTitle: "Credentials",
@@ -11,10 +10,11 @@ export default {
     emptyTitle: "No operations credentials yet",
     emptyBody: "Issue a credential so the operations agent can call allowed endpoints within its scope.",
     col: {
-      name: "Credential",
-      state: "Status",
-      scope: "Permissions & scope",
-      expiry: "Expiry",
+      name: "Name",
+      rights: "May do",
+      scope: "Scope",
+      expiry: "Expires",
+      used: "Last used",
     },
     state: {
       active: "Active",
@@ -26,7 +26,6 @@ export default {
     allSites: "All sites",
     siteCount: "{{count}} sites",
     vendors: "Proposer vendors: {{list}}",
-    lastUsed: "Last used: {{at}}",
     neverUsed: "Never used",
     rotatingUntil: "Previous token valid until {{at}}",
     idLabel: "Credential ID",
@@ -156,7 +155,6 @@ export default {
       title: "Emergency stop operations agent",
       description:
         "Immediately revoke every live operations credential and cancel all pending proposals. Issue fresh credentials to resume.",
-      cardNote: "Requires a typed confirmation word and an audit reason. This cannot be undone.",
       open: "Emergency stop",
       dialogTitle: "Confirm emergency stop",
       dialogIntro:

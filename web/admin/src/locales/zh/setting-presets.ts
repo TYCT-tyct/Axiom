@@ -56,6 +56,8 @@ export default {
     changedCount_other: "改了 {{count}} 项",
     items_one: "{{count}} 项",
     items_other: "{{count}} 项",
+    lines_one: "{{count}} 行",
+    lines_other: "{{count}} 行",
     noRecent: "{{days}} 天内没有人改过",
     failed: "最近的修改没有读到：{{message}}",
     forbidden: "你没有查看操作日志的权限",
@@ -63,6 +65,8 @@ export default {
     // The actions the settings pages write, by the audit log's own name (kept whole as the key, as in audit-events.ts).
     // The audit log's full list is the audit page's; these few are here so a settings page does not load all of it.
     events: {
+      "site_legal_document.publish": "发布法律文档",
+      "rate_limit.update": "修改请求限流",
       "site_system.update": "修改站点信息",
       "site_brand.update": "修改站点品牌",
       "site_settings.update": "修改站点设置",

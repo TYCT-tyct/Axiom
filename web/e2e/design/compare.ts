@@ -67,7 +67,22 @@ async function rects(page: Page, ruling: Ruling, side: "board" | "page"): Promis
   if (!boxes.length) {
     throw new Error(`ruling "${ruling.basis}": ${region.selector} matches nothing on the ${side}`);
   }
-  return boxes;
+  return ruling.edges ? boxes.flatMap(edgesOf) : boxes;
+}
+
+// How far in from a box's sides an edges ruling reaches: a 1px line, its anti-aliased neighbour, and the inside of a
+// rounded corner, whose arc of radius r comes 0.29r in from both sides at its middle (2.3px for the 8px of a field).
+const edgeReach = 3;
+
+// edgesOf is a box's four sides as strips edgeReach wide, so what the box holds is still compared.
+function edgesOf({ x, y, width, height }: Rect): Rect[] {
+  const reach = Math.min(edgeReach, width / 2, height / 2);
+  return [
+    { x, y, width, height: reach },
+    { x, y: y + height - reach, width, height: reach },
+    { x, y, width: reach, height },
+    { x: x + width - reach, y, width: reach, height },
+  ];
 }
 
 // The most of the viewport one ruling may excuse unless it says where its region is compared instead (Ruling.wide). The

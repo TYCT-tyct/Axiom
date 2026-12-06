@@ -220,14 +220,17 @@ export function ChoiceFilter({
   );
 }
 
-// NewButton is the button that opens a dialog for making a thing, shown to a session that may make it.
+// NewButton is the button that opens a dialog for making a thing, shown to a session that may make it. In a card's head
+// it is the card's small secondary button (adCard's right), not the page's primary one.
 export function NewButton({
   permission,
   label,
+  inCard = false,
   children,
 }: {
   permission: string;
   label: string;
+  inCard?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const allowed = can(useSession(), permission);
@@ -237,7 +240,12 @@ export function NewButton({
   }
   return (
     <>
-      <ActionButton variant="pri" icon="plus" onClick={() => setOpen(true)}>
+      <ActionButton
+        variant={inCard ? "sec" : "pri"}
+        size={inCard ? "sm" : "md"}
+        icon="plus"
+        onClick={() => setOpen(true)}
+      >
         {label}
       </ActionButton>
       {open ? children(() => setOpen(false)) : null}

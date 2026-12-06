@@ -143,12 +143,15 @@ function Rows(props: RowsProps) {
           scope="site"
           title={t("settings.pages.limits.account")}
           defaults={{}}
-          top={daily}
         >
           <NumberSetting drafts={drafts} setting="limits.maxKeys" unit={t("unit.count")} />
           <NumberSetting drafts={drafts} setting="limits.perHour" unit={t("unit.count")} />
           <NumberSetting drafts={drafts} setting="limits.maxWorkspaces" unit={t("unit.count")} />
         </PresetCard>
+        {/* Money is not in the levels (docs/frontend.md「后台系统」), so its row is a card of its own after the group. */}
+        <SettingsCard scope="site" title={t("settings.pages.limits.keys")}>
+          {daily}
+        </SettingsCard>
       </SettingsLayout>
     );
   }

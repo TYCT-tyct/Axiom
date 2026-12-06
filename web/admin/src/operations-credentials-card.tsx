@@ -1,19 +1,6 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { LoadMore } from "@axiom/app";
-import {
-  ActionButton,
-  Card,
-  Cluster,
-  DataState,
-  EmptyState,
-  Id,
-  Stack,
-  StatusDot,
-  Table,
-  Td,
-  Text,
-  useFormat,
-} from "@axiom/ui";
+import { ActionButton, Card, Cluster, DataState, EmptyState, Table, Tag, Td, Text, useFormat } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,7 +13,7 @@ import {
 } from "./operations-credential-dialogs";
 import { operationsCredentialsQuery } from "./operations-queries";
 import { Code, Head, ListTime, SubLine } from "./parts";
-import { useCardScope } from "./setting-rows";
+import { SettingsCard } from "./setting-rows";
 
 type Credential = AdminSchemas["OperationsCredential"];
 type Open =
@@ -45,7 +32,6 @@ function statusOf(credential: Credential): "active" | "revoked" | "expired" {
 // A secret is shown once, when it is made or rotated, and has no undo.
 export function CredentialsCard() {
   const { t } = useTranslation();
-  const cardScope = useCardScope("platform");
   const query = useInfiniteQuery(operationsCredentialsQuery);
   const [open, setOpen] = useState<Open>(null);
   const rows = query.data?.pages.flatMap((page) => page.data) ?? [];
@@ -60,11 +46,11 @@ export function CredentialsCard() {
 
   return (
     <>
-      <Card
+      <SettingsCard
+        scope="platform"
         layout="flush"
         title={t("operations.credentials.listTitle")}
-        lede={t("operations.credentials.cardLede")}
-        scope={cardScope}
+        lines={query.data ? rows.length : undefined}
         actions={
           <ActionButton size="sm" icon="plus" onClick={() => setOpen({ kind: "create" })}>
             {t("operations.credentials.new")}
@@ -83,7 +69,7 @@ export function CredentialsCard() {
           {() => <CredentialsTable credentials={rows} onOpen={setOpen} />}
         </DataState>
         <LoadMore list={query} />
-      </Card>
+      </SettingsCard>
       <OpenCredentialDialog open={open} setOpen={setOpen} />
     </>
   );
@@ -107,6 +93,8 @@ function OpenCredentialDialog({ open, setOpen }: { open: Open; setOpen: (next: O
   return null;
 }
 
+// The board's columns (adPg_s_agent): the name, with a tag when it no longer works, what it may do, where, until when and
+// when it was last used. The token's last four and the proposing vendors are the product's, under the name and the rights.
 function CredentialsTable({ credentials, onOpen }: { credentials: Credential[]; onOpen: (open: Open) => void }) {
   const { t } = useTranslation();
   return (
@@ -114,9 +102,10 @@ function CredentialsTable({ credentials, onOpen }: { credentials: Credential[]; 
       <Head
         cols={[
           [t("operations.credentials.col.name"), { main: true }],
-          [t("operations.credentials.col.state"), { from: "sm" }],
-          [t("operations.credentials.col.scope"), { main: true, from: "lg" }],
+          [t("operations.credentials.col.rights"), { from: "lg" }],
+          [t("operations.credentials.col.scope"), { from: "sm" }],
           [t("operations.credentials.col.expiry"), { from: "lg" }],
+          [t("operations.credentials.col.used"), { from: "sm" }],
         ]}
         action
       />
@@ -133,51 +122,40 @@ function CredentialRow({ credential, onOpen }: { credential: Credential; onOpen:
   const { t } = useTranslation();
   const format = useFormat();
   const status = statusOf(credential);
-  const tone = status === "active" ? "ok" : status === "revoked" ? "bad" : "neutral";
-  const siteSummary = credential.sites
+  const join = t("operations.credentials.join");
+  const sites = credential.sites
     ? t("operations.credentials.siteCount", { count: credential.sites.length })
     : t("operations.credentials.allSites");
   return (
     <tr>
       <Td main>
-        <Stack gap={4}>
+        <Cluster gap={8}>
           <Text as="span">{credential.name}</Text>
-          <Cluster gap={4}>
-            <Id value={credential.id} />
-            <Code>{`…${credential.token_last4}`}</Code>
-          </Cluster>
-          {credential.previous_token_until ? (
-            <SubLine>
-              {t("operations.credentials.rotatingUntil", {
+          {status === "active" ? null : <Tag>{t(`operations.credentials.state.${status}`)}</Tag>}
+        </Cluster>
+        <SubLine>
+          <Code>{`…${credential.token_last4}`}</Code>
+          {credential.previous_token_until
+            ? ` ${t("operations.credentials.rotatingUntil", {
                 at: format.dateTimeMinute(new Date(credential.previous_token_until)),
-              })}
-            </SubLine>
-          ) : null}
-        </Stack>
+              })}`
+            : null}
+        </SubLine>
+      </Td>
+      <Td from="lg">
+        {credential.permissions.join(join)}
+        <SubLine>{t("operations.credentials.vendors", { list: credential.proposer_vendors.join(", ") })}</SubLine>
       </Td>
       <Td from="sm">
-        <StatusDot tone={tone}>{t(`operations.credentials.state.${status}`)}</StatusDot>
+        {[credential.platform ? t("operations.credentials.platformScope") : undefined, sites]
+          .filter(Boolean)
+          .join(join)}
       </Td>
-      <Td main from="lg">
-        <Stack gap={4}>
-          <Text as="div">
-            {[credential.platform ? t("operations.credentials.platformScope") : undefined, siteSummary]
-              .filter(Boolean)
-              .join(t("operations.credentials.join"))}
-          </Text>
-          <SubLine>{credential.permissions.join(t("operations.credentials.join"))}</SubLine>
-          <SubLine>{t("operations.credentials.vendors", { list: credential.proposer_vendors.join(", ") })}</SubLine>
-        </Stack>
+      <Td from="lg">
+        <ListTime at={credential.expires_at} />
       </Td>
-      <Td shrink from="lg">
-        <Text as="div">
-          <ListTime at={credential.expires_at} />
-        </Text>
-        <SubLine>
-          {credential.last_used_at
-            ? t("operations.credentials.lastUsed", { at: format.dateTimeMinute(new Date(credential.last_used_at)) })
-            : t("operations.credentials.neverUsed")}
-        </SubLine>
+      <Td from="sm">
+        {credential.last_used_at ? <ListTime at={credential.last_used_at} /> : t("operations.credentials.neverUsed")}
       </Td>
       <Td actions>{status === "active" ? <CredentialActions credential={credential} onOpen={onOpen} /> : null}</Td>
     </tr>
@@ -197,6 +175,7 @@ function CredentialActions({ credential, onOpen }: { credential: Credential; onO
       </ActionButton>
       <ActionButton
         size="sm"
+        variant="gho"
         aria-label={t("operations.credentials.revokeNamed", { name: credential.name })}
         onClick={() => onOpen({ kind: "revoke", credential })}
       >

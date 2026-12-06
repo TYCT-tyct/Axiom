@@ -17,6 +17,11 @@
   transition: opacity var(--d-base) var(--ease-in-water);
 }
 
+/* Right under the card's head, the levels stand a little lower (.qch + .adpwrap > .adpv). */
+.group:not(.ruled) > .head {
+  padding-top: 8px;
+}
+
 .head > div:first-child {
   justify-self: start;
   min-width: 328px;

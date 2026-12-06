@@ -1,4 +1,5 @@
 import { adminListsRulings, listsScenes } from "./admin-lists-rulings.ts";
+import { adminSettingsRulings } from "./admin-settings-rulings.ts";
 import { adminSupplyRulings, supplyScenes } from "./admin-supply-rulings.ts";
 import type { Ruling } from "./rulings.ts";
 
@@ -31,19 +32,10 @@ const settingsFrame = (scene: string): Ruling[] => [
   {
     scene,
     basis:
-      "docs/frontend.md:49: 主题 is not built, so the settings sidebar has no such entry and what follows closes up",
-    // On a phone the board has no settings sidebar, so the selector falls back to the board's own style sheet, which draws nothing.
-    board: { selector: "nav[aria-label='设置导航'] .qnvg:nth-child(2) a:nth-of-type(2), style" },
-    omitted: true,
-  },
-  {
-    scene,
-    basis:
-      "the board's sliding selection block stays where the current row was before the omitted 主题 row closed up, so the page's own current row is blanked with it",
-    board: { selector: ".axsel, .adtb" },
-    page: {
-      selector: "[data-admin] nav[aria-label='设置导航'] [aria-current='page'], [data-admin] nav[data-shell=tabs]",
-    },
+      "a phone's bar under its entries is the device's safe area (env(safe-area-inset-bottom)), where the board draws an iPhone's 30px",
+    // Only a phone has the bar; elsewhere the selector falls back to the document's head, which has no box.
+    board: { selector: ".otabs, head" },
+    page: { selector: "[data-admin] nav[data-shell=tabs], head" },
   },
 ];
 
@@ -172,15 +164,6 @@ const settingsPages = [
   "admin alert-configuration",
   "admin settings-agent",
 ];
-const inputScenes = [
-  "admin routing-defaults",
-  "admin plugins-file",
-  "admin settings-sign-in",
-  "admin settings-registration",
-  "admin settings-limits",
-  "admin settings-payments",
-  "admin settings-mail",
-];
 
 export const adminRulings: Ruling[] = [
   ...pageRulings,
@@ -217,8 +200,6 @@ export const adminRulings: Ruling[] = [
       "docs/domains/routing.md:32: the limits record also holds a total per layer and the global budget, six rows the board does not draw",
     page: { selector: "#main section:nth-of-type(3) .qrow:nth-child(n+7)" },
   },
-  ...inputScenes.map((scene) => controlEdges(scene, ".adrow .adinp, .adrow .adpick", "#main input, #main select")),
-  controlEdges("admin pricing-policy", ".adrow .adinp", "#main input"),
   ...authCard("admin sign-in"),
   {
     scene: "admin sign-in",
@@ -229,6 +210,7 @@ export const adminRulings: Ruling[] = [
   },
   ...adminSupplyRulings,
   ...adminListsRulings,
+  ...adminSettingsRulings,
   ...authCard("admin mfa"),
   {
     scene: "admin mfa",

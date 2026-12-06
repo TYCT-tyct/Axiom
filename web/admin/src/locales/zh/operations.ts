@@ -1,6 +1,5 @@
 export default {
   credentials: {
-    cardLede: "每个 agent 一个凭证，决定它能读取和提出什么",
     unavailableTitle: "此节点不提供运营凭证",
     unavailableBody: "当前节点尚未启用运营凭证管理接口，请稍后再查看。",
     listTitle: "凭证",
@@ -8,10 +7,11 @@ export default {
     emptyTitle: "还没有运营凭证",
     emptyBody: "新建凭证后，运营 agent 即可按所授权限与站点范围访问管理接口。",
     col: {
-      name: "凭证",
-      state: "状态",
-      scope: "权限与范围",
-      expiry: "有效期",
+      name: "名称",
+      rights: "可以做",
+      scope: "范围",
+      expiry: "到期",
+      used: "最近使用",
     },
     state: {
       active: "生效中",
@@ -23,7 +23,6 @@ export default {
     allSites: "全部站点",
     siteCount: "{{count}} 个站点",
     vendors: "提案厂商：{{list}}",
-    lastUsed: "最近使用：{{at}}",
     neverUsed: "尚未使用",
     rotatingUntil: "旧令牌有效至 {{at}}",
     idLabel: "凭证编号",
@@ -148,7 +147,6 @@ export default {
     stop: {
       title: "紧急停止运营 agent",
       description: "立即撤销全部生效中的运营凭证，并取消所有待审批提案；停止后需重新签发凭证才能恢复运行。",
-      cardNote: "执行时需要输入确认口令并填写审计理由，此操作不可撤销。",
       open: "紧急停止",
       dialogTitle: "确认紧急停止运营 agent",
       dialogIntro: "此操作会立即吊销全部有效运营凭证并取消全部待审批提案，不能撤销。请确认后再输入下方口令执行。",

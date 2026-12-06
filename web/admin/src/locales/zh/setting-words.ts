@@ -140,10 +140,8 @@ export default {
     },
     parser: {
       url: "解析服务地址",
-      urlDetail:
-        "把 PDF、Word、表格转成文本的 Docling serve 的基地址，例如 http://docling:5001。两个都清空即关闭文件解析",
+      urlDetail: "把 PDF、Word、表格转成文本的服务",
       key: "访问密钥",
-      keyDetail: "Docling serve 设了 DOCLING_SERVE_API_KEY 才需要。留空沿用已保存的密钥，不会读出来",
     },
     registration: {
       mode: "谁可以注册",

@@ -20,7 +20,9 @@ export type SettingsPage =
   | "agent"
   | "pricing"
   | "routing"
-  | "plugins";
+  | "plugins"
+  | "legal"
+  | "rateLimits";
 
 type Words = ParseKeys<"admin">;
 

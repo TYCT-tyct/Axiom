@@ -25,7 +25,7 @@ export function startRouting(state: AdminState, data: MockData) {
   states.set(state, data === "worst" ? worstRouting() : usualRouting());
 }
 
-function routingOf(state: AdminState) {
+export function routingOf(state: AdminState) {
   const routing = states.get(state) ?? usualRouting();
   states.set(state, routing);
   return routing;

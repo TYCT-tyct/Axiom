@@ -47,6 +47,9 @@ export function SettingsCard({
   lede,
   actions,
   note,
+  items,
+  lines,
+  layout = "rows",
   children,
 }: {
   scope: Scope;
@@ -55,13 +58,26 @@ export function SettingsCard({
   actions?: ReactNode;
   // What the side column says of the card when nothing in it is changed: the level a preset stands at.
   note?: string;
+  // For a card of rows that are not settings (merchants, providers) or of a table, how many there are, which the side
+  // column says in their place as the design does (adRailSync: N 项, N 行).
+  items?: number;
+  lines?: number;
+  // A card of a table is flush, its rows reaching the card's edges.
+  layout?: "rows" | "flush";
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const id = useId();
-  useCardRegistration({ id, title, note });
+  const count =
+    lines !== undefined
+      ? t("rail.lines", { count: lines })
+      : items !== undefined
+        ? t("rail.items", { count: items })
+        : undefined;
+  useCardRegistration({ id, title, note: note ?? count });
   return (
     <CardIdContext.Provider value={id}>
-      <Card id={id} layout="rows" title={title} lede={lede} actions={actions} scope={useCardScope(scope)}>
+      <Card id={id} layout={layout} title={title} lede={lede} actions={actions} scope={useCardScope(scope)}>
         {children}
       </Card>
     </CardIdContext.Provider>
@@ -111,8 +127,9 @@ export function NumberSetting<K extends SettingKey>({
   decimals,
   min,
   max,
+  width,
   disabled,
-}: Props<K> & { unit?: string; prefix?: string; decimals?: number; min?: number; max?: number }) {
+}: Props<K> & { unit?: string; prefix?: string; decimals?: number; min?: number; max?: number; width?: number }) {
   const show = (value: SettingValue) => [prefix, value, unit].filter(Boolean).join(" ");
   const note = useRecommended(drafts, setting, show);
   return (
@@ -126,6 +143,7 @@ export function NumberSetting<K extends SettingKey>({
         decimals={decimals}
         min={min}
         max={max}
+        width={width}
         invalid={drafts.invalid(setting)}
         disabled={disabled}
       />
@@ -253,7 +271,7 @@ export function ChipSetting<K extends SettingKey>({
 }: Props<K> & { placeholder?: string }) {
   const { t } = useTranslation();
   return (
-    <DraftRow drafts={drafts} setting={setting}>
+    <DraftRow drafts={drafts} setting={setting} wrap>
       <ChipField
         label={drafts.label(setting)}
         values={drafts.value(setting) as readonly string[]}

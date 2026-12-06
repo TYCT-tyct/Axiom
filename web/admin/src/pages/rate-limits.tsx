@@ -2,7 +2,6 @@ import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, readForm, useErrors, useSession } from "@axiom/app";
 import {
   ActionButton,
-  Card,
   Cluster,
   DataState,
   EmptyState,
@@ -18,7 +17,7 @@ import {
   useFormat,
 } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog } from "../change";
 import en from "../locales/en/rate-limits";
@@ -26,12 +25,14 @@ import settingWords from "../locales/settings";
 import zh from "../locales/zh/rate-limits";
 import { Code, Head, PageBody } from "../parts";
 import { type RateTarget, rateLimitQuery, rateTargets } from "../policy-queries";
-import { PageScope, useCardScope, usePageScope } from "../setting-rows";
+import { PageScope, SettingsCard, usePageScope } from "../setting-rows";
+import { useSettingDrafts } from "../settings-drafts";
+import { SettingsLayout } from "../settings-layout";
 
-// The scope label of the card is a word of the settings.
+// The settings' words: the card's scope and the side column.
 export const messages = {
-  zh: { rateLimits: zh, scope: settingWords.zh.scope },
-  en: { rateLimits: en, scope: settingWords.en.scope },
+  zh: { rateLimits: zh, ...settingWords.zh },
+  en: { rateLimits: en, ...settingWords.en },
 };
 
 export default function RateLimits() {
@@ -43,12 +44,25 @@ export default function RateLimits() {
       <PageHead title={t("shell.nav.rateLimits")} scope={reach} />
       {allowed ? (
         <PageScope.Provider value="platform">
-          <Lookup />
+          <Frame>
+            <Lookup />
+          </Frame>
         </PageScope.Provider>
       ) : (
         <ForbiddenState />
       )}
     </PageBody>
+  );
+}
+
+// The page sits in the settings' frame, whose side column lists its cards and what was changed last; it has no rows
+// to draft.
+function Frame({ children }: { children: ReactNode }) {
+  const drafts = useSettingDrafts<never>({ scope: "settings:rate-limits", saved: {}, writes: {} });
+  return (
+    <SettingsLayout drafts={drafts} page="rateLimits">
+      {children}
+    </SettingsLayout>
   );
 }
 
@@ -60,12 +74,11 @@ const ids = {
 
 function Lookup() {
   const { t } = useTranslation();
-  const cardScope = useCardScope("platform");
   const [selected, setSelected] = useState<RateTarget>();
   const [invalid, setInvalid] = useState(false);
   return (
     <>
-      <Card title={t("rateLimits.cardTitle")} lede={t("rateLimits.cardLede")} scope={cardScope}>
+      <SettingsCard scope="platform" title={t("rateLimits.cardTitle")} lede={t("rateLimits.cardLede")}>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -101,7 +114,7 @@ function Lookup() {
             </Cluster>
           </Stack>
         </form>
-      </Card>
+      </SettingsCard>
       {selected ? (
         <Allowance key={`${selected.target}/${selected.id}`} path={selected} />
       ) : (
@@ -133,7 +146,7 @@ function Current({ path, view }: { path: RateTarget; view: AdminSchemas["RateLim
     value == null ? t("rateLimits.inherits") : value === 0 ? t("rateLimits.unlimited") : format.number(value);
   return (
     <>
-      <Card title={t("rateLimits.allowance")} layout="flush">
+      <SettingsCard scope="platform" title={t("rateLimits.allowance")} layout="flush" lines={1}>
         <Table label={t("rateLimits.allowance")}>
           <Head
             cols={[
@@ -168,7 +181,7 @@ function Current({ path, view }: { path: RateTarget; view: AdminSchemas["RateLim
             </tr>
           </tbody>
         </Table>
-      </Card>
+      </SettingsCard>
       {editing === "edit" ? <Edit path={path} own={view.requests} onClose={() => setEditing(undefined)} /> : null}
       {editing === "remove" ? <Remove path={path} own={view.requests} onClose={() => setEditing(undefined)} /> : null}
     </>

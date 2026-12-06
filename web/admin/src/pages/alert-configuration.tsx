@@ -206,6 +206,7 @@ function Configuration({ view }: { view: Config }) {
           <SettingsCard
             scope="platform"
             title={t("alertConfig.rules")}
+            items={view.rules?.length ?? 0}
             actions={
               <ActionButton size="sm" icon="pencil" onClick={() => setEdit({ kind: "configuration" })}>
                 {t("alertConfig.edit")}
@@ -215,11 +216,11 @@ function Configuration({ view }: { view: Config }) {
             <Rules rules={view.rules ?? []} />
           </SettingsCard>
           <ChannelsCard view={view} edit={setEdit} />
+          {spend ? <SpendCard drafts={drafts} /> : null}
           <BalanceLinesCard
             lines={view.low_balance_thresholds ?? []}
             onEdit={() => setEdit({ kind: "configuration" })}
           />
-          {spend ? <SpendCard drafts={drafts} /> : null}
         </SettingsLayout>
       </PageBody>
       {edit?.kind === "configuration" ? <Replace live={view} onClose={close} /> : null}
@@ -243,16 +244,25 @@ function Rules({ rules }: { rules: Rule[] }) {
           detail={t("alertConfig.ruleSummary", {
             threshold: format.number(rule.threshold ?? 1),
             seconds: format.number(rule.duration_seconds ?? 0),
-            channel: rule.channel || t("alertConfig.noChannel"),
           })}
+          meta={
+            <>
+              <StatusDot
+                tone={
+                  rule.minimum_severity === "critical"
+                    ? "bad"
+                    : rule.minimum_severity === "warning"
+                      ? "warn"
+                      : "neutral"
+                }
+              >
+                {t(`alertConfig.severity.${rule.minimum_severity ?? "info"}`)}
+              </StatusDot>
+              {rule.channel ? t("alertConfig.sentTo", { channel: rule.channel }) : t("alertConfig.noChannel")}
+            </>
+          }
         >
-          <StatusDot
-            tone={
-              rule.minimum_severity === "critical" ? "bad" : rule.minimum_severity === "warning" ? "warn" : "neutral"
-            }
-          >
-            {t(`alertConfig.severity.${rule.minimum_severity ?? "info"}`)}
-          </StatusDot>
+          {null}
         </SettingRow>
       ))}
     </>
@@ -265,6 +275,7 @@ function ChannelsCard({ view, edit }: { view: Config; edit: (value: Edit) => voi
     <SettingsCard
       scope="platform"
       title={t("alertConfig.channels")}
+      items={view.channels?.length ?? 0}
       actions={
         <ActionButton size="sm" icon="plus" onClick={() => edit({ kind: "add" })}>
           {t("alertConfig.add")}
@@ -290,13 +301,16 @@ function Channels({ channels, edit }: { channels: Channel[]; edit: (value: Edit)
         if (!channel.id) return null;
         const [kind, destination] = kindOf(channel) ?? [undefined, "—"];
         const secret = kind ? kinds[kind].secret : undefined;
+        // The kind is said unless the channel's name already says it (运营群 Webhook), as the design writes it.
+        const kindWord = kind ? t(`alertConfig.kind.${kind}`) : undefined;
+        const named = kindWord !== undefined && channel.id.includes(kindWord);
         return (
           <SettingRow
             key={channel.id}
             title={channel.id}
             detail={
               <>
-                {kind ? `${t(`alertConfig.kind.${kind}`)} ` : null}
+                {kindWord && !named ? `${kindWord} ` : null}
                 <Code>{destination}</Code>
               </>
             }

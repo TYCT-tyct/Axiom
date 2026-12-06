@@ -66,10 +66,10 @@ const engine = {
 // The two settings the plugins page hosts, as the settings page read them.
 export const pluginHandlers = [
   route("get", `${base}/reports/plugins`, reads("sites.manage"), getPluginStats),
-  route("get", `${base}/settings/search`, reads("sites.manage"), () =>
-    ok({ engines: [engine], source: "database" as const }),
+  route("get", `${base}/settings/search`, reads("sites.manage"), ({ state }) =>
+    ok(state.search ?? { engines: [engine], source: "database" as const }),
   ),
-  route("get", `${base}/settings/file-parser`, reads("sites.manage"), () =>
-    ok({ url: "https://parser.example.com", has_key: true, source: "database" }),
+  route("get", `${base}/settings/file-parser`, reads("sites.manage"), ({ state }) =>
+    ok(state.fileParser ?? { url: "https://parser.example.com", has_key: true, source: "database" }),
   ),
 ];

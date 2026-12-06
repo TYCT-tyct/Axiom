@@ -20,14 +20,17 @@ export function successTone(rate: number): Exclude<StatusTone, "neutral"> {
 export function StatusDot({
   tone = "ok",
   tinted = false,
+  small = false,
   children,
 }: {
   tone?: StatusTone;
   tinted?: boolean;
+  // In a settings row's controls, the state beside a button is in the row's small type (.qsd.adst).
+  small?: boolean;
   children: ReactNode;
 }) {
   return (
-    <span className={classes(s.root, tinted && s[`${tone}Text`])}>
+    <span className={classes(s.root, small && s.small, tinted && s[`${tone}Text`])}>
       <i className={classes(s.dot, s[tone])} aria-hidden="true" />
       {children}
     </span>

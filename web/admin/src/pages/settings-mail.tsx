@@ -114,11 +114,7 @@ function Rows({ view }: { view: Settings }) {
           }
         />
         <SettingsLayout drafts={drafts} page="mail">
-          <SettingsCard
-            scope="platform"
-            title={t("settings.pages.mail.service")}
-            lede={t("settings.pages.mail.serviceLede")}
-          >
+          <SettingsCard scope="platform" title={t("settings.pages.mail.service")}>
             <SwitchSetting drafts={drafts} setting="mail.enabled" />
             <TextSetting drafts={drafts} setting="mail.host" width={240} mono />
             <NumberSetting drafts={drafts} setting="mail.port" min={1} max={65_535} />
