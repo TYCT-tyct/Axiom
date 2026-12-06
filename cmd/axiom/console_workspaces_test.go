@@ -76,8 +76,13 @@ func TestWorkspaces(t *testing.T) {
 	if diff := cmp.Diff([]string{"Main", "Production"}, workspaceNames(f.listWorkspaces(s))); diff != "" {
 		t.Errorf("the list, default first (-want +got):\n%s", diff)
 	}
-	audited := f.text(`SELECT string_agg(action || ' ' || detail::text, '; ' ORDER BY id) FROM platform.audit_log
+	// The name the workspace had at each change is the audit's own (platform/audit), read apart from the module's detail.
+	audited := f.text(`SELECT string_agg(action || ' ' || (detail - 'target_name')::text, '; ' ORDER BY id) FROM platform.audit_log
 		WHERE module = 'accounts' AND target_kind = 'workspace'`)
+	if names := f.text(`SELECT string_agg(detail->>'target_name', ',' ORDER BY id) FROM platform.audit_log
+		WHERE module = 'accounts' AND target_kind = 'workspace'`); names != "Prod,Production,Production,Production,Main" {
+		t.Errorf("the names recorded: %s", names)
+	}
 	want := strings.Join([]string{
 		`workspace.create {"name": "Prod"}`,
 		`workspace.update {"after": {"name": "Production"}, "before": {"name": "Prod"}, "changed": ["name"]}`,

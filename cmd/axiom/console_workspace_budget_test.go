@@ -82,7 +82,7 @@ func TestWorkspaceBudget(t *testing.T) {
 			t.Errorf("%s %s (-want +got):\n%s", step.method, step.body, diff)
 		}
 	}
-	audited := f.text(`SELECT string_agg(detail::text, '; ' ORDER BY id) FROM platform.audit_log
+	audited := f.text(`SELECT string_agg((detail - 'target_name')::text, '; ' ORDER BY id) FROM platform.audit_log
 		WHERE action = 'workspace.update' AND target_id = '` + prod + `'`)
 	want := strings.Join([]string{
 		`{"after": {"budget": 1000, "budget_reset": "daily"}, "before": {"budget": null, "budget_reset": null}, "changed": ["budget", "budget_reset"]}`,
