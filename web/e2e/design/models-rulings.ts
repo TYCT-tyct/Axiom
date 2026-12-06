@@ -1,6 +1,7 @@
 import type { Ruling } from "./rulings.ts";
 
 export const both = (selector: string) => ({ board: { selector }, page: { selector } });
+export const inScene = (scene: string, region: Omit<Ruling, "scene">): Ruling => ({ scene, ...region });
 
 // The models pages (ModelPageDesk, ModelPageTablet, ModelPagePhone): the bar is the website's own and the pages show the
 // site's catalogue where the boards show their demo models. What is compared is the layout around the data: the bar, the
