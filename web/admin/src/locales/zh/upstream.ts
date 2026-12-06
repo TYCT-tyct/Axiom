@@ -91,6 +91,15 @@ export default {
     },
   },
   byModel: {
+    strip: {
+      label: "按模型的几个数",
+      listed: "上架的模型",
+      thin: "毛利低于 15%",
+      thinNone: "都在 15% 以上",
+      single: "只有一条线路",
+      singleNone: "都有备用线路",
+      unit: "个",
+    },
     col: {
       model: "模型",
       lines: "在用的线路",

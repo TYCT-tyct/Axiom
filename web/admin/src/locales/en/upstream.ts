@@ -88,6 +88,15 @@ export default {
     },
   },
   byModel: {
+    strip: {
+      label: "By-model figures",
+      listed: "Models on sale",
+      thin: "Margin under 15%",
+      thinNone: "All above 15%",
+      single: "Only one line",
+      singleNone: "All have a standby",
+      unit: "",
+    },
     col: {
       model: "Model",
       lines: "Lines in use",
