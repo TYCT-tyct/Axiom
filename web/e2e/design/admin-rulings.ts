@@ -1,3 +1,4 @@
+import { adminSupplyRulings, supplyScenes } from "./admin-supply-rulings.ts";
 import type { Ruling } from "./rulings.ts";
 
 // The admin's frame (web/e2e/design-admin.ts), at every width: what in it is the API's data or this computer's, not the
@@ -46,7 +47,7 @@ const authCard = (scene: string): Ruling[] => [
 ];
 
 export const adminRulings: Ruling[] = [
-  ...["admin pricing-policy", "admin alert-events"].flatMap(adminFrame),
+  ...["admin pricing-policy", "admin alert-events", ...supplyScenes].flatMap(adminFrame),
   controlEdges("admin pricing-policy", ".adrow .adinp", "#main input"),
   controlEdges("admin alert-events", ".adsrch, .adseg", "#main search label, #main [role=radiogroup]"),
   {
@@ -64,6 +65,7 @@ export const adminRulings: Ruling[] = [
     board: { selector: ".adan" },
     page: { selector: "#main form + p" },
   },
+  ...adminSupplyRulings,
   ...authCard("admin mfa"),
   {
     scene: "admin mfa",

@@ -197,7 +197,26 @@ test.describe("the operations monitor", () => {
   });
 
   test("keeps every card when the window has no request, each saying it has no data", async ({ page }) => {
-    await open(page, "/monitor", "empty");
+    const state = await mockAdmin(page, "usual");
+    signedInAs(state, "mfa");
+    await page.route("**/api/admin/v1/reports/monitor*", async (route) => {
+      const body = await (await route.fetch()).json();
+      await route.fulfill({
+        json: {
+          ...body,
+          calls: 0,
+          failures: 0,
+          failure_causes: [],
+          buckets: body.buckets.map((bucket: object) => ({
+            at: (bucket as { at: string }).at,
+            calls: 0,
+            failures: 0,
+            tokens: 0,
+          })),
+        },
+      });
+    });
+    await page.goto("/monitor");
     await expect(card(page, "monitor:requests.title")).toContainText(zhText("monitor:requests.empty"));
     await expect(card(page, "monitor:firstTokenChart.title")).toContainText(zhText("monitor:requests.empty"));
     await expect(card(page, "monitor:spread.title").getByText(zhText("monitor:spread.none"))).toBeVisible();
