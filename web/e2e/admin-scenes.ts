@@ -53,15 +53,13 @@ const dialog = (name: string, path: string, ...buttons: string[]): Scene =>
     },
   );
 
-// A list whose row is opened into its drawer, by the button its first cell holds, then the buttons in the drawer (a
-// button's name may be followed by what it names, as a grant's is by its role). row counts the header as 0.
-const inDrawer = (name: string, path: string, row: RegExp | number, ...buttons: string[]): Scene =>
+// Click the first visible cell of a loaded, interactive row. The phone hides some leading columns.
+const inDrawer = (name: string, path: string, ...buttons: string[]): Scene =>
   scene(
     name,
     (p) => goto(p, path),
     async (p) => {
-      const line = typeof row === "number" ? p.getByRole("row").nth(row) : p.getByRole("row", { name: row });
-      await line.locator("td").first().getByRole("button").click();
+      await p.locator('tbody tr[tabindex="0"]').first().getByRole("cell").first().click();
       for (const button of buttons) {
         await p
           .getByRole("button", { name: new RegExp(words(button).source.slice(2, -2)) })
@@ -74,13 +72,13 @@ const inDrawer = (name: string, path: string, row: RegExp | number, ...buttons: 
 // The routing presets page with the platform's switch in a given state whatever the data set says (the worst set has it
 // on), so the suspended page and each of its two dialogs are in every width, scheme and language. The dialogs that
 // change presets open with it off: while it is on their buttons are disabled.
-async function routingPage(p: Page, suspended: boolean, tab = "") {
+async function routingPage(p: Page, suspended: boolean, tab: "presets" | "defaults" = "presets") {
   await p.route("**/api/admin/v1/settings/routing-suspension", (route) =>
     route.request().method() === "GET"
       ? route.fulfill({ json: suspended ? { suspended, since: "2026-11-01T08:00:00Z" } : { suspended } })
       : route.fallback(),
   );
-  await goto(p, `routing${tab}`);
+  await goto(p, `routing?tab=${tab}`);
 }
 
 const routingSuspended: Scene = { name: "routing-suspended", signedIn: true, open: (p) => routingPage(p, true) };
@@ -89,31 +87,23 @@ const routingSuspended: Scene = { name: "routing-suspended", signedIn: true, ope
 const routingRows = (name: string, suspended: boolean, change: (p: Page) => Promise<void>) =>
   scene(
     name,
-    (p) => routingPage(p, suspended, "?tab=defaults"),
+    (p) => routingPage(p, suspended, "defaults"),
     async (p) => {
       await change(p);
       await reviewButton(p).click();
     },
   );
 
-const routingSwitch = (name: string, suspended: boolean, tab: string, ...buttons: string[]) =>
-  scene(
-    name,
-    (p) => routingPage(p, suspended, tab),
-    async (p) => {
-      for (const button of buttons) {
-        await press(p, button);
-      }
-    },
-  );
-
-// The second preset's drawer (the first with a name that changes), and the buttons pressed in it.
+// The platform default has bound keys in both fixtures, so its disable dialog shows the impact.
 const routingPreset = (name: string, ...buttons: string[]) =>
   scene(
     name,
     (p) => routingPage(p, false),
     async (p) => {
-      await p.locator("tbody tr").nth(1).getByRole("button").first().click();
+      await p
+        .getByRole("row")
+        .filter({ has: p.getByText(words("reminder.platformDefault")) })
+        .press("Enter");
       for (const button of buttons) {
         await press(p, button);
       }
@@ -244,9 +234,9 @@ const scenes: Scene[] = [
   view("redeem-codes", "redeem-codes"),
   view("account", `accounts/${acct(1)}`),
   view("calls", "calls"),
-  inDrawer("call", "calls", 1),
+  inDrawer("call", "calls"),
   view("audit", "audit"),
-  inDrawer("audit-entry", "audit", 1),
+  inDrawer("audit-entry", "audit"),
   view("plugins", "plugins"),
   view("plugins-web", "plugins/web"),
   view("plugins-file", "plugins/file"),
@@ -270,10 +260,10 @@ const scenes: Scene[] = [
   view("exchange-rates", "pricing?tab=rates"),
   dialog("exchange-rate-history", "pricing?tab=rates", "exchangeRates.history"),
   view("payment-discrepancies", "orders/discrepancies"),
-  inDrawer("payment-discrepancy", "orders/discrepancies", 1),
-  inDrawer("platform-grant", "users/roles", 1, "platformGrants.revoke"),
+  inDrawer("payment-discrepancy", "orders/discrepancies"),
+  inDrawer("platform-grant", "users/roles", "platformGrants.revoke"),
   view("subscriptions", "subscriptions"),
-  inDrawer("subscription", "subscriptions", 1),
+  inDrawer("subscription", "subscriptions"),
   pricingPreview,
   ...audienceScenes,
   view("subscription-plans", "subscriptions/plans"),
@@ -301,13 +291,16 @@ const scenes: Scene[] = [
   view("routing-presets", "routing?tab=presets"),
   view("routing-source-classes", "routing?tab=sources"),
   view("routing-defaults", "routing?tab=defaults"),
-  routingSwitch("routing-preset-create", false, "", "routingPresets.createTitle.platform"),
-  // The first preset with a name to open is the system's; the second is a default with keys bound (admin-routing.ts), so
-  // its drawer says the order and its disable dialog says both.
+  scene(
+    "routing-preset-create",
+    (p) => routingPage(p, false),
+    (p) => press(p, "routingPresets.createTitle.platform"),
+  ),
   routingPreset("routing-preset"),
   routingPreset("routing-preset-edit", "routingPresets.order.rules"),
   routingRows("routing-default", false, async (p) => {
-    await p.getByLabel(words("setting.routing.siteDefault")).selectOption({ index: 1 });
+    // Both fixtures have a saved site default. Inherit from the platform to create a draft in either.
+    await p.getByLabel(words("setting.routing.siteDefault")).selectOption("");
   }),
   routingPreset("routing-preset-disable", "routingPresets.disable"),
   routingRows("routing-limits", false, (p) => p.getByLabel(words("setting.routing.kept")).fill("60")),
@@ -329,14 +322,14 @@ const scenes: Scene[] = [
   dialog("operations-credential-revoke", "settings/agent", "operations.credentials.revokeNamed"),
   dialog("operations-cap-edit", "settings/agent", "operations.limits.cap.editNamed"),
   dialog("operations-agent-stop", "settings/agent", "operations.limits.stop.open"),
-  inDrawer("refund-approve", "orders/refunds", 1, "orders.refund.approve"),
-  inDrawer("refund-reject", "orders/refunds", 1, "orders.refund.reject"),
+  inDrawer("refund-approve", "orders/refunds", "orders.refund.approve"),
+  inDrawer("refund-reject", "orders/refunds", "orders.refund.reject"),
   dialog("account-suspend", `accounts/${acct(1)}`, "users.account.suspend"),
   dialog("account-sign-in", `accounts/${acct(1)}`, "users.account.disableSignIn"),
   dialog("account-tier", `accounts/${acct(1)}`, "users.account.changeTier"),
   dialog("account-subscription-grant", `accounts/${acct(1)}`, "subscriptions.account.grant"),
-  inDrawer("account-subscription-refund", "subscriptions", 1, "subscriptions.account.refundRequest"),
-  inDrawer("account-subscription-refund-approve", "subscriptions", 1, "subscriptions.account.refundApprove"),
+  inDrawer("account-subscription-refund", "subscriptions", "subscriptions.account.refundRequest"),
+  inDrawer("account-subscription-refund-approve", "subscriptions", "subscriptions.account.refundApprove"),
   scene(
     "account-workspace-limit",
     (p) => goto(p, `accounts/${acct(1)}`),

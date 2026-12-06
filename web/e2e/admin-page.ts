@@ -29,7 +29,7 @@ export async function unfold(page: Page, timeout?: number) {
 // The button that opens the submit dialog: the settings pages have it in the side column and in the bar at the bottom,
 // and the bar's, which comes last, is the one that is there at every width.
 export const reviewButton = (page: Page) =>
-  page.getByRole("button", { name: new RegExp(zhText("drafts.review")) }).last();
+  page.getByRole("button", { name: new RegExp(words("drafts.review").source.replace(/\$$/, "")) }).last();
 
 // The change's dialog, which sits in the drawer it was opened from when there is one.
 export const dialog = (page: Page) => page.locator("dialog.nkdlg");

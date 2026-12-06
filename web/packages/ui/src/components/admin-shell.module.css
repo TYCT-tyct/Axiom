@@ -31,10 +31,6 @@
 
 /* Phone navigation has no sidebar track and may have fewer tabs after permission filtering. */
 @media (max-width: 599px) {
-  /* Exact filters remain available when the board hides its demonstration button. */
-  .main [class~="adtool"] > button[aria-expanded] {
-    display: inline-flex;
-  }
   .panel {
     position: relative;
   }
@@ -75,6 +71,11 @@
   transform: translate(0, -50%);
 }
 
+/* Transparent group names must not intercept clicks beyond the folded rail. */
+.root[data-rail] .nav [class~="adng"] {
+  overflow: clip;
+}
+
 /* The product positions its moving selection relative to the live navigation. */
 .nav {
   position: relative;
@@ -102,8 +103,12 @@
   padding: 2px 6px 6px;
 }
 
-/* The phone bar repeats the heading visually, while the page heading stays reachable by screen readers. */
 @container ov (max-width: 599.98px) {
+  /* The board hides its example button after the count, but product actions have no other phone entry. */
+  .main [class~="adtool"] > [role="status"] + button {
+    display: inline-flex;
+  }
+  /* The phone bar repeats the heading visually, while the page heading stays reachable by screen readers. */
   .main [data-page-head] h1,
   .main [data-title-only] {
     display: block;
