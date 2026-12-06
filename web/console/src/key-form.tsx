@@ -149,7 +149,7 @@ export function ResetField({
   );
 }
 
-export type Section = { apiKey?: Schemas["Key"]; error: unknown };
+type Section = { apiKey?: Schemas["Key"]; error: unknown };
 
 // The currency a limit is in is the account's, which the balance tells; a limit already set also carries it. Without
 // one is where a limit is first set (or set again after it was cleared), so the field waits for the balance and says
@@ -196,7 +196,7 @@ function Limit({
 // The key's own request allowance per minute. Empty inherits the account's, and a user can only tighten it: the account's
 // effective one is the most it may be, which the form says when the key is read (a new key's form has no account figure
 // yet, so the server's refusal says it).
-export function RateField({ apiKey, error, invalid }: Section & { invalid: Invalid }) {
+function RateField({ apiKey, error, invalid }: Section & { invalid: Invalid }) {
   const { t } = useTranslation();
   const errors = useErrors();
   const account = apiKey?.account_rate_requests;
@@ -223,7 +223,7 @@ export function RateField({ apiKey, error, invalid }: Section & { invalid: Inval
   );
 }
 
-export function Restrictions({ apiKey, error }: Section) {
+function Restrictions({ apiKey, error }: Section) {
   const { t } = useTranslation();
   const errors = useErrors();
   return (
@@ -262,7 +262,7 @@ export function Restrictions({ apiKey, error }: Section) {
 // or no longer has it keeps the choice and its option, so a submit never falls back to the default the user moved
 // away from. Presets that could not be read at all leave the field out and the key keeps what it has. A management
 // key has no preset.
-export function PresetField({ apiKey, error, scope }: Section & { scope: string | undefined }) {
+function PresetField({ apiKey, error, scope }: Section & { scope: string | undefined }) {
   const { t } = useTranslation();
   const errors = useErrors();
   const queries = workspacePresetQueries(scope);
@@ -364,7 +364,7 @@ export function usePresetName() {
 
 // The expiry is asked when a key is made and when it is changed; emptied, a call key never expires, and a management key
 // must have one.
-export function ExpiresField({
+function ExpiresField({
   apiKey,
   error,
   invalid,
@@ -386,7 +386,7 @@ export function ExpiresField({
 }
 
 // Details is what a key has besides its name and limit; a new key's are folded away (key-create.tsx).
-export function Details({
+function Details({
   apiKey,
   error,
   invalid,

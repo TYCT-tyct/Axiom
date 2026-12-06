@@ -5,7 +5,7 @@ import Phone from "@axiom/boards/AxAppPhone/regions/Prefs";
 import PhoneEn from "@axiom/boards/AxAppPhone/regions/Prefs.en";
 import PhoneZh from "@axiom/boards/AxAppPhone/regions/Prefs.zh";
 import { siteQuery } from "@axiom/login";
-import { LanguageSelect, SegmentedControl, SelectBox, Switch, usePageTitle, usePreferences } from "@axiom/ui";
+import { LanguageSelect, LookIcon, SegmentedControl, SelectBox, Switch, usePageTitle, usePreferences } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { chooseDisplay, densities, useDisplayPreferences } from "../display-preferences";
@@ -41,7 +41,11 @@ export default function Preferences() {
         <SegmentedControl
           label={t("settings.appearance.themeTitle")}
           value={theme}
-          options={themes.map((value) => ({ value, label: t(`settings.appearance.${value}`) }))}
+          options={themes.map((value) => ({
+            value,
+            label: t(`settings.appearance.${value}`),
+            mark: <LookIcon look={value} />,
+          }))}
           onChange={chooseTheme}
         />
       }
