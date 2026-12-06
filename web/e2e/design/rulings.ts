@@ -170,15 +170,20 @@ export const rulings: Ruling[] = [
     basis: "#816: account deletion has no API or owner refund rule yet",
     board: { selector: ".p-profile .qcard.danger" },
   },
+  // The profile holds the board's name and email (design-console-data.ts); the page's own words and its cards are
+  // excused one by one.
   {
     scene: "console settings",
     basis:
-      "§5.4 & API account data: avatar glyph, weight-500 labels, hints and inputs differ; cards below Profile live outside the Profile artboard",
-    board: { selector: ".p-profile .qph p, .p-profile .qav.lg, .p-profile .qrow .qrl, .p-profile .qin" },
-    page: {
-      selector:
-        ".p-profile .qph p, .p-profile .qav.lg, .p-profile .qrow .qrl, .p-profile .qin, .p-profile ~ .qpg.p-security",
-    },
+      "the page's description and its rows' hints are the console's words (how a name is saved, that a new email is verified)",
+    ...both(".p-profile .qph p, .p-profile .qrow .qrl > span"),
+  },
+  {
+    scene: "console settings",
+    basis:
+      "the workspace entry is not built for a personal account (#816); the page's profile actions and charge order (frontend.md「设置」) stand where the board's workspace card is",
+    board: { selector: ".p-profile .qcard:nth-of-type(2)" },
+    page: { selector: ".p-profile ~ .qpg" },
   },
   ...accountShell("console preferences"),
   {
@@ -190,32 +195,42 @@ export const rulings: Ruling[] = [
     ),
   },
   ...accountShell("console security"),
+  // The devices and the authenticator's state are the board's (design-console-data.ts); the product's own lines are
+  // excused one by one.
   {
     scene: "console security",
     basis:
-      "#816 & §5.4: team TOTP policy lock, API row text, 500/330 CJK glyph weight inside spans, and cards below Sessions differ from board demo",
-    board: {
-      selector:
-        ".p-security .qph p, .p-security .qcard:first-of-type > .qrow:first-child > .qrl, .p-security .qcard:first-of-type > .qrow:nth-child(2), .p-security .qcard:nth-of-type(2) .qses > div, .p-security .qch h2, .p-security .btn > span, .p-security .qtag",
-    },
-    page: {
-      selector:
-        ".p-security .qph p, .p-security .qcard:first-of-type > .qrow:first-child > .qrl, .p-security .qcard:first-of-type > .qrow:nth-child(2), .p-security .qcard:nth-of-type(2) .qses > div, .p-security .qch h2, .p-security .btn > span, .p-security .qtag, .p-security ~ .qpg.p-security, .p-profile",
-    },
+      "the page's description, the password's hint (the API keeps no change date) and a device's line (network, place, last seen and signed in, security-data.ts) are the console's",
+    ...both(".p-security .qph p, .p-security .qrow:first-child > .qrl > span, .p-security .qses > div > span"),
+  },
+  {
+    scene: "console security",
+    basis: "#816: no team requires two-step sign-in, so the row is the authenticator app's own, with its actions",
+    ...both(".p-security .qcard:first-of-type > .qrow:nth-child(2)"),
+  },
+  {
+    scene: "console security",
+    basis: "passkeys, the account's email and invitations are built (frontend.md「登录与安全」); the board draws none",
+    page: { selector: ".p-security ~ .qpg" },
   },
   ...accountShell("console notifications"),
+  // The switches are the board's (design-console-data.ts).
+  {
+    scene: "console notifications",
+    basis: "the page's description says the email column also drives the webhook and the in-app one only the inbox",
+    ...both(".p-notify .qph p"),
+  },
+  {
+    scene: "console notifications",
+    basis: "the inbox opens from the bar's bell (L23), not from a button in the page's header",
+    board: { selector: ".p-notify .qph .qpa > *" },
+  },
   {
     scene: "console notifications",
     basis:
-      "#816 G9: in-app toggle column, unbuilt rows 5-6, row 3 state, unified '接收提醒' header and delivery/language cards below Alerts differ from board demo",
-    board: {
-      selector:
-        ".p-notify .qph p, .p-notify .qnt.hd > span:not(:first-child), .p-notify .qnt:not(.hd) > div, .p-notify .qnt:not(.hd) > button:nth-of-type(1), .p-notify .qnt:nth-child(4) > button:nth-of-type(2), .p-notify .qcard > .qnt:nth-of-type(n+6)",
-    },
-    page: {
-      selector:
-        ".p-notify .qph p, .p-notify .qnt.hd > span:not(:first-child), .p-notify .qnt:not(.hd) > div, .p-notify .qnt:nth-child(4) > button:nth-of-type(1), .p-profile, .p-security",
-    },
+      "the threshold and webhook, the message language and an explicit save are cards of their own (frontend.md「写入策略」), where the board draws one 发送方式 card",
+    board: { selector: ".p-notify .qcard.rows:last-of-type" },
+    page: { selector: ".p-notify ~ .qpg" },
   },
   // The board's key list has nothing to narrow it by (L8), so the page keeps the filters it had behind a button beside
   // the actions, in buttons of the console's own.
@@ -334,24 +349,28 @@ export const rulings: Ruling[] = [
     board: { selector: ".p-logs .wv.w2" },
     page: { selector: ".p-logs .qpa, .p-logs .lgv, .p-logs .qcard" },
   },
-  // The board draws a workspace's supplier lines — latency, availability, a relative price and a switch per line — and
-  // the failover switch and timeouts above them. No endpoint names a line, and a failed attempt is the platform's
-  // (#816 O13); what a key routes by is a preset, which the design has no editor for (console-gap L2). So the page
-  // lists presets instead, and what the board draws there is excused.
+  // docs/frontend.md「页面清单」路由预设: the failover switch and timeouts are the board's, set from its own choice
+  // (design-console-data.ts); the sort cards are 待定, disabled and without figures; the failure chain and the line table
+  // have no data, so the chain is left out and the account's presets stand where the lines are.
   {
     scene: "console route",
-    basis: "#816 O13: the failover switch, the timeouts and the sort a workspace prefers have no account-level setting",
-    board: { selector: ".qstrc, .qcard.rows" },
+    basis:
+      "frontend.md「路由预设」: the sort cards are 待定 — the heading carries the tag, no card is chosen or has a figure",
+    ...both(".p-route .qstrc .qch, .p-route .qstr"),
+  },
+  {
+    scene: "console route",
+    basis: "frontend.md「路由预设」: the board's failure chain has no data and is left out",
+    board: { selector: ".p-route .rtc" },
+    omitted: true,
   },
   {
     scene: "console route",
     basis:
       "#816: the board's line table has no API; the page lists routing presets, whose columns and cells are the account's",
-    board: { selector: ".qtbl" },
-    page: { selector: ".qtbl" },
+    board: { selector: ".p-route .qtbl" },
+    page: { selector: ".p-route .qtbl" },
   },
-  // The page's own words where the board writes about lines it draws, and the console's create action, which the design
-  // puts on no page (console-gap L2).
   {
     scene: "console route",
     basis: "the page's own name, description and its list's title and hint say what the console lists",
@@ -363,18 +382,31 @@ export const rulings: Ruling[] = [
     basis: "console-gap L2: the design draws nowhere to make a preset, so the page's action area is its own",
     page: { selector: ".qph .qpa" },
   },
-  // The board draws four vendors, a workspace-wide "prefer your own key" switch and no test, switch or removal per key.
-  // The API takes one provider (#816 O14) and its fallback is each key's own, and the test, switch and removal are in the
-  // row's dialog (console-gap L20), so the list and those rows are excused.
+  // The rows are keys named after the board's vendors (design-console-data.ts). The API takes one provider (#816 O14),
+  // a key's fallback is its own, and its test, switch and removal are in the row's dialog (console-gap L20): what the
+  // page writes under a key and the board's per-vendor controls and workspace switch are excused.
   {
     scene: "console byok",
-    basis: "#816 O14/L20: one provider, a fallback per key, and the per-key actions in the row's own dialog",
-    board: { selector: ".p-byok .qcard.rows" },
-    page: { selector: ".p-byok .qcard.rows" },
+    basis:
+      "a key's line is its last four, provider, state and fallback (provider-keys.tsx), not the board's usage count",
+    ...both(".p-byok .qcard.rows .qrl > span"),
   },
-  // The page's name and description are the console's words, and its action area the console's own: the design gives the
-  // BYOK page neither (console-gap L20). The whole header goes, so the two shots' differing text widths leave no edge.
-  { scene: "console byok", basis: "console-gap L20: the page's own name, description and add action", ...both(".qph") },
+  {
+    scene: "console byok",
+    basis: "#816 O14/L20: no add button or switch per vendor; a key's switch is in its row's dialog",
+    board: { selector: ".p-byok .qcard.rows .qrc > *" },
+  },
+  {
+    scene: "console byok",
+    basis: "#816 O14: whether to prefer one's own key is each key's fallback, not a workspace switch",
+    board: { selector: ".p-byok .wv .qcard.rows + .qcard.rows" },
+    omitted: true,
+  },
+  {
+    scene: "console byok",
+    basis: "console-gap L20: the page's own name, description and add action",
+    ...both(".p-byok .qph h1, .p-byok .qph p, .p-byok .qph .qpa"),
+  },
   // #816 lists what the API cannot answer yet: the overview leaves those panels out, and the board's own account data
   // is not what the page shows, so the board's rendering of them is excused.
   {
