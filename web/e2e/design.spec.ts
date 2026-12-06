@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type Browser, expect, type Page, type TestInfo, test } from "@playwright/test";
 import { adminUrl, apps } from "./apps.ts";
@@ -91,13 +92,25 @@ const compared = (() => {
   return `${git("rev-parse", "--short", "HEAD")}${git("status", "--porcelain") ? "+dirty" : ""}`;
 })();
 
+// The boards a run compared with: a hash over the design project's boards, so a result of another canvas version shows.
+const boardsHash = (() => {
+  if (!directory) return "";
+  const hash = createHash("sha256");
+  for (const name of readdirSync(directory)
+    .filter((file) => file.endsWith(".dc.html"))
+    .sort()) {
+    hash.update(name).update(readFileSync(join(directory, name)));
+  }
+  return hash.digest("hex").slice(0, 12);
+})();
+
 // record adds a comparison to summary.json, with when it ran, on what code and why it failed. The tests of this file
 // run one after another in one worker, and a failed test restarts the worker, so the file, not memory, carries the
 // summary from one to the next.
 function record(key: string, comparison: Comparison & { blocked: string[] }) {
   const file = join(dirname(dirname(comparison.board)), "summary.json");
   const summary = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-  summary[key] = { ...comparison, at: new Date().toISOString(), code: compared };
+  summary[key] = { ...comparison, at: new Date().toISOString(), code: compared, boards: boardsHash };
   writeFileSync(file, `${JSON.stringify(summary, null, 2)}\n`);
 }
 
