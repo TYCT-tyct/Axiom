@@ -20,7 +20,7 @@ import { SignInAction } from "../account-actions";
 import { GrantButton } from "../credit-dialog";
 import type { Columns, Format } from "../list-table";
 import { shortId } from "../orders/states";
-import { SubLine } from "../parts";
+import { ListTime, SubLine } from "../parts";
 import { PlatformGrants } from "../platform-grants";
 import { accountQuery } from "../queries";
 import { RowDrawer } from "../row-drawer";
@@ -73,7 +73,7 @@ export function userColumns(t: TFunction, format: Format): Columns<User> {
       header: t("users.col.lastActive"),
       from: "lg",
       muted: true,
-      cell: (user) => (user.last_active_at ? format.dateTimeMinute(new Date(user.last_active_at)) : "—"),
+      cell: (user) => <ListTime at={user.last_active_at} />,
     },
     {
       key: "roles",

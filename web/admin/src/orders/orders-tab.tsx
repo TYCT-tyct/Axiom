@@ -1,5 +1,4 @@
 import type { AdminSchemas } from "@axiom/api";
-import { useFormat } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -22,7 +21,6 @@ const userId = /^user_[0-9a-hjkmnp-tv-z]{26}$/;
 // carry. A row opens the order as a timeline.
 export function OrdersTab({ siteId }: { siteId: AdminSchemas["SiteId"] }) {
   const { t } = useTranslation();
-  const format = useFormat();
   const navigate = useNavigate();
   const filters = useSearch({ from: "/app/orders" });
   const [selected, select] = useSelected();
@@ -71,7 +69,7 @@ export function OrdersTab({ siteId }: { siteId: AdminSchemas["SiteId"] }) {
         onOpen={(order) => order.id && select(order.id)}
         narrowed={Boolean(word || state)}
         empty={{ title: t("orders.empty.title"), body: t("orders.empty.body") }}
-        columns={ordersColumns(t, format)}
+        columns={ordersColumns(t)}
       />
       {open ? (
         <OrderDrawer order={open} keys={rows.flatMap((order) => (order.id ? [order.id] : []))} select={select} />

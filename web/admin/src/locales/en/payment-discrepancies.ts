@@ -6,7 +6,6 @@ export default {
   expected: "Expected",
   actual: "Found",
   final: "Once it is recorded the difference is marked investigated, and that does not change.",
-  description: "Review discrepancies found by reconciliation and record the outcome of an investigation.",
   status: "Status",
   allStates: "All statuses",
   empty: "No payment discrepancies",

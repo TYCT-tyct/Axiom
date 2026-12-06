@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 import { type Columns, type Format, ListTable } from "../list-table";
 import enRedeem from "../locales/en/redeem";
 import zhRedeem from "../locales/zh/redeem";
-import { Code, NewButton, State, SubLine } from "../parts";
+import { Code, ListTime, NewButton, State, SubLine } from "../parts";
 import { accountQuery, redeemCodesQuery } from "../queries";
 import { redeemState, redeemStates } from "../redeem";
 import { DisableDialog, GenerateDialog } from "../redeem-dialogs";
@@ -65,7 +65,11 @@ function codeColumns(t: TFunction, format: Format, now: number): Columns<RedeemC
       cell: (code) => (
         <>
           <State tone={tone(code.state)}>{t(`redeem.state.${code.state}`)}</State>
-          {code.redeemed_at ? <SubLine>{format.dateTime(new Date(code.redeemed_at))}</SubLine> : null}
+          {code.redeemed_at ? (
+            <SubLine>
+              <ListTime at={code.redeemed_at} />
+            </SubLine>
+          ) : null}
         </>
       ),
     },
@@ -73,7 +77,7 @@ function codeColumns(t: TFunction, format: Format, now: number): Columns<RedeemC
       key: "created",
       header: t("redeem.col.created"),
       muted: true,
-      cell: (code) => format.dateTime(new Date(code.created_at)),
+      cell: (code) => <ListTime at={code.created_at} />,
       sort: (code) => Date.parse(code.created_at),
     },
     {

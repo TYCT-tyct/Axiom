@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Id, Mono, PageHead, Text, Tooltip, useFormat } from "@axiom/ui";
+import { Id, Mono, PageHead, Text, Tooltip } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -8,14 +8,14 @@ import { AuditDrawer } from "../audit-drawer";
 import { useEventLabel } from "../audit-events";
 import { AuditExactFilters } from "../audit-filters";
 import { type Actors, actors, auditMatches } from "../audit-search";
-import { type Columns, ListTable } from "../list-table";
+import { type Columns, ListTable, useMoreConditions } from "../list-table";
 import { emptyOf } from "../loaded-search";
 import en from "../locales/en/audit";
 import enEvents from "../locales/en/audit-events";
 import zh from "../locales/zh/audit";
 import zhEvents from "../locales/zh/audit-events";
 import { usePanelSteps } from "../panel-steps";
-import { PageBody, SubLine } from "../parts";
+import { ListTime, PageBody, SubLine } from "../parts";
 import { adminAuditQuery } from "../queries";
 
 // The page's words, and the words for the actions, are loaded with it: they would otherwise weigh on the first screen.
@@ -49,11 +49,15 @@ export default function Audit() {
   const open = rows.find((entry) => entry.id === selected);
   const steps = usePanelSteps(rows, selected ?? "", (entry) => entry.id, select);
   const columns = useColumns();
+  const more = useMoreConditions(
+    t("audit.more"),
+    <AuditExactFilters filters={filters} />,
+    Object.values(filters).some(Boolean),
+  );
   return (
     <>
       <PageBody>
         <PageHead title={t("shell.nav.audit")} />
-        <AuditExactFilters filters={filters} />
         <ListTable<Entry, Actors>
           label={t("shell.nav.audit")}
           unit={t(audit.hasNextPage ? "audit.unitLoaded" : "audit.unit")}
@@ -77,6 +81,7 @@ export default function Audit() {
               : { title: t("audit.empty.title"), body: t("audit.empty.body") }
           }
           narrowed={empty === "noMatch"}
+          {...more}
         />
       </PageBody>
       {open ? <AuditDrawer entry={open} steps={steps} onClose={() => select(undefined)} /> : null}
@@ -120,11 +125,10 @@ function Actor({ entry }: { entry: Entry }) {
 
 function useColumns(): Columns<Entry> {
   const { t } = useTranslation();
-  const format = useFormat();
   return [
-    { key: "at", header: t("audit.col.at"), cell: (entry) => (entry.at ? format.dateTime(new Date(entry.at)) : "—") },
-    { key: "action", header: t("audit.col.action"), cell: (entry) => <Action entry={entry} /> },
+    { key: "at", header: t("audit.col.at"), muted: true, cell: (entry) => <ListTime at={entry.at} /> },
     { key: "actor", header: t("audit.col.actor"), from: "lg", cell: (entry) => <Actor entry={entry} /> },
+    { key: "action", header: t("audit.col.action"), cell: (entry) => <Action entry={entry} /> },
     {
       key: "target",
       header: t("audit.col.target"),

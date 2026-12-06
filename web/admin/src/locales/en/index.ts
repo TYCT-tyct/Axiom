@@ -91,7 +91,10 @@ export const initial = {
       saved: "The targets for this month are saved.",
     },
   },
-  list: { noMatch: { title: "No record matches", body: "Try another word, or clear the filter." } },
+  list: {
+    noMatch: { title: "No record matches", body: "Try another word, or clear the filter." },
+    time: { now: "just now", minutes: "{{count}} min ago" },
+  },
   filter: { apply: "Filter", reset: "Clear" },
   change: {
     reasonOptional: "Reason (optional)",

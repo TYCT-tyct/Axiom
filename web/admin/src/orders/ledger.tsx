@@ -6,7 +6,7 @@ import type { TFunction } from "i18next";
 import { type ComponentProps, type Key, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Columns, type Format, ListTable } from "../list-table";
-import { ShortId } from "../parts";
+import { ListTime, ShortId } from "../parts";
 import { cashMovementsQuery, paidBatchesQuery } from "../queries";
 import { orderIdOf, shortId } from "./states";
 import { type LedgerListProps, useListWindow } from "./window";
@@ -31,7 +31,7 @@ function LedgerTable<T, V extends string>({
   rowKey,
   empty,
 }: {
-  description: string;
+  description?: string;
   label: string;
   unit: string;
   searchLabel: string;
@@ -51,7 +51,7 @@ function LedgerTable<T, V extends string>({
   const rows = loaded.filter((row) => keep[way](row) && matches(row, word));
   return (
     <>
-      <Text tone="muted">{description}</Text>
+      {description ? <Text tone="muted">{description}</Text> : null}
       <ListTable<T, V>
         label={label}
         unit={unit}
@@ -126,7 +126,7 @@ export function cashColumns(t: TFunction, format: Format): Columns<Movement> {
       key: "at",
       header: t("orders.cash.col.at"),
       muted: true,
-      cell: (movement) => (movement.at ? format.dateTime(new Date(movement.at)) : "—"),
+      cell: (movement) => <ListTime at={movement.at} />,
       sort: (movement) => (movement.at ? Date.parse(movement.at) : null),
     },
   ];
@@ -216,7 +216,7 @@ export function batchColumns(t: TFunction, format: Format): Columns<Batch> {
       header: t("orders.paidBatches.col.at"),
       from: "lg",
       muted: true,
-      cell: (batch) => format.dateTime(new Date(batch.created_at)),
+      cell: (batch) => <ListTime at={batch.created_at} />,
       sort: (batch) => Date.parse(batch.created_at),
     },
   ];
@@ -231,7 +231,6 @@ export function PaidBatches({ siteId, since, until }: LedgerListProps) {
   const query = useInfiniteQuery(paidBatchesQuery(siteId, useListWindow(since, until)));
   return (
     <LedgerTable<Batch, Way>
-      description={t("orders.paidBatches.description")}
       label={t("orders.paidBatches.title")}
       unit={t("orders.paidBatches.unit")}
       searchLabel={t("orders.paidBatches.search")}

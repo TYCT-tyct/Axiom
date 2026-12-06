@@ -1,15 +1,16 @@
 export default {
   tabs: { label: "Model sections", catalog: "Catalog", authors: "Authors" },
   empty: { title: "No models in the catalog yet", body: "Add an author, then draft a model." },
-  noMatch: { title: "No model matches", body: "Loosen the filters, or clear them." },
-  anyStatus: "Any status",
+  anyStatus: "All",
   anyAuthor: "Any author",
-  slugPrefix: "Slug starts with",
+  more: "More conditions",
+  rowsUnit: "models",
+  search: "Search model slugs",
   col: {
     slug: "Slug",
     status: "Status",
     basis: "Version basis",
-    source: "Price source",
+    source: "Reference price from",
     author: "Author",
     units: "Billed",
     family: "Family",
@@ -90,6 +91,7 @@ export default {
     review: "Go review it",
   },
   authors: {
+    edit: "Edit",
     title: "Authors",
     add: "Add author",
     empty: "No authors yet",

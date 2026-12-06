@@ -89,8 +89,6 @@ export default {
     providerRef: "Channel refund number",
     review: "What you are deciding",
     title: "Refund requests",
-    description:
-      "Refunds held after a user's request. A different administrator approves a refund before its channel flow starts; rejecting one returns the frozen credits and moves no cash.",
     emptyTitle: "Nothing is waiting for review",
     emptyBody: "A refund appears here as soon as a user asks for one.",
     col: {
@@ -102,6 +100,8 @@ export default {
       amount: "Cash",
       reason: "Requested because",
       requested: "Requested by",
+      reasonColumn: "Reason",
+      askedColumn: "Asked",
       firstApproved: "First approved by",
       state: "State",
     },
@@ -144,8 +144,6 @@ export default {
     filter: "Filter by way",
     filters: { all: "All", online: "Online order", offline: "Offline" },
     title: "Paid top-ups",
-    description:
-      "The paid credit batches behind the dashboard's paid users and monthly revenue, by the batch's own time. An order created before the window but credited inside it appears here. An account may appear more than once: paid users counts distinct accounts, while this list shows every batch.",
     emptyTitle: "No paid top-up in this window",
     emptyBody: "A paid top-up appears here at the time its credit batch was created.",
     col: { id: "Batch", at: "Time", account: "Account", amount: "Credits", channel: "From" },

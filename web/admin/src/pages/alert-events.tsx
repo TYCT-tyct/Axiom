@@ -19,7 +19,7 @@ import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "../all-suppliers";
 import { ChangeDialog } from "../change";
 import { alertTitle } from "../dashboard-todo";
-import { type Columns, type Format, ListTable } from "../list-table";
+import { type Columns, ListTable } from "../list-table";
 import en from "../locales/en/alert-events";
 import enDashboard from "../locales/en/dashboard";
 import enMonitor from "../locales/en/monitor";
@@ -27,7 +27,7 @@ import zh from "../locales/zh/alert-events";
 import zhDashboard from "../locales/zh/dashboard";
 import zhMonitor from "../locales/zh/monitor";
 import { Freshness, MonitorTabs } from "../monitor-tabs";
-import { Code, Json, PageBody, SubLine, Time } from "../parts";
+import { Code, Json, ListTime, PageBody, SubLine, Time } from "../parts";
 import { alertEventsQuery } from "../policy-queries";
 import { RowDrawer } from "../row-drawer";
 
@@ -53,7 +53,6 @@ const isOpen = (event: Event) => event.state !== "resolved";
 export default function AlertEvents() {
   const { t } = useTranslation();
   const { t: monitor } = useTranslation("monitor");
-  const format = useFormat();
   const query = useInfiniteQuery(alertEventsQuery);
   const titled = useTitle();
   const [{ event: selected }, setUrl] = useUrlParams(selection);
@@ -103,7 +102,7 @@ export default function AlertEvents() {
           onOpen={(event) => event.id && select(event.id)}
           narrowed={Boolean(word) || filter !== "all"}
           empty={{ title: t("alertEvents.empty"), body: t("alertEvents.emptyBody") }}
-          columns={alertColumns(t, format, titled)}
+          columns={alertColumns(t, titled)}
         />
       </PageBody>
       {open?.id ? <AlertDrawer event={open} keys={keys} select={select} titled={titled} /> : null}
@@ -131,7 +130,9 @@ function AlertDrawer({
   return (
     <RowDrawer
       title={titled(event)}
-      subtitle={[event.key, event.fired_at && when(format, event.fired_at)].filter(Boolean).join(t("alertEvents.join"))}
+      subtitle={[event.key, event.fired_at && format.dateTime(new Date(event.fired_at))]
+        .filter(Boolean)
+        .join(t("alertEvents.join"))}
       keys={keys}
       selected={id}
       select={select}
@@ -157,9 +158,6 @@ function useTitle() {
   return (event: Event) => alertTitle(event, names, { t, has, hour: String, number: String });
 }
 
-// When it fired, as the list says it: the day and the minute.
-const when = (format: Format, at: string) => `${format.day(new Date(at))} ${format.hour(new Date(at))}`;
-
 // How pressing an alert is: red when it is severe and open, yellow when open, grey once resolved.
 const toneOf = (event: Event): ComponentProps<typeof StatusDot>["tone"] =>
   !isOpen(event) ? "neutral" : event.severity === "critical" ? "bad" : "warn";
@@ -178,7 +176,7 @@ function sent(t: TFunction, receipts: readonly Receipt[] | undefined) {
 }
 
 // The design's columns: the alert and what it is about, when it fired, its notifications, and whether it is resolved.
-function alertColumns(t: TFunction, format: Format, titled: (event: Event) => string): Columns<Event> {
+function alertColumns(t: TFunction, titled: (event: Event) => string): Columns<Event> {
   return [
     {
       key: "alert",
@@ -197,7 +195,7 @@ function alertColumns(t: TFunction, format: Format, titled: (event: Event) => st
       header: t("alertEvents.fired"),
       from: "sm",
       muted: true,
-      cell: (event) => (event.fired_at ? when(format, event.fired_at) : "—"),
+      cell: (event) => <ListTime at={event.fired_at} />,
     },
     { key: "sent", header: t("alertEvents.sent"), from: "lg", muted: true, cell: (event) => sent(t, event.receipts) },
     {

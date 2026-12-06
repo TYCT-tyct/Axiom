@@ -1,7 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import type { TFunction } from "i18next";
-import type { Columns, Format } from "../list-table";
-import { ShortId, State, SubLine } from "../parts";
+import type { Columns } from "../list-table";
+import { ListTime, ShortId, State, SubLine } from "../parts";
 import { CreditedAmount, PaidAmount } from "./order-amounts";
 import { orderTone } from "./states";
 
@@ -9,7 +9,7 @@ type Order = AdminSchemas["PaymentOrder"];
 
 // The orders tab's columns: the order and its channel, the account, what the channel took and what was credited (the money
 // rules of order-amounts.ts), when, and where it stands.
-export function ordersColumns(t: TFunction, format: Format): Columns<Order> {
+export function ordersColumns(t: TFunction): Columns<Order> {
   return [
     {
       key: "order",
@@ -40,7 +40,7 @@ export function ordersColumns(t: TFunction, format: Format): Columns<Order> {
       from: "lg",
       header: t("orders.col.time"),
       muted: true,
-      cell: (order) => (order.created_at ? format.dateTime(new Date(order.created_at)) : "—"),
+      cell: (order) => <ListTime at={order.created_at} />,
       sort: (order) => (order.created_at ? Date.parse(order.created_at) : null),
     },
     {

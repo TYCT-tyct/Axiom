@@ -2,7 +2,7 @@ import type { AdminSchemas } from "@axiom/api";
 import { Text } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import type { Columns, Format } from "../list-table";
-import { ShortId, State, SubLine } from "../parts";
+import { ListTime, ShortId, State, SubLine } from "../parts";
 import { refundStateText } from "./refunds";
 import { refundTone } from "./states";
 
@@ -44,7 +44,7 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
     {
       key: "reason",
       from: "lg",
-      header: t("orders.refund.col.reason"),
+      header: t("orders.refund.col.reasonColumn"),
       cell: (refund) => (
         <Text lines={2} title={refund.reason}>
           {refund.reason ?? "—"}
@@ -54,9 +54,9 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
     {
       key: "asked",
       from: "sm",
-      header: t("orders.refund.col.requested"),
+      header: t("orders.refund.col.askedColumn"),
       muted: true,
-      cell: (refund) => (refund.created_at ? format.dateTime(new Date(refund.created_at)) : "—"),
+      cell: (refund) => <ListTime at={refund.created_at} />,
       sort: (refund) => (refund.created_at ? Date.parse(refund.created_at) : null),
     },
     {

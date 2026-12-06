@@ -36,6 +36,30 @@ export function Time({ at }: { at: string | undefined }) {
   return at ? format.dateTime(new Date(at)) : "—";
 }
 
+// ListTime is a moment as a list's cell writes it, after the design: the last hour in words ("刚刚", "8 分钟前"), an
+// older one as "11-23 13:41" (the year too when it is not this one), in the viewer's zone (docs/frontend.md「列表里的时间」).
+// The title holds the full moment with its zone, so the exact time is a hover away, and the drawer writes it in full.
+export function ListTime({ at }: { at: string | undefined }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  if (!at) return "—";
+  const moment = new Date(at);
+  const now = new Date();
+  const minutes = Math.floor((now.getTime() - moment.getTime()) / 60_000);
+  // A moment ahead of this clock is not "just now": it is written out like an older one.
+  const text =
+    minutes < 0 || minutes >= 60
+      ? format.shortDateTime(moment, now)
+      : minutes === 0
+        ? t("list.time.now")
+        : t("list.time.minutes", { count: minutes });
+  return (
+    <time dateTime={at} title={format.dateTime(moment)}>
+      {text}
+    </time>
+  );
+}
+
 // Json keeps a record's shape: the route of a call and an audit entry's detail are nested and meant to be read as they
 // were written, not flattened into one line. The block scrolls inside itself and takes focus to be scrolled by keyboard.
 export function Json({ value, label }: { value: unknown; label: string }) {

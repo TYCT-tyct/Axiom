@@ -18,13 +18,12 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDuration } from "../durations";
-import { Actions, State } from "../parts";
+import { NewButton, State } from "../parts";
 import { accountQuery } from "../queries";
 import { SubscriptionPlanDialog } from "../subscription-plan-dialog";
 import { subscriptionPlansQuery, subscriptionSummaryQuery } from "../subscription-queries";
 
 type Plan = AdminSchemas["SubscriptionPlan"];
-const newPlan = "new";
 
 // The plans tab: one card per plan, with what it costs, what each window gives, how many accounts hold it and what share of
 // all active subscriptions that is. The holders and shares are the summary's, so a session without sites.manage, or a node
@@ -52,14 +51,13 @@ export function PlansTab() {
   }
   return (
     <>
-      <PlanActions all={all} onNew={manage ? () => setEditing(newPlan) : undefined} />
       <DataState
         query={plans}
         isEmpty={(data) => data.data.length === 0}
         empty={<EmptyState title={t("subscriptions.empty.title")}>{t("subscriptions.empty.body")}</EmptyState>}
       >
         {(data) => (
-          <Grid min="16rem">
+          <Grid columns={3}>
             {data.data.map((plan) => (
               <PlanCard
                 key={plan.id}
@@ -71,53 +69,52 @@ export function PlansTab() {
           </Grid>
         )}
       </DataState>
-      <PlanDialog editing={editing} current={current} currency={currency} onClose={() => setEditing(undefined)} />
+      <PlanDialog current={current} currency={currency} onClose={() => setEditing(undefined)} />
     </>
   );
 }
 
-// Which plans are listed, and the plan to make.
-function PlanActions({ all, onNew }: { all: boolean; onNew: (() => void) | undefined }) {
+// Which plans are listed, the ones on sale or every one: beside the page's button, so the cards start where the design's do.
+export function PlanFilter() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { include_inactive } = useSearch({ strict: false }) as { include_inactive?: boolean };
   return (
-    <Actions>
-      <SegmentedControl
-        label={t("subscriptions.col.state")}
-        value={all ? "all" : "active"}
-        options={[
-          { value: "active", label: t("subscriptions.activeOnly") },
-          { value: "all", label: t("subscriptions.includeInactive") },
-        ]}
-        onChange={(value) =>
-          void navigate({
-            to: "/subscriptions/plans",
-            search: { include_inactive: value === "all" ? true : undefined },
-          })
-        }
-      />
-      {onNew ? (
-        <ActionButton variant="pri" icon="plus" onClick={onNew}>
-          {t("subscriptions.new")}
-        </ActionButton>
-      ) : null}
-    </Actions>
+    <SegmentedControl
+      label={t("subscriptions.col.state")}
+      value={include_inactive ? "all" : "active"}
+      options={[
+        { value: "active", label: t("subscriptions.activeOnly") },
+        { value: "all", label: t("subscriptions.includeInactive") },
+      ]}
+      onChange={(value) =>
+        void navigate({ to: "/subscriptions/plans", search: { include_inactive: value === "all" ? true : undefined } })
+      }
+    />
   );
 }
 
-// The dialog to make a plan, or to edit the plan being edited, which takes its revision from the plan as it was read.
+// The button over the page that makes a plan (the design's 新建套餐), for a session that may change pricing.
+export function NewPlanButton() {
+  const { t } = useTranslation();
+  const owner = useQuery(accountQuery(useSession().account));
+  return (
+    <NewButton permission="pricing.manage" label={t("subscriptions.new")}>
+      {(close) => <SubscriptionPlanDialog currency={owner.data?.balance.balance.currency ?? "USD"} onClose={close} />}
+    </NewButton>
+  );
+}
+
+// The dialog to edit a plan, which takes its revision from the plan as it was read.
 function PlanDialog({
-  editing,
   current,
   currency,
   onClose,
 }: {
-  editing: string | undefined;
   current: Plan | undefined;
   currency: string;
   onClose: () => void;
 }) {
-  if (editing === newPlan) return <SubscriptionPlanDialog currency={currency} onClose={onClose} />;
   return current ? (
     <SubscriptionPlanDialog key={current.id} plan={current} currency={currency} onClose={onClose} />
   ) : null;
@@ -166,7 +163,7 @@ function PlanCard({
       />
       {share ? (
         <>
-          <PaceBar label={t("subscriptions.plan.share")} value={share.share_bp} max={10_000} />
+          <PaceBar label={t("subscriptions.plan.share")} value={share.share_bp} max={10_000} warn={false} />
           <Text size="sm" tone="muted" numeric>
             {t("subscriptions.plan.shareOf", { percent: format.number(share.share_bp / 100) })}
           </Text>

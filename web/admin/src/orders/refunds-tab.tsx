@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Text, useFormat } from "@axiom/ui";
+import { useFormat } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,7 +39,6 @@ export function RefundsTab({ siteId }: { siteId: AdminSchemas["SiteId"] }) {
   const open = loaded.find((refund) => refund.id === selected);
   return (
     <>
-      <Text tone="muted">{t("orders.refund.description")}</Text>
       <ListTable<Refund, RefundFilter>
         label={t("orders.refund.title")}
         unit={t("orders.refund.unit")}

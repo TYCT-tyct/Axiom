@@ -6,7 +6,6 @@ export default {
   expected: "应有的",
   actual: "实际的",
   final: "记录之后这条差异就标为已调查，不能再改。",
-  description: "支付渠道的记录和站内的记录对不上的地方。每天凌晨对一次账。",
   status: "状态",
   allStates: "全部状态",
   empty: "没有支付差异",

@@ -15,10 +15,12 @@ export const userFilterOf = (status: unknown): UserFilter => userFilters.find((f
 // which case the user is taken as allowed to.
 export const signInOff = (user: User) => user.sign_in_disabled === true;
 
-// The users of the site that a search by the start of the email or the name finds, which the users, accounts and roles tabs all list:
-// there is no operation that lists accounts or roles, so a person is found first and the account and the roles are
-// reached from them. The search (q) and the state filter (status) are the address's, so a link that names a user and
-// leaves the filter out lists them; the filter is the server's, so a page holds only its users.
+// Whether a user holds a platform role. A node that does not say (no platform_roles) is not taken as having none: the user
+// stays among those that may hold one.
+export const holdsRole = (user: User) => user.platform_roles === undefined || user.platform_roles.length > 0;
+
+// The users of the site that a search by the start of the email or the name finds, which the users tab lists. The search
+// (q) and the state filter (status) are the address's, so a link that names a user and leaves the filter out lists them; the filter is the server's, so a page holds only its users.
 export function useUserList() {
   const navigate = useNavigate();
   const { address: q, text, setText } = useAddressParam("q");
