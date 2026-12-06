@@ -103,10 +103,13 @@ export function useMonitor(state: AdminState, monitor: Schemas["OperationsMonito
   shown.set(state, { ...shown.get(state), [monitor.window]: monitor });
 }
 
-function getMonitor({ query, state }: Ctx<"/api/admin/v1/reports/monitor", "get">) {
+function getMonitor(ctx: Ctx<"/api/admin/v1/reports/monitor", "get">) {
+  const fixed = shown.get(ctx.state)?.[ctx.query.get("window") === "24h" ? "24h" : "1h"];
+  return fixed ? ok(fixed) : madeMonitor(ctx);
+}
+
+function madeMonitor({ query, state }: Ctx<"/api/admin/v1/reports/monitor", "get">) {
   const window = query.get("window") === "24h" ? ("24h" as const) : ("1h" as const);
-  const fixed = shown.get(state)?.[window];
-  if (fixed) return ok(fixed);
   const now = Date.now();
   const quiet = state.calls.length === 0;
   const series = buckets(window, now, quiet);

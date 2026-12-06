@@ -312,6 +312,32 @@ const causeKinds: Record<string, string> = {
   余额不足: "insufficient_balance",
 };
 
+// The board's lines by their traffic in the hour (AD.ops[0].by), on the groups boardSuppliers made of them.
+function monitorLines(state: AdminState, ad: BoardData, ops: BoardOps) {
+  const lines = ad.lines as unknown as BoardLine[];
+  const groupOf = (id: string) =>
+    state.suppliers.flatMap((detail) =>
+      detail.groups
+        .filter((group) => group.codename === id)
+        .map((group) => ({ supplier: detail.supplier.id, group: group.id })),
+    )[0];
+  return Object.entries(ops.by).flatMap(([id, [count, failures]]) => {
+    const where = groupOf(id);
+    const ttft = lines.find((line) => line.id === id)?.ttft;
+    return where
+      ? [
+          {
+            supplier_id: where.supplier,
+            group_id: where.group,
+            calls: count,
+            failures,
+            ...(ttft == null ? {} : { first_token_ms_p50: Math.round(ttft * 1000) }),
+          },
+        ]
+      : [];
+  });
+}
+
 // boardMonitor puts the board's last hour (运维监控, 概况: AD.ops[0]) in place of the mocked summary, on the board's
 // suppliers, lines and alerts, so the health score is worked out from the same things the board's is.
 export function boardMonitor(state: AdminState, ad: BoardData) {
@@ -329,13 +355,6 @@ export function boardMonitor(state: AdminState, ad: BoardData) {
     p99: Math.round((seconds[3] ?? 0) * 1000),
   });
   const bounds = [1000, 2000, 5000, 10000, 30000];
-  const lines = ad.lines as unknown as BoardLine[];
-  const groupOf = (id: string) =>
-    state.suppliers.flatMap((detail) =>
-      detail.groups
-        .filter((group) => group.codename === id)
-        .map((group) => ({ supplier: detail.supplier.id, group: group.id })),
-    )[0];
   useMonitor(state, {
     window: "1h",
     since: new Date(start).toISOString(),
@@ -364,20 +383,6 @@ export function boardMonitor(state: AdminState, ad: BoardData) {
       upstream: upstream === 1,
       calls: count,
     })),
-    lines: Object.entries(ops.by).flatMap(([id, [count, failures]]) => {
-      const where = groupOf(id);
-      const ttft = lines.find((line) => line.id === id)?.ttft;
-      return where
-        ? [
-            {
-              supplier_id: where.supplier,
-              group_id: where.group,
-              calls: count,
-              failures,
-              ...(ttft == null ? {} : { first_token_ms_p50: Math.round(ttft * 1000) }),
-            },
-          ]
-        : [];
-    }),
+    lines: monitorLines(state, ad, ops),
   });
 }
