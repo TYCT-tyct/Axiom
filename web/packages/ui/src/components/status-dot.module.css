@@ -28,3 +28,20 @@
 .neutral {
   background: var(--line3);
 }
+
+/* The words in the tone's colour (.adst, .warn, .fail, .adneu): working in the text's colour even on a dimmed row. */
+.okText {
+  color: var(--t1);
+}
+
+.warnText {
+  color: var(--adWarnT);
+}
+
+.badText {
+  color: var(--adBadT);
+}
+
+.neutralText {
+  color: var(--t2);
+}
