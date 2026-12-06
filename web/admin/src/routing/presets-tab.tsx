@@ -95,7 +95,7 @@ function Presets({
     refetch: () => Promise.all([platform.refetch(), site.refetch()]),
   } as const;
   const open = (id: string | undefined, replace = false) =>
-    void navigate({ to: "/routing", search: { tab: undefined, preset: id }, replace });
+    void navigate({ to: "/routing", search: { tab: "presets", preset: id }, replace });
   const index = shown.findIndex((row) => row.preset.id === selected);
   const chosen = shown[index];
   const defaultOf = (row: Row) => (row.layer.scope === "platform" ? platformDefault : siteDefault) === row.preset.id;

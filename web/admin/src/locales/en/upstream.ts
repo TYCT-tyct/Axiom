@@ -3,7 +3,7 @@ import type zh from "../zh/upstream";
 
 export default {
   title: "Upstreams",
-  tabs: { label: "Views of the upstreams", channels: "All", models: "By model", inbox: "To do", keys: "All keys" },
+  tabs: { label: "Views of the upstreams", channels: "All", inbox: "To do", keys: "All keys" },
   mode: { relay: "Relay", direct: "Custom API", cloud: "Cloud vendor" },
   all: "All",
   rows: "rows",

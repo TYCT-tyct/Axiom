@@ -1,3 +1,4 @@
+import { redirect } from "@tanstack/react-router";
 import { loadTranslatedPage } from "../locales/load-page";
 import { modelStatus } from "../models/catalog";
 import { tabOf } from "../tab-of";
@@ -12,6 +13,10 @@ export const supplyRoutes = [
       tab: tabOf(search.tab, ["inbox", "keys", "models"] as const),
       credential: text(search.credential),
     }),
+    // 按模型 is the first tab of 路由 now; an address that still asks for it for 上游 lands there.
+    (search) => {
+      if (search.tab === "models") throw redirect({ to: "/routing", replace: true });
+    },
   ),
   shellPage("/suppliers/egress-proxies", () => loadTranslatedPage(import("../egress/page"))),
   shellPage(
@@ -39,7 +44,12 @@ export const supplyRoutes = [
   shellPage(
     "/routing",
     () => loadTranslatedPage(import("../pages/routing"), ["models"]),
-    (search) => ({ tab: tabOf(search.tab, ["defaults", "sources"] as const), preset: text(search.preset) }),
+    (search) => ({ tab: tabOf(search.tab, ["presets", "defaults", "sources"] as const), preset: text(search.preset) }),
+    // A link to a preset (a bell, a bookmark, ?preset=) was made when presets were the first tab.
+    (search) => {
+      if (search.tab === undefined && search.preset)
+        throw redirect({ to: "/routing", search: { tab: "presets", preset: search.preset }, replace: true });
+    },
   ),
   shellPage(
     "/pricing",
@@ -54,7 +64,7 @@ export const supplyRoutes = [
   // The pages the design folded into tabs and drawers keep their addresses: a link, a bookmark or the bell's old
   // target lands on the tab or the open row that has them now.
   movedPage("/models/$modelId", ({ modelId = "" }) => ({ to: "/models", search: { model: modelId } })),
-  movedPage("/routing-presets", () => ({ to: "/routing" })),
+  movedPage("/routing-presets", () => ({ to: "/routing", search: { tab: "presets" } })),
   movedPage("/source-classes", () => ({ to: "/routing", search: { tab: "sources" } })),
   movedPage("/exchange-rates", () => ({ to: "/pricing", search: { tab: "rates" } })),
   shellPage("/plugins", () => loadTranslatedPage(import("../pages/plugins"))),

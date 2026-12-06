@@ -47,6 +47,7 @@ export default {
     upstreamKeys: "全部 Key",
     egressProxies: "出口代理",
     modelAuthors: "作者",
+    routingPresets: "路由预设",
     routingDefaults: "默认与上限",
     pricingRules: "价格规则",
     pricingPolicy: "定价策略",

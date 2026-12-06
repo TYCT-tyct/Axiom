@@ -29,7 +29,7 @@ const press = (page: Page, key: string) => page.getByRole("button", { name: word
 test("an edit of a platform preset keeps the run-time settings the editor does not show", async ({ page }) => {
   // The page's old address lands on the page.
   await open(page, "/routing-presets");
-  await expect(page).toHaveURL(/\/routing$/);
+  await expect(page).toHaveURL(/\/routing\?tab=presets$/);
   const sent = writes(page);
   await openPreset(page, "Official only");
   await press(page, "routingPresets.order.rules").click();
@@ -87,7 +87,7 @@ test("a platform preset's line order is changed in its drawer, and only a change
 test("a new platform preset that limits a price names its currency, and one that does not names none", async ({
   page,
 }) => {
-  await open(page, "/routing");
+  await open(page, "/routing?tab=presets");
   const sent = writes(page);
   for (const [slug, price] of [
     ["cheap-eur", "2.5"],
@@ -110,7 +110,7 @@ test("a new platform preset that limits a price names its currency, and one that
 
 test("one vendor rule reads in the singular, and the key count has its own column", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("axiom.language", "en"));
-  await open(page, "/routing");
+  await open(page, "/routing?tab=presets");
   await page.setViewportSize({ width: 1280, height: 900 });
   // The site preset has one rule by vendor or model, and the summary under the name counts it as one.
   await expect(page.getByText(words("presetRules.summary.overrides_one")).first()).toBeVisible();
@@ -125,7 +125,7 @@ test("one vendor rule reads in the singular, and the key count has its own colum
 
 test("the key count keeps the same number format in Chinese", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("axiom.language", "zh"));
-  await open(page, "/routing");
+  await open(page, "/routing?tab=presets");
   await page.setViewportSize({ width: 1280, height: 900 });
   const counted = page.getByRole("row").filter({ hasText: "Cheapest, in dollars" });
   await expect(counted.getByRole("cell", { name: "12,345", exact: true })).toBeVisible();

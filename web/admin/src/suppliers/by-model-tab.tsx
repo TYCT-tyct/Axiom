@@ -59,7 +59,7 @@ export default function ByModelTab() {
         {() => (
           <>
             <DataTable
-              label={t("upstream.tabs.models")}
+              label={t("routingPresets.tabs.models")}
               rows={rows}
               rowKey={(row) => row.id}
               onOpen={(row) => setExpanded((was) => (was === row.id ? undefined : row.id))}
