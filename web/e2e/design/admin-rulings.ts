@@ -1,3 +1,4 @@
+import { adminSettingsRulings } from "./admin-settings-rulings.ts";
 import { adminSupplyRulings, supplyScenes } from "./admin-supply-rulings.ts";
 import type { Ruling } from "./rulings.ts";
 
@@ -306,15 +307,6 @@ const settingsPages = [
   "admin alert-configuration",
   "admin settings-agent",
 ];
-const inputScenes = [
-  "admin routing-defaults",
-  "admin plugins-file",
-  "admin settings-sign-in",
-  "admin settings-registration",
-  "admin settings-limits",
-  "admin settings-payments",
-  "admin settings-mail",
-];
 
 export const adminRulings: Ruling[] = [
   ...pageRulings,
@@ -359,8 +351,6 @@ export const adminRulings: Ruling[] = [
       "docs/domains/routing.md:32: the limits record also holds a total per layer and the global budget, six rows the board does not draw",
     page: { selector: "#main section:nth-of-type(3) .qrow:nth-child(n+7)" },
   },
-  ...inputScenes.map((scene) => controlEdges(scene, ".adrow .adinp, .adrow .adpick", "#main input, #main select")),
-  controlEdges("admin pricing-policy", ".adrow .adinp", "#main input"),
   controlEdges("admin alert-events", ".adsrch, .adseg", "#main search label, #main [role=radiogroup]"),
   {
     scene: "admin alert-events",
@@ -378,6 +368,7 @@ export const adminRulings: Ruling[] = [
     page: { selector: "#main form + p" },
   },
   ...adminSupplyRulings,
+  ...adminSettingsRulings,
   ...authCard("admin mfa"),
   {
     scene: "admin mfa",
