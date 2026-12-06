@@ -45,8 +45,34 @@ const authCard = (scene: string): Ruling[] => [
   },
 ];
 
+// The settings-style pages and the ones that carry rows of controls (design-admin.ts).
+const settingsScenes = [
+  "admin routing-defaults",
+  "admin plugins-web",
+  "admin plugins-file",
+  "admin legal-documents",
+  "admin settings-sign-in",
+  "admin settings-registration",
+  "admin settings-limits",
+  "admin rate-limits",
+  "admin settings-payments",
+  "admin settings-mail",
+  "admin alert-configuration",
+  "admin settings-agent",
+];
+const inputScenes = [
+  "admin routing-defaults",
+  "admin plugins-file",
+  "admin settings-sign-in",
+  "admin settings-registration",
+  "admin settings-limits",
+  "admin settings-payments",
+  "admin settings-mail",
+];
+
 export const adminRulings: Ruling[] = [
-  ...["admin pricing-policy", "admin alert-events"].flatMap(adminFrame),
+  ...["admin pricing-policy", "admin alert-events", ...settingsScenes].flatMap(adminFrame),
+  ...inputScenes.map((scene) => controlEdges(scene, ".adrow .adinp, .adrow .adpick", "#main input, #main select")),
   controlEdges("admin pricing-policy", ".adrow .adinp", "#main input"),
   controlEdges("admin alert-events", ".adsrch, .adseg", "#main search label, #main [role=radiogroup]"),
   {

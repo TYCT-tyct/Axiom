@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { open } from "./admin-page.ts";
+import { open, send } from "./admin-page.ts";
 import { apps } from "./apps.ts";
 import { words, zhText } from "./words.ts";
 
@@ -59,7 +59,7 @@ test("the two tabs of settings are the pages that left the settings", async ({ p
   await expect(page.getByText("searxng-main")).toBeVisible();
   await page.getByRole("tab", { name: zhText("plugins.tabs.file") }).click();
   await expect(page).toHaveURL(/\/plugins\/file$/);
-  await expect(page.getByText("parser.example.com")).toBeVisible();
+  await expect(page.getByLabel(words("setting.parser.url"))).toHaveValue(/parser\.example\.com/);
   await page.goto("/settings");
   await expect(page).toHaveURL(/\/settings\/site$/);
   await expect(h1(page, words("shell.nav.site"))).toBeVisible();
@@ -90,4 +90,21 @@ test("my sign-in shows the session, regenerates recovery codes once, and has no 
   await page.locator("dialog button[type=submit]").click();
   await expect(page.getByRole("dialog").getByText("abcd-efgh-ijkl-1009")).toBeVisible();
   expect(state.log).toContain("POST /auth/recovery-codes");
+});
+
+// An engine is a row with its switch: turning it off replaces the list with that one engine's flag changed and no key, so
+// the saved key stays.
+test("an engine's switch sends the list with that engine off and its key left out", async ({ page }) => {
+  await open(page, "/plugins/web");
+  await page
+    .getByRole("switch", { name: zhText("settings.search.disableNamed").replace("{{name}}", "searxng-main") })
+    .click();
+  const write = page.waitForRequest(
+    (request) => request.method() === "PUT" && request.url().endsWith("/settings/search"),
+  );
+  await send(page, "retire the engine");
+  const { engines } = (await write).postDataJSON() as { engines: Record<string, unknown>[] };
+  expect(engines).toHaveLength(1);
+  expect(engines[0]).toMatchObject({ name: "searxng-main", enabled: false });
+  expect(engines[0]).not.toHaveProperty("key");
 });

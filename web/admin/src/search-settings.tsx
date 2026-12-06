@@ -159,46 +159,13 @@ function Engines({ view, choose }: { view: Settings; choose: (open: Open) => voi
   return (
     <SettingsCard scope="platform" title={t("settings.search.engines")}>
       {engines.map((engine) => (
-        <SettingRow
+        <EngineRow
           key={engine.id}
-          title={
-            <>
-              {engine.name}
-              {engine.default ? (
-                <>
-                  {" "}
-                  <Reminder kind="default" />
-                </>
-              ) : null}
-            </>
-          }
-          detail={
-            <>
-              <Code>{engine.url}</Code>
-              <br />
-              {t("settings.search.meta", {
-                cost: engine.cost_per_search,
-                extra: engine.cost_per_extra_result,
-                markup: percentOfRatio(engine.markup),
-              })}
-            </>
-          }
-        >
-          <Switch
-            label={t(engine.enabled ? "settings.search.disableNamed" : "settings.search.enableNamed", {
-              name: engine.name,
-            })}
-            checked={engine.enabled}
-            disabled={disabled || !Array.isArray(view.engines)}
-            onChange={() => choose({ kind: "toggle", engine })}
-          />
-          <ActionButton size="sm" disabled={disabled} onClick={() => choose({ kind: "test", engine })}>
-            {t("settings.search.testRow")}
-          </ActionButton>
-          <ActionButton size="sm" disabled={disabled} onClick={() => choose({ kind: "edit", engine })}>
-            {t("settings.search.editRow")}
-          </ActionButton>
-        </SettingRow>
+          engine={engine}
+          choose={choose}
+          disabled={disabled}
+          legacy={!Array.isArray(view.engines)}
+        />
       ))}
       {view.restart_required ? (
         <Text size="sm" tone="faint">
@@ -206,6 +173,63 @@ function Engines({ view, choose }: { view: Settings; choose: (open: Open) => voi
         </Text>
       ) : null}
     </SettingsCard>
+  );
+}
+
+// One engine: its name and address, what it costs, and its switch, test and change. A node of the single-backend contract
+// has no switch to turn.
+function EngineRow({
+  engine,
+  choose,
+  disabled,
+  legacy,
+}: {
+  engine: ShownEngine;
+  choose: (open: Open) => void;
+  disabled: boolean;
+  legacy: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <SettingRow
+      title={
+        <>
+          {engine.name}
+          {engine.default ? (
+            <>
+              {" "}
+              <Reminder kind="default" />
+            </>
+          ) : null}
+        </>
+      }
+      detail={
+        <>
+          <Code>{engine.url}</Code>
+          <br />
+          {t("settings.search.meta", {
+            cost: engine.cost_per_search,
+            extra: engine.cost_per_extra_result,
+            markup: percentOfRatio(engine.markup),
+          })}
+        </>
+      }
+    >
+      <Switch
+        label={t(engine.enabled ? "settings.search.disableNamed" : "settings.search.enableNamed", {
+          name: engine.name,
+        })}
+        checked={engine.enabled}
+        disabled={disabled || legacy}
+        onChange={() => choose({ kind: "toggle", engine })}
+      />
+      <ActionButton size="sm" disabled={disabled} onClick={() => choose({ kind: "test", engine })}>
+        {t("settings.search.testRow")}
+      </ActionButton>
+      <ActionButton size="sm" disabled={disabled} onClick={() => choose({ kind: "edit", engine })}>
+        {t("settings.search.editRow")}
+      </ActionButton>
+    </SettingRow>
   );
 }
 

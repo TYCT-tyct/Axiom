@@ -299,9 +299,9 @@ const scenes: Scene[] = [
   // its drawer says the order and its disable dialog says both.
   routingPreset("routing-preset"),
   routingPreset("routing-preset-edit", "routingPresets.order.rules"),
-  routingRows("routing-default", false, (p) =>
-    p.getByLabel(words("setting.routing.siteDefault")).selectOption({ index: 1 }),
-  ),
+  routingRows("routing-default", false, async (p) => {
+    await p.getByLabel(words("setting.routing.siteDefault")).selectOption({ index: 1 });
+  }),
   routingPreset("routing-preset-disable", "routingPresets.disable"),
   routingRows("routing-limits", false, (p) => p.getByLabel(words("setting.routing.kept")).fill("60")),
   routingSuspended,
