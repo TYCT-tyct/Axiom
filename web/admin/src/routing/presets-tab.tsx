@@ -1,23 +1,12 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, RulesSummary, systemPreset, useSession } from "@axiom/app";
-import {
-  ActionButton,
-  Card,
-  Cluster,
-  DataState,
-  DataTable,
-  EmptyState,
-  LinkButton,
-  Reminder,
-  TableToolbar,
-  Text,
-} from "@axiom/ui";
+import { ActionButton, Card, DataState, DataTable, EmptyState, Reminder, TableToolbar, Text } from "@axiom/ui";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Lines, useLines } from "../lines";
-import { Code, SubLine } from "../parts";
+import { Code, Named } from "../parts";
 import { PresetDialog } from "../preset-dialogs";
 import { accountQuery, layerDefaultQuery, layerPresetsQuery, type PresetLayer } from "../queries";
 import { SuspendedNotice, usePresetsHold } from "../routing-suspension";
@@ -223,29 +212,32 @@ function Toolbar({
   );
 }
 
-// A preset's name, the button that opens it, with its slug and what sets it apart: the system's, a default, disabled, a
-// currency.
-function PresetName({ row, isDefault, onOpen }: { row: Row; isDefault: boolean; onOpen: () => void }) {
+// A preset's name with what sets it apart (the system's, a default, disabled), and under it its slug and currency, as
+// the board's two lines. The row opens the preset.
+function PresetName({ row, isDefault }: { row: Row; isDefault: boolean }) {
   const { t } = useTranslation();
   return (
-    <>
-      <Cluster gap={8}>
-        <LinkButton label={t("routingPresets.open", { name: row.preset.name })} onClick={onOpen}>
-          {row.preset.name}
-        </LinkButton>
-        {row.preset.id === systemPreset ? (
-          <Text as="span" size="sm" tone="faint">
-            {t("routingPresets.system")}
-          </Text>
-        ) : null}
-        {isDefault ? <Reminder kind={row.layer.scope === "platform" ? "platformDefault" : "default"} /> : null}
-        {row.preset.disabled ? <Reminder kind="disabled" /> : null}
-      </Cluster>
-      <SubLine>
-        <Code>{row.preset.slug}</Code>
-        {row.preset.currency ? `　${row.preset.currency}` : ""}
-      </SubLine>
-    </>
+    <Named
+      name={row.preset.name}
+      lead={null}
+      tags={
+        <>
+          {row.preset.id === systemPreset ? (
+            <Text as="span" size="sm" tone="faint">
+              {t("routingPresets.system")}
+            </Text>
+          ) : null}
+          {isDefault ? <Reminder kind={row.layer.scope === "platform" ? "platformDefault" : "default"} /> : null}
+          {row.preset.disabled ? <Reminder kind="disabled" /> : null}
+        </>
+      }
+      sub={
+        <>
+          <Code>{row.preset.slug}</Code>
+          {row.preset.currency ? `　${row.preset.currency}` : ""}
+        </>
+      }
+    />
   );
 }
 
@@ -267,16 +259,18 @@ function PresetsTable({
       label={t("routingPresets.title")}
       rows={rows}
       rowKey={(row) => row.preset.id}
+      onOpen={(row) => onOpen(row.preset.id)}
+      dim={(row) => row.preset.disabled}
       columns={[
         {
           key: "name",
           width: 280,
           header: t("routingPresets.col.name"),
-          cell: (row) => <PresetName row={row} isDefault={defaultOf(row)} onOpen={() => onOpen(row.preset.id)} />,
+          cell: (row) => <PresetName row={row} isDefault={defaultOf(row)} />,
         },
         {
           key: "scope",
-          from: "lg",
+          from: "sm",
           width: 100,
           header: t("routingPresets.col.scope"),
           cell: (row) => t(`routingPresets.scope.${row.layer.scope}`),
@@ -297,7 +291,7 @@ function PresetsTable({
         },
         {
           key: "keys",
-          from: "lg",
+          from: "sm",
           width: 200,
           header: t("routingPresets.col.keys"),
           align: "end",
