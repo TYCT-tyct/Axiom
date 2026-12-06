@@ -152,7 +152,7 @@ function PluginCard({ stat }: { stat: Stat }) {
   const name = t(`calls.plugin.${stat.plugin}`);
   const points = stat.hours.map((hour) => ({ at: new Date(hour.at), calls: hour.calls }));
   return (
-    <section className="qcard adplug">
+    <section className="qcard adplug" aria-label={name}>
       <div className="qch">
         <div className="adplh">
           <span className="adpli">

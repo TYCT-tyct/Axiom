@@ -15,11 +15,12 @@ export function PluginTotal({
   label: string;
   hours: readonly { at: Date; calls: number }[];
 }): ReactNode {
+  const format = useFormat();
   return (
     <div className="adplm">
       <div>
         <span>{requests}</span>
-        <b className="qbig num">{useFormat().number(total)}</b>
+        <b className="qbig num">{format.number(total)}</b>
       </div>
       <PluginBars label={label} hours={hours} />
     </div>

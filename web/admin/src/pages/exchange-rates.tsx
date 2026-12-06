@@ -99,10 +99,10 @@ function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (p
       {rows.map((row) => {
         const read = way(row);
         return (
-          <section className="qcard adfx" key={row.id}>
+          <section className="qcard adfx" key={row.id} aria-labelledby={row.id}>
             <div className="qch">
               <div>
-                <h2>{`${read.from} → ${read.to}`}</h2>
+                <h2 id={row.id}>{`${read.from} → ${read.to}`}</h2>
                 <p>
                   {t("exchangeRates.versionOf", {
                     version: format.number(row.version),
