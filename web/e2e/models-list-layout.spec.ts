@@ -108,3 +108,14 @@ for (const language of ["zh", "en"] as const) {
     await expect.poll(async () => (await row.locator("i[aria-hidden]").boundingBox())?.y).toBeCloseTo(tab?.y ?? 0, 0);
   });
 }
+
+test("the site's bar stays at the top of the window while a models page scrolls (the boards' bar does not scroll away)", async ({
+  page,
+}) => {
+  await openList(page, 1440, 900);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  const bar = page.getByRole("banner");
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  expect((await bar.boundingBox())?.y).toBe(0);
+});

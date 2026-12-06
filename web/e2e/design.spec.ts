@@ -126,7 +126,10 @@ for (const design of designScenes) {
           );
           try {
             await readyPage(page, design, staged, language, opened.page);
-            const used = rulings.filter((ruling) => ruling.scene === (design.rulingsOf ?? design.name));
+            const used = rulings.filter(
+              (ruling) =>
+                ruling.scene === (design.rulingsOf ?? design.name) && (ruling.widths?.includes(Number(width)) ?? true),
+            );
             await omit(opened.page, used);
             await design.prepareComparison?.(opened.page, page, language ?? "zh");
             const comparison = await compare(opened.page, page, used, key, info);

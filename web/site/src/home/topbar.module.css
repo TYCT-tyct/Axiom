@@ -3,7 +3,11 @@
    (phone-menu.tsx). The avatar keeps the console's name for the page change, so it stays in place while the rest
    cross-fades (css/base.css). */
 .bar {
-  position: relative;
+  position: sticky;
+  top: 0;
+  /* above the pages' own sticky parts (the contents bar and the slim title, which sit under it at 56px) and their panels */
+  z-index: 50;
+  background: var(--page);
   display: flex;
   flex: none;
   align-items: center;
@@ -13,6 +17,11 @@
   padding: 0 8px 0 16px;
   font-size: var(--fs16);
   line-height: var(--lh16);
+}
+
+/* the bar's name is set at the bar's 16px (the board's .tbbar), not the 15px of the other headers */
+.brand > span {
+  font-size: var(--fs16);
 }
 
 .brand {
@@ -113,7 +122,6 @@
   display: inline-flex;
   align-items: center;
   height: 36px;
-  margin: 0 4px;
   padding: 0 14px;
   border-radius: var(--r8);
   background: var(--priBg);

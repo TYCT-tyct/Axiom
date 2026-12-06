@@ -374,6 +374,6 @@ export default {
   feedback: {
     line: "A number on this page is wrong, or something is unclear?",
     link: "Tell us",
-    copyright: "© {{year}} {{site}}",
+    copyright: "© {{year}} {{site}} · Chinese text uses the MiSans font",
   },
 } satisfies Messages<typeof zh>;

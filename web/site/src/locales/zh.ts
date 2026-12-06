@@ -260,7 +260,7 @@ export default {
     showTop: "只看前 {{count}} 个",
     foot: "页面上的数字有误，或者有地方看不懂？",
     tell: "告诉我们",
-    copyright: "© 2026 Axiom",
+    copyright: "© 2026 Axiom · 本站中文使用了 MiSans 字体",
     line: {
       title: "线路",
       lede: "共 {{count}} 条线路。同一个模型会走其中几条，出错自动换下一条。",

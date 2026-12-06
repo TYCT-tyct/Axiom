@@ -91,3 +91,16 @@
     top: 44px;
   }
 }
+
+/* the tablet's bar (the boards' .mdtbv .tblang .tbln) keeps the globe alone; the language's name comes back with the
+   desktop's room, and the button's label says it either way */
+@media (640px <= width < 1100px) {
+  .globe {
+    width: 36px;
+    padding: 0;
+  }
+
+  .globe > span {
+    display: none;
+  }
+}
