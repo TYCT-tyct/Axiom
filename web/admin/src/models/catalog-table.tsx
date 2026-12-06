@@ -1,11 +1,10 @@
 import type { AdminSchemas } from "@axiom/api";
-import { LinkButton, Tooltip } from "@axiom/ui";
+import { Tag, Tooltip } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { Lines } from "../lines";
 import type { Columns } from "../list-table";
-import { Code } from "../parts";
-import { ModelState } from "./parts";
+import { Code, ModelMark } from "../parts";
 
 type Summary = AdminSchemas["ModelSummary"];
 
@@ -38,21 +37,20 @@ function ModelLines({ lines, modelId }: { lines: Lines; modelId: string }) {
   );
 }
 
-// CatalogColumns are the columns of the models a page has read: each opens its drawer from its name, and the lines it runs
-// on show at the end where the session may read the suppliers. The family and the billing units are columns only when
-// some model has one.
+// CatalogColumns are the columns of the models a page has read, as the board's (adPg_models): the model, tagged when it
+// is not on sale, its author, where its reference price comes from and, where the session may read the suppliers, the
+// lines it runs on. The family and the billing units are columns only when some model has one. The row opens the
+// model's drawer, which says how its version is kept.
 export function catalogColumns({
   t,
   rows,
   authors,
   lines,
-  onOpen,
 }: {
   t: TFunction;
   rows: readonly Summary[];
   authors: ReadonlyMap<string, string>;
   lines: Lines;
-  onOpen: (id: string) => void;
 }): Columns<Summary> {
   const named = rows.some((row) => row.family !== undefined);
   const billed = rows.some((row) => row.billing_units?.length);
@@ -61,9 +59,10 @@ export function catalogColumns({
       key: "slug",
       header: t("models.col.slug"),
       cell: (row) => (
-        <LinkButton label={t("models.open", { slug: row.slug })} onClick={() => onOpen(row.id)}>
-          <Code>{row.slug}</Code>
-        </LinkButton>
+        <ModelMark
+          slug={row.slug}
+          tags={row.status === "listed" ? null : <Tag>{t(`models.state.${row.status}`)}</Tag>}
+        />
       ),
     },
     { key: "author", header: t("models.col.author"), from: "lg", cell: (row) => authors.get(row.author) ?? row.author },
@@ -77,7 +76,6 @@ export function catalogColumns({
           },
         ]
       : []),
-    { key: "status", header: t("models.col.status"), cell: (row) => <ModelState status={row.status} /> },
     ...(billed
       ? [
           {
@@ -89,7 +87,6 @@ export function catalogColumns({
           },
         ]
       : []),
-    { key: "basis", header: t("models.col.basis"), from: "lg", cell: (row) => t(`models.basis.${row.version_basis}`) },
     {
       key: "source",
       header: t("models.col.source"),

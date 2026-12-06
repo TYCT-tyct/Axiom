@@ -80,8 +80,6 @@ export default {
     state: "State",
     enabled: "Enabled",
     toggle: "Enable the {{target}} rule",
-    updated: "Updated",
-    edit: "Edit the “{{target}}” rule",
   },
   target: {
     all: "All models",
@@ -92,7 +90,7 @@ export default {
     endpoint: "One endpoint",
     source_type: "One source type",
   },
-  audience: { all: "Everyone", tier: "One tier", account: "One account" },
+  audience: { all: "All accounts", tier: "One tier", tierNamed: "Tier {{name}}", account: "One account" },
   describe: {
     markup: "Cost plus {{percent}}%",
     margin: "{{percent}}% margin",
@@ -168,6 +166,7 @@ export default {
     refMax: "At most this multiple of the reference",
   },
   preview: {
+    open: "Preview prices",
     current: "Published serving price",
     title: "Preview",
     intro:

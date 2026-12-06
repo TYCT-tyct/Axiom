@@ -7,7 +7,7 @@ export default {
   rowsUnit: "条",
   search: "搜索模型标识",
   col: {
-    slug: "标识",
+    slug: "模型",
     status: "状态",
     basis: "版本依据",
     source: "参考价来自",
@@ -18,8 +18,7 @@ export default {
   },
   state: { draft: "草稿", listed: "已上架", retired: "已下线" },
   basis: { dated: "固定版本", floating: "厂商会更新" },
-  source: { litellm: "LiteLLM 同步", openrouter: "OpenRouter 同步", official: "官方价", manual: "手动" },
-  open: "打开 {{slug}}",
+  source: { litellm: "LiteLLM", openrouter: "OpenRouter", official: "官方价目", manual: "手动填写" },
   unit: {
     token: "按 token",
     image: "按张",

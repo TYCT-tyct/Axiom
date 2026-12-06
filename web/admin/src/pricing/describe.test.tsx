@@ -14,7 +14,8 @@ beforeAll(async () => {
 
 it.each<[AdminSchemas["PricingMethod"], string]>([
   [{ kind: "cost_plus", markup_ratio: "0.2" }, "成本加价 20%"],
-  [{ kind: "reference_multiplier", multiplier: "1.5" }, "参考价的 1.5 倍"],
+  [{ kind: "reference_multiplier", multiplier: "1.5" }, "参考价 × 1.50"],
+  [{ kind: "reference_multiplier", multiplier: "1.125" }, "参考价 × 1.125"],
   [{ kind: "default_multiplier", multiplier: "1.1" }, "全部账户售价 × 1.1"],
   [{ kind: "fixed" }, "固定价（—）"],
 ])("describes %j as %s", (method, text) => {

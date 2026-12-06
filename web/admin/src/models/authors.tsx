@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "../change";
 import { Code, NewButton } from "../parts";
 import { authorsQuery } from "../queries";
+import s from "./authors.module.css";
 
 type Author = AdminSchemas["Author"];
 
@@ -51,7 +52,11 @@ function AuthorsTable({ authors, onEdit }: { authors: Author[]; onEdit: ((author
       rows={authors}
       rowKey={(author) => author.slug}
       columns={[
-        { key: "name", header: t("models.authors.title"), cell: (author) => author.name },
+        {
+          key: "name",
+          header: t("models.authors.title"),
+          cell: (author) => <span className={s.name}>{author.name}</span>,
+        },
         { key: "slug", header: t("models.authors.slug"), cell: (author) => <Code>{author.slug}</Code> },
         ...(onEdit
           ? [

@@ -139,6 +139,7 @@ const pricingPreview: Scene = {
   signedIn: true,
   open: async (p) => {
     await goto(p, "pricing?tab=rules");
+    await press(p, "pricing.preview.open");
     await press(p, "pricing.preview.run");
     await p.getByRole("table", { name: words("pricing.preview.title") }).waitFor();
   },

@@ -1,11 +1,11 @@
 import { type AdminSchemas, ApiError, adminApi, unwrapChange, unwrapEmptyChange } from "@axiom/api";
-import { ActionButton, Card, Cluster, DataState, DataTable, EmptyState, Field, Grid, Text, TextArea } from "@axiom/ui";
+import { ActionButton, Card, DataState, DataTable, EmptyState, Field, Grid, Tag, Text, TextArea } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, isProblem, type Problem, useSnapshot } from "../change";
-import { Code, ListTime, State, SubLine } from "../parts";
+import { Code, Named } from "../parts";
 import { sourceClassesQuery } from "../queries";
 import { ConditionRows, type Rules, readRules } from "../source-class-rules";
 
@@ -72,7 +72,7 @@ export function Classes({
   };
   return (
     <>
-      <Card layout="flush" foot={t("sourceClasses.intro")}>
+      <Card layout="flush">
         {classes.length === 0 ? (
           <EmptyState title={t("sourceClasses.empty")} />
         ) : (
@@ -98,33 +98,40 @@ export function Classes({
 // was recognised as. The row opens the editor; 停用 is the one thing a row's own button does.
 function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: string) => void) {
   return [
-    { key: "position", header: t("sourceClasses.position"), width: 72, cell: (item: Class) => item.position },
+    {
+      key: "position",
+      header: t("sourceClasses.position"),
+      width: 72,
+      muted: true,
+      cell: (item: Class) => item.position,
+    },
     {
       key: "name",
       header: t("sourceClasses.colName"),
       cell: (item: Class) => (
-        <>
-          <Cluster gap={8}>
-            <Text medium>{nameOf(item, chinese)}</Text>
-            {item.system ? <State tone="neutral">{t("sourceClasses.system")}</State> : null}
-            {item.fallback ? <State tone="neutral">{t("sourceClasses.fallback")}</State> : null}
-          </Cluster>
-          <SubLine>
-            {chinese ? item.name : item.name_zh || item.description || t("sourceClasses.noDescription")}
-          </SubLine>
-        </>
+        <Named
+          name={nameOf(item, chinese)}
+          avatar={false}
+          tags={
+            <>
+              {item.system ? <Tag>{t("sourceClasses.system")}</Tag> : null}
+              {item.fallback ? <Tag>{t("sourceClasses.fallback")}</Tag> : null}
+            </>
+          }
+          sub={chinese ? item.name : item.name_zh || item.description || t("sourceClasses.noDescription")}
+        />
       ),
     },
     {
       key: "slug",
       header: t("sourceClasses.colSlug"),
-      from: "md" as const,
+      from: "sm" as const,
       cell: (item: Class) => <Code>{item.slug}</Code>,
     },
     {
       key: "match",
       header: t("sourceClasses.colMatch"),
-      from: "sm" as const,
+      from: "lg" as const,
       cell: (item: Class) =>
         item.rules.conditions.length === 0
           ? "—"
@@ -133,17 +140,12 @@ function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: 
     {
       key: "rules",
       header: t("sourceClasses.colRules"),
-      from: "sm" as const,
+      from: "lg" as const,
+      muted: true,
       cell: (item: Class) =>
         item.rules.conditions.length === 0
           ? t("sourceClasses.noRules")
           : t("sourceClasses.rulesCount", { count: item.rules.conditions.length }),
-    },
-    {
-      key: "updated",
-      header: t("sourceClasses.updated"),
-      from: "lg" as const,
-      cell: (item: Class) => <ListTime at={item.updated_at} />,
     },
     {
       key: "act",

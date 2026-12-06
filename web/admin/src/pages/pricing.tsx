@@ -1,5 +1,5 @@
 import { can, useSession } from "@axiom/app";
-import { ActionButton } from "@axiom/ui";
+import { ActionButton, Cluster } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -25,26 +25,43 @@ export const messages = {
   en: { pricePolicy: en, exchangeRates: enRates, ...settingWords.en },
 };
 
-// What the top right offers: a new rule on the rules tab, publishing the waiting prices on the sale tab.
+// What the top right offers: the preview and a new rule on the rules tab, a new pair on the rates tab, publishing the
+// waiting prices on the sale tab.
 function Actions({
   tab,
   manage,
   waiting,
   onNewRule,
+  onPreview,
+  onAddRate,
   onPublishAll,
 }: {
   tab: string;
   manage: boolean;
   waiting: number;
   onNewRule: () => void;
+  onPreview: () => void;
+  onAddRate: () => void;
   onPublishAll: () => void;
 }) {
   const { t } = useTranslation();
-  if (!manage) return null;
   if (tab === "rules") {
     return (
-      <ActionButton variant="pri" icon="plus" onClick={onNewRule}>
-        {t("pricing.rule.new")}
+      <Cluster>
+        <ActionButton onClick={onPreview}>{t("pricing.preview.open")}</ActionButton>
+        {manage ? (
+          <ActionButton variant="pri" icon="plus" onClick={onNewRule}>
+            {t("pricing.rule.new")}
+          </ActionButton>
+        ) : null}
+      </Cluster>
+    );
+  }
+  if (!manage) return null;
+  if (tab === "rates") {
+    return (
+      <ActionButton variant="pri" icon="plus" onClick={onAddRate}>
+        {t("exchangeRates.add")}
       </ActionButton>
     );
   }
@@ -68,6 +85,8 @@ export default function Pricing() {
   // What is being edited is the rule with this ID as the page has it now; the dialog is the rules tab's.
   const [editing, setEditing] = useState<string | null>(null);
   const [publishingAll, setPublishingAll] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [addingRate, setAddingRate] = useState(false);
   // The sale tab's badge and 发布 N 个新售价 are of the publication list the tab itself reads.
   const publications = useQuery(publicationsQuery).data?.data ?? [];
   const waiting = waitingOf(publications);
@@ -93,6 +112,8 @@ export default function Pricing() {
           manage={manage}
           waiting={waiting.length}
           onNewRule={() => setEditing(newRule)}
+          onPreview={() => setPreviewing(true)}
+          onAddRate={() => setAddingRate(true)}
           onPublishAll={() => setPublishingAll(true)}
         />
       }
@@ -103,8 +124,15 @@ export default function Pricing() {
           onRules={() => void navigate({ to: "/pricing", search: { tab: "rules" } })}
         />
       ) : null}
-      {tab === "rules" ? <RulesTab editing={editing} onEdit={setEditing} /> : null}
-      {tab === "rates" ? <ExchangeRates /> : null}
+      {tab === "rules" ? (
+        <RulesTab
+          editing={editing}
+          onEdit={setEditing}
+          previewing={previewing}
+          onPreviewClose={() => setPreviewing(false)}
+        />
+      ) : null}
+      {tab === "rates" ? <ExchangeRates adding={addingRate} onAdded={() => setAddingRate(false)} /> : null}
       {tab === "policy" ? <PricePolicy /> : null}
       {publishingAll ? <PublishAllDialog rows={waiting} onClose={() => setPublishingAll(false)} /> : null}
     </TabbedPage>

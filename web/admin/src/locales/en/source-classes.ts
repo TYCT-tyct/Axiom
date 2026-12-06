@@ -19,7 +19,6 @@ export default {
   colSlug: "Slug",
   colMatch: "Match",
   colRules: "Conditions",
-  updated: "Updated",
   edit: "Edit",
   retire: "Retire",
   createTitle: "New source class",

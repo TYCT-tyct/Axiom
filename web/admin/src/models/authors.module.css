@@ -1,0 +1,4 @@
+/* An author's name, in the medium weight at the size of its row (14px, 12px on a phone), as the design's .adb. */
+.name {
+  font-weight: 500;
+}

@@ -328,9 +328,7 @@ test.describe("the four states of a view of data", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(zhText("nav.models"));
     data.release();
 
-    await expect(
-      page.getByRole("button", { name: zhText("models.open").replace("{{slug}}", model.slug), exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: model.slug, exact: true })).toBeVisible();
   });
 
   test("loading, empty and failing lists say what to do", async ({ page }) => {

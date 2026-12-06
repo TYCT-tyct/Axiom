@@ -17,6 +17,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatJSON } from "./lossless";
+import mark from "./model-mark.module.css";
 import named from "./named.module.css";
 import { shortId } from "./orders/states";
 
@@ -35,11 +36,21 @@ export function SubLine({ children }: { children: ReactNode }) {
 }
 
 // Named is a list's first cell for a person or an account: its avatar, the name with the tags that mark it, and a second
-// line under it (an email, a kind).
-export function Named({ name, tags, sub }: { name: string; tags?: ReactNode; sub?: ReactNode }) {
+// line under it (an email, a kind). A thing that is not someone (a source class) has the two lines without the avatar.
+export function Named({
+  name,
+  tags,
+  sub,
+  avatar = true,
+}: {
+  name: string;
+  tags?: ReactNode;
+  sub?: ReactNode;
+  avatar?: boolean;
+}) {
   return (
     <span className={named.named}>
-      <Avatar name={name} size="sm" />
+      {avatar ? <Avatar name={name} size="sm" /> : null}
       <span className={named.lines}>
         <span className={named.name}>
           {name}
@@ -47,6 +58,18 @@ export function Named({ name, tags, sub }: { name: string; tags?: ReactNode; sub
         </span>
         {sub ? <span className={named.sub}>{sub}</span> : null}
       </span>
+    </span>
+  );
+}
+
+// ModelMark is a model in a list as the boards draw one: its square, then its slug in the mono face, with the tags that
+// mark it after.
+export function ModelMark({ slug, tags }: { slug: string; tags?: ReactNode }) {
+  return (
+    <span className={mark.model}>
+      <i aria-hidden="true" />
+      <Mono>{slug}</Mono>
+      {tags}
     </span>
   );
 }

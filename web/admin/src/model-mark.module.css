@@ -1,0 +1,16 @@
+/* A model in a list (the design's .admdl): an 8px square 8 before its slug. The catalog gives a model no colour, so
+   the square is in the line colour the design draws a model without one in. */
+.model {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.model > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+  background: var(--line3);
+}
