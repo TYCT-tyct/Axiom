@@ -24,6 +24,11 @@ export function pricePolicy(state: AdminState) {
   );
 }
 
+// usePricePolicy puts a policy in place of the default, as a scene that shows the board's own values does.
+export function usePricePolicy(state: AdminState, policy: Schemas["PricePolicy"]) {
+  policies.set(state, policy);
+}
+
 function updatePricePolicy({ body, state }: Ctx<"/api/admin/v1/pricing/policy", "put">) {
   const previous = pricePolicy(state);
   if (previous.rev !== body.rev) return fail(409, "stale_revision");

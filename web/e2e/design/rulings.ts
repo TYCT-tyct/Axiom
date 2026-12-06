@@ -1,3 +1,5 @@
+import { adminRulings } from "./admin-rulings.ts";
+
 // The differences between a board and its page that a product ruling makes on purpose, by design scene
 // (design-map.ts). Each names the region on each side, a CSS selector or a rectangle in CSS pixels of the viewport, and
 // its basis: the ruling's number (R#, L#, O#, G# of the port design, see #747) and what it rules. A side without the
@@ -533,4 +535,5 @@ export const rulings: Ruling[] = [
     basis: "S4: SiteShell supplies the header, footer and surface, with the site's MiSans body weight",
     page: { selector: "header, footer" },
   },
+  ...adminRulings,
 ];

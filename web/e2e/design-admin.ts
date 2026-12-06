@@ -1,0 +1,82 @@
+import { readFileSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import type { AdminState } from "./admin-data.ts";
+import { usePricePolicy } from "./admin-finance-api.ts";
+import { adminSuite } from "./admin-scenes.ts";
+import type { BoardScene } from "./design/board.ts";
+import type { DesignScene } from "./design-map.ts";
+
+// The admin's pages against the AxAdmin boards (docs/frontend.md「截图对比」). The three boards are one Component at three
+// sizes; adGo is its own way to a page, with the tab in its second argument, and `page` is the prop that opens the
+// signed-out screens. A page adds an entry to adminPages, and its rulings in design/rulings.ts.
+type Go = [string, Record<string, string>?];
+
+const adminBoards = (go: Go | { page: string }): Record<number, BoardScene & { height: number }> => {
+  const at = "page" in go ? { props: { page: go.page } } : { actions: [["adGo", ...go]] as [string, ...unknown[]][] };
+  return {
+    1440: { file: "AxAdmin.dc.html", height: 900, ...at },
+    820: { file: "AxAdminTablet.dc.html", height: 1180, ...at },
+    390: { file: "AxAdminPhone.dc.html", height: 844, ...at },
+  };
+};
+
+const schemes = { light: { theme: "浅色" }, dark: { theme: "深色" } };
+
+type Face = { family: string; weight: string; axes?: { wght?: number | number[] } };
+const { faces }: { faces: Face[] } = JSON.parse(
+  readFileSync(new URL("../scripts/fonts/sources.json", import.meta.url), "utf8"),
+);
+const adminFaces = Object.fromEntries(
+  [
+    ["Axiom Sans", "Axiom Sans"],
+    ["Axiom Mono", "Axiom Mono"],
+    ["Axiom CJK", "Axiom CJK Admin"],
+  ].map(([board, shipped]) => [board, faces.find(({ family }) => family === shipped)]),
+);
+
+// The board draws in the admin's faces at their pinned weight axes: its source MiSans would draw the Regular at wght 400,
+// where the shipped face is instanced at 330 (docs/frontend.md「字体」).
+async function inAdminFaces(board: Page) {
+  await board.evaluate((fonts) => {
+    for (const rule of [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])) {
+      if (!(rule instanceof CSSFontFaceRule)) continue;
+      const face = fonts[rule.style.getPropertyValue("font-family").replaceAll(/["']/g, "")];
+      if (!face) continue;
+      rule.style.setProperty("font-weight", face.weight);
+      const axis = face.axes?.wght;
+      if (typeof axis === "number") rule.style.setProperty("font-variation-settings", `"wght" ${axis}`);
+    }
+  }, adminFaces);
+  await board.evaluate(() => document.fonts.ready.then(() => {}));
+}
+
+// The pricing policy the board shows (1.15 times cost, 3%, 10%, 5%), so its rows hold the same values.
+function boardPolicy(state: unknown) {
+  usePricePolicy(state as AdminState, {
+    rev: 1,
+    floor_multiplier: "1.15",
+    change_ratio: "0.03",
+    max_increase_ratio: "0.1",
+    byok_fee_bps: 500,
+  });
+}
+
+// [design scene, admin scene, the board's page, fonts.json page, the board's terms for the mocked state]
+const adminPages: [string, string, Go | { page: string }, string, ((state: unknown) => void)?][] = [
+  ["admin pricing-policy", "pricing-policy", ["pricing", { tab: "policy" }], "admin/pages/pricing", boardPolicy],
+  ["admin alert-events", "alert-events", ["ops", { tab: "alerts" }], "admin/pages/alert-events"],
+  ["admin sign-in", "sign-in", { page: "登录" }, "admin/auth/sign-in"],
+  ["admin mfa", "mfa", { page: "两步验证" }, "admin/auth/mfa"],
+];
+
+export const adminDesignScenes: DesignScene[] = adminPages.map(([name, scene, go, page, account]) => ({
+  name,
+  suite: adminSuite,
+  scene,
+  fonts: ["admin", page],
+  boards: adminBoards(go),
+  schemes,
+  textRasterization: "unhinted",
+  account,
+  prepareComparison: inAdminFaces,
+}));
