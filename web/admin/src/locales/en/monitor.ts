@@ -19,7 +19,6 @@ export default {
   },
   health: {
     title: "Health score",
-    lede: "Worked out from line success, upstream balances, alerts and concurrency",
     ring: "Health score {{score}}, {{verdict}}",
     deductions: "Where points were lost",
     none: "No points were lost.",
@@ -56,7 +55,7 @@ export default {
   },
   firstTokenChart: {
     title: "Time to first token",
-    unit: "Milliseconds",
+    unit: "Seconds",
     p50: "Median",
     p95: "95% of requests within",
   },
@@ -72,8 +71,8 @@ export default {
   },
   spread: {
     title: "How long calls took",
-    lede: "From the request arriving to the last word sent",
     none: "No call completed in this period.",
+    under: "Under {{to}} s",
     between: "{{from}}–{{to}} s",
     over: "Over {{from}} s",
   },

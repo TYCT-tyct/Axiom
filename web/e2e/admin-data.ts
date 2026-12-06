@@ -44,6 +44,13 @@ export type AdminState = AuthState &
     authors: Schemas["Author"][];
     models: Schemas["Model"][];
     rules: Schemas["PricingRule"][];
+    // What a design scene puts in place of a settings read's fixture (design-admin-data-settings.ts); unset, the
+    // handler's own.
+    mail?: Schemas["MailSettings"];
+    signIn?: Schemas["SiteSignIn"];
+    paymentSettings?: Schemas["PaymentSettings"];
+    search?: Schemas["SearchSettings"];
+    fileParser?: Schemas["FileParserSettings"];
   };
 
 const tiers: Schemas["TierRef"][] = [

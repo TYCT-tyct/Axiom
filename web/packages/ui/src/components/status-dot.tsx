@@ -15,9 +15,22 @@ export function successTone(rate: number): Exclude<StatusTone, "neutral"> {
 // working, yellow as to watch, red as gone wrong, or grey as stopped, and the words or the number beside it, never on
 // a tint. It is also the figure of a rate in a column (the admin's .qsd), where a tag's box would not line up. The
 // words or the number carry the meaning; the dot only adds the colour, so it is hidden from a screen reader.
-export function StatusDot({ tone = "ok", children }: { tone?: StatusTone; children: ReactNode }) {
+// tinted also colours the words by the tone (the admin's .adst in a table): to watch and gone wrong in their text
+// colours, stopped muted, working in the text's own colour even on a dimmed row.
+export function StatusDot({
+  tone = "ok",
+  tinted = false,
+  small = false,
+  children,
+}: {
+  tone?: StatusTone;
+  tinted?: boolean;
+  // In a settings row's controls, the state beside a button is in the row's small type (.qsd.adst).
+  small?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <span className={s.root}>
+    <span className={classes(s.root, small && s.small, tinted && s[`${tone}Text`])}>
       <i className={classes(s.dot, s[tone])} aria-hidden="true" />
       {children}
     </span>

@@ -1,7 +1,8 @@
 export default {
   seeEvents: "查看告警",
-  ruleSummary: "阈值 {{threshold}}，持续 {{seconds}} 秒，通知 {{channel}}",
-  noChannel: "不通知",
+  ruleSummary: "阈值 {{threshold}}，持续 {{seconds}} 秒",
+  sentTo: "　发到 {{channel}}",
+  noChannel: "　不通知",
   severity: { info: "提示", warning: "注意", critical: "严重" },
   rotateWarn: "更换后，接收方要同时换成新的密钥，否则会验签失败。",
   unavailable: "没有可读取的告警配置",

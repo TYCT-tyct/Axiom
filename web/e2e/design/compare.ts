@@ -26,6 +26,8 @@ export type Comparison = {
   // The share of the viewport the rulings excuse: the union of every ruled box of both sides, all of which are blanked
   // on both shots, and of the ruled canvases.
   excusedShare: number;
+  // The share the blanked boxes of the rulings without a wide cover together: what of the page is not compared here.
+  blankedShare: number;
   // The rulings over maxRulingShare without a wide, each with its share: what fails the comparison for its size.
   overCap?: string[];
   rulings: string[];
@@ -65,7 +67,22 @@ async function rects(page: Page, ruling: Ruling, side: "board" | "page"): Promis
   if (!boxes.length) {
     throw new Error(`ruling "${ruling.basis}": ${region.selector} matches nothing on the ${side}`);
   }
-  return boxes;
+  return ruling.edges ? boxes.flatMap(edgesOf) : boxes;
+}
+
+// How far in from a box's sides an edges ruling reaches: a 1px line, its anti-aliased neighbour, and the inside of a
+// rounded corner, whose arc of radius r comes 0.29r in from both sides at its middle (2.3px for the 8px of a field).
+const edgeReach = 3;
+
+// edgesOf is a box's four sides as strips edgeReach wide, so what the box holds is still compared.
+function edgesOf({ x, y, width, height }: Rect): Rect[] {
+  const reach = Math.min(edgeReach, width / 2, height / 2);
+  return [
+    { x, y, width, height: reach },
+    { x, y: y + height - reach, width, height: reach },
+    { x, y, width: reach, height },
+    { x: x + width - reach, y, width: reach, height },
+  ];
 }
 
 // The most of the viewport one ruling may excuse unless it says where its region is compared instead (Ruling.wide). The
@@ -73,6 +90,11 @@ async function rects(page: Page, ruling: Ruling, side: "board" | "page"): Promis
 // row height, padding, dot and word inside: a narrow ruling (one column, one value) or the board's data in the mock
 // keeps them compared. 12% is about a 1440 board's settings card.
 export const maxRulingShare = 0.12;
+
+// The most of the viewport a scene's rulings without a wide may blank together. Under the per-ruling cap, several narrow
+// rulings could still blank a whole page between them (a site screen did, 99%); then nothing of it is compared. Canvas
+// rulings are not counted: they swap only a bitmap, and what is drawn above it is still compared.
+export const maxSceneShare = 0.4;
 
 // covered is the share of a width x height viewport that the union of boxes covers, counted by the centres of 4px cells:
 // within a percent of the exact area, enough to hold a cap of whole percents.
@@ -109,8 +131,10 @@ async function canvasRects(page: Page, ruling: Ruling, side: "board" | "page"): 
 const placeTolerance = 1;
 
 // moved names the boxes of a glyphs ruling that are not where the board's are: a different count, or a box whose
-// corner or size is off by more than the tolerance.
-function moved(ruling: Ruling, board: Rect[], page: Rect[]): string | undefined {
+// corner or size is off by more than the tolerance. Only the boxes in the viewport count: the shots hold nothing else.
+function moved(ruling: Ruling, sides: readonly [Rect[], Rect[]], width: number, height: number): string | undefined {
+  const seen = (box: Rect) => box.x < width && box.y < height && box.x + box.width > 0 && box.y + box.height > 0;
+  const [board, page] = sides.map((boxes) => boxes.filter(seen)) as [Rect[], Rect[]];
   const off = (a: Rect, b: Rect) =>
     (["x", "y", "width", "height"] as const).some((side) => Math.abs(a[side] - b[side]) > placeTolerance);
   if (board.length === page.length && page.every((box, i) => !off(board[i] as Rect, box))) return undefined;
@@ -243,6 +267,7 @@ async function diffLocations(page: Page, diff: string) {
 export async function compare(board: Page, page: Page, scene: Ruling[], key: string, info: TestInfo) {
   const blanks: Rect[] = [];
   const excused: Rect[] = [];
+  const blanked: Rect[] = [];
   const faults: string[] = [];
   const overCap: string[] = [];
   const { width, height } = page.viewportSize() as { width: number; height: number };
@@ -253,6 +278,7 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
     const boxes = [...sides[0], ...sides[1], ...(await canvasRects(board, ruling, "board"))];
     boxes.push(...(await canvasRects(page, ruling, "page")));
     excused.push(...boxes);
+    if (!ruling.wide) blanked.push(...sides[0], ...sides[1]);
     const share = covered(boxes, width, height);
     if (share > maxRulingShare && !ruling.wide) {
       overCap.push(`${(share * 100).toFixed(1)}% ${ruling.basis}`);
@@ -260,7 +286,7 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
         `ruling "${ruling.basis}" excuses ${(share * 100).toFixed(1)}% of the viewport, over the ${maxRulingShare * 100}% one ruling may: narrow it, give the mock the board's data, or say where the region is compared instead (wide)`,
       );
     }
-    const away = ruling.glyphs && moved(ruling, ...sides);
+    const away = ruling.glyphs && moved(ruling, sides, width, height);
     if (away) faults.push(away);
   }
   const canvases = (side: "board" | "page") =>
@@ -272,6 +298,12 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
   const actual = await shot(page, blanks, canvases("page"));
   const result = await compareShots(reference, actual, key, info, scene, page);
   result.excusedShare = covered(excused, width, height);
+  result.blankedShare = covered(blanked, width, height);
+  if (result.blankedShare > maxSceneShare) {
+    faults.push(
+      `the rulings blank ${(result.blankedShare * 100).toFixed(1)}% of the viewport together, over the ${maxSceneShare * 100}% a scene may: give the mock the board's data or fix the page, so less is left uncompared`,
+    );
+  }
   if (overCap.length) result.overCap = overCap;
   if (faults.length) result.error = [result.error, ...faults].filter(Boolean).join("\n");
   return result;
@@ -299,6 +331,7 @@ async function compareShots(
     differentPixels: 0,
     differentRatio: 0,
     excusedShare: 0,
+    blankedShare: 0,
     rulings: scene.map((ruling) => ruling.basis),
   };
   mkdirSync(dirname(reference), { recursive: true });

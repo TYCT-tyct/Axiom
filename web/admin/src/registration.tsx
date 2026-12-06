@@ -132,13 +132,6 @@ function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; vi
           setting="registration.mode"
           options={modes.map((mode) => ({ value: mode, label: t(`settings.registration.modes.${mode}`) }))}
         />
-        <SwitchSetting
-          drafts={drafts}
-          setting="registration.emailVerification"
-          // Without mail the code cannot be sent, so it cannot be turned on; one that is saved on can still be turned
-          // off, and back on in the same draft.
-          disabled={view.mail_configured !== true && view.policy.email_verification !== true}
-        />
       </SettingsCard>
       <PresetCard
         id="registrationBot"
@@ -162,6 +155,16 @@ function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; vi
           drafts={drafts}
           setting="registration.deny"
           placeholder={t("settings.registration.denyPlaceholder")}
+        />
+      </SettingsCard>
+      {/* The product's own card, after the board's three so they line up with it. */}
+      <SettingsCard scope="site" title={t("settings.pages.registration.verification")}>
+        <SwitchSetting
+          drafts={drafts}
+          setting="registration.emailVerification"
+          // Without mail the code cannot be sent, so it cannot be turned on; one that is saved on can still be turned
+          // off, and back on in the same draft.
+          disabled={view.mail_configured !== true && view.policy.email_verification !== true}
         />
       </SettingsCard>
       <RegistrationCodes siteId={siteId} />

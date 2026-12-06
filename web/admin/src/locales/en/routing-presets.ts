@@ -110,8 +110,7 @@ export default {
     saved: "Saved. Keys made from now on are bound to it.",
   },
   limits: {
-    lede: "Lowering a limit deletes no preset, it only refuses new ones. Leave empty for the default",
-    title: "Limits on routing presets",
+    title: "Limits",
     edit: "Change limits",
     intro:
       "How many presets each layer may hold (live, and in total with the disabled ones), how many rule versions a preset keeps, and the budget of all presets together. Leave a field empty for the default in code. Lowering a limit deletes no preset; it only refuses new ones. Every node holds all presets in memory: check the nodes’ headroom before raising the global budget.",

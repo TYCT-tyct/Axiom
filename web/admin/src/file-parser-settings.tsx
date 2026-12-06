@@ -85,7 +85,7 @@ export function TestParserButton() {
   if (query.isError || !can(useSession(), "sites.manage")) return null;
   return (
     <>
-      <ActionButton icon="check" onClick={() => setOpen(true)}>
+      <ActionButton icon="status" onClick={() => setOpen(true)}>
         {t("settings.fileParser.test")}
       </ActionButton>
       {open ? <TestDialog onClose={() => setOpen(false)} /> : null}

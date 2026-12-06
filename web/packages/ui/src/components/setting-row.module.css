@@ -8,6 +8,23 @@
   position: relative;
 }
 
+/* Over the board's .ov .qrl > span, which gives every line of the words --t2. */
+.root .meta.meta {
+  color: var(--t3);
+  overflow-wrap: anywhere;
+}
+
+/* A state's dot and words lead the line, a little apart from what follows (.admeta .qsd). */
+.meta > span:first-child {
+  margin-right: 4px;
+}
+
+.wrap {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
 .words {
   flex: 1;
 }
@@ -16,7 +33,9 @@
   max-width: 560px;
 }
 
-.title {
+/* An edited row's name, and in the admin every row's (.adrow .qrl b), holds its mark, a tag or a reset beside the words. */
+.title,
+:global([data-admin]) .root > :first-child > b {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -97,6 +116,12 @@
 }
 
 @media (max-width: 599px) {
+  /* A phone's small buttons in an admin row are 36px, a thumb's height (.ad-p .adrow .qrc .btn.sm). */
+  :global([data-admin]) .root > :last-child > :global(.btn.sm),
+  :global([data-admin]) .root > :last-child > * > :global(.btn.sm) {
+    height: 36px;
+  }
+
   .reset::before {
     content: "";
     position: absolute;

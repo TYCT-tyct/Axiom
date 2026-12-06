@@ -1,6 +1,6 @@
 export default {
   cardTitle: "Separate limits",
-  cardLede: "Set requests per minute for one account or one key, which wins over the default",
+  cardLede: "Takes precedence over the site-wide default",
   target: "Target type",
   targets: {
     tier: "Tier",

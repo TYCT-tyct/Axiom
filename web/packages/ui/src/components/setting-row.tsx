@@ -10,22 +10,28 @@ import s from "./setting-row.module.css";
 // A row edited in place on a settings page (adRow in admin_set.js) passes dirty, and shows with the cyan dot that it
 // holds a change nobody has submitted; reset undoes just that row and is live only while it is dirty. flash marks a row
 // once when it is reached from search: it is scrolled to the middle and lit for a moment, and lights again only after
-// flash has gone false and come back.
+// flash has gone false and come back. wrap puts the control under the words at the row's full width, for a control that
+// grows with what it holds (a list of chips: .adwrap).
 export function SettingRow({
   title,
   detail,
+  meta,
   as: Element = "div",
   dirty,
   reset,
   flash = false,
+  wrap = false,
   children,
 }: {
   title: ReactNode;
   detail?: ReactNode;
+  // A fainter line under the detail: when something was last done, or a state beside where it goes (.admeta).
+  meta?: ReactNode;
   as?: "div" | "li";
   dirty?: boolean;
   reset?: { label: string; name: string; onReset: () => void };
   flash?: boolean;
+  wrap?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement & HTMLLIElement>(null);
@@ -39,7 +45,7 @@ export function SettingRow({
   return (
     <Element
       ref={ref}
-      className={classes(board.qrow, s.root, dirty && s.dirty, lit && s.flash)}
+      className={classes(board.qrow, s.root, dirty && s.dirty, lit && s.flash, wrap && s.wrap)}
       // the flash is the row's own ::before; its children's animations end on themselves
       onAnimationEnd={(event) => event.target === event.currentTarget && setLit(false)}
     >
@@ -61,6 +67,7 @@ export function SettingRow({
           ) : null}
         </b>
         {detail ? <span className={s.detail}>{detail}</span> : null}
+        {meta ? <span className={s.meta}>{meta}</span> : null}
       </div>
       <div className={board.qrc}>{children}</div>
     </Element>

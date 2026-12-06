@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type Browser, expect, type Page, type TestInfo, test } from "@playwright/test";
@@ -83,13 +84,20 @@ async function omit(board: Page, used: Ruling[]) {
   if (selectors.length) await board.addStyleTag({ content: `${selectors.join(",")}{display:none !important}` });
 }
 
-// record adds a comparison to summary.json. The tests of this file run one after another in one worker, and a failed
-// test restarts the worker, so the file, not memory, carries the summary from one to the next.
+// The code a run compared: the commit, marked when the work tree has changes, so a summary kept across runs tells an
+// entry of this code from an older one.
+const compared = (() => {
+  const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
+  return `${git("rev-parse", "--short", "HEAD")}${git("status", "--porcelain") ? "+dirty" : ""}`;
+})();
+
+// record adds a comparison to summary.json, with when it ran, on what code and why it failed. The tests of this file
+// run one after another in one worker, and a failed test restarts the worker, so the file, not memory, carries the
+// summary from one to the next.
 function record(key: string, comparison: Comparison & { blocked: string[] }) {
   const file = join(dirname(dirname(comparison.board)), "summary.json");
   const summary = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-  const { error: _, ...kept } = comparison;
-  summary[key] = kept;
+  summary[key] = { ...comparison, at: new Date().toISOString(), code: compared };
   writeFileSync(file, `${JSON.stringify(summary, null, 2)}\n`);
 }
 

@@ -123,8 +123,13 @@ export function Json({ value, label }: { value: unknown; label: string }) {
 // A state in words behind its dot (the design's 状态和标签): the tone says how much attention it needs, never alone.
 const tones = { neutral: "neutral", good: "ok", warn: "warn", bad: "bad" } as const;
 
-export function State({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) {
-  return <StatusDot tone={tones[tone]}>{children}</StatusDot>;
+// tinted colours the words by the tone too, as the design's tables do (StatusDot tinted).
+export function State({ tone, tinted, children }: { tone: keyof typeof tones; tinted?: boolean; children: ReactNode }) {
+  return (
+    <StatusDot tone={tones[tone]} tinted={tinted}>
+      {children}
+    </StatusDot>
+  );
 }
 
 // FilterBar narrows a list by what is typed; the filters live in the address, so a reload, the back button and a link
@@ -215,14 +220,17 @@ export function ChoiceFilter({
   );
 }
 
-// NewButton is the button that opens a dialog for making a thing, shown to a session that may make it.
+// NewButton is the button that opens a dialog for making a thing, shown to a session that may make it. In a card's head
+// it is the card's small secondary button (adCard's right), not the page's primary one.
 export function NewButton({
   permission,
   label,
+  inCard = false,
   children,
 }: {
   permission: string;
   label: string;
+  inCard?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const allowed = can(useSession(), permission);
@@ -232,7 +240,12 @@ export function NewButton({
   }
   return (
     <>
-      <ActionButton variant="pri" icon="plus" onClick={() => setOpen(true)}>
+      <ActionButton
+        variant={inCard ? "sec" : "pri"}
+        size={inCard ? "sm" : "md"}
+        icon="plus"
+        onClick={() => setOpen(true)}
+      >
         {label}
       </ActionButton>
       {open ? children(() => setOpen(false)) : null}

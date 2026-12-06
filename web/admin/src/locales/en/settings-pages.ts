@@ -24,6 +24,7 @@ export default {
     entry: "Sign-up",
     bot: "Preventing bulk sign-up",
     domains: "Email domains",
+    verification: "Email verification",
     codes: "Registration codes",
     codesLede: "When sign-up is invite only, a valid code is needed to register",
   },
@@ -42,7 +43,6 @@ export default {
   },
   mail: {
     service: "Mail service",
-    serviceLede: "Verification codes, balance reminders, alerts and plan-expiry notices are all sent from here",
   },
   gateway: {
     reserve: "Credit reserve",

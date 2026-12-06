@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ActionButton } from "./action-button";
-import { Tag } from "./tag";
+import s from "./secret-field.module.css";
+import { StatusDot } from "./status-dot";
 import { TextBox } from "./text-box";
 
 // SecretField is a write-only setting in its row (the secret setting and adA_secret in admin_set.js): what is saved is
@@ -46,9 +47,11 @@ export function SecretField({
   }
   return (
     <>
-      <Tag tone={isSet ? "ok" : "neutral"} dot>
-        {isSet ? setLabel : unsetLabel}
-      </Tag>
+      <span className={s.state}>
+        <StatusDot tone={isSet ? "ok" : "neutral"} small>
+          {isSet ? setLabel : unsetLabel}
+        </StatusDot>
+      </span>
       <ActionButton size="sm" disabled={disabled} onClick={() => setReplacing(true)}>
         {replaceLabel}
       </ActionButton>

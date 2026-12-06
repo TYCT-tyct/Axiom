@@ -431,35 +431,45 @@ const handlers: Handler<AdminState>[] = [
     ofSite(state, params.site_id, { name: "Axiom", registration: "invite", name_editable: true }),
   ),
   route("get", `${base}/sites/{site_id}/system-settings/payments`, reads("sites.manage"), ({ params, state }) =>
-    ofSite(state, params.site_id, {
-      open: true,
-      credits_min: { amount: "1000000000", currency: "USD" },
-      credits_max: { amount: "10000000000000", currency: "USD" },
-      top_up_buffer_ppm: 20000,
-    }),
+    ofSite(
+      state,
+      params.site_id,
+      state.paymentSettings ?? {
+        open: true,
+        credits_min: { amount: "1000000000", currency: "USD" },
+        credits_max: { amount: "10000000000000", currency: "USD" },
+        top_up_buffer_ppm: 20000,
+      },
+    ),
   ),
   route("get", `${base}/sites/{site_id}/sign-in`, reads("sites.manage"), ({ params, state }) =>
-    ofSite(state, params.site_id, {
-      login_domain: "login.example.com",
-      passkeys: true,
-      providers: [
-        { provider: "github", client_id: "Iv1.0123456789abcdef", configured: true },
-        { provider: "google", configured: false },
-        { provider: "linuxdo", configured: false },
-      ],
-    }),
+    ofSite(
+      state,
+      params.site_id,
+      state.signIn ?? {
+        login_domain: "login.example.com",
+        passkeys: true,
+        providers: [
+          { provider: "github", client_id: "Iv1.0123456789abcdef", configured: true },
+          { provider: "google", configured: false },
+          { provider: "linuxdo", configured: false },
+        ],
+      },
+    ),
   ),
-  route("get", `${base}/settings/mail`, reads("sites.manage"), () =>
-    ok({
-      enabled: true,
-      host: "smtp.example.com",
-      port: 465,
-      username: "mailer@example.com",
-      from: "Axiom <noreply@example.com>",
-      has_password: true,
-      restart_required: false,
-      source: "database",
-    }),
+  route("get", `${base}/settings/mail`, reads("sites.manage"), ({ state }) =>
+    ok(
+      state.mail ?? {
+        enabled: true,
+        host: "smtp.example.com",
+        port: 465,
+        username: "mailer@example.com",
+        from: "Axiom <noreply@example.com>",
+        has_password: true,
+        restart_required: false,
+        source: "database",
+      },
+    ),
   ),
   route("get", `${base}/settings/admin-actions`, reads("sites.manage"), () => ok({ reason_required: true })),
   route("get", `${base}/tiers`, reads("users.view"), ({ state }) => ok({ data: state.tiers })),

@@ -417,12 +417,15 @@ export function DraftRow<K extends SettingKey>({
   drafts,
   setting,
   note,
+  wrap,
   children,
 }: {
   drafts: SettingDrafts<K>;
   setting: K;
   // A line under the row's words, such as the preset's 推荐 for it.
   note?: ReactNode;
+  // The control under the words, at the row's width (SettingRow).
+  wrap?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -450,6 +453,7 @@ export function DraftRow<K extends SettingKey>({
         onReset: () => drafts.revert(setting),
       }}
       flash={drafts.flash(setting)}
+      wrap={wrap}
     >
       {children}
     </SettingRow>

@@ -181,6 +181,13 @@
   color: var(--t2);
 }
 
+/* In a card's head, at its top right (the admin's .adleg): marks of 8px with a 2px corner, 6px from their words. */
+.headLegend {
+  composes: legend;
+  margin: 0;
+  gap: 16px;
+}
+
 .legend li,
 .tip span {
   display: inline-flex;
@@ -270,4 +277,13 @@
     min-width: 150px;
     left: clamp(75px, calc(var(--x) * 1%), calc(100% - 75px));
   }
+}
+
+/* After .legend's own, which the head's marks override. */
+.headLegend li {
+  gap: 6px;
+}
+
+.headLegend i {
+  border-radius: 2px;
 }

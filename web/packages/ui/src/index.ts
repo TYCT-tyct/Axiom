@@ -26,7 +26,7 @@ export { BoardTable } from "./components/board-table";
 export { BrandSwatch } from "./components/brand-swatch";
 export { ButtonRow } from "./components/button-row";
 export { Card } from "./components/card";
-export { BarChart, LineChart, SeriesHeads } from "./components/chart";
+export { BarChart, ChartLegend, LineChart, SeriesHeads } from "./components/chart";
 export { ChipField } from "./components/chip-field";
 export { CodeBlock } from "./components/code-block";
 export {

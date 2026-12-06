@@ -21,7 +21,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "./change";
 import { Code, Facts } from "./parts";
-import { percentOfRatio } from "./pricing/ratio";
 import { searchSettingsQuery } from "./queries";
 import { PageScope, SettingsCard } from "./setting-rows";
 
@@ -176,6 +175,13 @@ function Engines({ view, choose }: { view: Settings; choose: (open: Open) => voi
   );
 }
 
+// timesOf is how many times the cost a user pays at a markup (a cost-plus ratio, internal/websearch scaleEnginePrices: the
+// price is the cost times one plus it), in exact decimal text: 0.2 is 1.2.
+function timesOf(markup: string) {
+  const [whole = "0", fraction = ""] = markup.split(".");
+  return fraction ? `${BigInt(whole) + 1n}.${fraction}` : String(BigInt(whole) + 1n);
+}
+
 // One engine: its name and address, what it costs, and its switch, test and change. A node of the single-backend contract
 // has no switch to turn.
 function EngineRow({
@@ -195,25 +201,19 @@ function EngineRow({
       title={
         <>
           {engine.name}
-          {engine.default ? (
-            <>
-              {" "}
-              <Reminder kind="default" />
-            </>
-          ) : null}
+          {engine.default ? <Reminder kind="default" /> : null}
         </>
       }
-      detail={
-        <>
-          <Code>{engine.url}</Code>
-          <br />
-          {t("settings.search.meta", {
-            cost: engine.cost_per_search,
-            extra: engine.cost_per_extra_result,
-            markup: percentOfRatio(engine.markup),
-          })}
-        </>
-      }
+      detail={<Code>{engine.url}</Code>}
+      meta={[
+        t("settings.search.metaCost", { cost: engine.cost_per_search }),
+        Number(engine.cost_per_extra_result)
+          ? t("settings.search.metaExtra", { extra: engine.cost_per_extra_result })
+          : "",
+        t("settings.search.metaTimes", { times: timesOf(engine.markup) }),
+      ]
+        .filter(Boolean)
+        .join(t("settings.search.metaJoin"))}
     >
       <Switch
         label={t(engine.enabled ? "settings.search.disableNamed" : "settings.search.enableNamed", {

@@ -17,8 +17,8 @@ function stepped(
   return next.toFixed(decimals);
 }
 
-// NumberField is a setting's number in its row (.adinp with inputmode decimal in admin_set.js): right aligned, with an
-// optional prefix and unit inside the box. Up and down step it (by default one unit of its last decimal), Shift for ten
+// NumberField is a setting's number in its row (.adinp with inputmode decimal in admin_set.js), with an optional prefix
+// and unit inside the box: right aligned against a unit, else from the left. Up and down step it (by default one unit of its last decimal), Shift for ten
 // steps. The value is the typed text, so a half-typed number is never rewritten; checking it is the page's. The row
 // names the setting, so label is the field's accessible name, not a visible label.
 export function NumberField({
@@ -31,6 +31,7 @@ export function NumberField({
   step = 10 ** -decimals,
   min,
   max,
+  width,
   invalid = false,
   disabled = false,
 }: {
@@ -43,6 +44,8 @@ export function NumberField({
   decimals?: number;
   min?: number;
   max?: number;
+  // The box's width in pixels, for a number longer than the 88 or 104 it has by its unit.
+  width?: number;
   invalid?: boolean;
   disabled?: boolean;
 }) {
@@ -55,7 +58,15 @@ export function NumberField({
     onChange(next);
   };
   return (
-    <label className={classes(s.root, (unit?.length ?? 0) > 2 && s.long, invalid && s.invalid)}>
+    <label
+      className={classes(
+        s.root,
+        (unit?.length ?? 0) > 2 && s.long,
+        width !== undefined && s.sized,
+        invalid && s.invalid,
+      )}
+      style={width === undefined ? undefined : ({ "--w": `${width}px` } as Record<`--${string}`, string>)}
+    >
       {prefix ? <span className={s.prefix}>{prefix}</span> : null}
       <input
         className={s.input}
