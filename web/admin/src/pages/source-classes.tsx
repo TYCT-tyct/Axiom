@@ -108,19 +108,7 @@ function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: 
     {
       key: "name",
       header: t("sourceClasses.colName"),
-      cell: (item: Class) => (
-        <Named
-          name={nameOf(item, chinese)}
-          avatar={false}
-          tags={
-            <>
-              {item.system ? <Tag>{t("sourceClasses.system")}</Tag> : null}
-              {item.fallback ? <Tag>{t("sourceClasses.fallback")}</Tag> : null}
-            </>
-          }
-          sub={chinese ? item.name : item.name_zh || item.description || t("sourceClasses.noDescription")}
-        />
-      ),
+      cell: (item: Class) => <ClassName item={item} chinese={chinese} />,
     },
     {
       key: "slug",
@@ -159,6 +147,24 @@ function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: 
         ),
     },
   ];
+}
+
+// A class's name with its English one under it, and the tags of a built-in class and of the fallback.
+function ClassName({ item, chinese }: { item: Class; chinese: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <Named
+      name={nameOf(item, chinese)}
+      avatar={false}
+      tags={
+        <>
+          {item.system ? <Tag>{t("sourceClasses.system")}</Tag> : null}
+          {item.fallback ? <Tag>{t("sourceClasses.fallback")}</Tag> : null}
+        </>
+      }
+      sub={chinese ? item.name : item.name_zh || item.description || t("sourceClasses.noDescription")}
+    />
+  );
 }
 
 function nameOf(item: Class, chinese: boolean) {

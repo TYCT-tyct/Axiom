@@ -171,16 +171,21 @@ function PricesTable({
           width: 90,
           header: "",
           align: "end",
-          cell: (row) =>
-            manage && standingOf(row) === "waiting" && row.candidate_id ? (
-              <ActionButton size="sm" onClick={() => onPublish(row)}>
-                {t("pricing.publish.short")}
-              </ActionButton>
-            ) : null,
+          cell: (row) => (manage ? <PublishButton row={row} onPublish={onPublish} /> : null),
         },
       ]}
     />
   );
+}
+
+// 发布 on a row whose price waits as it is, with something to publish.
+function PublishButton({ row, onPublish }: { row: Publication; onPublish: (row: Publication) => void }) {
+  const { t } = useTranslation();
+  return standingOf(row) === "waiting" && row.candidate_id ? (
+    <ActionButton size="sm" onClick={() => onPublish(row)}>
+      {t("pricing.publish.short")}
+    </ActionButton>
+  ) : null;
 }
 
 // A cost or a margin is of one endpoint. A model that runs on several has one for each, which its drawer lists; here
