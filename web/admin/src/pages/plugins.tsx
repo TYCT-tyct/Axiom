@@ -1,11 +1,12 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, LoadMore, useSession } from "@axiom/app";
 import { AdminCard, AdminSegment, DataTable, DrawerFacts, PageTabs, TableToolbar } from "@axiom/boards/ds";
-import { ActionButton, DataState, EmptyState, Glyph, StatusDot, useFormat } from "@axiom/ui";
+import { ActionButton, DataState, EmptyState, StatusDot, useFormat } from "@axiom/ui";
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CardGrid, PluginCardFrame, SectionHeading } from "../../../packages/boards/src/ds-admin-supply";
 import { useCallColumns } from "../call-columns";
 import { CallDrawer } from "../call-drawer";
 import { pluginStatsQuery } from "../content-queries";
@@ -102,13 +103,13 @@ function Overview({ stats }: { stats: UseQueryResult<AdminSchemas["PluginStats"]
       {hasStats ? (
         <DataState query={stats}>
           {(data) => (
-            <div className="adg adg11">
+            <CardGrid>
               {adminPlugins
                 .flatMap((plugin) => data.plugins.find((stat) => stat.plugin === plugin) ?? [])
                 .map((stat) => (
                   <PluginCard key={stat.plugin} stat={stat} />
                 ))}
-            </div>
+            </CardGrid>
           )}
         </DataState>
       ) : null}
@@ -152,21 +153,21 @@ function PluginCard({ stat }: { stat: Stat }) {
   const name = t(`calls.plugin.${stat.plugin}`);
   const points = stat.hours.map((hour) => ({ at: new Date(hour.at), calls: hour.calls }));
   return (
-    <section className="qcard adplug" aria-label={name}>
-      <div className="qch">
-        <div className="adplh">
-          <span className="adpli">
-            <Glyph name={stat.plugin === "web" ? "search" : "docs"} />
-          </span>
-          <div>
-            <h2>{name}</h2>
-            <p>{t(`plugins.what.${stat.plugin}`)}</p>
-          </div>
-        </div>
-        {setup && (
+    <PluginCardFrame
+      title={name}
+      icon={stat.plugin === "web" ? "search" : "docs"}
+      description={t(`plugins.what.${stat.plugin}`)}
+      status={
+        setup && (
           <StatusDot tone={setup.name ? "ok" : "warn"}>{t(setup.name ? "plugins.ok" : "plugins.notSet")}</StatusDot>
-        )}
-      </div>
+        )
+      }
+      settings={
+        <ActionButton asChild>
+          <Link to={settingsOf[stat.plugin]}>{t("plugins.settings")}</Link>
+        </ActionButton>
+      }
+    >
       <PluginTotal
         requests={t("plugins.requests")}
         total={stat.calls}
@@ -199,12 +200,7 @@ function PluginCard({ stat }: { stat: Stat }) {
           ...(setup?.name ? [[t(`plugins.setup.${stat.plugin}`), setup.name] as const] : []),
         ]}
       />
-      <div className="adplf">
-        <ActionButton asChild>
-          <Link to={settingsOf[stat.plugin]}>{t("plugins.settings")}</Link>
-        </ActionButton>
-      </div>
-    </section>
+    </PluginCardFrame>
   );
 }
 
@@ -262,7 +258,7 @@ function Recent() {
   if (notBuilt(calls.error)) return null;
   return (
     <>
-      <h2 className="adsh">{t("plugins.recent")}</h2>
+      <SectionHeading>{t("plugins.recent")}</SectionHeading>
       <TableToolbar<Result>
         label={t("plugins.recent")}
         search={{ label: t("plugins.searchLabel"), value: text, onChange: setText }}

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LineList } from "../../../packages/boards/src/ds-admin-supply";
 import { ChangeDialog, isProblem, type Problem, useSnapshot } from "../change";
 import { Code, ListTime, Named } from "../parts";
 import { sourceClassesQuery } from "../queries";
@@ -296,17 +297,12 @@ function EditorFields({ current }: { current?: Class }) {
       {current && (
         <DrawerSection title={t("sourceClasses.lines")}>
           {current.lines?.length ? (
-            <ul className="adlist flat">
-              {current.lines.map((line) => (
-                <li className="adli" key={line.codename}>
-                  <span className="adln">{line.codename}</span>
-                  <span className="adlit">
-                    <b>{line.name}</b>
-                    <span>{t("sourceClasses.endpoints", { count: line.endpoints })}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <LineList
+              lines={current.lines.map((line) => ({
+                ...line,
+                detail: t("sourceClasses.endpoints", { count: line.endpoints }),
+              }))}
+            />
           ) : (
             <p>{t(current.lines ? "sourceClasses.noLines" : "sourceClasses.awaitingSnapshot")}</p>
           )}

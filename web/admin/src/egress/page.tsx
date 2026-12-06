@@ -1,10 +1,11 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { DataTable } from "@axiom/boards/ds";
+import { AdminCard, CellTitle, DataTable } from "@axiom/boards/ds";
 import { ActionButton, Cluster, DataState, ForbiddenState, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AdminEmpty } from "../../../packages/boards/src/ds-admin-supply";
 import en from "../locales/en/egress";
 import zh from "../locales/zh/egress";
 import { Code, PageBody, State } from "../parts";
@@ -46,17 +47,11 @@ function Proxies({ manage }: { manage: boolean }) {
   ) : undefined;
   return (
     <PageBody title={t("egress.title")} actions={proxies.length ? add : undefined}>
-      <section className={proxies.length ? "qcard flush adtc" : "qcard"}>
+      <AdminCard layout={proxies.length ? "table" : "plain"}>
         <DataState
           query={list}
           isEmpty={(view) => view.data.length === 0}
-          empty={
-            <div className="stb adstb">
-              <h2>{t("egress.empty.title")}</h2>
-              <p>{t("egress.empty.body")}</p>
-              {add && <div className="stba">{add}</div>}
-            </div>
-          }
+          empty={<AdminEmpty title={t("egress.empty.title")} description={t("egress.empty.body")} action={add} />}
         >
           {(view) => (
             <ProxyTable
@@ -67,7 +62,7 @@ function Proxies({ manage }: { manage: boolean }) {
             />
           )}
         </DataState>
-      </section>
+      </AdminCard>
       {editing && <ProxyDialog editing={editing} proxies={proxies} exits={exits} close={() => setEditing(undefined)} />}
     </PageBody>
   );
@@ -161,7 +156,7 @@ function ProxyName({ proxy }: { proxy: Proxy }) {
   const { t } = useTranslation();
   return (
     <>
-      <b className="adb">{proxy.name}</b> <Code>{proxy.id}</Code>
+      <CellTitle>{proxy.name}</CellTitle> <Code>{proxy.id}</Code>
       {proxy.fallback_id && (
         <Text size="sm" tone="muted">
           {t("egress.fallbackIs", { id: proxy.fallback_id })}

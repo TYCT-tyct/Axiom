@@ -1,6 +1,6 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, useErrors, useSession } from "@axiom/app";
-import { Dialog } from "@axiom/boards/ds";
+import { AdminCard, Dialog } from "@axiom/boards/ds";
 import {
   ActionButton,
   boardMedia,
@@ -22,6 +22,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CardGrid } from "../../../packages/boards/src/ds-admin-supply";
 import { ChangeDialog, type Problem, useSnapshot } from "../change";
 import { paymentCurrencies } from "../credit-read";
 import { exchangeHistoryQuery, exchangeRatesQuery } from "../finance-queries";
@@ -95,34 +96,33 @@ function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (p
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <div className="adg adg11">
+    <CardGrid>
       {rows.map((row) => {
         const read = way(row);
         return (
-          <section className="qcard adfx" key={row.id} aria-labelledby={row.id}>
-            <div className="qch">
-              <div>
-                <h2 id={row.id}>{`${read.from} → ${read.to}`}</h2>
-                <p>
-                  {t("exchangeRates.versionOf", {
-                    version: format.number(row.version),
-                    by: row.created_by,
-                    at: format.shortDateTime(new Date(row.created_at)),
-                    source: sourceName(t, row.source),
-                  })}
-                </p>
-              </div>
-              {manage && (
+          <AdminCard
+            key={row.id}
+            layout="exchange"
+            title={`${read.from} → ${read.to}`}
+            lede={t("exchangeRates.versionOf", {
+              version: format.number(row.version),
+              by: row.created_by,
+              at: format.shortDateTime(new Date(row.created_at)),
+              source: sourceName(t, row.source),
+            })}
+            actions={
+              manage && (
                 <ActionButton size="sm" onClick={() => open({ kind: "edit", pair: row })}>
                   {t("exchangeRates.edit")}
                 </ActionButton>
-              )}
-            </div>
+              )
+            }
+          >
             <Recent rate={row} read={read} onHistory={() => open({ kind: "history", pair: row })} />
-          </section>
+          </AdminCard>
         );
       })}
-    </div>
+    </CardGrid>
   );
 }
 
