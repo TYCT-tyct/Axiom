@@ -26,6 +26,8 @@ export type Comparison = {
   // The share of the viewport the rulings excuse: the union of every ruled box of both sides, all of which are blanked
   // on both shots, and of the ruled canvases.
   excusedShare: number;
+  // The share the blanked boxes of the rulings without a wide cover together: what of the page is not compared here.
+  blankedShare: number;
   // The rulings over maxRulingShare without a wide, each with its share: what fails the comparison for its size.
   overCap?: string[];
   rulings: string[];
@@ -73,6 +75,11 @@ async function rects(page: Page, ruling: Ruling, side: "board" | "page"): Promis
 // row height, padding, dot and word inside: a narrow ruling (one column, one value) or the board's data in the mock
 // keeps them compared. 12% is about a 1440 board's settings card.
 export const maxRulingShare = 0.12;
+
+// The most of the viewport a scene's rulings without a wide may blank together. Under the per-ruling cap, several narrow
+// rulings could still blank a whole page between them (a site screen did, 99%); then nothing of it is compared. Canvas
+// rulings are not counted: they swap only a bitmap, and what is drawn above it is still compared.
+export const maxSceneShare = 0.4;
 
 // covered is the share of a width x height viewport that the union of boxes covers, counted by the centres of 4px cells:
 // within a percent of the exact area, enough to hold a cap of whole percents.
@@ -245,6 +252,7 @@ async function diffLocations(page: Page, diff: string) {
 export async function compare(board: Page, page: Page, scene: Ruling[], key: string, info: TestInfo) {
   const blanks: Rect[] = [];
   const excused: Rect[] = [];
+  const blanked: Rect[] = [];
   const faults: string[] = [];
   const overCap: string[] = [];
   const { width, height } = page.viewportSize() as { width: number; height: number };
@@ -255,6 +263,7 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
     const boxes = [...sides[0], ...sides[1], ...(await canvasRects(board, ruling, "board"))];
     boxes.push(...(await canvasRects(page, ruling, "page")));
     excused.push(...boxes);
+    if (!ruling.wide) blanked.push(...sides[0], ...sides[1]);
     const share = covered(boxes, width, height);
     if (share > maxRulingShare && !ruling.wide) {
       overCap.push(`${(share * 100).toFixed(1)}% ${ruling.basis}`);
@@ -274,6 +283,12 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
   const actual = await shot(page, blanks, canvases("page"));
   const result = await compareShots(reference, actual, key, info, scene, page);
   result.excusedShare = covered(excused, width, height);
+  result.blankedShare = covered(blanked, width, height);
+  if (result.blankedShare > maxSceneShare) {
+    faults.push(
+      `the rulings blank ${(result.blankedShare * 100).toFixed(1)}% of the viewport together, over the ${maxSceneShare * 100}% a scene may: give the mock the board's data or fix the page, so less is left uncompared`,
+    );
+  }
   if (overCap.length) result.overCap = overCap;
   if (faults.length) result.error = [result.error, ...faults].filter(Boolean).join("\n");
   return result;
@@ -301,6 +316,7 @@ async function compareShots(
     differentPixels: 0,
     differentRatio: 0,
     excusedShare: 0,
+    blankedShare: 0,
     rulings: scene.map((ruling) => ruling.basis),
   };
   mkdirSync(dirname(reference), { recursive: true });

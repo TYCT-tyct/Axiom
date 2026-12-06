@@ -18,9 +18,10 @@ type Region = { selector: string } | { canvas: string } | { x: number; y: number
 // columns: the ruling names a table column whose content is the product's, which in an auto-layout table shares out the
 // table's width differently and so moves every other column; the board's table then takes the page's column widths
 // (compare.ts), so the other columns, their rows and cells are still compared where the page draws them.
-// wide: where the region is compared instead, for a ruling whose boxes cover more of the viewport than compare.ts allows
-// one ruling (the console shell excuses the page in its frame, which each page's own scene compares). Without it such a
-// ruling fails the comparison: a region that large hides the drawing of everything in it.
+// wide: where the region is compared instead, starting with the spec file that compares it ("fx.spec.ts: ..."), for a
+// ruling whose boxes cover more of the viewport than compare.ts allows one ruling (the console shell excuses the page in
+// its frame, which each page's own scene compares). Without it such a ruling fails the comparison: a region that large
+// hides the drawing of everything in it. design-compare.spec.ts checks that the spec exists.
 // widths: the viewport widths the ruling applies at, where the region exists only in some of the boards' layouts (the
 // desktop bar's key hint, the desktop's filter column).
 export type Ruling = {
@@ -70,7 +71,7 @@ const pageScenes = [
 const shell: Ruling[] = [
   {
     basis: "the page in the frame is compared in its own scene",
-    wide: "each console page's own scene (consolePages and the request presets in design-map.ts)",
+    wide: "design.spec.ts: each console page's own scene (consolePages and the request presets in design-map.ts)",
     ...both(".qpages"),
   },
   ...frame,
