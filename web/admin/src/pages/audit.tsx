@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { IdText, Mono, PageHead, Text } from "@axiom/ui";
+import { IdText, Mono, PageHead, Text, Tooltip } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -125,13 +125,6 @@ function Actor({ entry }: { entry: Entry }) {
   );
 }
 
-// A free text cut to one line, the whole of it in its title (the design's .adell).
-const Cut = ({ text }: { text: string }) => (
-  <span className={s.ell} title={text}>
-    {text}
-  </span>
-);
-
 function useColumns(): Columns<Entry> {
   const { t } = useTranslation();
   return [
@@ -143,14 +136,18 @@ function useColumns(): Columns<Entry> {
       header: t("audit.col.target"),
       from: "sm",
       cell: (entry) =>
-        entry.target_id ? <Cut text={[entry.target_kind, entry.target_id].filter(Boolean).join(" ")} /> : "—",
+        entry.target_id ? (
+          <Tooltip text={[entry.target_kind, entry.target_id].filter(Boolean).join(" ")} width={220} />
+        ) : (
+          "—"
+        ),
     },
     {
       key: "reason",
       header: t("audit.col.reason"),
       from: "lg",
       muted: true,
-      cell: (entry) => (entry.reason ? <Cut text={entry.reason} /> : null),
+      cell: (entry) => (entry.reason ? <Tooltip text={entry.reason} width={220} /> : null),
     },
   ];
 }

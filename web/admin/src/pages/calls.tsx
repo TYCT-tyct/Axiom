@@ -17,7 +17,7 @@ import { Freshness } from "../monitor-tabs";
 import type { CallsEmptyKind } from "../overview";
 import { callsArchivedWhole, callsCoverage, callsEmptyKind, lastDay } from "../overview";
 import { usePanelSteps } from "../panel-steps";
-import { ChoiceFilter, FilterBar, PageBody, ShortId, text, toInstant, toLocalInput } from "../parts";
+import { ChoiceFilter, FilterBar, PageBody, text, toInstant, toLocalInput } from "../parts";
 import { adminPlugins, callPlugin } from "../plugins";
 import { logRetentionQuery } from "../policy-queries";
 import { adminCallsQuery, overviewQuery } from "../queries";
@@ -408,16 +408,11 @@ function useCallsColumns(): Columns<Call> {
   const format = useFormat();
   const { at, id, account, model } = useCallColumns();
   // The design's columns, where the plugins stand in the line's place and how long a call took in the first token's: the
-  // summary has neither a line nor a first token (AdminCallSummary). The account shows from a tablet, as the design's,
-  // by the end of its ID (the drawer has the whole of it to copy).
+  // summary has neither a line nor a first token (AdminCallSummary). The account shows from a tablet, as the design's.
   return [
     at,
     id,
-    {
-      ...account,
-      from: "sm",
-      cell: (call) => <ShortId id={call.account_id} />,
-    },
+    { ...account, from: "sm" },
     model,
     { key: "plugins", header: t("calls.col.plugins"), from: "lg", cell: (call) => <PluginRuns call={call} /> },
     {

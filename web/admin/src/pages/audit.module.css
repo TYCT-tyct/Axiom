@@ -6,13 +6,3 @@
   max-width: 180px;
   white-space: nowrap;
 }
-
-/* A long target or reason cut to one line (the design's .adell); the whole of it is in the tip. */
-.ell {
-  display: inline-block;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-}
