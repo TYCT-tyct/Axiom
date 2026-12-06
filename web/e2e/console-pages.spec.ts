@@ -219,6 +219,26 @@ test.describe("API keys", () => {
     await expect(open).toBeFocused();
   });
 
+  test("a quick amount and a reset period make the limit the board's dialog describes", async ({ page }) => {
+    const state = await mockConsole(page);
+    signedInAs(state);
+    await page.goto("/console/keys");
+    await page.getByRole("button", { name: "新建 Key" }).click();
+    const dialog = page.getByRole("dialog", { name: "新建 Key" });
+    await dialog.getByLabel("名称").fill("Metered");
+    await dialog.getByText("US$100", { exact: true }).click();
+    await dialog.getByRole("button", { name: /^更多限制/ }).click();
+    await dialog.getByLabel("重置周期").selectOption("monthly");
+    await expect(dialog.getByText("每月额度", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("每月重置，所有模型，不过期，任何 IP")).toBeVisible();
+    await dialog.getByRole("button", { name: "创建", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "复制你的 Key" })).toBeVisible();
+    expect(state.keys.find((key) => key.name === "Metered")).toMatchObject({
+      spend_limit: { amount: "100000000000" },
+      limit_reset: "monthly",
+    });
+  });
+
   test("a new key shows its text once, in a dialog that stays until the user is done", async ({ page }) => {
     const errors = collectErrors(page);
     const state = await mockConsole(page);
@@ -228,6 +248,7 @@ test.describe("API keys", () => {
 
     await page.getByRole("button", { name: "新建 Key" }).click();
     await page.getByRole("dialog", { name: "新建 Key" }).getByLabel("名称").fill("Deploy bot");
+    await page.getByRole("radiogroup", { name: "花费额度" }).getByText("自己填").click();
     await page.getByLabel(/花费上限/).fill("2.5");
     // the models are among the limits the dialog folds under 更多限制
     await page.getByText("更多限制", { exact: true }).click();

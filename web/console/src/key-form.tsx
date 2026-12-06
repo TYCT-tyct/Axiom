@@ -4,7 +4,6 @@ import {
   Button,
   CheckField,
   Cluster,
-  Disclosure,
   FormError,
   Grid,
   moneyInput,
@@ -19,6 +18,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CreateFields } from "./key-create";
 import { balanceQuery, workspacePresetQueries } from "./queries";
 import { useWorkspaceChoice, useWorkspaces, WorkspaceField } from "./workspaces";
 import "./locales/lazy/keys";
@@ -54,7 +54,7 @@ function lines(text: string | undefined) {
   return entries.length > 0 ? entries : undefined;
 }
 
-type Invalid = "name" | "limit" | "expires" | "rate" | null;
+export type Invalid = "name" | "limit" | "expires" | "rate" | null;
 
 // The expiry the field says. A field the user did not touch says the key's own, to the second and as the API gave it:
 // the field holds only minutes, and what it would round to may be a time already past, which the API refuses for a
@@ -124,10 +124,21 @@ function readValues(
 }
 
 // ResetField is when a limit's count starts again, which a key's spend limit and a workspace's budget share.
-export function ResetField({ value }: { value: Schemas["LimitReset"] | undefined }) {
+export function ResetField({
+  value,
+  onChange,
+}: {
+  value: Schemas["LimitReset"] | undefined;
+  onChange?: (value: Schemas["LimitReset"] | "") => void;
+}) {
   const { t } = useTranslation();
   return (
-    <SelectField label={t("keys.form.reset")} name="limit_reset" defaultValue={value ?? ""}>
+    <SelectField
+      label={t("keys.form.reset")}
+      name="limit_reset"
+      defaultValue={value ?? ""}
+      onChange={onChange && ((event) => onChange(event.currentTarget.value as Schemas["LimitReset"] | ""))}
+    >
       <option value="">{t("keys.form.resetNever")}</option>
       {resets.map((reset) => (
         <option key={reset} value={reset}>
@@ -138,7 +149,7 @@ export function ResetField({ value }: { value: Schemas["LimitReset"] | undefined
   );
 }
 
-type Section = { apiKey?: Schemas["Key"]; error: unknown };
+export type Section = { apiKey?: Schemas["Key"]; error: unknown };
 
 // The currency a limit is in is the account's, which the balance tells; a limit already set also carries it. Without
 // one is where a limit is first set (or set again after it was cleared), so the field waits for the balance and says
@@ -185,7 +196,7 @@ function Limit({
 // The key's own request allowance per minute. Empty inherits the account's, and a user can only tighten it: the account's
 // effective one is the most it may be, which the form says when the key is read (a new key's form has no account figure
 // yet, so the server's refusal says it).
-function RateField({ apiKey, error, invalid }: Section & { invalid: Invalid }) {
+export function RateField({ apiKey, error, invalid }: Section & { invalid: Invalid }) {
   const { t } = useTranslation();
   const errors = useErrors();
   const account = apiKey?.account_rate_requests;
@@ -212,7 +223,7 @@ function RateField({ apiKey, error, invalid }: Section & { invalid: Invalid }) {
   );
 }
 
-function Restrictions({ apiKey, error }: Section) {
+export function Restrictions({ apiKey, error }: Section) {
   const { t } = useTranslation();
   const errors = useErrors();
   return (
@@ -251,7 +262,7 @@ function Restrictions({ apiKey, error }: Section) {
 // or no longer has it keeps the choice and its option, so a submit never falls back to the default the user moved
 // away from. Presets that could not be read at all leave the field out and the key keeps what it has. A management
 // key has no preset.
-function PresetField({ apiKey, error, scope }: Section & { scope: string | undefined }) {
+export function PresetField({ apiKey, error, scope }: Section & { scope: string | undefined }) {
   const { t } = useTranslation();
   const errors = useErrors();
   const queries = workspacePresetQueries(scope);
@@ -353,7 +364,12 @@ export function usePresetName() {
 
 // The expiry is asked when a key is made and when it is changed; emptied, a call key never expires, and a management key
 // must have one.
-function ExpiresField({ apiKey, error, invalid, management }: Section & { invalid: Invalid; management: boolean }) {
+export function ExpiresField({
+  apiKey,
+  error,
+  invalid,
+  management,
+}: Section & { invalid: Invalid; management: boolean }) {
   const { t } = useTranslation();
   const errors = useErrors();
   const hint = management ? "expiresHintManagement" : apiKey ? "expiresHintEdit" : "expiresHint";
@@ -369,18 +385,15 @@ function ExpiresField({ apiKey, error, invalid, management }: Section & { invali
   );
 }
 
-// MoreFields is what a key has besides its name and limit. The board's create dialog asks for those two and folds the
-// rest under 更多限制; the folded fields are still the form's, and one that holds a mistake opens the fold.
-function MoreFields({
+// Details is what a key has besides its name and limit; a new key's are folded away (key-create.tsx).
+export function Details({
   apiKey,
   error,
   invalid,
   management,
-  creating,
   presetScope,
-}: Section & { invalid: Invalid; management: boolean; creating: boolean; presetScope: string | undefined }) {
-  const { t } = useTranslation();
-  const fields = (
+}: Section & { invalid: Invalid; management: boolean; presetScope: string | undefined }) {
+  return (
     <>
       {management ? null : <PresetField key={presetScope} apiKey={apiKey} error={error} scope={presetScope} />}
       {management ? null : <RateField apiKey={apiKey} error={error} invalid={invalid} />}
@@ -388,16 +401,44 @@ function MoreFields({
       <ExpiresField apiKey={apiKey} error={error} invalid={invalid} management={management} />
     </>
   );
-  if (!creating) {
-    return fields;
+}
+
+// LimitAndDetails is the limit and what follows it: a new key's as the board's dialog folds them, a changed or
+// management key's in a line.
+function LimitAndDetails({
+  apiKey,
+  error,
+  invalid,
+  management,
+  creating,
+  presetScope,
+  currency,
+}: Section & {
+  invalid: Invalid;
+  management: boolean;
+  creating: boolean;
+  presetScope: string | undefined;
+  currency: ReturnType<typeof useCurrency>;
+}) {
+  const details = (
+    <Details apiKey={apiKey} error={error} invalid={invalid} management={management} presetScope={presetScope} />
+  );
+  if (creating) {
+    return (
+      <CreateFields
+        error={error}
+        invalid={invalid}
+        {...currency}
+        details={details}
+        resetField={(onChange) => <ResetField value={undefined} onChange={onChange} />}
+      />
+    );
   }
   return (
-    <Disclosure
-      summary={t("keys.form.more")}
-      open={invalid === "rate" || invalid === "expires" || Boolean(error) || undefined}
-    >
-      <Stack>{fields}</Stack>
-    </Disclosure>
+    <>
+      <Limit apiKey={apiKey} error={error} invalid={invalid} management={management} {...currency} />
+      {details}
+    </>
   );
 }
 
@@ -485,14 +526,14 @@ export function KeyForm({
           error={invalid === "name" ? t("keys.form.nameMissing") : errors.field(error, "name")}
         />
         {apiKey || management ? null : <WorkspaceField choice={choice} />}
-        <Limit apiKey={apiKey} error={error} invalid={invalid} management={management} {...currency} />
-        <MoreFields
+        <LimitAndDetails
           apiKey={apiKey}
           error={error}
           invalid={invalid}
           management={management}
           creating={creating}
           presetScope={presetScope}
+          currency={currency}
         />
         {apiKey ? (
           <CheckField
