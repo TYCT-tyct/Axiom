@@ -61,7 +61,9 @@ export const modelHref = (id: string, from: From) => `/models/${id}?from=${from}
 
 // BoardFrame is a models page in the website's frame: its title and lede, its content in the four states (a skeleton
 // while loading), and the
-// feedback line at its end, which opens the site's feedback form (the form sends the page's path with it).
+// feedback line at its end, which opens the site's feedback form (the form sends the page's path with it) and carries
+// the copyright and the credit for the Chinese font, so the frame adds no footer of its own (but for a failed read, whose
+// page has no such line).
 export function BoardFrame<T>({
   title,
   lede,
@@ -105,7 +107,7 @@ export function BoardFrame<T>({
   // The whole page is the read's: while it is on its way the page is its skeleton (title, lede, filters and actions are
   // figures and words of an answer not yet in), and when it fails the error is the page, its one h1.
   return (
-    <SiteShell>
+    <SiteShell footer={query.status === "error"}>
       <DataState query={query} page skeleton={<Placeholder>{frame(skeleton)}</Placeholder>}>
         {(data) => frame(children(data))}
       </DataState>

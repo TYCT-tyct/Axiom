@@ -233,7 +233,7 @@ export default {
     showTop: "Show the top {{count}} only",
     foot: "A number on this page is wrong, or something is unclear?",
     tell: "Tell us",
-    copyright: "© 2026 Axiom",
+    copyright: "© 2026 Axiom · Chinese text uses the MiSans font",
     line: {
       title: "Lines",
       lede: "{{count}} lines in all. A model runs on several of them and moves to the next one when a line fails.",

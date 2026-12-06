@@ -356,6 +356,6 @@ export default {
   feedback: {
     line: "页面上的数字有误，或者有地方看不懂？",
     link: "告诉我们",
-    copyright: "© {{year}} {{site}}",
+    copyright: "© {{year}} {{site}} · 本站中文使用了 MiSans 字体",
   },
 };
