@@ -61,11 +61,21 @@
   box-sizing: border-box;
   display: flex;
   align-items: baseline;
+  justify-content: space-between;
   gap: 12px;
-  min-height: 32px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: 6px;
   cursor: pointer;
   font-size: var(--fs14);
+  line-height: 20px;
   color: var(--t1);
+  transition: background-color var(--d-hover) var(--ease-in-water);
+}
+
+.toc:hover {
+  background: var(--hover);
 }
 
 .toc:focus-visible,
@@ -76,14 +86,18 @@
 }
 
 .name {
-  flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .note {
   font-style: normal;
+  flex: none;
   font-size: var(--fs12);
-  color: var(--t3);
+  line-height: 18px;
+  color: var(--t2);
 }
 
 .toc.changed .note {

@@ -1,4 +1,6 @@
 export default {
+  current: "Current versions",
+  unpublished: "Not published yet",
   history: "Publication history",
   empty: "No legal documents published",
   document: "{{kind}} · Version {{version}}",

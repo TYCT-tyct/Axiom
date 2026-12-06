@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { uuid } from "./admin-data.ts";
-import { close, dialog, done, open, send } from "./admin-page.ts";
+import { close, dialog, done, open, reviewButton, send } from "./admin-page.ts";
 import { apps } from "./apps.ts";
 import { words, zhText } from "./words.ts";
 
@@ -142,5 +142,21 @@ test("the source classes and the defaults are tabs of the page, and the old addr
   );
   await page.getByRole("tab", { name: zhText("routingPresets.tabs.defaults") }).click();
   await expect(page).toHaveURL(/\/routing\?tab=defaults$/);
-  await expect(page.getByRole("button", { name: words("routingPresets.limits.edit") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: words("routingPresets.limits.title") })).toBeVisible();
+});
+
+// The limits are rows of the page: a submit sends the numbers the server holds beside the one changed, so a field nobody
+// set stays left to the default in code.
+test("a limit row is submitted with the record's held values and nothing else", async ({ page }) => {
+  const read = page.waitForResponse((r) => r.request().method() === "GET" && r.url().endsWith("/routing-limits"));
+  await open(page, "/routing?tab=defaults");
+  const held = (await (await read).json()) as { limits: Record<string, unknown> };
+  await page.getByLabel(words("setting.routing.kept")).fill("60");
+  await reviewButton(page).click();
+  const write = page.waitForRequest(
+    (request) => request.method() === "PUT" && request.url().endsWith("/routing-limits"),
+  );
+  await send(page, "keep more versions");
+  const { limits } = (await write).postDataJSON() as { limits: Record<string, unknown> };
+  expect(limits).toEqual({ ...held.limits, kept_versions: 60 });
 });

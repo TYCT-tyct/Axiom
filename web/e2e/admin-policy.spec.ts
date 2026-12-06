@@ -116,16 +116,31 @@ test("the announcements page lists every announcement with where it stands, prev
 test("the legal page reads history and publishes a version in the chosen language", async ({ page }) => {
   const state = await open(page, "/legal-documents");
   await expect(page.getByText(words("legalDocs.version")).first()).toBeVisible();
-  await page.getByRole("button", { name: words("legalDocs.publish") }).click();
+  // A row's own button opens the dialog on that row's document and language; the one in the head opens it on the first.
+  // The current versions' last row is the privacy policy in English.
+  await page
+    .getByRole("row")
+    .nth(4)
+    .getByRole("button", { name: words("legalDocs.publish") })
+    .click();
+  await expect(dialog(page).locator("[name=kind]")).toHaveValue("privacy");
+  await expect(dialog(page).locator("[name=locale]")).toHaveValue("en");
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: words("legalDocs.publish") })
+    .first()
+    .click();
   await dialog(page).locator("[name=kind]").selectOption("privacy");
   await dialog(page).locator("[name=locale]").selectOption("en");
   await dialog(page).locator("[name=body]").fill("## Privacy\n\nVersion reviewed for publication.");
   await send(page, "publish the reviewed translation");
   await expect(done(page)).toBeVisible();
   await close(page);
+  // The version just published is now the current one of its row.
   await page
+    .getByRole("row")
+    .nth(4)
     .getByRole("button", { name: words("legalDocs.read") })
-    .first()
     .click();
   await expect(page.getByText("Version reviewed for publication.", { exact: false })).toBeVisible();
   await snapshot(page, "legal-documents");

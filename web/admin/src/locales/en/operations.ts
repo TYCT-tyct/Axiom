@@ -79,7 +79,7 @@ export default {
     unavailable: "This setting is not available on this node.",
     rev: "Rev {{rev}}",
     cap: {
-      title: "Money cap policies",
+      title: "Money caps",
       description:
         "Autonomous and hard limits for supplier top-ups, credit grants and refunds. Proposals above autonomous caps need approval; hard caps refuse outright.",
       new: "New cap policy",

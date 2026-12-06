@@ -24,7 +24,7 @@ import { useTranslation } from "react-i18next";
 import { useCallColumns } from "../call-columns";
 import { CallDrawer } from "../call-drawer";
 import { pluginStatsQuery } from "../content-queries";
-import { FileParserSettings } from "../file-parser-settings";
+import { FileParserSettings, TestParserButton } from "../file-parser-settings";
 import { emptyOf } from "../loaded-search";
 import enMonitor from "../locales/en/monitor";
 import zhMonitor from "../locales/zh/monitor";
@@ -34,7 +34,8 @@ import { usePanelSteps } from "../panel-steps";
 import { PageBody } from "../parts";
 import { type AdminPlugin, adminPlugins, notBuilt, pluginCallMatches } from "../plugins";
 import { adminCallsQuery, fileParserSettingsQuery, searchSettingsQuery } from "../queries";
-import { SearchSettings } from "../search-settings";
+import { AddEngineButton, SearchSettings } from "../search-settings";
+import { usePageScope } from "../setting-rows";
 import { PluginTotal } from "./plugin-bars";
 import bars from "./plugin-bars.module.css";
 
@@ -68,11 +69,21 @@ export default function Plugins() {
   const router = useRouter();
   const pathname = useLocation({ select: (location) => location.pathname });
   const tab = tabs.find((item) => pathname.endsWith(item.to)) ?? tabs[0];
+  const reach = usePageScope("platform");
   return (
     <PageBody>
       <PageHead
         title={t("shell.nav.plugins")}
-        actions={tab.key === "overview" ? <Freshness readAt={stats.dataUpdatedAt} read="plugin-stats" /> : undefined}
+        scope={tab.key === "overview" ? undefined : reach}
+        actions={
+          tab.key === "overview" ? (
+            <Freshness readAt={stats.dataUpdatedAt} read="plugin-stats" />
+          ) : tab.key === "web" ? (
+            <AddEngineButton />
+          ) : tab.key === "file" ? (
+            <TestParserButton />
+          ) : undefined
+        }
       />
       <PageTabs
         label={t("plugins.tabsLabel")}

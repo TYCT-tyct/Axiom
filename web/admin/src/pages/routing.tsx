@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { sourceClassesQuery } from "../queries";
 import { DefaultsTab } from "../routing/defaults-tab";
 import { PresetsTab } from "../routing/presets-tab";
+import { usePageScope } from "../setting-rows";
 import { Lazily } from "../suppliers/tabs";
 import { TabbedPage, useTabs } from "../tabbed-page";
 import SourceClasses from "./source-classes";
@@ -25,6 +26,7 @@ export default function Routing() {
   const [addingSource, setAddingSource] = useState(false);
   const classes = useQuery({ ...sourceClassesQuery, enabled: tab === "sources" });
   const full = (classes.data?.classes.length ?? 0) >= maxClasses;
+  const reach = usePageScope("platform");
   const tabs = useTabs(
     "/routing",
     [
@@ -53,6 +55,7 @@ export default function Routing() {
           </ActionButton>
         ) : undefined
       }
+      scope={tab === "defaults" ? reach : undefined}
     >
       {tab === "models" ? (
         <Lazily>

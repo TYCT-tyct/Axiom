@@ -1,6 +1,9 @@
 import type { AdminOperation } from "@axiom/api";
 import type { ParseKeys, TFunction } from "i18next";
 import type { Risk } from "./change-risk";
+import { pluginSettings } from "./plugin-settings";
+import { pricingSettings } from "./pricing/policy-settings";
+import { routingSettings } from "./routing/defaults-settings";
 
 // The settings pages of the admin (adSetDef in admin_core.js), by the name a registry entry and the palette use for
 // them; which route each one is, is nav.ts's.
@@ -15,7 +18,9 @@ export type SettingsPage =
   | "gateway"
   | "alerts"
   | "agent"
-  | "pricing";
+  | "pricing"
+  | "routing"
+  | "plugins";
 
 type Words = ParseKeys<"admin">;
 
@@ -34,17 +39,6 @@ export type SettingEntry = {
   label: Words;
   detail?: Words;
 };
-
-// The pricing policy's rows (pricing/price-policy.tsx): all money, all one write.
-const pricing = <K extends "floor" | "change" | "up" | "byok">(key: K) =>
-  ({
-    page: "pricing",
-    operation: "updatePricePolicy",
-    plain: true,
-    risk: "money",
-    label: `setting.pricing.${key}`,
-    detail: `setting.pricing.${key}Detail`,
-  }) as const;
 
 // Every setting edited in place on a settings page is declared once here (adF in admin_set.js): the page draws its row
 // from it, the palette finds it by name, and the submit dialog names it in the before and after and sends it by its
@@ -155,14 +149,12 @@ export const settingsRegistry = {
     operation: "updateSiteRegistration",
     plain: true,
     label: "setting.registration.burst",
-    detail: "setting.registration.burstDetail",
   },
   "registration.perHour": {
     page: "registration",
     operation: "updateSiteRegistration",
     plain: true,
     label: "setting.registration.perHour",
-    detail: "setting.registration.perHourDetail",
   },
   "registration.allow": {
     page: "registration",
@@ -274,7 +266,6 @@ export const settingsRegistry = {
     plain: true,
     risk: "money",
     label: "setting.payments.min",
-    detail: "setting.payments.amountDetail",
   },
   "payments.max": {
     page: "payments",
@@ -282,7 +273,6 @@ export const settingsRegistry = {
     plain: true,
     risk: "money",
     label: "setting.payments.max",
-    detail: "setting.payments.amountDetail",
   },
   "payments.buffer": {
     page: "payments",
@@ -309,7 +299,6 @@ export const settingsRegistry = {
     operation: "setMailSettings",
     plain: true,
     label: "setting.mail.port",
-    detail: "setting.mail.portDetail",
   },
   "mail.username": {
     page: "mail",
@@ -322,7 +311,6 @@ export const settingsRegistry = {
     secret: true,
     risk: "access",
     label: "setting.mail.password",
-    detail: "setting.mail.passwordDetail",
   },
   "mail.from": {
     page: "mail",
@@ -491,10 +479,9 @@ export const settingsRegistry = {
     risk: "money",
     label: "setting.agent.dailyModels",
   },
-  "pricing.floor": pricing("floor"),
-  "pricing.change": pricing("change"),
-  "pricing.up": pricing("up"),
-  "pricing.byok": pricing("byok"),
+  ...pricingSettings,
+  ...routingSettings,
+  ...pluginSettings,
 } as const satisfies Record<string, SettingEntry>;
 
 export type SettingKey = keyof typeof settingsRegistry;

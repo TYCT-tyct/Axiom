@@ -1,7 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { mockAdmin } from "./admin-api.ts";
 import { uuid } from "./admin-data.ts";
-import { unfold } from "./admin-page.ts";
+import { reviewButton, unfold } from "./admin-page.ts";
 import { adminUrl } from "./apps.ts";
 import type { MockData } from "./mock.ts";
 import { signedInAs } from "./mock-auth.ts";
@@ -84,6 +84,18 @@ async function routingPage(p: Page, suspended: boolean, tab = "") {
 }
 
 const routingSuspended: Scene = { name: "routing-suspended", signedIn: true, open: (p) => routingPage(p, true) };
+// The routing defaults page with one of its rows changed and the submit dialog open: what the old dialogs of the
+// default, the switch and the limits were.
+const routingRows = (name: string, suspended: boolean, change: (p: Page) => Promise<void>) =>
+  scene(
+    name,
+    (p) => routingPage(p, suspended, "?tab=defaults"),
+    async (p) => {
+      await change(p);
+      await reviewButton(p).click();
+    },
+  );
+
 const routingSwitch = (name: string, suspended: boolean, tab: string, ...buttons: string[]) =>
   scene(
     name,
@@ -272,6 +284,10 @@ const scenes: Scene[] = [
   view("settings", "settings/site"),
   view("settings-sign-in", "settings/sign-in"),
   unfolded("settings-registration", "settings/registration"),
+  view("settings-registration-folded", "settings/registration"),
+  view("settings-limits-folded", "settings/limits"),
+  view("alert-configuration-folded", "alert-configuration"),
+  view("settings-agent-folded", "settings/agent"),
   unfolded("settings-sessions", "settings/sessions"),
   unfolded("settings-limits", "settings/limits"),
   view("settings-payments", "settings/payments"),
@@ -286,17 +302,22 @@ const scenes: Scene[] = [
   view("routing", "routing"),
   view("routing-presets", "routing?tab=presets"),
   view("routing-source-classes", "routing?tab=sources"),
+  view("routing-defaults", "routing?tab=defaults"),
   routingSwitch("routing-preset-create", false, "", "routingPresets.createTitle.platform"),
   // The first preset with a name to open is the system's; the second is a default with keys bound (admin-routing.ts), so
   // its drawer says the order and its disable dialog says both.
   routingPreset("routing-preset"),
   routingPreset("routing-preset-edit", "routingPresets.order.rules"),
-  routingSwitch("routing-default", false, "?tab=defaults", "routingPresets.defaults.edit"),
+  routingRows("routing-default", false, async (p) => {
+    await p.getByLabel(words("setting.routing.siteDefault")).selectOption({ index: 1 });
+  }),
   routingPreset("routing-preset-disable", "routingPresets.disable"),
-  dialog("routing-limits", "routing?tab=defaults", "routingPresets.limits.edit"),
+  routingRows("routing-limits", false, (p) => p.getByLabel(words("setting.routing.kept")).fill("60")),
   routingSuspended,
-  routingSwitch("routing-suspend", false, "?tab=defaults", "routingPresets.suspension.suspend"),
-  routingSwitch("routing-resume", true, "?tab=defaults", "routingPresets.suspension.resume"),
+  routingRows("routing-suspend", false, (p) =>
+    p.getByRole("switch", { name: words("setting.routing.paused") }).click(),
+  ),
+  routingRows("routing-resume", true, (p) => p.getByRole("switch", { name: words("setting.routing.paused") }).click()),
   dialog("credit", `accounts/${acct(1)}`, "users.credit.open"),
   view("approvals", "approvals"),
   // The first approval is a credit grant with its caps, the third a sale price with its envelope (admin-operations.ts).

@@ -97,6 +97,12 @@ export default {
       "operations_agent.stop": "Stopped the operations agent",
       "cap_policy.set": "Set a cap policy",
       "cap_counters.repair": "Repaired the cap counters",
+      "file_parser_config.update": "Changed file parsing",
+      "search_engines.update": "Changed the search engines",
+      "routing.default.update": "Changed a routing default",
+      "routing.presets.suspend": "Suspended routing presets",
+      "routing.presets.resume": "Resumed routing presets",
+      "routing.limits.update": "Changed the routing preset limits",
     },
     actor: {
       user: "A person",

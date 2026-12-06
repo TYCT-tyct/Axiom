@@ -22,12 +22,7 @@ export default function PaymentSettings() {
   const { t } = useTranslation();
   return (
     <SiteContentPage title={t("shell.nav.payments")} scope="site">
-      {(siteId, currency) => (
-        <>
-          <Loaded siteId={siteId} currency={currency} />
-          <MerchantsCard siteId={siteId} currency={currency} />
-        </>
-      )}
+      {(siteId, currency) => <Loaded siteId={siteId} currency={currency} />}
     </SiteContentPage>
   );
 }
@@ -52,6 +47,7 @@ function valid(key: Key, value: SettingValue): boolean {
   return text === "" || parseMoney(text) !== null;
 }
 
+// The merchants are a card of the page, in the frame beside the side column with the card of rows.
 function Rows({ siteId, currency, view }: { siteId: SiteId; currency: string; view: Settings }) {
   const { t } = useTranslation();
   const bufferKnown = view.top_up_buffer_ppm !== undefined;
@@ -98,6 +94,7 @@ function Rows({ siteId, currency, view }: { siteId: SiteId; currency: string; vi
           <NumberSetting drafts={drafts} setting="payments.buffer" unit={t("unit.percent")} decimals={1} />
         ) : null}
       </SettingsCard>
+      <MerchantsCard siteId={siteId} currency={currency} />
     </SettingsLayout>
   );
 }

@@ -4,6 +4,7 @@ import { ActionButton, Cluster, Field, SettingRow, StatusDot } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "./change";
+import { Code } from "./parts";
 import { SettingsCard } from "./setting-rows";
 
 type Provider = AdminSchemas["SiteOAuthProvider"];
@@ -54,17 +55,22 @@ function ProviderLine({
     <SettingRow
       title={t(`settings.signIn.providers.${provider.provider}`)}
       detail={
-        <StatusDot tone={provider.configured ? "ok" : "neutral"}>
-          {provider.configured ? provider.client_id : t("settings.signIn.providerOff")}
-        </StatusDot>
+        provider.configured ? (
+          <>
+            {t("settings.signIn.clientIdLine")} <Code>{provider.client_id}</Code>
+          </>
+        ) : (
+          t("settings.signIn.providerOff")
+        )
       }
     >
       <Cluster>
+        {provider.configured ? <StatusDot tone="ok">{t("settings.signIn.providerOn")}</StatusDot> : null}
         <ActionButton size="sm" onClick={onEdit}>
           {provider.configured ? t("settings.signIn.providerEdit") : t("settings.signIn.providerConfigure")}
         </ActionButton>
         {provider.configured ? (
-          <ActionButton size="sm" onClick={onRemove}>
+          <ActionButton size="sm" variant="gho" onClick={onRemove}>
             {t("settings.signIn.providerRemove")}
           </ActionButton>
         ) : null}

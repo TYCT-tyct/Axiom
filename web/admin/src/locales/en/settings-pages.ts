@@ -18,13 +18,12 @@ export default {
   signIn: {
     domain: "Domain and passkeys",
     providers: "Third-party sign-in",
-    providersLede: "People can sign in with these accounts directly; an account is made the first time",
+    providersLede: "An account is made the first time someone signs in",
   },
   registration: {
     entry: "Sign-up",
     bot: "Preventing bulk sign-up",
     domains: "Email domains",
-    domainsLede: "Limit bulk sign-ups from one domain, or allow only the emails of given domains",
     codes: "Registration codes",
     codesLede: "When sign-up is invite only, a valid code is needed to register",
   },
