@@ -40,6 +40,14 @@ describe("app code", () => {
     );
   });
 
+  it("allows the generated AxAdmin stylesheet only in the admin layout", () => {
+    const sheet = 'import "@axiom/boards/AxAdmin/admin.css";';
+    expect(run({ "admin/src/layout.tsx": sheet })).toEqual([]);
+    for (const path of ["console/src/layout.tsx", "admin/src/pages/audit.tsx"]) {
+      expect(run({ [path]: sheet }).join("\n")).toContain(`${path}:1: css-import`);
+    }
+  });
+
   it("keeps a baselined use and refuses one more", () => {
     const baseline: Baseline = { migrated: [], counts: { "class-name": { "console/src/pages/a.tsx": 1 } } };
     expect(run(page('<Card className="p-4" />'), baseline)).toEqual([]);

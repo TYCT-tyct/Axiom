@@ -1,4 +1,5 @@
 import "@axiom/boards/AxApp/regions.css";
+import "@axiom/boards/AxAdmin/admin.css";
 import { can, Gate, NewVersionNotice, SignOutError, useSession, useSignOut } from "@axiom/app";
 import { useWaiting } from "@axiom/app/tanstack";
 import {
