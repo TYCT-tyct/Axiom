@@ -8,6 +8,23 @@
   position: relative;
 }
 
+/* Over the board's .ov .qrl > span, which gives every line of the words --t2. */
+.root .meta.meta {
+  color: var(--t3);
+  overflow-wrap: anywhere;
+}
+
+/* A state's dot and words lead the line, a little apart from what follows (.admeta .qsd). */
+.meta > span:first-child {
+  margin-right: 4px;
+}
+
+.wrap {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
 .words {
   flex: 1;
 }

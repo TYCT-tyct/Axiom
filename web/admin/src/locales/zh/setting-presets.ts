@@ -56,6 +56,8 @@ export default {
     changedCount_other: "改了 {{count}} 项",
     items_one: "{{count}} 项",
     items_other: "{{count}} 项",
+    lines_one: "{{count}} 行",
+    lines_other: "{{count}} 行",
     noRecent: "{{days}} 天内没有人改过",
     failed: "最近的修改没有读到：{{message}}",
     forbidden: "你没有查看操作日志的权限",

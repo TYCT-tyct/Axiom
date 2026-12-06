@@ -56,6 +56,8 @@ export default {
     changedCount_other: "{{count}} changed",
     items_one: "{{count}} setting",
     items_other: "{{count}} settings",
+    lines_one: "{{count}} line",
+    lines_other: "{{count}} lines",
     noRecent: "Nobody changed it in {{days}} days",
     failed: "The recent changes could not be read: {{message}}",
     forbidden: "You may not read the audit log",
