@@ -337,58 +337,6 @@ function useProductFontWeights(faces: Record<string, Face | undefined>) {
   }
 }
 
-async function prepareModelsComparison(board: Page, page: Page, language: "zh" | "en") {
-  // Put the real page copy in the reference's title and lede so the comparison sees their typography and layout.
-  const { title, description } = (language === "en" ? uiEn : uiZh).publicModels;
-  await board.locator(".hl > h2").evaluate((el, title) => {
-    el.textContent = title;
-  }, title);
-  await board.locator(".hl > .lede").evaluate((el, description) => {
-    el.textContent = description;
-  }, description);
-  await board.evaluate((language) => {
-    document.documentElement.lang = language === "en" ? "en-US" : "zh-CN";
-    for (const el of document.querySelectorAll(".layer, .stats, .leads, .pick")) el.remove();
-  }, language);
-  // The shell uses slate2 in light and slate1 in dark. Removing the lens also removes the sea's grayscale text layer.
-  // The deployed MiSans body face is instanced at 330, while the reference serves the source variable font.
-  await board.addStyleTag({
-    content: `
-      @media (prefers-color-scheme: light) { .board { --bg: var(--panel) !important; } }
-      .mx .lens::before { display: none; }
-      .mx .lede { font-weight: 330; }
-      @media (width: 390px) { .sec { margin-top: 16px; } }
-    `,
-  });
-  // Compare the outlines of the source and instanced MiSans without variable-font hinting moving individual strokes.
-  if (language === "zh") {
-    for (const side of [board, page]) {
-      await side.locator(".hl > .lede").evaluate((el: HTMLElement) => {
-        el.style.textRendering = "geometricPrecision";
-      });
-    }
-  }
-  await board.evaluate(() => document.fonts.ready.then(() => {}));
-
-  // The frame is transparent, so check its spacing even where the screenshot masks the tabs and form fields.
-  const frame = (side: Page) =>
-    side.locator(".tabs.flt").evaluate((el) => {
-      const style = getComputedStyle(el);
-      const box = el.getBoundingClientRect();
-      const lede = document.querySelector(".hl > .lede")?.getBoundingClientRect();
-      return {
-        x: box.x,
-        ledeGap: lede && box.y - lede.bottom,
-        display: style.display,
-        gap: style.gap,
-        padding: style.padding,
-        margin: style.margin,
-        shadow: style.boxShadow,
-      };
-    });
-  expect(await frame(page)).toEqual(await frame(board));
-}
-
 // Every board region's text in both languages, by the Chinese: the English reference of a page is its Chinese board with
 // each text the regions carry replaced by its translation (packages/boards, generated with the regions).
 async function regionTranslations(board: string) {
@@ -479,6 +427,29 @@ const consolePages: DesignScene[] = [
     })),
 );
 
+// The models pages come one per width, in Chinese, with the system's scheme a prop; the page the board opens at (`start`)
+// and whether a member is signed in are props of the board too. The three boards draw the same pages in the same
+// markup, so one scene serves a page at each width.
+const modelBoards = (start: string, signin: "没登录" | "已登录") => ({
+  1440: { file: "ModelPageDesk.dc.html", height: 900, props: { start, signin } },
+  820: { file: "ModelPageTablet.dc.html", height: 1180, props: { start, signin } },
+  390: { file: "ModelPagePhone.dc.html", height: 844, props: { start, signin } },
+});
+const modelPageScenes: DesignScene[] = [
+  ["site models", "models", "模型列表", "没登录"],
+  ["site model", "model", "模型详情", "没登录"],
+  ["site models signed-in", "models-signed-in", "模型列表", "已登录"],
+].map(([name, scene, start, signin]) => ({
+  name: name as string,
+  suite: siteSuite,
+  scene: scene as string,
+  fonts: "site/models",
+  boards: modelBoards(start as string, signin as "没登录" | "已登录"),
+  schemes: { light: { theme: "浅色" }, dark: { theme: "深色" } },
+  textRasterization: "unhinted" as const,
+  prepareComparison: siteFaces,
+}));
+
 export const designScenes: DesignScene[] = [
   // The shell on its own: the page inside it is ruled out here and compared in the page's scene. 820px is the tablet
   // board, the wide board's markup with its sidebar folded.
@@ -557,17 +528,5 @@ export const designScenes: DesignScene[] = [
       await screenAt(sec, name)(board, page);
     },
   })),
-  {
-    name: "site models",
-    suite: siteSuite,
-    scene: "models",
-    fonts: "site/models",
-    boards: {
-      1440: { file: "Models.dc.html", height: 900 },
-      390: { file: "ModelsPhone.dc.html", height: 844 },
-    },
-    schemes: consoleSchemes,
-    languages: ["zh", "en"],
-    prepareComparison: prepareModelsComparison,
-  },
+  ...modelPageScenes,
 ];
