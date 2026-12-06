@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, LoadMore, useSession } from "@axiom/app";
-import { ActionButton, Card, Cluster, EmptyState, Loading, MetricStrip, Text } from "@axiom/ui";
+import { ActionButton, Card, EmptyState, Loading, MetricStrip, Text } from "@axiom/ui";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -55,10 +55,9 @@ export default function KeysTab({ credential }: { credential: string | undefined
       {() => (
         <>
           {whole && rows.length > 0 ? <Strip rows={rows} suppliers={suppliers} /> : null}
-          <Cluster justify="between">
-            <ModeFilter search={t("upstream.keys.search")} values={filters} onChange={setFilters} count={count} />
+          <ModeFilter search={t("upstream.keys.search")} values={filters} onChange={setFilters} count={count}>
             <TestAll />
-          </Cluster>
+          </ModeFilter>
           <Card layout="flush" foot={<Foot rows={rows} />}>
             <BuiltState
               query={list}
