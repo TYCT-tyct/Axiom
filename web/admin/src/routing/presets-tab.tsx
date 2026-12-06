@@ -270,7 +270,7 @@ function PresetsTable({
       columns={[
         {
           key: "name",
-          width: 320,
+          width: 280,
           header: t("routingPresets.col.name"),
           cell: (row) => <PresetName row={row} isDefault={defaultOf(row)} onOpen={() => onOpen(row.preset.id)} />,
         },
@@ -298,7 +298,7 @@ function PresetsTable({
         {
           key: "keys",
           from: "lg",
-          width: 120,
+          width: 200,
           header: t("routingPresets.col.keys"),
           align: "end",
           sort: (row) => row.preset.keys,
