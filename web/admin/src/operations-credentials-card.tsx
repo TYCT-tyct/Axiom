@@ -25,7 +25,7 @@ import {
   RotateCredentialDialog,
 } from "./operations-credential-dialogs";
 import { operationsCredentialsQuery } from "./operations-queries";
-import { Code, Head, SubLine } from "./parts";
+import { Code, Head, ListTime, SubLine } from "./parts";
 import { useCardScope } from "./setting-rows";
 
 type Credential = AdminSchemas["OperationsCredential"];
@@ -170,7 +170,9 @@ function CredentialRow({ credential, onOpen }: { credential: Credential; onOpen:
         </Stack>
       </Td>
       <Td shrink from="lg">
-        <Text as="div">{format.dateTimeMinute(new Date(credential.expires_at))}</Text>
+        <Text as="div">
+          <ListTime at={credential.expires_at} />
+        </Text>
         <SubLine>
           {credential.last_used_at
             ? t("operations.credentials.lastUsed", { at: format.dateTimeMinute(new Date(credential.last_used_at)) })

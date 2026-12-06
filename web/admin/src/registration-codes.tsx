@@ -19,7 +19,7 @@ import { useTranslation } from "react-i18next";
 import { useNow } from "./approval-parts";
 import { ChangeDialog } from "./change";
 import type { Columns, Format } from "./list-table";
-import { Code, NewButton, State, SubLine } from "./parts";
+import { Code, ListTime, NewButton, State, SubLine } from "./parts";
 import { codeState, readCodeCreate } from "./registration-code-rules";
 import { registrationCodesQuery } from "./registration-queries";
 
@@ -60,16 +60,14 @@ function codeColumns(
       header: t("settings.registration.codes.col.expires"),
       muted: true,
       cell: (code) =>
-        code.expires_at === undefined
-          ? t("settings.registration.codes.never")
-          : format.dateTime(new Date(code.expires_at)),
+        code.expires_at === undefined ? t("settings.registration.codes.never") : <ListTime at={code.expires_at} />,
       sort: (code) => (code.expires_at ? Date.parse(code.expires_at) : null),
     },
     {
       key: "created",
       header: t("settings.registration.codes.col.created"),
       muted: true,
-      cell: (code) => format.dateTime(new Date(code.created_at)),
+      cell: (code) => <ListTime at={code.created_at} />,
       sort: (code) => Date.parse(code.created_at),
     },
     {
