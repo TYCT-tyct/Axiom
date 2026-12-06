@@ -1,8 +1,8 @@
 /* A plan card's parts as the design draws them (.adplp, .adplb, .adwb, .adplf in admin_style.css). */
-/* The design's plan card keeps its head 4px over what follows, where a card's head keeps 8px. */
+/* The design's plan card keeps its head 4px over what follows, where a card's head keeps 12px. */
 .price {
   display: block;
-  margin: -4px 0 8px;
+  margin: -8px 0 8px;
   font-size: 24px;
   line-height: 32px;
   font-weight: 500;
@@ -20,16 +20,19 @@
   margin-right: 0.1em;
 }
 
+/* 12px under the facts as the design's, whose facts' last row ends 2px lower than DrawerFacts' does; the percentage on
+   the design's 20px line. */
 .share {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 14px;
   font-size: 12px;
 }
 
 .share > :last-child {
   align-self: flex-end;
+  line-height: 20px;
 }
 
 .bar {
