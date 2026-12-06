@@ -6,7 +6,7 @@ import { adminSuite } from "./admin-scenes.ts";
 import { subscriptionsOf } from "./admin-subscriptions-api.ts";
 import type { BoardScene } from "./design/board.ts";
 import { type BoardData, boardAccounts, boardData, boardNow, boardUsers } from "./design-admin-data.ts";
-import { boardCatalog, boardRates, boardRules, boardSources } from "./design-admin-data-supply.ts";
+import { boardCatalog, boardPrices, boardRates, boardRules, boardSources } from "./design-admin-data-supply.ts";
 import { type DesignScene, demoTime } from "./design-map.ts";
 
 // The admin's pages against the AxAdmin boards (docs/frontend.md「截图对比」). The three boards are one Component at three
@@ -91,6 +91,12 @@ function boardBatches(state: unknown) {
 // (design-admin-data.ts), in which case both sides run at the board's own "now".
 type Terms = ((state: unknown) => void) | { board: (state: AdminState, ad: BoardData) => void };
 const fromBoard = (board: (state: AdminState, ad: BoardData) => void): Terms => ({ board });
+// A pricing tab carries the sale tab's count, so its scene holds the board's prices too.
+const both =
+  (...adapters: ((state: AdminState, ad: BoardData) => void)[]) =>
+  (state: AdminState, ad: BoardData) => {
+    for (const adapt of adapters) adapt(state, ad);
+  };
 
 // [design scene, admin scene, the board's page, fonts.json page, the board's terms for the mocked state]
 const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
@@ -107,9 +113,21 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
     "admin/pages/routing",
     fromBoard(boardSources),
   ],
-  ["admin pricing", "pricing", ["pricing", { tab: "publish" }], "admin/pages/pricing"],
-  ["admin pricing-rules", "pricing-rules", ["pricing", { tab: "rules" }], "admin/pages/pricing", fromBoard(boardRules)],
-  ["admin exchange-rates", "exchange-rates", ["pricing", { tab: "fx" }], "admin/pages/pricing", fromBoard(boardRates)],
+  ["admin pricing", "pricing", ["pricing", { tab: "publish" }], "admin/pages/pricing", fromBoard(boardPrices)],
+  [
+    "admin pricing-rules",
+    "pricing-rules",
+    ["pricing", { tab: "rules" }],
+    "admin/pages/pricing",
+    fromBoard(both(boardRules, boardPrices)),
+  ],
+  [
+    "admin exchange-rates",
+    "exchange-rates",
+    ["pricing", { tab: "fx" }],
+    "admin/pages/pricing",
+    fromBoard(both(boardRates, boardPrices)),
+  ],
   ["admin plugins", "plugins", ["plugins", { tab: "all" }], "admin/pages/plugins"],
   ["admin monitor", "monitor", ["ops", { tab: "live" }], "admin/pages/monitor"],
   ["admin alert-events", "alert-events", ["ops", { tab: "alerts" }], "admin/pages/alert-events"],

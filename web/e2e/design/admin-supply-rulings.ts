@@ -89,6 +89,12 @@ const catalog: Ruling[] = [
     board: ".qtw tbody .admdl, .qtw tbody .qtag",
     page: "#main tbody [class*='_model_']",
   }),
+  rule(
+    "admin models",
+    "docs/frontend.md:189: an author's Chinese outside the admin's own words is not in its subset",
+    { board: ".qtw tbody tr:nth-child(7) > :nth-child(2)", page: "#main tbody tr:nth-child(7) > :nth-child(2)" },
+    { glyphs: true },
+  ),
   rule("admin models", "the lines are the mocked suppliers' (the scene does not feed the board's upstreams yet)", {
     board: ".qtw tbody tr > :nth-child(7)",
     page: "#main tbody tr > :nth-child(4)",
@@ -100,11 +106,8 @@ const catalog: Ruling[] = [
   ),
   rule(
     "admin model-authors",
-    "antialias: the board's bold <b> and the page's medium text land a subpixel apart in two names",
-    {
-      board: ".qtw tbody tr:is(:nth-child(2), :nth-child(3)) td:first-child b",
-      page: "#main tbody tr:is(:nth-child(2), :nth-child(3)) td:first-child span",
-    },
+    "antialias: the board's bold <b> and the page's medium text land a subpixel apart in the authors' names",
+    { board: ".qtw tbody td:first-child b", page: "#main tbody td:first-child span" },
     { glyphs: true },
   ),
   rule(
@@ -115,7 +118,30 @@ const catalog: Ruling[] = [
   ),
 ];
 
+const priceFormat =
+  "docs/frontend.md:45: a price is written 输入 / 输出 with its currency after it and the unit in the table's foot, where the board writes ¥ before each figure";
+
 const pricing: Ruling[] = [
+  rule("admin pricing", modelBasis, { board: ".qtw tbody .admdl", page: "#main tbody [class*='_model_']" }),
+  column("admin pricing", priceFormat, 2),
+  column("admin pricing", priceFormat, 3),
+  column("admin pricing", `${priceFormat}; the change against the current price beside a new one is not written`, 4),
+  column(
+    "admin pricing",
+    "the preview gives the proposal's margin alone (api/admin.yaml PricingPreviewRow margin_ratio), so the board's current → new is one figure",
+    5,
+  ),
+  column(
+    "admin pricing",
+    "docs/frontend.md:45: 变动原因 is not in the publication list; the column is the price's state",
+    6,
+  ),
+  rule("admin pricing", "docs/frontend.md:45: 低于底价 is written in the state column", {
+    board: ".qtw tbody tr:nth-child(6) > :nth-child(7)",
+  }),
+  rule("admin pricing", "docs/frontend.md:45: the unit is said in the table's foot", {
+    page: "#main section > footer",
+  }),
   omitted(
     "admin pricing-rules",
     "docs/frontend.md:45: a rule has no name and its floor is not applied this version, so 规则 and 底线 are not columns",
@@ -126,6 +152,17 @@ const pricing: Ruling[] = [
     "admin pricing-rules",
     "the board's first column is 规则, left out, so its 对象 keeps a middle column's padding; and a model's slug is `<author>/<model>` (api/admin.yaml ModelSlug)",
     { board: ".qtw tr > :nth-child(2)", page: "#main tr > :nth-child(1)" },
+  ),
+  rule(
+    "admin exchange-rates",
+    "docs/frontend.md:189: a person's Chinese name is not in the admin's subset",
+    { board: ".qch p", page: "#main .qch p" },
+    { glyphs: true },
+  ),
+  rule(
+    "admin pricing-rules",
+    "docs/frontend.md:201: a switch that is off is edged in --ctl-line, which the board does not draw",
+    { board: ".qtw tbody tr:nth-child(4) .sw2", page: "#main tbody tr:nth-child(4) [role=switch]" },
   ),
   rule(
     "admin exchange-rates",
@@ -140,7 +177,7 @@ const pricing: Ruling[] = [
   rule(
     "admin pricing-rules",
     "docs/frontend.md:45: the preview of the stored rules is kept, opened from 预览售价 beside 新建规则",
-    { page: "#main [data-page-head] > div:last-child button:first-child" },
+    { board: ".qpa", page: "#main [data-page-head] > div:last-child" },
   ),
 ];
 
@@ -193,12 +230,6 @@ const earlier: Ruling[] = [
     "the presets are the mocked API's; the product makes a preset in the layer its button names, where the board asks the layer in a dialog (docs/frontend.md 后台路由)",
     { board: ".adtool, .adtc, .qpa", page: "#main search, #main table" },
   ),
-  rule(
-    "admin pricing",
-    "the rows are the mocked publications, costs and margins; PricePublication has no reason, so 变动原因 is not a column (api/admin.yaml PricePublication), and the model's colour dot is the model library's",
-    tableData,
-  ),
-  rule("admin pricing", "the count of waiting prices is the mocked list's", head),
   rule(
     "admin plugins",
     "the figures are the mocked plugin statistics; the board's icon tile has no place in a card head",

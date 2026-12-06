@@ -95,9 +95,20 @@ function markupOf(state: AdminState, rule: Schemas["PricingRuleInput"] | undefin
   return method?.markup_ratio ?? method?.margin_ratio ?? multiplier ?? "0.25";
 }
 
+// What a scene that shows the board's own prices answers instead: its publications, and each model's preview row.
+type Board = { publications: Schemas["PricePublication"][]; rows: Map<string, Schemas["PricingPreviewRow"]> };
+const boards = new WeakMap<AdminState, Board>();
+export function useBoardPrices(state: AdminState, board: Board) {
+  boards.set(state, board);
+}
+
 function preview({ body, state }: Ctx<"/api/admin/v1/pricing/previews", "post">) {
   if (body.tier_id && body.account_id) {
     return fail(400, "invalid_request");
+  }
+  const board = boards.get(state);
+  if (board && !body.rule) {
+    return ok({ data: body.model_ids.flatMap((id) => board.rows.get(id) ?? []) });
   }
   const models = body.model_ids.map((id) => state.models.find((m) => m.id === id));
   if (models.some((m) => !m)) {
@@ -123,6 +134,8 @@ const scaled = (schedule: Schemas["PriceSchedule"] | undefined, ratio: string) =
 // Three publications: a new price for everyone, one for a tier whose rule asks 90% of what the floor lets it, and one
 // that is up to date. What sells now is 80% of the proposal.
 function publicationList(state: AdminState) {
+  const board = boards.get(state);
+  if (board) return { policy: pricePolicy(state), data: board.publications };
   const audiences: Schemas["PricingAudience"][] = [
     { kind: "all" },
     { kind: "tier", id: state.tiers[0]?.id },

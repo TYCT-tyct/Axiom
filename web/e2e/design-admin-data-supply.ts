@@ -1,6 +1,7 @@
 import type { AdminState } from "./admin-data.ts";
 import { useExchangeRates } from "./admin-finance-api.ts";
 import { type Schemas, tierId, uuid } from "./admin-fixtures.ts";
+import { useBoardPrices } from "./admin-pricing.ts";
 import { useSourceClasses } from "./admin-routing.ts";
 import { type BoardData, boardNow } from "./design-admin-data.ts";
 
@@ -115,4 +116,69 @@ export function boardRates(state: AdminState, ad: BoardData) {
         });
       }),
   );
+}
+
+type BoardPrice = {
+  m: string;
+  cur: number[];
+  cand: number[];
+  cost: number[];
+  floor: number[];
+  st: string;
+  marN: number;
+};
+
+// perToken writes the board's yuan per million tokens as the contract's price of one token: the decimal point six
+// places left, no float.
+function perToken(perMillion: number) {
+  const [whole = "0", fraction = ""] = String(perMillion).split(".");
+  const digits = `${whole.padStart(7, "0")}${fraction}`;
+  return `${digits.slice(0, -6 - fraction.length)}.${digits.slice(-6 - fraction.length)}`
+    .replace(/^0+(?=\d)/, "")
+    .replace(/\.?0+$/, "");
+}
+
+const yuan = ([input = 0, output = 0]: number[]): Schemas["PriceSchedule"] => ({
+  v: 1,
+  currency: "CNY",
+  rates: { input: perToken(input), output: perToken(output) },
+});
+
+// A price the rule asks below the floor waits like any other: what marks it is its requested price under the floor.
+const priceStatus = { 待发布: "pending", 已是最新: "published", 低于底价: "pending" } as const;
+
+// boardPrices puts the board's sale prices (定价, 售价) in place of the mocked publications, and each model's cost and new
+// margin in place of the preview's stand-in, over the board's models and its pricing policy.
+export function boardPrices(state: AdminState, ad: BoardData) {
+  boardCatalog(state, ad);
+  const pub = rows<BoardPrice>(ad, "pub");
+  const modelOf = (name: string) => state.models.find((m) => m.slug.endsWith(`/${name}`)) as Schemas["Model"];
+  useBoardPrices(state, {
+    publications: pub.map((price, i) => ({
+      model_id: modelOf(price.m).id,
+      audience: { kind: "all" },
+      candidate_id: uuid(10, i),
+      current_id: uuid(11, i),
+      status: priceStatus[price.st as keyof typeof priceStatus],
+      schedule: yuan(price.st === "低于底价" ? price.floor : price.cand),
+      requested: yuan(price.cand),
+      current_schedule: yuan(price.cur),
+      floor: yuan(price.floor),
+    })),
+    rows: new Map(
+      pub.map((price, i) => [
+        modelOf(price.m).id,
+        {
+          model_id: modelOf(price.m).id,
+          slug: modelOf(price.m).slug,
+          endpoint_id: uuid(9, i),
+          status: price.st === "低于底价" ? "below_floor" : "priced",
+          sale: yuan(price.cand),
+          current_sale: yuan(price.cur),
+          cost: yuan(price.cost),
+          margin_ratio: (price.marN / 100).toFixed(3),
+        },
+      ]),
+    ),
+  });
 }
