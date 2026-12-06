@@ -43,8 +43,9 @@
   }
 
   /* The phone's bar names the page (AdminShell), so its heading stays for screen readers only, and a head that is only
-     the heading with it. */
+     the heading with it. The block that holds only the heading goes too, or its gap would sit above the actions. */
   .root > [data-page-head] h1,
+  .root > [data-page-head] > div:first-child:has(> h1:only-child),
   .root > [data-page-head]:has(> div:only-child > h1:only-child) {
     position: absolute;
     width: 1px;
