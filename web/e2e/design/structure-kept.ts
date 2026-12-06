@@ -16,7 +16,7 @@ const unreached = (view: string, basis: string): Kept => ({ view, item: "", kind
 export const kept: Kept[] = [
   unreached(
     "supplier:harbor:req",
-    "The admin's supplier page has no request-settings tab (admin/src/pages/supplier.tsx: groups, models, keys, sync, settings).",
+    "New in the board's 12-05 round (an upstream account's request settings, after New API's channel form): the backend has none of these settings yet, a new feature outside #1012; tracked in its own issue.",
   ),
   unreached(
     "routing0",
@@ -32,15 +32,15 @@ export const kept: Kept[] = [
   ),
   unreached(
     "s-theme:home",
-    "The admin has no theme page: its navigation and settings routes name none (admin/src/nav/settings.ts).",
+    "docs/frontend.md「后台系统」: 主题不做 (the admin's settings have no theme page).",
   ),
   unreached(
     "s-theme:app",
-    "The admin has no theme page: its navigation and settings routes name none (admin/src/nav/settings.ts).",
+    "docs/frontend.md「后台系统」: 主题不做 (the admin's settings have no theme page).",
   ),
   unreached(
     "s-theme:open",
-    "The admin has no theme page: its navigation and settings routes name none (admin/src/nav/settings.ts).",
+    "docs/frontend.md「后台系统」: 主题不做 (the admin's settings have no theme page).",
   ),
   unreached(
     "rmodel",
