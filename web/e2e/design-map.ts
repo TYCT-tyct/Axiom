@@ -454,6 +454,7 @@ const consolePages: DesignScene[] = [
   ["calls", "calls", "logs"],
   ["settings", "settings", "profile"],
   ["security", "security", "security"],
+  ["preferences", "preferences", "prefs"],
   ["notifications", "notifications", "notify"],
 ].flatMap(([name, scene, page]) =>
   (["zh", "en"] as const)

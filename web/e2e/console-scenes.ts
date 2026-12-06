@@ -134,6 +134,7 @@ const scenes: Scene[] = [
   { name: "call", signedIn: true, open: (page) => goto(page, "calls/00000000-0000-4000-8000-000000000001") },
   { name: "security", signedIn: true, open: (page) => goto(page, "security") },
   { name: "settings", signedIn: true, open: (page) => goto(page, "settings") },
+  { name: "preferences", signedIn: true, open: (page) => goto(page, "preferences") },
   dialogScene("key-create", "keys", (page) => page.getByRole("button", { name: /^(新建 Key|New key)$/ }).click()),
   // A key opens from its row in the list, as the board draws it; its settings, and the way to delete it, are there. The
   // first row is a key in every data set the scenes run with, from the usual account to the worst one.

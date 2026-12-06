@@ -143,6 +143,13 @@ export const rulings: Ruling[] = [
         ".p-profile .qph p, .p-profile .qav.lg, .p-profile .qrow .qrl, .p-profile .qin, .p-profile ~ .qpg.p-security",
     },
   },
+  ...accountShell("console preferences"),
+  {
+    scene: "console preferences",
+    basis:
+      "the language is the site's searchable list, not the board's two buttons, and the time zone a select with each zone's local time, not the board's picker of five (frontend.md「外观和语言」)",
+    ...both(".p-prefs .qrow:nth-child(2) .qrc, .p-prefs .qrow:nth-child(3) .qrc, .p-prefs .qrow:nth-child(3) .qrl span"),
+  },
   ...accountShell("console security"),
   {
     scene: "console security",
