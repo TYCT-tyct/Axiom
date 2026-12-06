@@ -108,7 +108,7 @@ const both =
   };
 
 // [design scene, admin scene, the board's page, fonts.json page, the board's terms for the mocked state]
-const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
+export const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
   ["admin pricing-policy", "pricing-policy", ["pricing", { tab: "policy" }], "admin/pages/pricing", boardPolicy],
   ["admin suppliers", "suppliers", ["suppliers", { tab: "list" }], "admin/pages/suppliers", fromBoard(boardUpstreams)],
   [
