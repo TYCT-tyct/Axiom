@@ -52,7 +52,14 @@ export const initial = {
   },
   shell,
   drawerSteps: { previous: "Previous", next: "Next" },
-  signIn: { description: "The admin is for operators. After signing in you also complete two-step verification." },
+  signIn: {
+    title: "Sign in to the admin",
+    description: "The admin and the user console have separate sign-ins.",
+    submit: "Continue",
+    note: "After signing in you also complete two-step verification. After too many wrong tries, this email waits 15 minutes.",
+    colophon: "{{name}} admin",
+    colophonVersion: "{{name}} admin · version {{version}}",
+  },
   overview: {
     targets: {
       month: "Target month",

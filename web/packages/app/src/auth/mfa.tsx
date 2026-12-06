@@ -1,5 +1,6 @@
-import { FormError, Stack, SubmitButton, TextField } from "@axiom/ui";
+import { FormError, LinkButton, Stack, SubmitButton, TextField } from "@axiom/ui";
 import { type UseMutationResult, useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useErrors } from "../errors";
 import { readForm } from "../forms";
@@ -15,31 +16,41 @@ import {
 } from "../session";
 import { AuthFrame, type Brand, OtherAccount } from "./frame";
 
-// MfaPage asks a signed-in password for its second step. A pending sign-in that is over is signed out, and the sign-in
-// page says so.
-export function MfaPage({ brand }: { brand?: Brand }) {
+// MfaPage asks a signed-in password for its second step: the authenticator's six digits, or, when the phone is not at
+// hand, a recovery code; the server takes either as the code. A pending sign-in that is over is signed out, and the
+// sign-in page says so. colophon is the app's line under the card (AuthFrame).
+export function MfaPage({ brand, colophon }: { brand?: Brand; colophon?: string }) {
   return (
     <Gate stage="pending">
-      <MfaForm brand={brand} />
+      <MfaForm brand={brand} colophon={colophon} />
     </Gate>
   );
 }
 
-function MfaForm({ brand }: { brand?: Brand }) {
+function MfaForm({ brand, colophon }: { brand?: Brand; colophon?: string }) {
   const { t } = useTranslation("common");
   const errors = useErrors();
   const verify = useVerifyMfa();
   const endPending = useEndPending();
   const pending = sessionBinding(useSession());
   const end = useMutation({ mutationFn: () => endPending(pending) });
+  const [recovery, setRecovery] = useState(false);
   if (verify.error instanceof UnreadSession) return <Unread brand={brand} unread={verify.error} />;
   if (pendingOver(verify.error)) return <Ended brand={brand} end={end} />;
   return (
     <AuthFrame
       title={t("auth.mfa.title")}
-      description={t("auth.mfa.description")}
+      description={t(recovery ? "auth.mfa.recoveryDescription" : "auth.mfa.appDescription")}
       brand={brand}
-      footer={<OtherAccount />}
+      colophon={colophon}
+      footer={
+        <>
+          <LinkButton onClick={() => setRecovery(!recovery)}>
+            {t(recovery ? "auth.mfa.useApp" : "auth.mfa.useRecovery")}
+          </LinkButton>
+          <OtherAccount />
+        </>
+      }
     >
       <form
         noValidate
@@ -54,9 +65,11 @@ function MfaForm({ brand }: { brand?: Brand }) {
         <Stack gap={16}>
           {verify.isError ? <FormError>{errors.message(verify.error)}</FormError> : null}
           <TextField
-            label={t("auth.mfa.code")}
-            hint={t("auth.mfa.hint")}
+            key={recovery ? "recovery" : "app"}
+            label={t(recovery ? "auth.mfa.recoveryCode" : "auth.mfa.digits")}
             name="code"
+            placeholder={recovery ? "xxxx-xxxx-xxxx-xxxx" : "000000"}
+            inputMode={recovery ? undefined : "numeric"}
             autoComplete="one-time-code"
             autoCapitalize="none"
             spellCheck={false}

@@ -117,6 +117,12 @@ export default {
     missing: "请填写邮箱和密码。",
     signIn: { title: "登录", submit: "登录", ended: "上一次登录已经失效，请重新登录。" },
     mfa: {
+      useRecovery: "手机不在身边，用恢复码",
+      useApp: "用验证器上的数字",
+      appDescription: "打开验证器 App，输入 Axiom 现在显示的 6 位数字。",
+      recoveryDescription: "输入一个没用过的恢复码。",
+      digits: "6 位数字",
+      recoveryCode: "恢复码",
       title: "两步验证",
       description: "输入验证器 App 里的 6 位验证码，或一条恢复码。",
       code: "验证码或恢复码",

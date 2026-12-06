@@ -139,6 +139,11 @@
   cursor: pointer;
 }
 
+/* The admin board draws the cell that opens its row in the text's own colour (.adt): the whole row is what is pressed. */
+:global([data-admin]) .opener {
+  color: var(--t1);
+}
+
 .opener:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
