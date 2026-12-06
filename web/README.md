@@ -126,9 +126,9 @@ AxApp 画板及生成的外壳固定宽 1440px，AxAppPhone 固定宽 390px；�
 `repeats` 把连续的同级节点提取为类型化数组，原有不同节点结构成为联合类型，渲染模板仍由工具复制；数据字段 `fN` 对应模板中按顺序遍历的属性和文本，具体值见旁边的 `.demo.ts`。
 `values` 提供原有模板孔洞的类型化数据、事件及 ref；区域不导入整板控制器。页面只传数据和行为，不复制 JSX。
 
-CSS 只保留可匹配本区域节点的规则、分组及所用关键帧，声明原文不改。AxApp 系列画板共用一张生成的 `AxApp/regions.css`（全部区域命中规则按画板原序去重合并，放进 `@layer board` 并以零优先级 `:where(.board.ax.ov, .board.ax.ov *)` 限域，由控制台与后台外壳各导入一次；网站不导入它，所以网站用到的 `@axiom/ui` 组件在自己模块的 `@layer base` 里写同样的外观，外壳里仍由 `@layer board` 的规则胜出，`e2e/models-list-layout.spec.ts` 守着），各区域只输出标记，与宽屏逐字节相同的手机区域文件改为重导出；其余画板仍按区域输出 CSS Module（`:where(.scope)`）。
+CSS 只保留可匹配本区域节点的规则、分组及所用关键帧，声明原文不改。AxApp 系列画板共用一张生成的 `AxApp/regions.css`（全部区域命中规则按画板原序去重合并，放进 `@layer board` 并以零优先级 `:where(.board.ax.ov, .board.ax.ov *)` 限域，由控制台与后台外壳各导入一次；网站不导入它，所以网站用到的 `@axiom/ui` 组件在自己模块的 `@layer base` 里写同样的外观，外壳里仍由 `@layer board` 的规则胜出，`e2e/models-list-layout.spec.ts` 守着），各区域只输出标记，与宽屏逐字节相同的手机区域文件改为重导出；其余画板仍按区域输出 CSS Module（`:where(.scope)`）。AxAdmin 画板全由脚本画出、不切区域：`scripts/boards/admin-board.ts` 在 jsdom 的隔离上下文里运行它的组件脚本（替身 `DCLogic`，不运行画布的 `support.js`），`admin-sheet.ts` 把画出的各个画面汇总，按同样的匹配规则生成 `AxAdmin/admin.css`，宽度类改写为容器查询（规则见[前端](../docs/frontend.md#决策与理由)）。
 动态状态参与筛选，`page` 限制页面状态类，`classes` 可明确孔洞的其他候选类；清单变动后重跑转换器。
 中文文本及属性生成稳定内容键和 `.zh.ts`，组件通过调用方的 `t` 取文案；`.en.ts` 生成相同键的空值，页面卡在清单的 `english` 中填翻译后再生成，不直接编辑产物。缺英文键会使类型检查和 `boards --check` 失败。
 文案入口为 `@axiom/boards/AxApp/regions/Overview.zh`、`Overview.en`（手机同理）。
 `.demo.ts` 仅为截图数据，产品入口不要导入；`/<Board>/regions` 是桌面、手机外壳加概览的参考路由，仅该路由接回原画板控制器。
-转换器单测比较完整区域 DOM、核对 CSS 规则数量，并用独立 Vite 构建检查模块隔离、报告逐文件及合计 brotli 体积（React 外置）。新增引擎保留原始固定输入，仅适配 CSP 的 DOM 写入；原始画板和引擎从不在 Node 中执行。
+转换器单测比较完整区域 DOM、核对 CSS 规则数量，并用独立 Vite 构建检查模块隔离、报告逐文件及合计 brotli 体积（React 外置）。新增引擎保留原始固定输入，仅适配 CSP 的 DOM 写入；原始画板和引擎从不在 Node 中执行，AxAdmin 的组件脚本除外（见上）。

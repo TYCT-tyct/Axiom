@@ -1,8 +1,11 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { boardEngines, boardNames, engineNames } from "../packages/boards/catalog.ts";
 import { regions } from "../packages/boards/regions.ts";
 import { boardProps, pinBoard, readBoard } from "../packages/boards/source.ts";
+import { adminBoard } from "./boards/admin-board.ts";
+import { adminSheet } from "./boards/admin-sheet.ts";
 import { csp, exportComponent } from "./boards/csp.ts";
 import { productEngine } from "./boards/engine-patches.ts";
 import { normalizeEngineMotion, normalizeMotion } from "./boards/motion.ts";
@@ -119,6 +122,37 @@ function sharedCollector(
   return state.collector;
 }
 
+// The admin's stylesheet comes from the AxAdmin board, which its script draws (scripts/boards/admin-board.ts): no
+// regions are cut from it.
+const adminName = "AxAdmin";
+function adminOutput(input: string): Record<string, string> {
+  const path = `${adminName}/admin.css`;
+  const html = readBoard(join(input, `${adminName}.dc.html`));
+  // Running the board takes about a minute, which every check of the tree (CI's included) would pay although the board
+  // and the code that draws from it rarely change. So the file records what it was made from and its own body: when both
+  // still hold, it is current; a changed board or script, or a hand edit of the file, makes it again.
+  const code = ["boards.ts", "boards/admin-board.ts", "boards/admin-sheet.ts", "boards/region-css.ts", "css-text.ts"];
+  const source = sha([html, ...code.map((file) => readFileSync(join(import.meta.dirname, file), "utf8"))]);
+  const existing = join(dirname(input), "src", path);
+  const made = existsSync(existing) ? readFileSync(existing, "utf8") : "";
+  if (stampHolds(made, source)) return { [path]: made };
+  const { css, logic } = parts(html);
+  const sheet = `/* jscpd:ignore-start */\n${adminSheet(css, logic, adminBoard(html))}\n/* jscpd:ignore-end */\n`;
+  return { [path]: `${marker}\n/* source ${source} body ${sha([sheet])} */\n${sheet}` };
+}
+
+// stampHolds says a stamped file was made from source and its body is as made.
+export function stampHolds(made: string, source: string) {
+  const [, stamp, bodySha, body] = made.match(/^[^\n]*\n\/\* source (\w+) body (\w+) \*\/\n([\s\S]*)$/) ?? [];
+  return stamp === source && body !== undefined && sha([body]) === bodySha;
+}
+
+const sha = (texts: string[]) => {
+  const hash = createHash("sha256");
+  for (const text of texts) hash.update(text);
+  return hash.digest("hex").slice(0, 16);
+};
+
 // `names` narrows a run to some boards for the tests; the shared files (engines, fonts, demo routes) come out the same
 // for any subset, so a narrowed run never writes a truncated demo.ts.
 async function outputs(input = inputRoot, names: readonly string[] = boardNames): Promise<Record<string, string>> {
@@ -144,6 +178,7 @@ async function outputs(input = inputRoot, names: readonly string[] = boardNames)
     result[`${sharedSheetBoard}/regions.css`] = `${marker}\n/* jscpd:ignore-start */\n${css}\n/* jscpd:ignore-end */\n`;
   }
   dedupeReexports(result, names);
+  if (names === boardNames) Object.assign(result, adminOutput(input));
   result["demo-fonts.css"] =
     `${marker}\n@font-face{font-family:'Axiom Sans';font-weight:400 700;size-adjust:105%;src:url('/fonts/instrument-sans')}
 @font-face{font-family:'Axiom Mono';font-weight:100 800;src:url('/fonts/jetbrains-mono')}
@@ -227,7 +262,7 @@ if (import.meta.main) {
     const design = process.env.AXIOM_DESIGN_DIR;
     if (design) {
       const source = existsSync(join(design, "project")) ? join(design, "project") : design;
-      for (const name of boardNames)
+      for (const name of [...boardNames, adminName])
         pinBoard(join(inputRoot, `${name}.dc.html`), readBoard(join(source, `${name}.dc.html`)));
       for (const name of engineNames)
         writeFileSync(join(inputRoot, `${name}.js.txt`), readFileSync(join(source, `${name}.js`)));
