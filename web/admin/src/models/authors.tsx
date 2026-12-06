@@ -1,7 +1,7 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, useErrors, useSession } from "@axiom/app";
-import { DataTable } from "@axiom/boards/ds";
-import { ActionButton, Card, DataState, EmptyState, Field, Text } from "@axiom/ui";
+import { AdminCard, DataTable } from "@axiom/boards/ds";
+import { ActionButton, DataState, EmptyState, Field, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,7 +20,7 @@ export function Authors() {
   const [editing, setEditing] = useState<Author | null>(null);
   return (
     <>
-      <Card layout="flush">
+      <AdminCard layout="table">
         <DataState
           query={authors}
           isEmpty={(data) => data.data.length === 0}
@@ -28,7 +28,7 @@ export function Authors() {
         >
           {(data) => <AuthorsTable authors={data.data} onEdit={manage ? setEditing : undefined} />}
         </DataState>
-      </Card>
+      </AdminCard>
       {editing ? <AuthorDialog author={editing} onClose={() => setEditing(null)} /> : null}
     </>
   );
