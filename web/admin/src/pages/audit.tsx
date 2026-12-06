@@ -137,7 +137,7 @@ function useColumns(): Columns<Entry> {
       from: "sm",
       cell: (entry) =>
         entry.target_id ? (
-          <Tooltip text={[entry.target_kind, entry.target_id].filter(Boolean).join(" ")} width={220} />
+          <Tooltip text={[entry.target_kind, entry.target_id].filter(Boolean).join(" ")} width={160} />
         ) : (
           "—"
         ),

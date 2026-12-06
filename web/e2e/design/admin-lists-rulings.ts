@@ -162,8 +162,8 @@ const headToolbar = (scene: string) =>
 const orders: Ruling[] = [
   rule(
     "admin order-batches",
-    "PaidBatch (api/admin.yaml PaidBatch) carries no remaining amount, kind or expiry: 还剩, 来源 and 过期 are left out",
-    { board: ".qtw tr > :is(:nth-child(4), :nth-child(5), :nth-child(7))" },
+    "PaidBatch (api/admin.yaml PaidBatch) carries no remaining amount or kind: 还剩 and 来源 are left out",
+    { board: ".qtw tr > :is(:nth-child(4), :nth-child(5))" },
     { omitted: true },
   ),
   rule(
@@ -182,6 +182,11 @@ const orders: Ruling[] = [
   rule("admin order-batches", `an online batch comes from its order: ${shortIds}`, cells(4)),
   rule(
     "admin order-batches",
+    "kept product feature: when the batch was paid (PaidBatch created_at), in the place of the board's 过期, which PaidBatch does not carry",
+    { board: ".qtw tr > :nth-child(7)", page: "#main tr > :nth-child(5)" },
+  ),
+  rule(
+    "admin order-batches",
     "docs/frontend.md:46: the list holds the paid batches only, so its filter is 在线订单 and 线下 and it counts the paid ones, where the board filters 充值, 赠送 and 兑换码",
     { board: ".adseg, .adcnt", page: "#main search [role=radiogroup], #main search [role=status]" },
   ),
@@ -196,6 +201,11 @@ const orders: Ruling[] = [
   waitingCounts("admin order-batches"),
   rule("admin order-refunds", shortIds, cells(1), { columns: true }),
   rule("admin order-refunds", accountIds("PaymentRefund"), cells(2)),
+  rule(
+    "admin order-refunds",
+    "kept product feature: the cash a refund returns (PaymentRefund amount), under what it asks for, which moves that up a line; its order and channel are under the refund, in the IDs' ruling",
+    cells(3),
+  ),
   rule(
     "admin order-refunds",
     "PaymentRefund names who asked by a user ID only (api/admin.yaml PaymentRefund requested_by), so 申请 is the time without the board's name",
@@ -225,6 +235,11 @@ const orders: Ruling[] = [
     { columns: true },
   ),
   rule("admin payment-discrepancies", accountIds("PaymentDiscrepancy"), cells(3)),
+  rule(
+    "admin payment-discrepancies",
+    "a difference's kind is the payments module's code in its own words (orders/discrepancy-kinds.ts), where the board writes 已付款，额度没有入账",
+    { board: ".qtw tbody tr:first-child td:nth-child(4)", page: "#main tbody tr:first-child td:nth-child(4)" },
+  ),
   waitingCounts("admin payment-discrepancies"),
   headToolbar("admin payment-discrepancies"),
 ];
@@ -280,6 +295,11 @@ const audit: Ruling[] = [
         ".qtw tbody tr:is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(7), :nth-child(8), :nth-child(9), :nth-child(n+12)) td:nth-child(3)",
       page: "#main tbody tr:is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(7), :nth-child(8), :nth-child(9), :nth-child(n+12)) td:nth-child(3)",
     },
+  ),
+  rule(
+    "admin audit",
+    "AuditEntry names what a change was made to by kind and ID (api/admin.yaml AuditEntry target_kind, target_id), where the board writes its name; readable names are deferred",
+    cells(4),
   ),
   rule(
     "admin audit",
