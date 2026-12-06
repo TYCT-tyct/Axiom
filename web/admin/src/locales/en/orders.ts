@@ -146,8 +146,7 @@ export default {
     title: "Paid top-ups",
     emptyTitle: "No paid top-up in this window",
     emptyBody: "A paid top-up appears here at the time its credit batch was created.",
-    col: { id: "Batch", at: "Time", account: "Account", amount: "Credits", channel: "From" },
-    online: "Online order",
+    col: { id: "Batch", account: "Account", amount: "Credits", channel: "From" },
     offline: "Offline: {{channel}}",
   },
   cash: {

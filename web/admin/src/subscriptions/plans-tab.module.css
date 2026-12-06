@@ -1,0 +1,54 @@
+/* A plan card's parts as the design draws them (.adplp, .adplb, .adwb, .adplf in admin_style.css). */
+/* The design's plan card keeps its head 4px over what follows, where a card's head keeps 8px. */
+.price {
+  display: block;
+  margin: -4px 0 8px;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.price small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--t2);
+}
+
+.price small:first-child {
+  margin-right: 0.1em;
+}
+
+.share {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+.share > :last-child {
+  align-self: flex-end;
+}
+
+.bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hover);
+  overflow: hidden;
+}
+
+.bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--adData);
+}
+
+.foot {
+  display: flex;
+  gap: 8px;
+  padding-top: 16px;
+}

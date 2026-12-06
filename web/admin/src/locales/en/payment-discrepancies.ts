@@ -1,4 +1,5 @@
 export default {
+  col: { id: "Discrepancy", order: "Order", account: "Account", created: "Found" },
   unit: "rows",
   search: "Search a difference, kind, order or account",
   emptyBody: "The channel's records and ours are compared every night, and what does not match is listed here.",

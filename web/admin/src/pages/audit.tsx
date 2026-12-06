@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Id, Mono, PageHead, Text, Tooltip } from "@axiom/ui";
+import { IdText, Mono, PageHead, Text, Tooltip } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -15,8 +15,9 @@ import enEvents from "../locales/en/audit-events";
 import zh from "../locales/zh/audit";
 import zhEvents from "../locales/zh/audit-events";
 import { usePanelSteps } from "../panel-steps";
-import { ListTime, PageBody, SubLine } from "../parts";
+import { ListTime, PageBody } from "../parts";
 import { adminAuditQuery } from "../queries";
+import s from "./audit.module.css";
 
 // The page's words, and the words for the actions, are loaded with it: they would otherwise weigh on the first screen.
 export const messages = {
@@ -94,7 +95,9 @@ function Action({ entry }: { entry: Entry }) {
   const label = useEventLabel()(entry.action);
   return (
     <>
-      <b>{label.text}</b>
+      <Text as="span" medium>
+        {label.text}
+      </Text>
       {label.raw ? (
         <Text as="div" size="sm" tone="faint">
           <Mono>{label.raw}</Mono>
@@ -108,34 +111,33 @@ function Action({ entry }: { entry: Entry }) {
 const kinds = ["user", "operations_agent", "system", "management_key"] as const;
 const named = (kind: string): kind is (typeof kinds)[number] => (kinds as readonly string[]).includes(kind);
 
-// Who made the change: its kind in words (a person, an operations agent), and its ID under it.
+// Who made the change, on one line as the design's row: its kind in words (a person, an operations agent), and its ID.
+// The entry has no name for it.
 function Actor({ entry }: { entry: Entry }) {
   const { t } = useTranslation();
   if (!entry.actor_id) return "—";
   const kind = entry.actor_kind;
   return (
-    <>
+    <span className={s.actor}>
       {kind && named(kind) ? t(`audit.actorKind.${kind}`) : kind}
-      <SubLine>
-        <Id value={entry.actor_id} />
-      </SubLine>
-    </>
+      <IdText value={entry.actor_id} />
+    </span>
   );
 }
 
 function useColumns(): Columns<Entry> {
   const { t } = useTranslation();
   return [
-    { key: "at", header: t("audit.col.at"), muted: true, cell: (entry) => <ListTime at={entry.at} /> },
-    { key: "actor", header: t("audit.col.actor"), from: "lg", cell: (entry) => <Actor entry={entry} /> },
+    { key: "at", header: t("audit.col.at"), from: "sm", muted: true, cell: (entry) => <ListTime at={entry.at} /> },
+    { key: "actor", header: t("audit.col.actor"), cell: (entry) => <Actor entry={entry} /> },
     { key: "action", header: t("audit.col.action"), cell: (entry) => <Action entry={entry} /> },
     {
       key: "target",
       header: t("audit.col.target"),
-      from: "md",
+      from: "sm",
       cell: (entry) =>
         entry.target_id ? (
-          <Tooltip text={[entry.target_kind, entry.target_id].filter(Boolean).join(" ")} width={180} />
+          <Tooltip text={[entry.target_kind, entry.target_id].filter(Boolean).join(" ")} width={220} />
         ) : (
           "—"
         ),
@@ -143,9 +145,9 @@ function useColumns(): Columns<Entry> {
     {
       key: "reason",
       header: t("audit.col.reason"),
-      from: "xl",
+      from: "lg",
       muted: true,
-      cell: (entry) => (entry.reason ? <Tooltip text={entry.reason} width={240} /> : "—"),
+      cell: (entry) => (entry.reason ? <Tooltip text={entry.reason} width={220} /> : null),
     },
   ];
 }

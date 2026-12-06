@@ -174,21 +174,11 @@ const ways: Record<Way, (batch: Batch) => boolean> = {
   offline: (batch) => !batch.online,
 };
 
+// The design's columns of a paid batch: the batch, the account, what it gave and where it came from, an online batch's
+// order as the link that opens it. What is left of a batch and when it expires are not in the contract.
 export function batchColumns(t: TFunction, format: Format): Columns<Batch> {
   return [
-    {
-      key: "id",
-      header: t("orders.paidBatches.col.id"),
-      // An online batch has its order's ID, so its number opens the order.
-      cell: (batch) =>
-        batch.online ? (
-          <OrderLink id={orderIdOf(batch.id)}>
-            <ShortId id={batch.id} />
-          </OrderLink>
-        ) : (
-          <ShortId id={batch.id} />
-        ),
-    },
+    { key: "id", header: t("orders.paidBatches.col.id"), cell: (batch) => <ShortId id={batch.id} /> },
     {
       key: "account",
       header: t("orders.paidBatches.col.account"),
@@ -199,25 +189,22 @@ export function batchColumns(t: TFunction, format: Format): Columns<Batch> {
       header: t("orders.paidBatches.col.amount"),
       align: "end",
       cell: (batch) => format.money(batch.amount),
+      sort: (batch) => Number(batch.amount.amount),
     },
     {
       key: "from",
       header: t("orders.paidBatches.col.channel"),
       from: "lg",
       cell: (batch) =>
-        batch.online
-          ? t("orders.paidBatches.online")
-          : batch.offline_channel
-            ? t("orders.paidBatches.offline", { channel: batch.offline_channel })
-            : "—",
-    },
-    {
-      key: "at",
-      header: t("orders.paidBatches.col.at"),
-      from: "lg",
-      muted: true,
-      cell: (batch) => <ListTime at={batch.created_at} />,
-      sort: (batch) => Date.parse(batch.created_at),
+        batch.online ? (
+          <OrderLink id={orderIdOf(batch.id)}>
+            <ShortId id={orderIdOf(batch.id)} />
+          </OrderLink>
+        ) : batch.offline_channel ? (
+          t("orders.paidBatches.offline", { channel: batch.offline_channel })
+        ) : (
+          "—"
+        ),
     },
   ];
 }

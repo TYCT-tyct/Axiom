@@ -21,16 +21,21 @@ function useAlerts(session: Session) {
   return useInfiniteQuery({ ...alertEventsQuery, enabled: can(session, "sites.manage") });
 }
 
-function usePayments(session: Session) {
+// A refund the payment channel froze for a decision, and a difference with the channel still under investigation: the
+// counts on the orders page's 退款 and 支付差异 tabs, which the sidebar's 订单 adds up.
+export function usePaymentsWaiting() {
+  const session = useSession();
   const allowed = can(session, "sites.manage");
   const owner = useQuery({ ...accountQuery(session.account), enabled: allowed });
   const site = owner.data?.site_id;
-  // A refund the payment channel froze for a decision, and a difference with the channel still under investigation.
   const refunds = useInfiniteQuery({ ...paymentRefundsQuery(site ?? "", "frozen"), enabled: Boolean(site) });
   const discrepancies = useInfiniteQuery({ ...discrepanciesQuery("open"), enabled: allowed });
-  const frozen = firstPage(refunds.data);
-  const open = firstPage(discrepancies.data);
-  return frozen && open ? frozen.length + open.length : undefined;
+  return { refunds: firstPage(refunds.data)?.length, discrepancies: firstPage(discrepancies.data)?.length };
+}
+
+function usePayments() {
+  const { refunds, discrepancies } = usePaymentsWaiting();
+  return refunds !== undefined && discrepancies !== undefined ? refunds + discrepancies : undefined;
 }
 
 export function usePending(): Partial<Record<Pending, number>> {
@@ -42,7 +47,7 @@ export function usePending(): Partial<Record<Pending, number>> {
   return {
     alerts: alerts && unresolved(alerts).length,
     approvals: approvals?.length,
-    payments: usePayments(session),
+    payments: usePayments(),
   };
 }
 

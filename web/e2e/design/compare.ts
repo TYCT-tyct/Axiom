@@ -118,19 +118,25 @@ function moved(ruling: Ruling, board: Rect[], page: Rect[]): string | undefined 
 }
 
 // alignColumns gives the board's table of a columns ruling the widths of the page's: the first row's cells, one for one,
-// in a fixed layout. A table with another count of columns is not the same table, and fails.
+// in a fixed layout, leaving out the columns that are not drawn (at this width, or hidden by an omitted ruling). A table with another count of columns is not
+// the same table, and fails.
 async function alignColumns(board: Page, page: Page, ruling: Ruling) {
   const of = (region: Ruling["board"]) => (region && "selector" in region ? region.selector : "");
   const widths = await page
     .locator(of(ruling.page))
     .first()
-    .evaluate((cell) => [...(cell.closest("table")?.rows[0]?.cells ?? [])].map((c) => c.getBoundingClientRect().width));
+    .evaluate((cell) =>
+      [...(cell.closest("table")?.rows[0]?.cells ?? [])]
+        .filter((c) => getComputedStyle(c).display !== "none")
+        .map((c) => c.getBoundingClientRect().width),
+    );
   const count = await board
     .locator(of(ruling.board))
     .first()
     .evaluate((cell, widths) => {
       const table = cell.closest("table") as HTMLTableElement;
-      const cells = [...(table.rows[0]?.cells ?? [])];
+      // A column an omitted ruling took out is not drawn, so it is not one of the table's columns.
+      const cells = [...(table.rows[0]?.cells ?? [])].filter((c) => getComputedStyle(c).display !== "none");
       if (cells.length !== widths.length) return cells.length;
       table.style.tableLayout = "fixed";
       cells.forEach((c, i) => {

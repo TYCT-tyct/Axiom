@@ -120,6 +120,7 @@ function listCalls({ query, state }: Ctx<"/api/admin/v1/calls", "get">) {
     ...(site ? { site_filter: site } : {}),
     since: query.get("since") ?? "2026-10-29T00:00:00.000Z",
     until: query.get("until") ?? "2026-10-30T23:59:59.000Z",
+    incomplete: false,
   });
 }
 

@@ -1,3 +1,4 @@
+import { adminListsRulings, listsScenes } from "./admin-lists-rulings.ts";
 import { adminSupplyRulings, supplyScenes } from "./admin-supply-rulings.ts";
 import type { Ruling } from "./rulings.ts";
 
@@ -97,44 +98,7 @@ const listData = (scene: string): Ruling[] => [
 const toolbar = (scene: string): Ruling =>
   controlEdges(scene, ".adsrch, .adseg", "#main search label, #main [role=radiogroup]");
 
-// A list whose board has no toolbar: the page keeps the box and the filter it has (docs/frontend.md:46), the product's own.
-const keptToolbar = (scene: string): Ruling => ({
-  scene,
-  basis: "docs/frontend.md:46: the list keeps its search and its filter, which the board's page does not draw",
-  page: { selector: "#main search" },
-});
-
-const listScenes = [
-  "admin order-batches",
-  "admin order-refunds",
-  "admin payment-discrepancies",
-  "admin audit",
-  "admin calls",
-  "admin models",
-  "admin model-authors",
-];
-
-const planCards = (scene: string): Ruling[] => [
-  {
-    scene,
-    basis:
-      "a plan's on-sale state is changed in its edit dialog, which asks for the reason (ChangeDialog); the card shows the state, not a switch that would change it unasked",
-    board: { selector: ".adplan .qch > :last-child" },
-    page: { selector: "#main .qch > :last-child" },
-  },
-  {
-    scene,
-    basis:
-      "the price, quota, holders and share are the mocked plans' and summary's; 用完之后 is not a field of SubscriptionPlan (api/admin.yaml:11431), and the share bar is as wide as its 110px default",
-    board: { selector: ".adplan > :not(.qch):not(.adplf)" },
-    page: { selector: "#main .qcard > :not(.qch):not(button)" },
-  },
-  {
-    scene,
-    basis: "docs/frontend.md:46: the list of plans keeps its 仅启用/含已停用 filter, beside the page's button",
-    page: { selector: "#main [role=radiogroup]" },
-  },
-];
+const listScenes = ["admin models", "admin model-authors"];
 
 const tiersTab = (scene: string): Ruling => ({
   scene,
@@ -171,22 +135,6 @@ const nameGlyphs = (scene: string): Ruling => ({
 });
 
 const pageRulings: Ruling[] = [
-  avatarTint("admin user-roles"),
-  nameGlyphs("admin user-roles"),
-  {
-    scene: "admin user-roles",
-    basis:
-      "docs/frontend.md:275: a list writes a time older than an hour as 11-23 10:02, where the board writes 今天 10:02",
-    board: { selector: ".qtw tbody tr:nth-child(3) > :nth-child(3)" },
-    page: { selector: "#main tbody tr:nth-child(3) > :nth-child(3)" },
-  },
-  {
-    scene: "admin user-roles",
-    basis:
-      "docs/frontend.md:46: the roles are the built-in ones of the accounts migration, and the viewer does not read the audit log, so it is 只读, not 只读审计",
-    board: { selector: ".qtw tbody tr:nth-child(3) > :nth-child(2)" },
-    page: { selector: "#main tbody tr:nth-child(3) > :nth-child(2)" },
-  },
   {
     scene: "admin user-accounts",
     basis:
@@ -230,28 +178,6 @@ const pageRulings: Ruling[] = [
   },
   tiersTab("admin users"),
   tiersTab("admin user-accounts"),
-  tiersTab("admin user-roles"),
-  {
-    scene: "admin user-roles",
-    basis:
-      "a new grant is made by the operator on the command line: setPlatformGrant only restores a grant that existed (api/admin.yaml:3947), so there is no 授予角色",
-    board: { selector: ".qph [data-act=grantEdit]" },
-  },
-  {
-    scene: "admin user-roles",
-    basis:
-      "the matrix lists what the built-in roles hold in the accounts baseline migration (users/role-matrix.tsx), not the board's merged rows; the viewer role does not read the audit log, so it is 只读, not 只读审计",
-    board: { selector: ".adtc:has(.admx2)" },
-    page: { selector: "#main section:has(table[aria-label='每个角色能做什么'])" },
-  },
-  headers(
-    "admin order-batches",
-    "PaidBatch (api/admin.yaml:PaidBatch) carries no remaining amount, expiry or gift and code kinds: 还剩, 来源 and 过期 are left out",
-  ),
-  headers(
-    "admin calls",
-    "AdminCallSummary carries no line, first-token time or token counts (api/admin.yaml:AdminCallSummary): 线路, 首字 and token are left out, and 插件 and 耗时 are the contract's",
-  ),
   headers(
     "admin models",
     "ModelSummary carries no context length, capabilities or price (api/admin.yaml:ModelSummary): 上下文, 能力 and 售价 are left out, and 状态 and 版本依据 are the product's",
@@ -260,31 +186,6 @@ const pageRulings: Ruling[] = [
     "admin model-authors",
     "Author is a slug and a name (api/admin.yaml:Author): no model count, so no 模型 column",
   ),
-  {
-    scene: "admin audit",
-    basis:
-      "AuditEntry's detail is untyped (api/admin.yaml:AuditEntry): there is no 变更 column, and the actor's ID is shown under its kind",
-    board: { selector: ".qtw thead" },
-    page: { selector: "#main thead" },
-  },
-  {
-    scene: "admin calls",
-    basis:
-      "the figures are the dashboard's request over the last 24 hours (docs/frontend.md:48), not the board's today against yesterday",
-    board: { selector: ".adkpi" },
-    page: { selector: "#main section[aria-label]" },
-  },
-  {
-    scene: "admin calls",
-    basis: "the time is when this page read the list, not the board's 13:58",
-    board: { selector: ".adfresh" },
-    page: { selector: "#main [data-page-head] > div:last-child" },
-  },
-  {
-    scene: "admin calls",
-    basis: "the call log's retention is the gateway setting's, read by a session that may and not by the mocked API",
-    board: { selector: ".adtfoot" },
-  },
   {
     scene: "admin models",
     basis:
@@ -320,21 +221,15 @@ export const adminRulings: Ruling[] = [
   ...pageRulings,
   ...[
     "admin pricing-policy",
-    "admin alert-events",
     "admin users",
     "admin user-accounts",
-    "admin user-roles",
-    "admin subscription-plans",
+    ...listsScenes,
     ...listScenes,
     ...supplyScenes,
     ...tabScenes,
   ].flatMap(adminFrame),
-  ...planCards("admin subscription-plans"),
   ...listScenes.flatMap(listData),
-  ...["admin users", "admin user-accounts", "admin order-batches", "admin audit", "admin calls", "admin models"].map(
-    toolbar,
-  ),
-  ...["admin user-roles", "admin order-refunds", "admin payment-discrepancies"].map(keptToolbar),
+  ...["admin users", "admin user-accounts", "admin models"].map(toolbar),
   ...settingsPages.flatMap(settingsFrame),
   ...["admin settings-registration", "admin settings-limits", "admin alert-configuration", "admin settings-agent"].map(
     levelThumb,
@@ -361,14 +256,6 @@ export const adminRulings: Ruling[] = [
   },
   ...inputScenes.map((scene) => controlEdges(scene, ".adrow .adinp, .adrow .adpick", "#main input, #main select")),
   controlEdges("admin pricing-policy", ".adrow .adinp", "#main input"),
-  controlEdges("admin alert-events", ".adsrch, .adseg", "#main search label, #main [role=radiogroup]"),
-  {
-    scene: "admin alert-events",
-    basis:
-      "the alerts are the mocked API's; AlertEvent (api/admin.yaml:9119) carries no reading or rule, so 当时的值 and 规则 are not columns",
-    board: { selector: ".adtc, .adcnt, .adtabs em" },
-    page: { selector: "#main table, #main search [role=status], #main [role=tablist] em" },
-  },
   ...authCard("admin sign-in"),
   {
     scene: "admin sign-in",
@@ -378,6 +265,7 @@ export const adminRulings: Ruling[] = [
     page: { selector: "#main form + p" },
   },
   ...adminSupplyRulings,
+  ...adminListsRulings,
   ...authCard("admin mfa"),
   {
     scene: "admin mfa",

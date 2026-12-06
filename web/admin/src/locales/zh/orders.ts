@@ -120,7 +120,7 @@ export default {
     secondPerson: "这笔退款需要另一位管理员批准。",
     viaOffline: "线下",
     state: {
-      pendingReview: "等待审核",
+      pendingReview: "待审核",
       firstApproved: "等待第二道批准",
       approved: "已批准，未发出",
       sending: "正在发出",
@@ -137,8 +137,7 @@ export default {
     title: "付费充值",
     emptyTitle: "这个时间范围内没有付费充值",
     emptyBody: "付费充值入账时，会按充值批次创建的时间出现在这里。",
-    col: { id: "批次", at: "时间", account: "账户", amount: "发放", channel: "来自" },
-    online: "在线订单",
+    col: { id: "批次", account: "账户", amount: "发放", channel: "来自" },
     offline: "线下：{{channel}}",
   },
   cash: {

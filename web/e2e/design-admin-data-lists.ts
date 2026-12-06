@@ -1,0 +1,216 @@
+import type { AdminState } from "./admin-data.ts";
+import { useDiscrepancies } from "./admin-finance-api.ts";
+import { pad, type Schemas, uuid } from "./admin-fixtures.ts";
+import { useAlertEvents } from "./admin-policies-api.ts";
+import { subscriptionsOf } from "./admin-subscriptions-api.ts";
+import { at, type BoardData, boardAccount, boardNow, boardUsers, money } from "./design-admin-data.ts";
+import { userId } from "./mock-auth.ts";
+
+// The board's demo data for the admin's list pages (design/admin-lists-rulings.ts), one adapter per API shape, as
+// design-admin-data.ts does for the users and accounts.
+
+// boardRoles is boardUsers with the board's own person (AD.me, 林知远) as the session's user, so their row's 修改 is the
+// greyed one, as on the board.
+export function boardRoles(state: AdminState, ad: BoardData) {
+  boardUsers(state, ad);
+  const me = state.users.find((user) => user.email === (ad.me as { e: string }).e);
+  if (me) me.id = userId(state.account);
+}
+
+type BoardPlan = { n: string; price: string; quota: string; win: number; term: number; holders: number };
+
+// boardPlanCards puts the board's plans (订阅管理, 套餐) in place of the mocked ones, in the yuan they are priced in, and
+// as many active subscriptions to each as the board's holders, which the summary counts and shares out. Every plan is on
+// sale, as the page lists the plans on sale by default.
+export function boardPlanCards(state: AdminState, ad: BoardData) {
+  const store = subscriptionsOf(state);
+  const [base] = store.plans;
+  const [held] = [...store.subscriptions.values()].flat();
+  if (!base || !held) throw new Error("the mocked subscriptions have no plan or subscription to copy");
+  const plans = ad.plans as unknown as BoardPlan[];
+  store.plans = plans.map((plan, i) => ({
+    ...base,
+    id: `${base.id.slice(0, -1)}${i + 1}`,
+    name: plan.n,
+    price: money(plan.price),
+    quota: money(`¥${plan.quota}`).amount,
+    window_seconds: plan.win,
+    term_seconds: plan.term,
+    active: true,
+  }));
+  store.subscriptions = new Map([
+    [
+      held.account_id,
+      store.plans.flatMap((plan, i) =>
+        Array.from({ length: plans[i]?.holders ?? 0 }, (_, n) => ({
+          ...held,
+          id: `${held.id}-${i}-${n}`,
+          plan_id: plan.id,
+        })),
+      ),
+    ],
+  ]);
+}
+
+type BoardBatch = { id: string; acct: string; amt: string; src: string };
+type BoardRefund = { acct: string; amt: string; why: string; at: string; st: string };
+type BoardDispute = { acct: string; kind: string; at: string; st: string; detail: string };
+
+// The board's numbers (b0931, o1048) as the contract's IDs: a UUID, or a TypeID of its own prefix, ending in the digits.
+const boardUuid = (kind: number, id: string) => uuid(kind, Number(id.replace(/\D/g, "")));
+
+// boardPaidBatches puts the board's top-ups (订单, 额度批次: 充值, each from an order) in place of the mocked batches,
+// half an hour apart before the board's now. Its gifts and codes are not paid batches.
+export function boardPaidBatches(state: AdminState, ad: BoardData) {
+  state.paidBatches = (ad.batches as unknown as BoardBatch[])
+    .filter((batch) => batch.src === "充值")
+    .map((batch, i) => ({
+      id: boardUuid(15, batch.id),
+      account_id: boardAccount(batch.acct),
+      amount: money(`¥${batch.amt}`),
+      created_at: new Date(boardNow.getTime() - (i + 1) * 30 * 60_000).toISOString(),
+      online: true,
+    }));
+}
+
+const refundStates: Record<string, Partial<Schemas["PaymentRefund"]>> = {
+  待审核: { state: "frozen" },
+  已退款: { state: "succeeded" },
+  已拒绝: { state: "failed" },
+};
+
+// boardRefunds puts the board's refunds (订单, 退款) in place of the mocked ones.
+export function boardRefunds(state: AdminState, ad: BoardData) {
+  const [base] = state.refunds;
+  if (!base) throw new Error("the mocked payments have no refund to copy");
+  state.refunds = (ad.refunds as unknown as (BoardRefund & { id: string })[]).map((refund) => ({
+    ...base,
+    ...refundStates[refund.st],
+    id: boardUuid(14, refund.id),
+    account_id: boardAccount(refund.acct),
+    credits: money(refund.amt),
+    reason: refund.why,
+    created_at: at(refund.at),
+  }));
+}
+
+const disputeStates: Record<string, Schemas["PaymentDiscrepancy"]["state"]> = { 待调查: "open", 已调查: "resolved" };
+
+// boardDiscrepancies puts the board's payment differences (订单, 支付差异) in place of the mocked one.
+export function boardDiscrepancies(state: AdminState, ad: BoardData) {
+  useDiscrepancies(
+    state,
+    (ad.disputes as unknown as (BoardDispute & { id: string; order: string })[]).map((row) => ({
+      id: boardUuid(33, row.id),
+      site_id: state.siteId,
+      account_id: boardAccount(row.acct),
+      order_id: `ord_${pad(Number(row.order.replace(/\D/g, "")))}` as Schemas["OrderId"],
+      kind: row.kind,
+      state: disputeStates[row.st],
+      created_at: at(row.at),
+      detail: { note: row.detail },
+    })),
+  );
+}
+
+type BoardAlert = { id: string; sev: string; obj: string; at: string; st: string; sent: [string, string, string][] };
+
+// The kind of each of the board's alerts whose sentence (dashboard todo.alerts) says what the board's title says, and
+// the supplier it names. The board's reading (当时的值) and rule are not in an AlertEvent.
+const alertKinds: Record<string, [kind: string, supplier?: string]> = {
+  al92: ["endpoint_still_down"],
+  al91: ["suppliers.low_balance", "Harbor"],
+  al90: ["observability.spend_anomaly"],
+  al89: ["payments.query_failed"],
+  al88: ["endpoint_offline"],
+};
+
+// boardAlerts puts the board's alerts (运维监控, 告警) in place of the mocked ones.
+export function boardAlerts(state: AdminState, ad: BoardData) {
+  useAlertEvents(
+    state,
+    (ad.alerts as unknown as BoardAlert[]).map((alert) => {
+      const [kind, supplier] = alertKinds[alert.id] ?? ["endpoint_offline"];
+      const event: Schemas["AlertEvent"] = {
+        id: boardUuid(40, alert.id),
+        kind,
+        key: alert.obj,
+        severity: alert.sev === "bad" ? "critical" : "warning",
+        state: alert.st === "已解决" ? "resolved" : "delivered",
+        fired_at: at(alert.at),
+        occurrences: 1,
+        fields: supplier ? { supplier } : ({} as Record<string, string>),
+        receipts: alert.sent.map(([rule, sent], n) => ({
+          id: uuid(41, Number(alert.id.replace(/\D/g, "")) * 10 + n),
+          rule_id: rule,
+          sequence: n,
+          state: sent === "已送达" ? "delivered" : "failed",
+          at: at(alert.at),
+        })),
+      };
+      return event;
+    }),
+  );
+}
+
+type BoardAudit = { id: string; at: string; who: string; act: string; obj: string; why: string };
+
+// The action the backend writes for each of the board's entries, by the board's words for it. The board's own words
+// that the backend's do not say (提出售价变更) keep the nearest action.
+const auditActions: Record<string, string> = {
+  发放额度: "credit.add",
+  解决告警: "alert_event.resolve",
+  停用端点: "supplier.endpoint.enabled",
+  提出售价变更: "approval.request",
+  修改注册策略: "site_registration.update",
+  批准退款: "refund.approve",
+  拒绝提案: "approval.reject",
+  修改平台默认预设: "routing.default.update",
+  修改站点与品牌: "site_brand.update",
+  修改请求限流: "rate_limit.update",
+  修改登录方式: "site_sign_in.update",
+  "修改运营 agent": "agent_limits.set",
+};
+
+// boardAudit puts the board's log (操作日志) in place of the mocked entries: the board's people by their user IDs, the
+// operations agent by its credential's.
+export function boardAudit(state: AdminState, ad: BoardData) {
+  const people = new Map(ad.users.map((user, i) => [user.n, userId(i + 1)]));
+  state.audit = (ad.audit as unknown as BoardAudit[]).map((entry) => {
+    const agent = entry.who.includes("agent");
+    return {
+      id: boardUuid(12, entry.id),
+      actor_kind: agent ? "operations_agent" : "user",
+      actor_id: agent ? `opc_${pad(1)}` : (people.get(entry.who) ?? userId(9)),
+      action: auditActions[entry.act] ?? entry.act,
+      module: "admin",
+      target_kind: "",
+      target_id: entry.obj,
+      reason: entry.why || undefined,
+      at: at(entry.at),
+      site_id: state.siteId,
+      detail: {},
+    };
+  });
+  state.auditEntries = new Map(state.audit.map((entry) => [entry.id ?? "", entry]));
+}
+
+type BoardCall = { id: string; at: string; acct: string; model: string; dur: number; fee: string; st: string };
+
+// What went wrong in the board's failed and limited calls, as the summary's error kind; a call that succeeded on another
+// line has none.
+const callErrors: Record<string, string | undefined> = { fail: "upstream_error", limit: "rate_limited" };
+
+// boardCalls puts the board's calls (使用记录) in place of the mocked ones.
+export function boardCalls(state: AdminState, ad: BoardData) {
+  state.calls = (ad.calls as unknown as BoardCall[]).map((call) => ({
+    id: call.id,
+    at: at(call.at),
+    account_id: boardAccount(call.acct),
+    site_id: state.siteId,
+    model: call.model,
+    latency_ms: Math.round(call.dur * 1000),
+    price: money(call.fee),
+    ...(callErrors[call.st] ? { error_kind: callErrors[call.st] } : {}),
+  }));
+}

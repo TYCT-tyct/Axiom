@@ -1,0 +1,24 @@
+/* The design's role matrix (.admx2): each role a 96px column with its tick in the middle (inline: the reset draws an svg
+   as a block, which would not centre), the capability taking the rest; on a phone a role's name wraps in a 44px column
+   and the capability wraps too. */
+.role {
+  width: 96px;
+  text-align: center;
+}
+
+.role > svg {
+  display: inline-block;
+}
+
+@media (max-width: 599px) {
+  .role {
+    width: 44px;
+    white-space: normal;
+    line-height: 14px;
+  }
+
+  .capability {
+    white-space: normal;
+    line-height: 18px;
+  }
+}

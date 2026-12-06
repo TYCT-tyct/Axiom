@@ -1,4 +1,5 @@
 export default {
+  col: { id: "差异", order: "订单", account: "账户", created: "发现" },
   unit: "条",
   search: "搜索差异、类型、订单或账户",
   emptyBody: "支付渠道和站内的记录每天凌晨对一次，对不上的会列在这里。",

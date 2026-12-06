@@ -87,6 +87,11 @@ export function startFinance(state: AdminState, data: MockData) {
   });
 }
 
+// useDiscrepancies puts these payment differences in place of the fixture's (a design scene's board data).
+export function useDiscrepancies(state: AdminState, rows: Discrepancy[]) {
+  finance(state).discrepancies = rows;
+}
+
 function finance(state: AdminState) {
   const current = states.get(state);
   if (!current) throw new Error("missing admin finance fixtures");

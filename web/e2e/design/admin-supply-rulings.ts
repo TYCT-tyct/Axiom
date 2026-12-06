@@ -127,21 +127,4 @@ export const adminSupplyRulings: Ruling[] = [
     "the requests are the mocked calls; the list API filters by one plugin, so a plugin switch sits beside 全部 and 失败 (docs/frontend.md 插件)",
     { board: ".adplt, .adcnt", page: "#main table, #main search [role=status]" },
   ),
-  rule("admin monitor", "when the summary was read is this computer's clock", {
-    board: ".adfresh",
-    page: "#main [data-page-head] > div:nth-child(2) > div:first-child > :not([role=radiogroup])",
-  }),
-  rule("admin monitor", "docs/frontend.md:201: controls are edged in --ctl-line, darker than the board's 0.5px line", {
-    board: ".adseg",
-    page: "#main [role=radiogroup]",
-  }),
-  rule("admin monitor", "the count of open alerts is the mocked list's", {
-    board: ".adtabs em",
-    page: "#main [role=tablist] em",
-  }),
-  rule(
-    "admin monitor",
-    "every card is the mocked monitor summary (score and reasons, figures, charts, lines, causes, balances); their layout is as the board's (docs/frontend.md 后台告警)",
-    { board: ".qcard", page: "#main .qcard" },
-  ),
 ];

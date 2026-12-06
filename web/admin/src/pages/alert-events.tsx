@@ -27,7 +27,7 @@ import zh from "../locales/zh/alert-events";
 import zhDashboard from "../locales/zh/dashboard";
 import zhMonitor from "../locales/zh/monitor";
 import { Freshness, MonitorTabs } from "../monitor-tabs";
-import { Code, Json, ListTime, PageBody, SubLine, Time } from "../parts";
+import { Code, Json, ListTime, Named, PageBody, Time } from "../parts";
 import { alertEventsQuery } from "../policy-queries";
 import { RowDrawer } from "../row-drawer";
 
@@ -103,6 +103,7 @@ export default function AlertEvents() {
           narrowed={Boolean(word) || filter !== "all"}
           empty={{ title: t("alertEvents.empty"), body: t("alertEvents.emptyBody") }}
           columns={alertColumns(t, titled)}
+          dim={(event) => !isOpen(event)}
         />
       </PageBody>
       {open?.id ? <AlertDrawer event={open} keys={keys} select={select} titled={titled} /> : null}
@@ -175,19 +176,15 @@ function sent(t: TFunction, receipts: readonly Receipt[] | undefined) {
     : t("alertEvents.sendingCount", { count: receipts.length - delivered });
 }
 
-// The design's columns: the alert and what it is about, when it fired, its notifications, and whether it is resolved.
+// The design's columns: the alert and what it is about, when it fired, its notifications, and whether it is resolved, an
+// open one in medium weight. Its reading and its rule (当时的值, 规则) are not in an AlertEvent.
 function alertColumns(t: TFunction, titled: (event: Event) => string): Columns<Event> {
   return [
     {
       key: "alert",
       header: t("alertEvents.alert"),
       cell: (event) => (
-        <StatusDot tone={toneOf(event)}>
-          <span>
-            {titled(event)}
-            {event.key ? <SubLine>{event.key}</SubLine> : null}
-          </span>
-        </StatusDot>
+        <Named name={titled(event)} sub={event.key} lead={<StatusDot tone={toneOf(event)}>{null}</StatusDot>} />
       ),
     },
     {
@@ -201,7 +198,16 @@ function alertColumns(t: TFunction, titled: (event: Event) => string): Columns<E
     {
       key: "state",
       header: t("alertEvents.status"),
-      cell: (event) => t(isOpen(event) ? "alertEvents.open" : "alertEvents.closed"),
+      cell: (event) =>
+        isOpen(event) ? (
+          <Text as="span" medium>
+            {t("alertEvents.open")}
+          </Text>
+        ) : (
+          <Text as="span" tone="muted">
+            {t("alertEvents.closed")}
+          </Text>
+        ),
     },
   ];
 }

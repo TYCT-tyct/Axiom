@@ -28,7 +28,7 @@ export const boardNow = new Date("2026-11-23T13:58:00+08:00");
 export const boardData = (board: Page) => board.evaluate<BoardData>("AD");
 
 // money turns the board's "¥1,284.60" or "$3.20" into the contract's nano-units: nine decimals, no float.
-function money(text: string): Schemas["Money"] {
+export function money(text: string): Schemas["Money"] {
   const currency = text.includes("$") ? "USD" : "CNY";
   const [whole = "0", fraction = ""] = text.replaceAll(/[^\d.]/g, "").split(".");
   const amount = `${whole}${fraction.padEnd(9, "0")}`.replace(/^0+(?=\d)/, "");
@@ -39,7 +39,7 @@ function money(text: string): Schemas["Money"] {
 // an instant around boardNow, so the page writes them as the board does.
 // A page draws its list while its clock still runs towards the scene's moment, up to `loading` before it (stage.ts), so a
 // relative time is counted back from that start: 8 分钟前 stays 8 minutes, and 刚刚 is not ahead of the page's clock.
-function at(text: string): string {
+export function at(text: string): string {
   const minutes = (n: number) => new Date(boardNow.getTime() - loading - n * 60_000).toISOString();
   const day = (date: string, time = "12:00") => new Date(`${date}T${time}+08:00`).toISOString();
   const ago = text.match(/^(\d+) (分钟|小时|天)前$/);
@@ -58,7 +58,7 @@ function at(text: string): string {
 const roleNames: Record<string, string> = { 管理员: "admin", 客服: "support", 只读审计: "viewer" };
 
 // The board's accounts are a2…a7; the mocked API's IDs are its own form.
-const boardAccount = (id: string) => `acct_${pad(Number(id.slice(1)))}` as Schemas["AccountId"];
+export const boardAccount = (id: string) => `acct_${pad(Number(id.slice(1)))}` as Schemas["AccountId"];
 
 // boardUsers puts the board's people (用户管理, 用户) in place of the mocked users, keeping each mocked user's ID, tier and
 // account fields the board does not draw.
