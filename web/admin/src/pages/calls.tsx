@@ -1,15 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import {
-  Field,
-  MetricStrip,
-  Notice,
-  PageHead,
-  StatusDot,
-  type StripItem,
-  TextLink,
-  useFormat,
-} from "@axiom/ui";
+import { Field, MetricStrip, Notice, PageHead, StatusDot, type StripItem, TextLink, useFormat } from "@axiom/ui";
 import { type InfiniteData, type UseInfiniteQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -26,7 +17,7 @@ import { Freshness } from "../monitor-tabs";
 import type { CallsEmptyKind } from "../overview";
 import { callsArchivedWhole, callsCoverage, callsEmptyKind, lastDay } from "../overview";
 import { usePanelSteps } from "../panel-steps";
-import { ChoiceFilter, FilterBar, PageBody, text, toInstant, toLocalInput } from "../parts";
+import { ChoiceFilter, FilterBar, PageBody, ShortId, text, toInstant, toLocalInput } from "../parts";
 import { adminPlugins, callPlugin } from "../plugins";
 import { logRetentionQuery } from "../policy-queries";
 import { adminCallsQuery, overviewQuery } from "../queries";
@@ -157,7 +148,10 @@ export default function Calls() {
   return (
     <>
       <PageBody>
-        <PageHead title={t("shell.nav.calls")} actions={<Freshness readAt={calls.dataUpdatedAt} read="admin-calls" />} />
+        <PageHead
+          title={t("shell.nav.calls")}
+          actions={<Freshness readAt={calls.dataUpdatedAt} read="admin-calls" />}
+        />
         <Strip />
         {filters.site_id ? (
           <Notice>
@@ -413,12 +407,19 @@ function useCallsColumns(): Columns<Call> {
   const { t } = useTranslation();
   const format = useFormat();
   const { at, id, account, model } = useCallColumns();
+  // The design's columns, where the plugins stand in the line's place and how long a call took in the first token's: the
+  // summary has neither a line nor a first token (AdminCallSummary). The account shows from a tablet, as the design's,
+  // by the end of its ID (the drawer has the whole of it to copy).
   return [
     at,
     id,
-    account,
+    {
+      ...account,
+      from: "sm",
+      cell: (call) => <ShortId id={call.account_id} />,
+    },
     model,
-    { key: "plugins", header: t("calls.col.plugins"), from: "xl", cell: (call) => <PluginRuns call={call} /> },
+    { key: "plugins", header: t("calls.col.plugins"), from: "lg", cell: (call) => <PluginRuns call={call} /> },
     {
       key: "latency",
       header: t("calls.col.latency"),

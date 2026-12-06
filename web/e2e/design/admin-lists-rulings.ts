@@ -288,10 +288,8 @@ const audit: Ruling[] = [
   ),
   rule(
     "admin audit",
-    "docs/frontend.md:46: the log keeps its 更多条件 for the exact conditions, at the toolbar's end",
-    {
-      page: "#main search button[aria-expanded]",
-    },
+    "docs/frontend.md:48: the log keeps its 更多条件 for the exact conditions, at the toolbar's end, so its count sits left of it",
+    { board: ".adcnt", page: "#main search button[aria-expanded], #main search [role=status]" },
   ),
   toolbarEdges("admin audit"),
 ];
@@ -337,7 +335,7 @@ const calls: Ruling[] = [
   rule(
     "admin calls",
     "the figures are the dashboard's request over the last 24 hours (docs/frontend.md:48), not the board's today against yesterday",
-    { board: ".adkpi", page: "#main section[aria-label]" },
+    { board: ".adkpi", page: "#main [data-page-head] + *" },
   ),
   rule("admin calls", "the time is when this page read the list, not the board's 13:58", {
     board: ".adfresh",
@@ -350,10 +348,8 @@ const calls: Ruling[] = [
   ),
   rule(
     "admin calls",
-    "docs/frontend.md:46: the log keeps its 更多条件 for the exact conditions, at the toolbar's end",
-    {
-      page: "#main search button[aria-expanded]",
-    },
+    "docs/frontend.md:48: the log keeps its 更多条件 for the exact conditions, at the toolbar's end, so its count sits left of it",
+    { board: ".adcnt", page: "#main search button[aria-expanded], #main search [role=status]" },
   ),
   rule("admin calls", "docs/frontend.md:201: controls are edged in --ctl-line, darker than the board's 0.5px line", {
     board: ".adsrch",
