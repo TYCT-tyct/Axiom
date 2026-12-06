@@ -90,6 +90,8 @@ export default {
     create: "Create",
   },
   defaults: {
+    card: "Default preset",
+    lede: "The innermost layer that sets one wins: workspace, account, site, platform",
     title: { platform: "Platform: default preset for new keys", site: "This site: default preset for new keys" },
     label: "Default preset",
     none: { platform: "None (new keys take the system allow-all preset)", site: "None (use the platform’s default)" },
@@ -99,6 +101,7 @@ export default {
     saved: "Saved. Keys made from now on are bound to it.",
   },
   limits: {
+    lede: "Lowering a limit deletes no preset, it only refuses new ones. Leave empty for the default",
     title: "Limits on routing presets",
     edit: "Change limits",
     intro:
@@ -125,6 +128,7 @@ export default {
     saved: "Saved. The next preset made or changed is checked against them.",
   },
   suspension: {
+    card: "Failure handling",
     title: "Suspend routing presets",
     state: "State",
     running: "Presets apply",

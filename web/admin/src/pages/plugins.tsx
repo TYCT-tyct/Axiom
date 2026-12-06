@@ -25,14 +25,14 @@ import { useTranslation } from "react-i18next";
 import { useCallColumns } from "../call-columns";
 import { CallDrawer } from "../call-drawer";
 import { pluginStatsQuery } from "../content-queries";
-import { FileParserSettings } from "../file-parser-settings";
+import { FileParserSettings, TestParserButton } from "../file-parser-settings";
 import { emptyOf } from "../loaded-search";
 import { lastDay } from "../overview";
 import { usePanelSteps } from "../panel-steps";
 import { PageBody } from "../parts";
 import { type AdminPlugin, adminPlugins, notBuilt, pluginCallMatches } from "../plugins";
 import { adminCallsQuery, fileParserSettingsQuery, searchSettingsQuery } from "../queries";
-import { SearchSettings } from "../search-settings";
+import { AddEngineButton, SearchSettings } from "../search-settings";
 
 type Stat = AdminSchemas["PluginStat"];
 type Call = AdminSchemas["AdminCallSummary"];
@@ -60,7 +60,10 @@ export default function Plugins() {
   const tab = tabs.find((item) => pathname.endsWith(item.to)) ?? tabs[0];
   return (
     <PageBody>
-      <PageHead title={t("shell.nav.plugins")} />
+      <PageHead
+        title={t("shell.nav.plugins")}
+        actions={tab.key === "web" ? <AddEngineButton /> : tab.key === "file" ? <TestParserButton /> : undefined}
+      />
       <PageTabs
         label={t("plugins.tabsLabel")}
         items={tabs.map((item) => ({

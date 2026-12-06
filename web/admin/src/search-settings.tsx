@@ -1,17 +1,34 @@
-import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
-import { useErrors } from "@axiom/app";
-import { CheckField, Cluster, Field, Fieldset, Grid, Select, Stack, Text } from "@axiom/ui";
+import { type AdminSchemas, ApiError, adminApi, unwrapChange } from "@axiom/api";
+import { can, useErrors, useSession } from "@axiom/app";
+import {
+  ActionButton,
+  CheckField,
+  Cluster,
+  DataState,
+  EmptyState,
+  Field,
+  Fieldset,
+  Grid,
+  Select,
+  SettingRow,
+  Stack,
+  Switch,
+  Tag,
+  Text,
+} from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "./change";
-import { Facts, State } from "./parts";
+import { Code, Facts } from "./parts";
+import { percentOfRatio } from "./pricing/ratio";
 import { searchSettingsQuery } from "./queries";
-import { SettingsPage } from "./settings-page";
+import { PageScope, SettingsCard } from "./setting-rows";
 
 type Engine = AdminSchemas["SearchEngineInput"];
 type ShownEngine = AdminSchemas["SearchEngine"];
 type Settings = AdminSchemas["SearchSettings"];
+type Context = { reason: string; key: string };
 
 const optional = (text: string): string | undefined => (text.trim() === "" ? undefined : text.trim());
 
@@ -39,119 +56,231 @@ function enginesOf(view: Settings): ShownEngine[] {
   ];
 }
 
-// readEngines turns the indexed fields into the list the API takes. A row whose name is empty is a row the person did
-// not fill in, not an engine without a name; the server checks the rest.
-function readEngines(values: Record<string, string>): Engine[] | Problem {
-  const engines: Engine[] = [];
-  for (let i = 0; values[`name.${i}`] !== undefined; i++) {
-    const name = (values[`name.${i}`] ?? "").trim();
-    if (name === "") {
-      continue;
-    }
-    engines.push({
-      id: optional(values[`id.${i}`] ?? ""),
-      name,
-      kind: (values[`kind.${i}`] ?? "searxng") as Engine["kind"],
-      url: optional(values[`url.${i}`] ?? ""),
-      key: optional(values[`key.${i}`] ?? ""),
-      enabled: values[`enabled.${i}`] === "on",
-      default: values[`default.${i}`] === "on",
-      cost_per_search: (values[`cost.${i}`] ?? "0").trim(),
-      cost_per_extra_result: (values[`result.${i}`] ?? "0").trim(),
-      markup: (values[`markup.${i}`] ?? "0").trim(),
-    });
-  }
-  return engines;
+// inputOf is an engine as the API takes it back: its key is left out, which keeps the saved one.
+const inputOf = (engine: ShownEngine): Engine => ({
+  id: engine.id,
+  name: engine.name,
+  kind: engine.kind,
+  url: engine.url,
+  enabled: engine.enabled,
+  default: engine.default,
+  cost_per_search: engine.cost_per_search,
+  cost_per_extra_result: engine.cost_per_extra_result,
+  markup: engine.markup,
+});
+
+// readEngine turns the dialog's fields into the engine. An empty name is a form not filled in; the server checks the rest.
+function readEngine(values: Record<string, string>): Engine | Problem {
+  const name = (values["name.0"] ?? "").trim();
+  if (name === "") return { problem: "" };
+  return {
+    id: optional(values["id.0"] ?? ""),
+    name,
+    kind: (values["kind.0"] ?? "searxng") as Engine["kind"],
+    url: optional(values["url.0"] ?? ""),
+    key: optional(values["key.0"] ?? ""),
+    enabled: values["enabled.0"] === "on",
+    default: values["default.0"] === "on",
+    cost_per_search: (values["cost.0"] ?? "0").trim(),
+    cost_per_extra_result: (values["result.0"] ?? "0").trim(),
+    markup: (values["markup.0"] ?? "0").trim(),
+  };
 }
 
+// putEngines replaces the engine list, which is how every change to an engine is made.
+const putEngines = (engines: Engine[], { reason, key }: Context) =>
+  unwrapChange(
+    adminApi.PUT("/api/admin/v1/settings/search", {
+      params: { header: { "Idempotency-Key": key } },
+      body: { engines, reason },
+    }),
+  );
+
+// withEngine is the list with one engine put in place of the one of its id, or added; a default engine takes the mark
+// from the others.
+function withEngine(view: Settings, engine: Engine): Engine[] {
+  const others = enginesOf(view)
+    .filter((one) => one.id !== engine.id)
+    .map((one) => ({ ...inputOf(one), default: engine.default ? false : one.default }));
+  const at = enginesOf(view).findIndex((one) => one.id === engine.id);
+  return at < 0 ? [...others, engine] : [...others.slice(0, at), engine, ...others.slice(at)];
+}
+
+type Open = { kind: "edit" | "test" | "toggle"; engine?: ShownEngine } | undefined;
+
+// SearchSettings is the plugins page's 联网搜索 tab: the engines as rows of a card (adPg_plugins in the board), each with
+// its switch, its test and its change, and 添加搜索引擎 in the page's head. Every change is the list replaced, in a dialog
+// of its own with a reason, as the engines are records and not plain values.
 export function SearchSettings() {
-  const query = useQuery(searchSettingsQuery);
   const { t } = useTranslation();
+  const query = useQuery(searchSettingsQuery);
+  const [open, setOpen] = useState<Open>();
+  // A node of an older release has no such settings: the rest of the admin still works, so a card stands in.
+  if (query.error instanceof ApiError && query.error.status === 404) {
+    return (
+      <Facts
+        title={t("settings.search.title")}
+        rows={[[t("settings.search.unavailableLabel"), t("settings.search.unavailable")]]}
+      />
+    );
+  }
   return (
-    <SettingsPage
-      query={query}
-      labels={{
-        title: t("settings.search.title"),
-        unavailableLabel: t("settings.search.unavailableLabel"),
-        unavailable: t("settings.search.unavailable"),
-        edit: t("settings.search.edit"),
-        test: t("settings.search.test"),
-      }}
-      facts={SearchFacts}
-      dialogs={{ edit: SearchEditDialog, test: SearchTestDialog }}
+    <DataState query={query}>
+      {(view) => (
+        <PageScope.Provider value="platform">
+          <Engines view={view} choose={setOpen} />
+          {open?.kind === "edit" ? (
+            <EditDialog view={view} engine={open.engine} onClose={() => setOpen(undefined)} />
+          ) : null}
+          {open?.kind === "toggle" && open.engine ? (
+            <ToggleDialog view={view} engine={open.engine} onClose={() => setOpen(undefined)} />
+          ) : null}
+          {open?.kind === "test" && open.engine ? (
+            <TestDialog view={view} engine={open.engine} onClose={() => setOpen(undefined)} />
+          ) : null}
+        </PageScope.Provider>
+      )}
+    </DataState>
+  );
+}
+
+function Engines({ view, choose }: { view: Settings; choose: (open: Open) => void }) {
+  const { t } = useTranslation();
+  const engines = enginesOf(view);
+  const disabled = !can(useSession(), "sites.manage");
+  if (engines.length === 0) {
+    return (
+      <EmptyState title={t("settings.search.emptyTitle")}>
+        {t("settings.search.emptyBody")}
+        {view.restart_required ? ` ${t("settings.search.restartBody")}` : null}
+      </EmptyState>
+    );
+  }
+  return (
+    <SettingsCard scope="platform" title={t("settings.search.engines")}>
+      {engines.map((engine) => (
+        <SettingRow
+          key={engine.id}
+          title={engine.name}
+          detail={
+            <>
+              <Code>{engine.url}</Code>
+              <br />
+              {t("settings.search.meta", {
+                cost: engine.cost_per_search,
+                extra: engine.cost_per_extra_result,
+                markup: percentOfRatio(engine.markup),
+              })}
+            </>
+          }
+        >
+          {engine.default ? <Tag>{t("settings.search.default")}</Tag> : null}
+          <Switch
+            label={t(engine.enabled ? "settings.search.disableNamed" : "settings.search.enableNamed", {
+              name: engine.name,
+            })}
+            checked={engine.enabled}
+            disabled={disabled || !Array.isArray(view.engines)}
+            onChange={() => choose({ kind: "toggle", engine })}
+          />
+          <ActionButton size="sm" disabled={disabled} onClick={() => choose({ kind: "test", engine })}>
+            {t("settings.search.testRow")}
+          </ActionButton>
+          <ActionButton size="sm" disabled={disabled} onClick={() => choose({ kind: "edit", engine })}>
+            {t("settings.search.editRow")}
+          </ActionButton>
+        </SettingRow>
+      ))}
+      {view.restart_required ? (
+        <Text size="sm" tone="faint">
+          {t("settings.search.restartBody")}
+        </Text>
+      ) : null}
+    </SettingsCard>
+  );
+}
+
+// AddEngineButton is the page's 添加搜索引擎. A node of the single-backend contract has nothing to add to.
+export function AddEngineButton() {
+  const { t } = useTranslation();
+  const query = useQuery(searchSettingsQuery);
+  const [open, setOpen] = useState(false);
+  const manage = can(useSession(), "sites.manage");
+  if (!query.data || !Array.isArray(query.data.engines) || !manage) return null;
+  return (
+    <>
+      <ActionButton variant="pri" icon="plus" onClick={() => setOpen(true)}>
+        {t("settings.search.add")}
+      </ActionButton>
+      {open ? <EditDialog view={query.data} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+// ToggleDialog switches an engine on or off. Turning the default off leaves requests that name no engine with none.
+function ToggleDialog({ view, engine, onClose }: { view: Settings; engine: ShownEngine; onClose: () => void }) {
+  const { t } = useTranslation();
+  const listWith = (enabled: boolean) => withEngine(view, { ...inputOf(engine), enabled });
+  return (
+    <ChangeDialog
+      operation={`search-engine-switch:${engine.id}`}
+      title={t(engine.enabled ? "settings.search.disableNamed" : "settings.search.enableNamed", { name: engine.name })}
+      action={t(engine.enabled ? "settings.search.disable" : "settings.search.enable")}
+      warn={engine.enabled && engine.default ? t("settings.search.disableDefault") : undefined}
+      read={() => listWith(!engine.enabled)}
+      send={putEngines}
+      done={() => <p>{t("settings.search.saved")}</p>}
+      toast={() => t("settings.search.saved")}
+      undo={(_, context) => putEngines(listWith(engine.enabled), context)}
+      onClose={onClose}
     />
   );
 }
 
-function SearchFacts({ view, action }: { view: Settings; action: ReactNode }) {
-  const { t } = useTranslation();
-  const source = view.source ?? "none";
-  const engines = enginesOf(view);
-  const rows: [string, ReactNode][] = [
-    [
-      t("settings.search.state"),
-      <State key="state" tone={engines.length > 0 ? "good" : "neutral"}>
-        {t(engines.length > 0 ? "settings.search.on" : "settings.search.off")}
-      </State>,
-    ],
-    [t("settings.search.source"), t(`settings.search.sources.${source}`)],
-  ];
-  for (const engine of engines) {
-    rows.push([
-      `${engine.name} · ${engine.kind}`,
-      <span key={engine.id}>
-        {engine.enabled ? t("settings.search.enabled") : t("settings.search.disabled")}
-        {engine.default ? ` · ${t("settings.search.default")} · ` : " · "}
-        {t("settings.search.price", {
-          search: engine.price_per_search,
-          result: engine.price_per_extra_result,
-        })}
-      </span>,
-    ]);
-  }
-  if (engines.length === 0) {
-    rows.push([t("settings.search.engines"), t("settings.search.none")]);
-  }
-  if (view.restart_required) {
-    rows.push([t("settings.search.restart"), t("settings.search.restartBody")]);
-  }
-  return <Facts title={t("settings.search.title")} rows={rows} actions={action} />;
-}
-
-function SearchEditDialog({ view, onClose }: { view: Settings; onClose: () => void }) {
+function EditDialog({ view, engine, onClose }: { view: Settings; engine?: ShownEngine; onClose: () => void }) {
   const { t } = useTranslation();
   // An old node exposes only its single backend's URL and key. Do not show fields its contract cannot save: a
   // successful response would otherwise leave the extra engines, type, costs and switches unchanged.
   const legacy = !Array.isArray(view.engines);
-  const rows = [...enginesOf(view), undefined];
   return (
     <ChangeDialog
-      operation="search-settings"
-      title={t("settings.search.edit")}
+      operation={engine ? `search-engine:${engine.id}` : "search-engine-add"}
+      title={t(engine ? "settings.search.editEngine" : "settings.search.add")}
       intro={
         <>
           <p>{t("settings.search.intro")}</p>
           {legacy ? <p>{t("settings.search.legacyOnly")}</p> : null}
         </>
       }
-      action={t("settings.search.save")}
+      action={t(engine ? "settings.search.save" : "settings.search.add")}
       fields={(error) =>
-        legacy ? <LegacySearchFields view={view} error={error} /> : <SearchFields rows={rows} error={error} />
+        legacy ? (
+          <LegacySearchFields view={view} error={error} />
+        ) : (
+          <SearchEngineFields engine={engine} index={0} error={error} />
+        )
       }
-      read={(values) => (legacy ? readLegacyEngine(values, view) : readEngines(values))}
-      send={(engines, { reason, key }) => {
-        const params = { header: { "Idempotency-Key": key } };
-        if (legacy) {
-          return unwrapChange(
-            adminApi.PUT("/api/admin/v1/settings/search", {
-              params,
-              body: { settings: { url: engines[0]?.url ?? "", key: engines[0]?.key }, reason },
-            }),
-          );
-        }
-        return unwrapChange(adminApi.PUT("/api/admin/v1/settings/search", { params, body: { engines, reason } }));
+      read={(values) => {
+        if (legacy) return readLegacyEngine(values, view);
+        const read = readEngine(values);
+        return "problem" in read ? { problem: t("settings.search.invalidEngine") } : withEngine(view, read);
       }}
-      done={(saved) => <SearchSaved saved={saved} />}
+      send={(engines, { reason, key }) =>
+        legacy
+          ? unwrapChange(
+              adminApi.PUT("/api/admin/v1/settings/search", {
+                params: { header: { "Idempotency-Key": key } },
+                body: { settings: { url: engines[0]?.url ?? "", key: engines[0]?.key }, reason },
+              }),
+            )
+          : putEngines(engines, { reason, key })
+      }
+      done={(saved) => (
+        <>
+          <p>{t("settings.search.saved")}</p>
+          {saved.restart_required === true ? <p>{t("settings.search.restartSaved")}</p> : null}
+        </>
+      )}
       onClose={onClose}
     />
   );
@@ -200,16 +329,6 @@ function LegacySearchFields({ view, error }: { view: Settings; error: unknown })
         autoComplete="new-password"
         error={errors.field(error, "settings")}
       />
-    </Stack>
-  );
-}
-
-function SearchFields({ rows, error }: { rows: (ShownEngine | undefined)[]; error: unknown }) {
-  return (
-    <Stack gap={24}>
-      {rows.map((engine, i) => (
-        <SearchEngineFields key={engine?.id ?? `new-${i}`} engine={engine} index={i} error={error} />
-      ))}
     </Stack>
   );
 }
@@ -322,47 +441,9 @@ function SearchEngineSwitches({ engine, index }: { engine: ShownEngine | undefin
   );
 }
 
-function SearchSaved({ saved }: { saved: Settings }) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <p>{t("settings.search.saved")}</p>
-      {saved.restart_required === true ? <p>{t("settings.search.restartSaved")}</p> : null}
-    </>
-  );
-}
-
-function SearchTestDialog({ view, onClose }: { view: Settings; onClose: () => void }) {
+function TestDialog({ view, engine, onClose }: { view: Settings; engine: ShownEngine; onClose: () => void }) {
   const { t } = useTranslation();
   const legacy = !Array.isArray(view.engines);
-  const engine = enginesOf(view).find((e) => e.default) ?? enginesOf(view)[0];
-  if (!engine) {
-    return (
-      <ChangeDialog
-        operation="search-settings-test"
-        title={t("settings.search.testTitle")}
-        intro={<p>{t("settings.search.testNone")}</p>}
-        action={t("settings.search.send")}
-        verdict
-        fields={() => null}
-        read={() => ({})}
-        send={async () => ({ data: { status: "disabled" as const }, replayed: false })}
-        done={(result) => <p>{t(`settings.search.status.${result.status ?? "failed"}`)}</p>}
-        onClose={onClose}
-      />
-    );
-  }
-  const input: Engine = {
-    id: engine.id,
-    name: engine.name,
-    kind: engine.kind,
-    url: engine.url,
-    enabled: engine.enabled,
-    default: engine.default,
-    cost_per_search: engine.cost_per_search,
-    cost_per_extra_result: engine.cost_per_extra_result,
-    markup: engine.markup,
-  };
   return (
     <ChangeDialog
       operation="search-settings-test"
@@ -376,7 +457,7 @@ function SearchTestDialog({ view, onClose }: { view: Settings; onClose: () => vo
         unwrapChange(
           adminApi.POST("/api/admin/v1/settings/search/tests", {
             params: { header: { "Idempotency-Key": key } },
-            body: legacy ? { reason } : { engine: input, reason },
+            body: legacy ? { reason } : { engine: inputOf(engine), reason },
           }),
         )
       }

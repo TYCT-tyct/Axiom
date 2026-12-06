@@ -80,6 +80,8 @@ export default {
     create: "创建",
   },
   defaults: {
+    card: "默认预设",
+    lede: "最里面一层设了的默认优先：工作区、账户、站点、平台",
     title: { platform: "平台：新 key 的默认预设", site: "本站：新 key 的默认预设" },
     label: "默认预设",
     none: { platform: "不设置（新 key 按系统放行预设）", site: "不设置（沿用平台的默认）" },
@@ -89,6 +91,7 @@ export default {
     saved: "已保存。之后创建的 key 按它绑定。",
   },
   limits: {
+    lede: "调低不会删已有的预设，只拒绝新建。留空用默认值",
     title: "路由预设的上限",
     edit: "修改上限",
     intro:
@@ -109,6 +112,7 @@ export default {
     saved: "已保存。下一次预设的新建和修改就按它检查。",
   },
   suspension: {
+    card: "故障处理",
     title: "暂停路由预设",
     state: "状态",
     running: "预设照常生效",

@@ -223,6 +223,29 @@ export function ChoiceSetting<K extends SettingKey, V extends string>({
   );
 }
 
+// A pick is a choice among presets or the like, of any number, so it is a select, which a read-only session cannot change.
+export function PickSetting<K extends SettingKey>({
+  drafts,
+  setting,
+  options,
+  disabled,
+  title,
+}: Props<K> & { options: readonly { value: string; label: string }[]; title?: string }) {
+  return (
+    <DraftRow drafts={drafts} setting={setting}>
+      <span title={title}>
+        <SelectBox
+          label={drafts.label(setting)}
+          value={drafts.value(setting) as string}
+          options={options}
+          disabled={disabled}
+          onChange={(value) => drafts.set(setting, value)}
+        />
+      </span>
+    </DraftRow>
+  );
+}
+
 export function ChipSetting<K extends SettingKey>({
   drafts,
   setting,

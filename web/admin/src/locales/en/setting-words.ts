@@ -122,6 +122,39 @@ export default {
       dailyChanges: "Price changes in a day at most",
       dailyModels: "Models touched in a day at most",
     },
+    routing: {
+      platformDefault: "Platform default preset",
+      platformDefaultDetail:
+        "New keys bind to it when the account and workspace set none. Only keys made later; existing keys keep theirs",
+      siteDefault: "This site's default preset",
+      siteDefaultDetail: "Wins over the platform default once set. Only keys made later",
+      paused: "Suspend every routing preset",
+      pausedDetail:
+        "For when presets themselves fail: within 5 seconds calls on keys bound to a preset are refused (503), keys without one go on. Until resumed no preset, default or key preset can change",
+      platformActive: "Live presets the platform may hold",
+      platformTotal: "Presets the platform may ever make",
+      platformTotalDetail: "Disabled ones included",
+      siteActive: "Live presets each site may hold",
+      siteTotal: "Presets each site may ever make",
+      accountActive: "Live presets each account may hold",
+      accountActiveDetail: "Its workspaces included",
+      accountTotal: "Presets each account may ever make",
+      workspaceActive: "Live presets each workspace may hold",
+      workspaceTotal: "Presets each workspace may ever make",
+      kept: "Rule versions kept per preset",
+      globalPresets: "Presets in all, at most",
+      globalPresetsDetail: "Every node holds all presets in memory",
+      globalBytes: "Size of all rules, at most",
+      globalBytesDetail: "Check the nodes' spare memory before raising it",
+    },
+    parser: {
+      url: "Parser address",
+      urlDetail:
+        "Base address of the Docling serve that turns PDF, Word and sheets into text, e.g. http://docling:5001. Clear both to turn file parsing off",
+      key: "Access key",
+      keyDetail:
+        "Needed only when the Docling serve sets DOCLING_SERVE_API_KEY. Empty keeps the saved key, which is never shown",
+    },
     registration: {
       mode: "Who can sign up",
       modeDetail: "Closing it leaves existing accounts as they are.",

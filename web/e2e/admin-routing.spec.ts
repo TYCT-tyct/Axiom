@@ -142,5 +142,5 @@ test("the source classes and the defaults are tabs of the page, and the old addr
   );
   await page.getByRole("tab", { name: zhText("routingPresets.tabs.defaults") }).click();
   await expect(page).toHaveURL(/\/routing\?tab=defaults$/);
-  await expect(page.getByRole("button", { name: words("routingPresets.limits.edit") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: words("routingPresets.limits.title") })).toBeVisible();
 });
