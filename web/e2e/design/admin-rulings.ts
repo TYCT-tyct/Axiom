@@ -45,8 +45,152 @@ const authCard = (scene: string): Ruling[] => [
   },
 ];
 
+// A list page's rows are the mocked API's, not the board's demo: what they say, how many there are, and the tabs' counts of
+// what is waiting (the mocked queues', docs/frontend.md:40). The columns' headers, the toolbar and the card are compared.
+const listData = (scene: string): Ruling[] => [
+  {
+    scene,
+    basis: "the rows are the mocked API's data (names, amounts, times, how many), not the board's demo",
+    board: { selector: ".qtw tbody, .adcnt, .adtabs em" },
+    page: { selector: "#main tbody, #main search [role=status], #main [role=tablist] em" },
+  },
+];
+
+// A board with a toolbar (a box and a segment) draws them in the 0.5px line, the page in the control's own.
+const toolbar = (scene: string): Ruling =>
+  controlEdges(scene, ".adsrch, .adseg", "#main search label, #main [role=radiogroup]");
+
+// A list whose board has no toolbar: the page keeps the box and the filter it has (docs/frontend.md:46), the product's own.
+const keptToolbar = (scene: string): Ruling => ({
+  scene,
+  basis: "docs/frontend.md:46: the list keeps its search and its filter, which the board's page does not draw",
+  page: { selector: "#main search" },
+});
+
+const listScenes = [
+  "admin users",
+  "admin user-accounts",
+  "admin user-roles",
+  "admin order-batches",
+  "admin order-refunds",
+  "admin payment-discrepancies",
+  "admin audit",
+  "admin calls",
+  "admin models",
+  "admin model-authors",
+];
+
+const planCards = (scene: string): Ruling[] => [
+  {
+    scene,
+    basis:
+      "a plan's on-sale state is changed in its edit dialog, which asks for the reason (ChangeDialog); the card shows the state, not a switch that would change it unasked",
+    board: { selector: ".adplan .qch > :last-child" },
+    page: { selector: "#main .qch > :last-child" },
+  },
+  {
+    scene,
+    basis:
+      "the price, quota, holders and share are the mocked plans' and summary's; 用完之后 is not a field of SubscriptionPlan (api/admin.yaml:11431), and the share bar is as wide as its 110px default",
+    board: { selector: ".adplan > :not(.qch):not(.adplf)" },
+    page: { selector: "#main .qcard > :not(.qch):not(button)" },
+  },
+  {
+    scene,
+    basis: "docs/frontend.md:46: the list of plans keeps its 仅启用/含已停用 filter, beside the page's button",
+    page: { selector: "#main [role=radiogroup]" },
+  },
+];
+
+const tiersTab = (scene: string): Ruling => ({
+  scene,
+  basis: "docs/frontend.md:46: the 等级 tab is a feature of the product the board lacks",
+  page: { selector: "#main [role=tablist] > :nth-child(4)" },
+});
+
+// The columns the API cannot fill are left out of a table, so its headers are not the board's.
+const headers = (scene: string, basis: string): Ruling => ({
+  scene,
+  basis,
+  board: { selector: ".qtw thead" },
+  page: { selector: "#main thead" },
+});
+
+const pageRulings: Ruling[] = [
+  tiersTab("admin users"),
+  tiersTab("admin user-accounts"),
+  tiersTab("admin user-roles"),
+  {
+    scene: "admin user-roles",
+    basis:
+      "a new grant is made by the operator on the command line: setPlatformGrant only restores a grant that existed (api/admin.yaml:3947), so there is no 授予角色",
+    board: { selector: ".qph [data-act=grantEdit]" },
+  },
+  {
+    scene: "admin user-roles",
+    basis:
+      "the matrix lists what the built-in roles hold in the accounts baseline migration (users/role-matrix.tsx), not the board's merged rows; the viewer role does not read the audit log, so it is 只读, not 只读审计",
+    board: { selector: ".adtc:has(.admx2)" },
+    page: { selector: "#main section:has(table[aria-label='每个角色能做什么'])" },
+  },
+  headers(
+    "admin order-batches",
+    "PaidBatch (api/admin.yaml:PaidBatch) carries no remaining amount, expiry or gift and code kinds: 还剩, 来源 and 过期 are left out",
+  ),
+  headers(
+    "admin calls",
+    "AdminCallSummary carries no line, first-token time or token counts (api/admin.yaml:AdminCallSummary): 线路, 首字 and token are left out, and 插件 and 耗时 are the contract's",
+  ),
+  headers(
+    "admin models",
+    "ModelSummary carries no context length, capabilities or price (api/admin.yaml:ModelSummary): 上下文, 能力 and 售价 are left out, and 状态 and 版本依据 are the product's",
+  ),
+  headers(
+    "admin model-authors",
+    "Author is a slug and a name (api/admin.yaml:Author): no model count, so no 模型 column",
+  ),
+  {
+    scene: "admin audit",
+    basis:
+      "AuditEntry's detail is untyped (api/admin.yaml:AuditEntry): there is no 变更 column, and the actor's ID is shown under its kind",
+    board: { selector: ".qtw thead" },
+    page: { selector: "#main thead" },
+  },
+  {
+    scene: "admin calls",
+    basis:
+      "the figures are the dashboard's request over the last 24 hours (docs/frontend.md:48), not the board's today against yesterday",
+    board: { selector: ".adkpi" },
+    page: { selector: "#main section[aria-label]" },
+  },
+  {
+    scene: "admin calls",
+    basis: "the time is when this page read the list, not the board's 13:58",
+    board: { selector: ".adfresh" },
+    page: { selector: "#main [data-page-head] > div:last-child" },
+  },
+  {
+    scene: "admin calls",
+    basis: "the call log's retention is the gateway setting's, read by a session that may and not by the mocked API",
+    board: { selector: ".adtfoot" },
+  },
+  {
+    scene: "admin models",
+    basis:
+      "docs/frontend.md:44: 从公开价目表导入 is the model library's, which shows when its backend is there, beside 新建模型",
+    page: { selector: "#main [data-page-head] > div:last-child > :first-child" },
+  },
+];
+
 export const adminRulings: Ruling[] = [
-  ...["admin pricing-policy", "admin alert-events"].flatMap(adminFrame),
+  ...pageRulings,
+  ...["admin pricing-policy", "admin alert-events", "admin subscription-plans", ...listScenes].flatMap(adminFrame),
+  ...planCards("admin subscription-plans"),
+  ...listScenes.flatMap(listData),
+  ...["admin users", "admin user-accounts", "admin order-batches", "admin audit", "admin calls", "admin models"].map(
+    toolbar,
+  ),
+  ...["admin user-roles", "admin order-refunds", "admin payment-discrepancies"].map(keptToolbar),
   controlEdges("admin pricing-policy", ".adrow .adinp", "#main input"),
   controlEdges("admin alert-events", ".adsrch, .adseg", "#main search label, #main [role=radiogroup]"),
   {

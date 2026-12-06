@@ -3,8 +3,9 @@ import type { Page } from "@playwright/test";
 import type { AdminState } from "./admin-data.ts";
 import { usePricePolicy } from "./admin-finance-api.ts";
 import { adminSuite } from "./admin-scenes.ts";
+import { subscriptionsOf } from "./admin-subscriptions-api.ts";
 import type { BoardScene } from "./design/board.ts";
-import type { DesignScene } from "./design-map.ts";
+import { type DesignScene, demoTime } from "./design-map.ts";
 
 // The admin's pages against the AxAdmin boards (docs/frontend.md「截图对比」). The three boards are one Component at three
 // sizes; adGo is its own way to a page, with the tab in its second argument, and `page` is the prop that opens the
@@ -61,10 +62,68 @@ function boardPolicy(state: unknown) {
   });
 }
 
+// The subscription plans the board sells (开发者月包, 团队月包, 周体验包), in the yuan it prices them in.
+function boardPlans(state: unknown) {
+  const [first, second, third] = subscriptionsOf(state as AdminState).plans;
+  const yuan = (units: string) => ({ amount: `${units}000000000`, currency: "CNY" });
+  const rows = [
+    [first, "开发者月包", "99", "20", 2_592_000],
+    [second, "团队月包", "499", "120", 2_592_000],
+    [third, "周体验包", "19", "5", 604_800],
+  ] as const;
+  for (const [plan, name, price, quota, term] of rows) {
+    if (plan)
+      Object.assign(plan, { name, price: yuan(price), quota: `${quota}000000000`, term_seconds: term, active: true });
+  }
+}
+
+// The people the board gives platform roles to (林知远 管理员, 陈雨桐 客服, 沈青 只读审计), among the mocked users.
+function boardPeople(state: unknown) {
+  const users = (state as AdminState).users;
+  const grants: [number, string[], number][] = [
+    [0, ["admin"], 0],
+    [1, ["support"], 8],
+    [2, ["viewer"], 160],
+  ];
+  for (const [at, roles, minutes] of grants) {
+    const user = users[at];
+    if (user)
+      Object.assign(user, {
+        platform_roles: roles,
+        last_active_at: new Date(Date.now() - minutes * 60_000).toISOString(),
+      });
+  }
+}
+
+// The paid batches the page asks for are those of its last day, by the page's clock, which a scene fixes at the boards' own
+// "today" (demoTime); the mocked batches are dated by this computer's, so they are moved to the page's day.
+function boardBatches(state: unknown) {
+  (state as AdminState).paidBatches.forEach((batch, at) => {
+    batch.created_at = new Date(demoTime.getTime() - (at + 1) * 30 * 60_000).toISOString();
+  });
+}
+
 // [design scene, admin scene, the board's page, fonts.json page, the board's terms for the mocked state]
 const adminPages: [string, string, Go | { page: string }, string, ((state: unknown) => void)?][] = [
   ["admin pricing-policy", "pricing-policy", ["pricing", { tab: "policy" }], "admin/pages/pricing", boardPolicy],
   ["admin alert-events", "alert-events", ["ops", { tab: "alerts" }], "admin/pages/alert-events"],
+  ["admin users", "users", ["users", { tab: "users" }], "admin/pages/users", boardPeople],
+  ["admin user-accounts", "user-accounts", ["users", { tab: "accts" }], "admin/pages/users"],
+  ["admin user-roles", "user-roles", ["users", { tab: "grants" }], "admin/pages/users", boardPeople],
+  [
+    "admin subscription-plans",
+    "subscription-plans",
+    ["subs", { tab: "plans" }],
+    "admin/pages/subscriptions",
+    boardPlans,
+  ],
+  ["admin order-batches", "order-batches", ["money", { tab: "batches" }], "admin/pages/orders", boardBatches],
+  ["admin order-refunds", "order-refunds", ["money", { tab: "refunds" }], "admin/pages/orders"],
+  ["admin payment-discrepancies", "payment-discrepancies", ["money", { tab: "disputes" }], "admin/pages/orders"],
+  ["admin audit", "audit", ["audit"], "admin/pages/audit"],
+  ["admin calls", "calls", ["calls"], "admin/pages/calls"],
+  ["admin models", "models", ["models", { tab: "catalog" }], "admin/pages/models"],
+  ["admin model-authors", "model-authors", ["models", { tab: "authors" }], "admin/pages/models"],
   ["admin sign-in", "sign-in", { page: "登录" }, "admin/auth/sign-in"],
   ["admin mfa", "mfa", { page: "两步验证" }, "admin/auth/mfa"],
 ];

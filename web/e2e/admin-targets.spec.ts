@@ -216,10 +216,10 @@ test.describe("business targets", () => {
     ).toBeVisible();
   });
 
-  test("a call's time is shown in the viewer's zone, and the zone is named", async ({ page }) => {
+  test("a call's time is shown in the viewer's zone, and the zone is named in its title", async ({ page }) => {
     await open(page, "/calls");
     await expect(page.getByRole("row").nth(1)).toBeVisible();
-    await expect(page.getByText(/GMT\+8/).first()).toBeVisible();
-    await expect(page.getByText(/\bUTC\b/)).toHaveCount(0);
+    await expect(page.locator("tbody time[title*='GMT+8']").first()).toBeVisible();
+    await expect(page.locator("tbody time[title*='UTC']")).toHaveCount(0);
   });
 });
