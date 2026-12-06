@@ -12,12 +12,12 @@ function yuan(text: string): Schemas["Money"] {
   return { amount: `${whole}${fraction.padEnd(9, "0")}`.replace(/^0+(?=\d)/, ""), currency: "CNY" };
 }
 
-// ago turns the board's 刚刚, 43 分钟前, 5 小时前, 昨天 or 32 天前 into an instant before the scene's now. A page draws its list while
+// ago turns the board's 刚刚 or 现在, 43 分钟前, 5 小时前, 昨天 or 32 天前 into an instant before the scene's now. A page draws its list while
 // its clock still runs towards the scene's moment, up to `loading` before it (stage.ts), so the time is counted back
 // from that start: 43 分钟前 stays 43 minutes.
 function ago(text: string, now: Date): string {
   const [, count = "1", unit = text] = text.match(/^(\d+) (.+)$/) ?? [];
-  const per = ({ 刚刚: 0, 昨天: 1440, 分钟前: 1, 小时前: 60, 天前: 1440 } as Record<string, number>)[unit];
+  const per = ({ 刚刚: 0, 现在: 0, 昨天: 1440, 分钟前: 1, 小时前: 60, 天前: 1440 } as Record<string, number>)[unit];
   if (per === undefined) throw new Error(`the board's time "${text}" has no instant here`);
   return new Date(now.getTime() - loading - Number(count) * per * 60_000).toISOString();
 }
@@ -68,6 +68,67 @@ export async function boardKeys(state: MockState, board: Page, now: Date) {
       ...(row.ip.includes("已限制") ? { ip_allow: ["203.0.113.0/24"] } : {}),
     });
   });
+}
+
+// The board's notification rows, in its order, by the preference each email switch sets and the notice kind each 站内
+// switch stands for (console notifications-data.ts).
+const notificationRows = [
+  ["low_balance", "low_balance"],
+  ["top_up", "top_up"],
+  ["factor_changed", "factor_changed"],
+  ["spend_anomaly", "spend_anomaly"],
+  ["new_location", "new_location"],
+  ["key_leak", "key_leaked"],
+  ["key_expiring", "key_expiring"],
+] as const;
+
+// boardNotifications puts the board's switches (通知: 邮件 and 站内 per row) in place of the mocked preferences.
+export async function boardNotifications(state: MockState, board: Page) {
+  const rows = await board
+    .locator(".p-notify .qnt:not(.hd)")
+    .evaluateAll((rows) =>
+      rows.map((row) => [...row.querySelectorAll(".qsw")].map((sw) => sw.classList.contains("on"))),
+    );
+  if (rows.length !== notificationRows.length) throw new Error(`the board has ${rows.length} notification rows`);
+  const preferences = { ...state.notifications, inbox_off: [] as string[] };
+  notificationRows.forEach(([field, kind], i) => {
+    const [email, inbox] = rows[i] as boolean[];
+    preferences[field] = email;
+    if (!inbox) preferences.inbox_off.push(kind);
+  });
+  state.notifications = preferences;
+}
+
+// boardSessions puts the board's signed-in devices (登录与安全) in place of the mocked ones, the current one first, and
+// turns on the authenticator app the board's two-step switch shows on.
+export async function boardSessions(state: MockState, board: Page, now: Date) {
+  const devices = await board.locator(".p-security .qses").evaluateAll((rows) =>
+    rows.map((row) => ({
+      client: row.querySelector("b")?.textContent ?? "",
+      meta: row.querySelector("div > span")?.textContent ?? "",
+      current: row.querySelector(".qtag") !== null,
+    })),
+  );
+  state.sessions = devices.map(({ client, meta, current }, i) => {
+    const [city = "", seen = ""] = meta.split("，");
+    const at = ago(seen, now);
+    return { id: `ses_${i + 1}`, current, client, location: { zh: city }, created_at: at, last_seen_at: at };
+  });
+  state.totpEnabled = await board
+    .locator(".p-security .qsw")
+    .first()
+    .evaluate((sw) => sw.classList.contains("on"));
+}
+
+// boardProfile gives the account the board's email (个人资料); its name is the board's already (console-account-mock.ts).
+export async function boardProfile(state: MockState, board: Page) {
+  state.user.email = await board.locator('.p-profile .qin[data-k="mail"]').inputValue();
+}
+
+// boardFailover turns failover on with the board's chosen first-token timeout (路由: 失败了怎么办).
+export async function boardFailover(state: MockState, board: Page) {
+  const chosen = await board.locator(".p-route .qcard.rows .qseg > button.on").filter({ visible: true }).textContent();
+  state.failover = { fallbacks: true, timeout_seconds: Number(chosen?.match(/\d+/)?.[0]), version: 1 };
 }
 
 // boardProviderKeys puts the board's vendors (自带 Key, the personal space's list) in place of the mocked provider keys, a
