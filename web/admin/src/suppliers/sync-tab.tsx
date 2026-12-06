@@ -4,6 +4,7 @@ import { Card, RowList, Text, useFormat } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { ListTime } from "../parts";
 import type { SupplierView } from "../queries";
 import { basisPoints } from "./inbox";
 import { BuiltState } from "./parts";
@@ -62,7 +63,7 @@ function Runs({ detail }: { detail: SupplierView }) {
                 sub: describe(t, run),
                 end: (
                   <Text as="span" size="sm" tone="faint" numeric>
-                    {format.dateTimeMinute(new Date(run.at))}
+                    <ListTime at={run.at} />
                   </Text>
                 ),
               }))}

@@ -1,23 +1,11 @@
 import { type AdminSchemas, ApiError, adminApi, unwrapChange, unwrapEmptyChange } from "@axiom/api";
-import {
-  ActionButton,
-  Card,
-  Cluster,
-  DataState,
-  DataTable,
-  EmptyState,
-  Field,
-  Grid,
-  Text,
-  TextArea,
-  useFormat,
-} from "@axiom/ui";
+import { ActionButton, Card, Cluster, DataState, DataTable, EmptyState, Field, Grid, Text, TextArea } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, isProblem, type Problem, useSnapshot } from "../change";
-import { Code, State, SubLine } from "../parts";
+import { Code, ListTime, State, SubLine } from "../parts";
 import { sourceClassesQuery } from "../queries";
 import { ConditionRows, type Rules, readRules } from "../source-class-rules";
 
@@ -155,7 +143,7 @@ function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: 
       key: "updated",
       header: t("sourceClasses.updated"),
       from: "lg" as const,
-      cell: (item: Class) => <Updated at={item.updated_at} />,
+      cell: (item: Class) => <ListTime at={item.updated_at} />,
     },
     {
       key: "act",
@@ -169,11 +157,6 @@ function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: 
         ),
     },
   ];
-}
-
-function Updated({ at }: { at: string }) {
-  const format = useFormat();
-  return <>{format.dateTime(new Date(at))}</>;
 }
 
 function nameOf(item: Class, chinese: boolean) {

@@ -1,10 +1,10 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { Card, Cluster, DataState, DataTable, EmptyState, LinkButton, Switch, Text, useFormat } from "@axiom/ui";
+import { Card, Cluster, DataState, DataTable, EmptyState, LinkButton, Switch, Text } from "@axiom/ui";
 import { usePrefetchQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Code, useShownAfter } from "../parts";
+import { Code, ListTime, useShownAfter } from "../parts";
 import { listedModelsQuery, rulesQuery, tiersQuery } from "../queries";
 import { MethodSummary } from "./describe";
 import { PreviewPanel } from "./preview-panel";
@@ -63,7 +63,6 @@ function RulesTable({
   onSwitch: ((rule: Rule) => void) | undefined;
 }) {
   const { t } = useTranslation();
-  const format = useFormat();
   return (
     <DataTable
       fixed
@@ -103,7 +102,7 @@ function RulesTable({
           width: 170,
           header: t("pricing.rules.updated"),
           muted: true,
-          cell: (rule) => format.dateTime(new Date(rule.updated_at)),
+          cell: (rule) => <ListTime at={rule.updated_at} />,
         },
       ]}
     />
