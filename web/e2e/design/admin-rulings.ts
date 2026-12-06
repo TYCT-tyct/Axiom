@@ -2,21 +2,31 @@ import type { Ruling } from "./rulings.ts";
 
 // The admin's frame (web/e2e/design-admin.ts), at every width: what in it is the API's data or this computer's, not the
 // board's demo. A page's scene compares the page, so it excuses the same frame the same way.
-const adminFrame = (scene: string): Ruling[] =>
-  [
-    {
-      basis:
-        "the waiting counts are the mocked queues' (docs/frontend.md:40), and a phone's bar under its entries is the device's safe area (env(safe-area-inset-bottom)), where the board draws an iPhone's 30px",
-      board: { selector: ".adnb, .adtb, .otabs" },
-      page: { selector: "[data-admin] nav [role=img], [data-admin] nav[data-shell=tabs]" },
-    },
-    {
-      basis:
-        "the account is the session's, and the palette's keys are named as this computer names them, Ctrl K off a Mac (admin-shell.tsx searchKeys)",
-      board: { selector: ".qgav, .gsr kbd" },
-      page: { selector: "[data-admin] header button[aria-label='我的账号'], [data-admin] header kbd" },
-    },
-  ].map((ruling) => ({ scene, ...ruling }));
+const counts: Omit<Ruling, "scene"> = {
+  basis:
+    "the waiting counts are the mocked queues' (docs/frontend.md:40), and a phone's bar under its entries is the device's safe area (env(safe-area-inset-bottom)), where the board draws an iPhone's 30px",
+  board: { selector: ".adnb, .adtb, .otabs" },
+  page: { selector: "[data-admin] nav [role=img], [data-admin] nav[data-shell=tabs]" },
+};
+const account: Omit<Ruling, "scene"> = {
+  basis:
+    "the account is the session's, and the palette's keys are named as this computer names them, Ctrl K off a Mac (admin-shell.tsx searchKeys)",
+  board: { selector: ".qgav, .gsr kbd" },
+  page: { selector: "[data-admin] header button[aria-label='我的账号'], [data-admin] header kbd" },
+};
+const adminFrame = (scene: string): Ruling[] => [counts, account].map((ruling) => ({ scene, ...ruling }));
+
+// The settings pages swap the sidebar for the settings' own, which has no counts, and the breadcrumb is 管理后台 and the
+// page (docs/frontend.md:41), where the board adds 系统设置 between them.
+const settingsFrame = (scene: string): Ruling[] => [
+  { scene, ...account },
+  {
+    scene,
+    basis: "docs/frontend.md:41: the breadcrumb is 管理后台 / the page; the board adds 系统设置 between them",
+    board: { selector: ".adbc" },
+    page: { selector: "[data-admin] header nav[aria-label]" },
+  },
+];
 
 // Form controls are edged in the control's own 1px line, where the boards draw a lighter 0.5px one (docs/frontend.md
 // 「对比度令牌」, --ctl-line).
@@ -45,11 +55,9 @@ const authCard = (scene: string): Ruling[] => [
   },
 ];
 
-// The settings-style pages and the ones that carry rows of controls (design-admin.ts).
-const settingsScenes = [
-  "admin routing-defaults",
-  "admin plugins-web",
-  "admin plugins-file",
+// The routing and plugins tabs sit in the normal sidebar; the settings pages in the settings' own (design-admin.ts).
+const tabScenes = ["admin routing-defaults", "admin plugins-web", "admin plugins-file"];
+const settingsPages = [
   "admin legal-documents",
   "admin settings-sign-in",
   "admin settings-registration",
@@ -71,7 +79,8 @@ const inputScenes = [
 ];
 
 export const adminRulings: Ruling[] = [
-  ...["admin pricing-policy", "admin alert-events", ...settingsScenes].flatMap(adminFrame),
+  ...["admin pricing-policy", "admin alert-events", ...tabScenes].flatMap(adminFrame),
+  ...settingsPages.flatMap(settingsFrame),
   ...inputScenes.map((scene) => controlEdges(scene, ".adrow .adinp, .adrow .adpick", "#main input, #main select")),
   controlEdges("admin pricing-policy", ".adrow .adinp", "#main input"),
   controlEdges("admin alert-events", ".adsrch, .adseg", "#main search label, #main [role=radiogroup]"),

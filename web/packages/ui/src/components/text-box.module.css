@@ -2,6 +2,10 @@
    a width of its own and, for a colour, the swatch. */
 .root {
   composes: root from "./number-field.module.css";
+}
+
+/* Doubled so the width wins over the 88px of the number box it composes, whichever sheet comes later in the bundle. */
+.root.root {
   width: var(--w);
   max-width: 100%;
 }
@@ -36,7 +40,7 @@
 }
 
 @media (max-width: 599px) {
-  .root {
+  .root.root {
     width: auto;
   }
 }
