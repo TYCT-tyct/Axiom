@@ -377,8 +377,24 @@ const calls: Ruling[] = [
   }),
 ];
 
-// The rulings the other scenes had before they were given the board's data; each scene's own list replaces its part.
-const carried: Ruling[] = [
+// The monitor's frame: when the summary was read, and its window's segment.
+const figures = "#main section[aria-label='这段时间的六个数']";
+const monitor: Ruling[] = [
+  rule(
+    "admin monitor",
+    "the requests a minute are the window's average (monitor.ts perMinute), where the board shows the last minute's",
+    { board: ".adk6 > :first-child .qbig", page: `${figures} > :first-child b` },
+  ),
+  rule(
+    "admin monitor",
+    "the window's tokens count each prompt once with its cached tokens, and the output (OperationsMonitor tokens), so the note names the cache",
+    { board: ".adk6 > :nth-child(2) em", page: `${figures} > :nth-child(2) em` },
+  ),
+  rule(
+    "admin monitor",
+    "the chart component draws three gridlines on a round step and names every tenth minute (chart.tsx), where the board draws four at 25 and names every fifteenth",
+    { board: ".adchart > :not(.qch)", page: "#main section:has(> figure) > figure" },
+  ),
   rule("admin monitor", "when the summary was read is this computer's clock", {
     board: ".adfresh",
     page: "#main [data-page-head] > div:nth-child(2) > div:first-child > :not([role=radiogroup])",
@@ -387,15 +403,6 @@ const carried: Ruling[] = [
     board: ".adseg",
     page: "#main [role=radiogroup]",
   }),
-  rule("admin monitor", "the count of open alerts is the mocked list's", {
-    board: ".adtabs em",
-    page: "#main [role=tablist] em",
-  }),
-  rule(
-    "admin monitor",
-    "every card is the mocked monitor summary (score and reasons, figures, charts, lines, causes, balances); their layout is as the board's (docs/frontend.md 后台告警)",
-    { board: ".qcard", page: "#main .qcard" },
-  ),
 ];
 
-export const adminListsRulings: Ruling[] = [...roles, ...plans, ...orders, ...alerts, ...audit, ...calls, ...carried];
+export const adminListsRulings: Ruling[] = [...roles, ...plans, ...orders, ...alerts, ...audit, ...calls, ...monitor];

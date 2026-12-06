@@ -10,6 +10,7 @@ import {
   boardAudit,
   boardCalls,
   boardDiscrepancies,
+  boardMonitor,
   boardPaidBatches,
   boardPlanCards,
   boardRefunds,
@@ -115,7 +116,7 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
     fromBoard(both(boardRates, boardPrices)),
   ],
   ["admin plugins", "plugins", ["plugins", { tab: "all" }], "admin/pages/plugins"],
-  ["admin monitor", "monitor", ["ops", { tab: "live" }], "admin/pages/monitor"],
+  ["admin monitor", "monitor", ["ops", { tab: "live" }], "admin/pages/monitor", fromBoard(boardMonitor)],
   [
     "admin alert-events",
     "alert-events",
