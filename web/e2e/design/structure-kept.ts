@@ -16,7 +16,7 @@ const unreached = (view: string, basis: string): Kept => ({ view, item: "", kind
 export const kept: Kept[] = [
   unreached(
     "supplier:harbor:req",
-    "New in the board's 12-05 round (an upstream account's request settings, after New API's channel form): the backend has none of these settings yet, a new feature outside #1012; tracked in its own issue.",
+    "New in the board's 12-05 round (an upstream account's request settings, after New API's channel form): the backend has none of these settings yet, a new feature outside #1012, tracked in #1015.",
   ),
   unreached(
     "routing0",
