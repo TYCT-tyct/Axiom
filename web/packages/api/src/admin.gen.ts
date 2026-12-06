@@ -555,7 +555,7 @@ export interface paths {
         };
         /**
          * The source classes in recognition order and their fingerprint rules.
-         * @description The live classes, lowest position first. `relay` is the fallback an endpoint belongs to until a rule matches or while it has no successful response. Nodes reread this table within 5 seconds and reclassify endpoints from their last response; the routing snapshot publishes the new class within another snapshot interval.
+         * @description The live classes, lowest position first. `relay` is the fallback an endpoint belongs to until a rule matches or while it has no successful response. Nodes reread this table within 5 seconds and reclassify endpoints from their last response; the routing snapshot publishes the new class within another snapshot interval. Lines reflect the classification this node holds now. An endpoint not yet observed counts under the fallback class.
          */
         get: operations["listSourceClasses"];
         put?: never;
@@ -5740,6 +5740,15 @@ export interface components {
             revision: number;
             /** Format: date-time */
             updated_at: string;
+            /** @description Lines in this class in the answering node's routing snapshot, sorted by codename. */
+            lines?: components["schemas"]["SourceClassLine"][];
+        };
+        SourceClassLine: {
+            codename: string;
+            /** @description The public line name or its codename when unnamed. */
+            name: string;
+            /** @description Endpoints of this line in this class. */
+            endpoints: number;
         };
         SourceClassList: {
             classes: components["schemas"]["SourceClass"][];

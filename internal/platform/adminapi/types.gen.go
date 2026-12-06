@@ -8077,16 +8077,19 @@ type SiteSignInUpdate struct {
 
 // SourceClass defines model for SourceClass.
 type SourceClass struct {
-	Description string           `json:"description"`
-	Fallback    bool             `json:"fallback"`
-	Name        string           `json:"name"`
-	NameZh      string           `json:"name_zh"`
-	Position    int              `json:"position"`
-	Revision    int64            `json:"revision"`
-	Rules       SourceClassRules `json:"rules"`
-	Slug        string           `json:"slug"`
-	System      bool             `json:"system"`
-	UpdatedAt   time.Time        `json:"updated_at"`
+	Description string `json:"description"`
+	Fallback    bool   `json:"fallback"`
+
+	// Lines Lines in this class in the answering node's routing snapshot, sorted by codename.
+	Lines     *[]SourceClassLine `json:"lines,omitempty"`
+	Name      string             `json:"name"`
+	NameZh    string             `json:"name_zh"`
+	Position  int                `json:"position"`
+	Revision  int64              `json:"revision"`
+	Rules     SourceClassRules   `json:"rules"`
+	Slug      string             `json:"slug"`
+	System    bool               `json:"system"`
+	UpdatedAt time.Time          `json:"updated_at"`
 }
 
 // SourceClassCondition defines model for SourceClassCondition.
@@ -8128,6 +8131,17 @@ type SourceClassDelete struct {
 	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
 	Reason Reason `json:"reason,omitempty"`
 	Rev    int64  `json:"rev"`
+}
+
+// SourceClassLine defines model for SourceClassLine.
+type SourceClassLine struct {
+	Codename string `json:"codename"`
+
+	// Endpoints Endpoints of this line in this class.
+	Endpoints int `json:"endpoints"`
+
+	// Name The public line name or its codename when unnamed.
+	Name string `json:"name"`
 }
 
 // SourceClassList defines model for SourceClassList.

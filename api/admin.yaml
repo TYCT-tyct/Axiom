@@ -1359,6 +1359,7 @@ paths:
         The live classes, lowest position first. `relay` is the fallback an endpoint belongs to until a rule matches or
         while it has no successful response. Nodes reread this table within 5 seconds and reclassify endpoints from
         their last response; the routing snapshot publishes the new class within another snapshot interval.
+        Lines reflect the classification this node holds now. An endpoint not yet observed counts under the fallback class.
       security:
         - session: []
       x-axiom-level: mfa
@@ -10675,6 +10676,17 @@ components:
         rules: {$ref: "#/components/schemas/SourceClassRules"}
         revision: {type: integer, format: int64}
         updated_at: {type: string, format: date-time}
+        lines:
+          type: array
+          description: Lines in this class in the answering node's routing snapshot, sorted by codename.
+          items: {$ref: "#/components/schemas/SourceClassLine"}
+    SourceClassLine:
+      type: object
+      required: [codename, name, endpoints]
+      properties:
+        codename: {type: string}
+        name: {type: string, description: The public line name or its codename when unnamed.}
+        endpoints: {type: integer, minimum: 1, description: Endpoints of this line in this class.}
     SourceClassList:
       type: object
       required: [classes]
