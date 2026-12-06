@@ -83,9 +83,7 @@ export async function pageOutline(page: Page): Promise<Outline> {
 
 // The stylesheet the admin's shell loads, its board's own rules (scripts/boards/admin-sheet.ts).
 const boards = join(import.meta.dirname, "../../packages/boards/src");
-const sheets = ["AxAdmin/admin.css"]
-  .map((file) => readFileSync(join(boards, file), "utf8"))
-  .join("\n");
+const sheets = ["AxAdmin/admin.css"].map((file) => readFileSync(join(boards, file), "utf8")).join("\n");
 
 // A board view's content as the screen shows it: its markup, drawn in node, laid out in the browser under those sheets.
 export async function boardOutline(page: Page, html: string): Promise<Outline> {

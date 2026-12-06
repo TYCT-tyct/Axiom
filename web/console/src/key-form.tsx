@@ -364,12 +364,7 @@ export function usePresetName() {
 
 // The expiry is asked when a key is made and when it is changed; emptied, a call key never expires, and a management key
 // must have one.
-function ExpiresField({
-  apiKey,
-  error,
-  invalid,
-  management,
-}: Section & { invalid: Invalid; management: boolean }) {
+function ExpiresField({ apiKey, error, invalid, management }: Section & { invalid: Invalid; management: boolean }) {
   const { t } = useTranslation();
   const errors = useErrors();
   const hint = management ? "expiresHintManagement" : apiKey ? "expiresHintEdit" : "expiresHint";
