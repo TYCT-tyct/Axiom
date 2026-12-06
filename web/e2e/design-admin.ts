@@ -29,7 +29,16 @@ import {
   boardSearch,
   boardSignIn,
 } from "./design-admin-data-settings.ts";
-import { boardCatalog, boardPrices, boardRates, boardRules, boardSources } from "./design-admin-data-supply.ts";
+import {
+  boardCatalog,
+  boardPlugins,
+  boardPresets,
+  boardPrices,
+  boardRates,
+  boardRules,
+  boardSources,
+  boardUpstreams,
+} from "./design-admin-data-supply.ts";
 import type { DesignScene } from "./design-map.ts";
 
 // The admin's pages against the AxAdmin boards (docs/frontend.md「截图对比」). The three boards are one Component at three
@@ -101,11 +110,35 @@ const both =
 // [design scene, admin scene, the board's page, fonts.json page, the board's terms for the mocked state]
 const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
   ["admin pricing-policy", "pricing-policy", ["pricing", { tab: "policy" }], "admin/pages/pricing", boardPolicy],
-  ["admin suppliers", "suppliers", ["suppliers", { tab: "list" }], "admin/pages/suppliers"],
-  ["admin upstream-keys", "upstream-keys", ["suppliers", { tab: "keys" }], "admin/pages/suppliers"],
-  ["admin supplier", "supplier", ["supplier:harbor"], "admin/pages/supplier"],
-  ["admin routing-models", "routing", ["routing", { tab: "models" }], "admin/pages/routing"],
-  ["admin routing-presets", "routing-presets", ["routing", { tab: "presets" }], "admin/pages/routing"],
+  ["admin suppliers", "suppliers", ["suppliers", { tab: "list" }], "admin/pages/suppliers", fromBoard(boardUpstreams)],
+  [
+    "admin upstream-keys",
+    "upstream-keys",
+    ["suppliers", { tab: "keys" }],
+    "admin/pages/suppliers",
+    fromBoard(boardUpstreams),
+  ],
+  [
+    "admin supplier",
+    "supplier",
+    ["supplier:harbor"],
+    "admin/pages/supplier",
+    fromBoard((state, ad) => boardUpstreams(state, ad, "harbor")),
+  ],
+  [
+    "admin routing-models",
+    "routing",
+    ["routing", { tab: "models" }],
+    "admin/pages/routing",
+    fromBoard(both(boardUpstreams, boardPrices)),
+  ],
+  [
+    "admin routing-presets",
+    "routing-presets",
+    ["routing", { tab: "presets" }],
+    "admin/pages/routing",
+    fromBoard(boardPresets),
+  ],
   [
     "admin routing-sources",
     "routing-source-classes",
@@ -128,7 +161,7 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
     "admin/pages/pricing",
     fromBoard(both(boardRates, boardPrices)),
   ],
-  ["admin plugins", "plugins", ["plugins", { tab: "all" }], "admin/pages/plugins"],
+  ["admin plugins", "plugins", ["plugins", { tab: "all" }], "admin/pages/plugins", fromBoard(boardPlugins)],
   ["admin monitor", "monitor", ["ops", { tab: "live" }], "admin/pages/monitor", fromBoard(boardMonitor)],
   [
     "admin alert-events",

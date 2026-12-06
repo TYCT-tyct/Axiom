@@ -20,13 +20,6 @@ export const supplyScenes = [
   "admin monitor",
 ];
 
-const tableData = {
-  board: ".adtc, .adcnt, .adtabs em",
-  page: "#main table, #main search [role=status], #main [role=tablist] em",
-};
-const strip = { board: ".adkpi", page: "#main section[aria-label]" };
-const head = { board: ".qpa", page: "#main [data-page-head] > div:nth-child(2)" };
-
 type Region = { board?: string; page?: string };
 const rule = (scene: string, basis: string, where: Region, more: Partial<Ruling> = {}): Ruling => ({
   scene,
@@ -125,7 +118,34 @@ const pricing: Ruling[] = [
   rule("admin pricing", modelBasis, { board: ".qtw tbody .admdl", page: "#main tbody [class*='_model_']" }),
   column("admin pricing", priceFormat, 2),
   column("admin pricing", priceFormat, 3),
-  column("admin pricing", `${priceFormat}; the change against the current price beside a new one is not written`, 4),
+  {
+    ...column(
+      "admin pricing",
+      `${priceFormat}; the change against the current price beside a new one is not written`,
+      4,
+    ),
+    widths: [1440, 820],
+  },
+  // A phone shows the model and its new price alone: the rows with a new price write it in the page's format, and the
+  // board writes an unchanged price itself where the page says 没有变化 (the current price is in the row's drawer).
+  rule(
+    "admin pricing",
+    `${priceFormat}; the change against the current price beside a new one is not written`,
+    {
+      board: ".qtw tbody tr:is(:nth-child(1), :nth-child(3), :nth-child(6)) > :nth-child(4)",
+      page: "#main tbody tr:is(:nth-child(1), :nth-child(3), :nth-child(6)) > :nth-child(4)",
+    },
+    { columns: true, widths: [390] },
+  ),
+  rule(
+    "admin pricing",
+    "a phone hides 当前售价; the board then writes an unchanged price in 新售价, where the page keeps 没有变化 and the price is in the row's drawer",
+    {
+      board: ".qtw tbody tr:is(:nth-child(2), :nth-child(4), :nth-child(5)) > :nth-child(4)",
+      page: "#main tbody tr:is(:nth-child(2), :nth-child(4), :nth-child(5)) > :nth-child(4)",
+    },
+    { widths: [390] },
+  ),
   column(
     "admin pricing",
     "the preview gives the proposal's margin alone (api/admin.yaml PricingPreviewRow margin_ratio), so the board's current → new is one figure",
@@ -142,11 +162,12 @@ const pricing: Ruling[] = [
   rule("admin pricing", "docs/frontend.md:45: the unit is said in the table's foot", {
     page: "#main section > footer",
   }),
-  omitted(
+  omitted("admin pricing-rules", "docs/frontend.md:45: a rule has no name, so 规则 is not a column", 1),
+  column(
     "admin pricing-rules",
-    "docs/frontend.md:45: a rule has no name and its floor is not applied this version, so 规则 and 底线 are not columns",
-    1,
+    "docs/frontend.md:45: a rule's floor is not applied this version, so the board's 底线 is not drawn; the page's column there is 更新时间, a kept product feature (PricingRule.updated_at)",
     5,
+    4,
   ),
   rule(
     "admin pricing-rules",
@@ -166,13 +187,20 @@ const pricing: Ruling[] = [
   ),
   rule(
     "admin exchange-rates",
-    "a new pair is added from 添加汇率 in the page's head; the board has no way to add one",
+    "a new pair is added from 添加汇率 in the page's head (after the cards on a phone, so the tabs stay where the board's are); the board has no way to add one",
     { page: "#main [data-page-head] > div:last-child" },
+    { widths: [1440, 820] },
   ),
   rule(
     "admin exchange-rates",
-    "历史 lists every version with its reason, beside 设置汇率; the board's card has no place for it",
-    { page: '#main section button:has-text("历史")' },
+    "a new pair is added from 添加汇率, after the cards on a phone; the board has no way to add one",
+    { page: '#main button:has-text("添加汇率")' },
+    { widths: [390] },
+  ),
+  rule(
+    "admin exchange-rates",
+    "历史, which lists every version with its reason, is kept after 最近 10 版; the board's card has no place for it",
+    { board: ".adfxh > span:first-child", page: "#main [class*='_figure_'] + [class*='_foot_'] > span:first-child" },
   ),
   rule(
     "admin pricing-rules",
@@ -181,59 +209,76 @@ const pricing: Ruling[] = [
   ),
 ];
 
-const upstreamAccounts =
-  "the rows and figures are the mocked API's accounts; the board's per-account avatar, tags, 本月花费 and 24-hour line, and the RMB balance, have no operation to come from (docs/frontend.md:43 待定)";
+const upstreamTbd = "docs/frontend.md:43: 待定 until the API gives the figure";
 
-// The pages not compared with the board's data yet keep their earlier rulings.
-const earlier: Ruling[] = [
-  ...["admin suppliers", "admin upstream-keys", "admin routing-presets", "admin plugins"].map(edges),
-  rule("admin suppliers", upstreamAccounts, strip),
-  rule("admin suppliers", upstreamAccounts, tableData),
-  rule("admin upstream-keys", "the keys and their figures are the mocked API's", strip),
-  rule("admin upstream-keys", "the keys are the mocked API's credentials", tableData),
+const upstreams: Ruling[] = [
+  ...["admin suppliers", "admin upstream-keys"].map(edges),
+  omitted("admin suppliers", `${upstreamTbd}: an account's 本月花费`, 7),
+  column("admin suppliers", `${upstreamTbd}: the balance in yuan; the page writes it in the account's own unit`, 5),
+  column(
+    "admin suppliers",
+    `${upstreamTbd}: the 24-hour line; the page marks the success rate with its state's dot`,
+    8,
+    7,
+  ),
+  rule("admin suppliers", `${upstreamTbd}: an account's tags`, { board: ".qtw tbody .adtags" }),
+  rule(
+    "admin suppliers",
+    "an account's status is its sync's (api/admin.yaml SupplierStatus); the board's 成功率下降 is the monitor's figure, which the success column shows",
+    {
+      board: '.qtw tbody tr:has-text("Harbor") > :nth-child(3)',
+      page: '#main tbody tr:has-text("Harbor") > :nth-child(3)',
+    },
+  ),
+  rule("admin suppliers", `${upstreamTbd}: a standby account's 备用`, {
+    board: '.qtw tbody tr:has-text("AWS Bedrock") > :nth-child(9)',
+    page: '#main tbody tr:has-text("AWS Bedrock") > :nth-child(8)',
+  }),
+  rule(
+    "admin suppliers",
+    `${upstreamTbd}: the month's cost split by way; the figure is the overview's month, which the board sums from its accounts`,
+    { board: ".adkpi > :nth-child(2)", page: "#main section[aria-label] > :nth-child(2)" },
+  ),
   rule(
     "admin upstream-keys",
     "添加 Key needs an upstream account chosen first; the product binds a key from the account's own page, so the head keeps 全部同步 and 添加上游账号 (docs/frontend.md:43)",
-    head,
+    { board: ".qpa", page: "#main [data-page-head] > div:nth-child(2)" },
   ),
   rule(
-    "admin supplier",
-    "the figures are the mocked account's; 本月花费 has no operation (docs/frontend.md:43 待定)",
-    strip,
+    "admin upstream-keys",
+    "a credential has no state for its line's first check (api/admin.yaml CredentialStatus): the board's 等待检测 is an active key's 正常",
+    {
+      board:
+        ".qtw tbody tr:is(:nth-child(5), :nth-child(6), :nth-child(8), :nth-child(9), :nth-child(10)) > :nth-child(6)",
+      page: "#main tbody tr:is(:nth-child(5), :nth-child(6), :nth-child(8), :nth-child(9), :nth-child(10)) > :nth-child(6)",
+    },
   ),
-  rule(
-    "admin supplier",
-    "the groups are the mocked account's; 分区 and each group's 参考成本 are not offered (docs/frontend.md:43)",
-    { board: ".adtc", page: "#main table" },
+  column(
+    "admin upstream-keys",
+    "docs/frontend.md:275: a list writes a time older than an hour as 11-02 09:00, where the board writes the day alone",
+    7,
   ),
-  rule(
-    "admin supplier",
-    "the page keeps its 上游 back button, which the board has no place for, and 同步 uses the status glyph (the glyph set has no sync icon)",
-    head,
-  ),
-  rule("admin supplier", "the account's name, status and address are the mocked supplier's", {
-    board: ".qpht",
-    page: "#main [data-page-head] > div:first-child",
-  }),
   rule(
     "admin supplier",
     "the board's 请求设置 tab (header and parameter overrides, proxy) has no operation: Supplier in api/admin.yaml carries none",
     { board: ".adtabs", page: "#main [role=tablist]" },
   ),
-  rule(
-    "admin routing-models",
-    "a route per model (第一梯队, 加权成本, 成功率) does not exist, routing is by preset (docs/frontend.md 后台路由); the product's rows and figures are the mocked models and their price previews",
-    { board: ".adkpi, .adtc, .adcnt", page: "#main section[aria-label], #main table" },
-  ),
-  rule(
-    "admin routing-presets",
-    "the presets are the mocked API's; the product makes a preset in the layer its button names, where the board asks the layer in a dialog (docs/frontend.md 后台路由)",
-    { board: ".adtool, .adtc, .qpa", page: "#main search, #main table" },
-  ),
+];
+
+// The pages not compared with the board's data yet keep their earlier rulings.
+const earlier: Ruling[] = [
+  ...["admin routing-presets", "admin plugins"].map(edges),
+  rule("admin plugins", "the board's icon tile before a plugin's name has no place in a card's head (Card)", {
+    board: ".adplug .qch",
+    page: "#main section[aria-labelledby] .qch",
+  }),
   rule(
     "admin plugins",
-    "the figures are the mocked plugin statistics; the board's icon tile has no place in a card head",
-    { board: ".adplug", page: "#main section[aria-labelledby]" },
+    "a plugin's figures are of the last 24 hours, the product's window, where the board's are today's: the requests, their hours and each row's figure",
+    {
+      board: ".adplug .adplm, .adplug dd",
+      page: "#main section[aria-labelledby] [class*='_row_'], #main section[aria-labelledby] dd",
+    },
   ),
   rule("admin plugins", "when the figures were read is this computer's clock", {
     board: ".adfresh",
@@ -248,6 +293,41 @@ const earlier: Ruling[] = [
 
 const routing: Ruling[] = [
   rule(
+    "admin routing-models",
+    "docs/frontend.md:47: a route's 第一梯队 has no operation, so the figures are the listed models, thin margins and single lines",
+    { board: ".adkpi", page: "#main section[aria-label]" },
+  ),
+  omitted("admin routing-models", "docs/frontend.md:47: a route's 第一梯队 has no operation", 3),
+  rule("admin routing-models", modelBasis, { board: ".qtw tbody .admdl", page: "#main tbody [class*='_model_']" }),
+  column(
+    "admin routing-models",
+    "docs/frontend.md:47: the cheapest line's cost comes from the price preview; a route's weighted cost has no operation",
+    4,
+    3,
+  ),
+  column("admin routing-models", priceFormat, 5, 4),
+  column(
+    "admin routing-models",
+    "docs/frontend.md:47: the first tier's success has no operation; the column is the line that is now cheapest",
+    7,
+    6,
+  ),
+  rule(
+    "admin routing-presets",
+    "docs/frontend.md:47: a preset is made in the layer its button names, at the toolbar's end, where the board has one 新建预设 in the head",
+    { board: ".qpa", page: '#main search button:has-text("新建")' },
+  ),
+  column(
+    "admin routing-presets",
+    "a line is named by its account's name (api/admin.yaml Supplier has no short name), where the board writes North/default; the rules beyond the order are summed up as RulesSummary says them",
+    3,
+  ),
+  column(
+    "admin routing-presets",
+    "RoutingPreset.keys counts the keys bound to a preset (api/admin.yaml), where the board counts accounts",
+    5,
+  ),
+  rule(
     "admin routing-sources",
     "docs/frontend.md:189: a name's Chinese outside the admin's own words is not in its subset",
     { board: ".qtw tbody tr:nth-child(3) .qkn > b", page: "#main tbody tr:nth-child(3) [class*='_name_']" },
@@ -255,9 +335,9 @@ const routing: Ruling[] = [
   ),
   column(
     "admin routing-sources",
-    "the board's 线路 has no operation (no endpoint says which class it was recognised as); the page's last column holds 停用 for a class that is not built in",
+    "the board's 线路 has no operation (no endpoint says which class it was recognised as); the page's last column is 更新时间, a kept product feature (SourceClass.updated_at), with 停用 for a class that is not built in",
     6,
   ),
 ];
 
-export const adminSupplyRulings: Ruling[] = [...catalog, ...pricing, ...routing, ...earlier];
+export const adminSupplyRulings: Ruling[] = [...catalog, ...pricing, ...routing, ...upstreams, ...earlier];

@@ -113,10 +113,7 @@ const routingPreset = (name: string, ...buttons: string[]) =>
     name,
     (p) => routingPage(p, false),
     async (p) => {
-      await p
-        .getByRole("button", { name: words("routingPresets.open") })
-        .nth(1)
-        .click();
+      await p.locator("tbody tr").nth(1).getByRole("button").first().click();
       for (const button of buttons) {
         await press(p, button);
       }

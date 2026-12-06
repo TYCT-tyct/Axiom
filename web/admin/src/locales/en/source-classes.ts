@@ -10,6 +10,7 @@ export default {
   empty: "No source classes yet. The migration seeds them; if this is empty, check that the database migrations ran.",
   system: "Seeded",
   fallback: "Fallback",
+  updated: "Updated",
   rulesCount: "{{count}} conditions",
   noRules: "No recognition conditions",
   matchAll: "All must hold",

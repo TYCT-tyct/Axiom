@@ -8,7 +8,7 @@ export default {
   failureOf: "{{count}}, {{rate}}%",
   meanTime: "Mean time",
   revenue: "Charged to users",
-  cost: "Cost",
+  revenueCost: "{{revenue}}  cost {{cost}}",
   setup: { web: "Default search engine", "file-parser": "Parsing service" },
   ok: "Working",
   notSet: "Not set up",

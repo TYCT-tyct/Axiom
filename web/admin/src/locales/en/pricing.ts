@@ -78,6 +78,7 @@ export default {
     method: "Method",
     state: "State",
     enabled: "Enabled",
+    updated: "Updated",
     toggle: "Enable the {{target}} rule",
   },
   target: {

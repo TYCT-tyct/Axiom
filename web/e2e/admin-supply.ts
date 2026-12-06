@@ -142,8 +142,20 @@ const supplierTypes: SupplierType[] = [
   aType("newapi", "New API", { mode: "relay", group: "relay", forms: [], lists_models: false }),
 ];
 
-function listSupplierTypes() {
-  return ok({ data: supplierTypes });
+// The types a scene that shows the board's own upstreams adds, so its accounts name their systems as the board does.
+const addedTypes = new WeakMap<AdminState, SupplierType[]>();
+export function addSupplierTypes(
+  state: AdminState,
+  types: { kind: string; mode: SupplierType["mode"]; name: string }[],
+) {
+  addedTypes.set(
+    state,
+    types.map(({ kind, mode, name }) => aType(kind, name, { mode, group: mode === "relay" ? "relay" : "official" })),
+  );
+}
+
+function listSupplierTypes({ state }: Ctx<"/api/admin/v1/supplier-types", "get">) {
+  return ok({ data: [...supplierTypes, ...(addedTypes.get(state) ?? [])] });
 }
 
 // A direct API or a cloud platform connected: every key (or the one credential) passes its check.

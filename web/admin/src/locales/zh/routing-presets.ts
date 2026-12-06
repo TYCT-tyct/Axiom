@@ -5,7 +5,6 @@ export default {
   search: "搜索预设",
   unit: "条",
   scope: { label: "范围", all: "全部", platform: "平台", site: "当前站点" },
-  open: "打开 {{name}}",
   version: "第 {{version}} 版",
   drawer: { previous: "上一个预设", next: "下一个预设" },
   order: {

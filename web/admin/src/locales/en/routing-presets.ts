@@ -11,7 +11,6 @@ export default {
   search: "Search presets",
   unit: "presets",
   scope: { label: "Scope", all: "All", platform: "Platform", site: "This site" },
-  open: "Open {{name}}",
   version: "Version {{version}}",
   drawer: { previous: "Previous preset", next: "Next preset" },
   order: {

@@ -135,6 +135,14 @@ function Overview({ stats }: { stats: UseQueryResult<AdminSchemas["PluginStats"]
   );
 }
 
+// What a plugin charged, with its backends' cost beside it; an amount the node could not work out is a dash.
+function Charged({ stat }: { stat: Stat }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const revenue = stat.revenue ? format.money(stat.revenue) : "—";
+  return stat.cost ? t("plugins.revenueCost", { revenue, cost: format.money(stat.cost) }) : revenue;
+}
+
 // What a plugin runs on now: the search engine requests use unless they name one, the parser's address. Nothing when the
 // settings could not be read, so a page that may not read them says nothing instead of "not set up".
 function useSetup(plugin: AdminPlugin): { name: string | undefined } | undefined {
@@ -190,9 +198,14 @@ function PluginCard({ stat }: { stat: Stat }) {
               t("plugins.meanTime"),
               stat.mean_ms === undefined ? "—" : t("calls.ms", { ms: format.number(stat.mean_ms) }),
             ],
-            [t(`plugins.uses.${stat.plugin}`), format.number(stat.uses)],
-            [t("plugins.revenue"), stat.revenue ? format.money(stat.revenue) : "—"],
-            [t("plugins.cost"), stat.cost ? format.money(stat.cost) : "—"],
+            // The board's rows: a parser's pages, a search's charge with its cost beside it; a search's count of
+            // searches is in each request's 怎么处理的 below.
+            ...(stat.plugin === "file-parser"
+              ? [[t(`plugins.uses.${stat.plugin}`), format.number(stat.uses)] as const]
+              : []),
+            ...(stat.plugin === "web" || stat.revenue
+              ? [[t("plugins.revenue"), <Charged key="charged" stat={stat} />] as const]
+              : []),
             ...(setup?.name ? [[t(`plugins.setup.${stat.plugin}`), setup.name] as const] : []),
           ]}
         />

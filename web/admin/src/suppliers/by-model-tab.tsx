@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 import { useEveryPage } from "../every-page";
 import { type Line, type Lines, useLines } from "../lines";
 import { showRate } from "../models/price-fields";
-import { Code } from "../parts";
+import { ModelMark } from "../parts";
 import { costShare, type ModelView, modelView, tokenPrice } from "./by-model";
 import { EndpointEnabledDialog } from "./dialogs";
 import { EndpointDrawer } from "./endpoint-drawer";
@@ -197,7 +197,7 @@ function columns(headers: Headers, lines: Lines, views: Map<string, ModelView>) 
     {
       key: "model",
       header: headers.model,
-      cell: (row: Model) => <Code>{row.slug}</Code>,
+      cell: (row: Model) => <ModelMark slug={row.slug} />,
     },
     {
       key: "lines",

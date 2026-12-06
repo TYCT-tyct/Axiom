@@ -18,6 +18,14 @@ export function startPlugins(state: AdminState) {
   for (const [index, call] of state.calls.entries()) Object.assign(call, callPlugins(index + 1));
 }
 
+// The figures a scene that shows the board's own plugins answers with instead: each plugin's, its hours counted back from
+// the window's end.
+type Figures = Omit<Schemas["PluginStat"], "hours"> & { hours: number[] };
+const boardStats = new WeakMap<AdminState, Figures[]>();
+export function usePluginStats(state: AdminState, stats: Figures[]) {
+  boardStats.set(state, stats);
+}
+
 function getPluginStats({ query, state }: Ctx<"/api/admin/v1/reports/plugins", "get">) {
   const until = new Date(query.get("until") ?? "2026-10-30T23:59:59.000Z");
   const hours = Array.from({ length: 24 }, (_, hour) => new Date(until.getTime() - (23 - hour) * 3_600_000));
@@ -40,11 +48,14 @@ function getPluginStats({ query, state }: Ctx<"/api/admin/v1/reports/plugins", "
       hours: hours.map((at, hour) => ({ at: at.toISOString(), calls: hour === 23 ? runs.length : 0 })),
     };
   };
-  return ok({
-    since: query.get("since") ?? hours[0]?.toISOString() ?? "",
-    until: until.toISOString(),
-    plugins: [stat("web"), stat("file-parser")],
-  });
+  const board = boardStats.get(state);
+  const plugins = board
+    ? board.map(({ hours: counts, ...figures }) => ({
+        ...figures,
+        hours: hours.map((at, hour) => ({ at: at.toISOString(), calls: counts[hour - (24 - counts.length)] ?? 0 })),
+      }))
+    : [stat("web"), stat("file-parser")];
+  return ok({ since: query.get("since") ?? hours[0]?.toISOString() ?? "", until: until.toISOString(), plugins });
 }
 
 const engine = {

@@ -56,7 +56,7 @@ function KeyRows({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { suppliers, lineOf } = useSuppliers();
+  const { suppliers, lineOf, groupOf } = useSuppliers();
   const known = new Map(suppliers).set(supplier.id, supplier);
   const show = (id: string | undefined, replace = false) =>
     void navigate({
@@ -77,7 +77,7 @@ function KeyRows({
         <CredentialTable
           rows={rows}
           suppliers={known}
-          lineOf={lineOf}
+          lineOf={groupOf}
           across={false}
           onOpen={(row) => show(row.id)}
           current={credential}

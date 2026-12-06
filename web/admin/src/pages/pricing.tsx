@@ -2,6 +2,7 @@ import { can, useSession } from "@axiom/app";
 import { ActionButton, Cluster } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import enRates from "../locales/en/exchange-rates";
@@ -17,7 +18,7 @@ import { openCount, waitingOf } from "../pricing/standing";
 import { publicationsQuery } from "../queries";
 import { usePageScope } from "../setting-rows";
 import { TabbedPage, useTabs } from "../tabbed-page";
-import ExchangeRates from "./exchange-rates";
+import ExchangeRates, { useAddInHead } from "./exchange-rates";
 
 // The policy tab's rows are registered settings (settings-registry.ts), in the settings' words.
 export const messages = {
@@ -72,6 +73,13 @@ function Actions({
   ) : null;
 }
 
+const tabsOf = (t: TFunction<"admin">, open: number) => [
+  { key: "prices" as const, label: t("pricing.tabs.prices"), count: open || undefined },
+  { key: "rules" as const, label: t("pricing.tabs.rules") },
+  { key: "rates" as const, label: t("pricing.tabs.rates") },
+  { key: "policy" as const, label: t("pricing.tabs.policy") },
+];
+
 // Pricing in the admin's one page (adPg_pricing in admin_pages_b.js): the sale prices and what is waiting to be
 // published, the rules they are made by, the exchange rates costs are turned into the site's currency with, and the
 // policy every publication is held to.
@@ -81,6 +89,7 @@ export default function Pricing() {
   const search = useSearch({ from: "/app/pricing" });
   const tab: "prices" | "rules" | "rates" | "policy" = search.tab ?? "prices";
   const manage = can(useSession(), "pricing.manage");
+  const addInHead = useAddInHead();
   const platform = usePageScope("platform");
   // What is being edited is the rule with this ID as the page has it now; the dialog is the rules tab's.
   const [editing, setEditing] = useState<string | null>(null);
@@ -90,16 +99,7 @@ export default function Pricing() {
   // The sale tab's badge and 发布 N 个新售价 are of the publication list the tab itself reads.
   const publications = useQuery(publicationsQuery).data?.data ?? [];
   const waiting = waitingOf(publications);
-  const tabs = useTabs(
-    "/pricing",
-    [
-      { key: "prices", label: t("pricing.tabs.prices"), count: openCount(publications) || undefined },
-      { key: "rules", label: t("pricing.tabs.rules") },
-      { key: "rates", label: t("pricing.tabs.rates") },
-      { key: "policy", label: t("pricing.tabs.policy") },
-    ],
-    tab,
-  );
+  const tabs = useTabs("/pricing", tabsOf(t, openCount(publications)), tab);
   return (
     <TabbedPage
       title={t("nav.pricing")}
@@ -107,15 +107,18 @@ export default function Pricing() {
       tabs={tabs}
       scope={tab === "policy" ? platform : undefined}
       actions={
-        <Actions
-          tab={tab}
-          manage={manage}
-          waiting={waiting.length}
-          onNewRule={() => setEditing(newRule)}
-          onPreview={() => setPreviewing(true)}
-          onAddRate={() => setAddingRate(true)}
-          onPublishAll={() => setPublishingAll(true)}
-        />
+        // A phone's head holds nothing on the rates tab, so it takes no room above the tabs (useAddInHead).
+        tab === "rates" && !(manage && addInHead) ? undefined : (
+          <Actions
+            tab={tab}
+            manage={manage}
+            waiting={waiting.length}
+            onNewRule={() => setEditing(newRule)}
+            onPreview={() => setPreviewing(true)}
+            onAddRate={() => setAddingRate(true)}
+            onPublishAll={() => setPublishingAll(true)}
+          />
+        )
       }
     >
       {tab === "prices" ? (
@@ -123,17 +126,18 @@ export default function Pricing() {
           selected={search.price}
           onRules={() => void navigate({ to: "/pricing", search: { tab: "rules" } })}
         />
-      ) : null}
-      {tab === "rules" ? (
+      ) : tab === "rules" ? (
         <RulesTab
           editing={editing}
           onEdit={setEditing}
           previewing={previewing}
           onPreviewClose={() => setPreviewing(false)}
         />
-      ) : null}
-      {tab === "rates" ? <ExchangeRates adding={addingRate} onAdded={() => setAddingRate(false)} /> : null}
-      {tab === "policy" ? <PricePolicy /> : null}
+      ) : tab === "rates" ? (
+        <ExchangeRates adding={addingRate} onAdded={() => setAddingRate(false)} />
+      ) : (
+        <PricePolicy />
+      )}
       {publishingAll ? <PublishAllDialog rows={waiting} onClose={() => setPublishingAll(false)} /> : null}
     </TabbedPage>
   );

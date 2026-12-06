@@ -1,13 +1,12 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, useErrors, useSession } from "@axiom/app";
-import { ActionButton, Card, DataState, DataTable, EmptyState, Field } from "@axiom/ui";
+import { ActionButton, Card, DataState, DataTable, EmptyState, Field, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "../change";
 import { Code, NewButton } from "../parts";
 import { authorsQuery } from "../queries";
-import s from "./authors.module.css";
 
 type Author = AdminSchemas["Author"];
 
@@ -55,7 +54,11 @@ function AuthorsTable({ authors, onEdit }: { authors: Author[]; onEdit: ((author
         {
           key: "name",
           header: t("models.authors.title"),
-          cell: (author) => <span className={s.name}>{author.name}</span>,
+          cell: (author) => (
+            <Text as="span" size="inherit" medium>
+              {author.name}
+            </Text>
+          ),
         },
         { key: "slug", header: t("models.authors.slug"), cell: (author) => <Code>{author.slug}</Code> },
         ...(onEdit

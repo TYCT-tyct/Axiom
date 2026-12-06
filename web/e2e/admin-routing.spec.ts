@@ -21,9 +21,14 @@ function writes(page: Page) {
   return sent;
 }
 
-// The preset's drawer, opened from its name in the list.
+// The preset's drawer, opened from its row: the row's own button is its first cell, which starts with the name.
 const openPreset = (page: Page, name: string) =>
-  page.getByRole("button", { name: zhText("routingPresets.open").replace("{{name}}", name) }).click();
+  page
+    .getByRole("row")
+    .filter({ hasText: name })
+    .getByRole("button", { name: new RegExp(`^${name}`) })
+    .first()
+    .click();
 const press = (page: Page, key: string) => page.getByRole("button", { name: words(key) });
 
 test("an edit of a platform preset keeps the run-time settings the editor does not show", async ({ page }) => {
