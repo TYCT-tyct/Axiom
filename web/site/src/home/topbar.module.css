@@ -3,7 +3,11 @@
    (phone-menu.tsx). The avatar keeps the console's name for the page change, so it stays in place while the rest
    cross-fades (css/base.css). */
 .bar {
-  position: relative;
+  position: sticky;
+  top: 0;
+  /* above the pages' own sticky parts (the contents bar and the slim title, which sit under it at 56px) and their panels */
+  z-index: 50;
+  background: var(--page);
   display: flex;
   flex: none;
   align-items: center;

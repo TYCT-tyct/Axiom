@@ -1,4 +1,4 @@
-import { followSystem } from "@axiom/ui";
+import { classes, followSystem } from "@axiom/ui";
 import { createContext, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Brand, useSiteState } from "../shell";
@@ -16,8 +16,18 @@ export const ShellContext = createContext<{ visitor: Visitor; name: string; bran
 
 // SiteShell is the website's frame for its pages other than the home page: the bar (topbar.tsx), the page, and the
 // footer. The pages are plain links, not a client router, because the website has only a few pages and each opens as
-// its own document. The models list and a model's page end in a footer of their own, so they leave the frame's out.
-export function SiteShell({ footer = true, children }: { footer?: boolean; children: ReactNode }) {
+// its own document. The models pages end in a footer of their own (the copyright and the credit for the Chinese font), so
+// they leave the frame's out.
+export function SiteShell({
+  footer = true,
+  wide = false,
+  children,
+}: {
+  footer?: boolean;
+  // the models list's 1360px column, with the filter column beside it
+  wide?: boolean;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   const site = useSiteState();
   const brand = site.status === "ready" ? site.brand : undefined;
@@ -37,7 +47,7 @@ export function SiteShell({ footer = true, children }: { footer?: boolean; child
         ask={() => setAsk({ kind: "language" })}
         onSignIn={signIn.enter}
       />
-      <main className={styles.main}>
+      <main className={classes(styles.main, wide && styles.wide)}>
         <ShellContext value={{ visitor, name, brand }}>{children}</ShellContext>
       </main>
       {footer ? <footer className={styles.footer}>{t("footer")}</footer> : null}
