@@ -63,7 +63,6 @@ export function PricesTab({ selected, onRules }: { selected: string | undefined;
         {(data) =>
           data.data ? (
             <>
-              <Summary rows={data.data} />
               <Card layout="flush">
                 <PricesTable
                   rows={data.data}
@@ -178,27 +177,6 @@ function PricesTable({
         },
       ]}
     />
-  );
-}
-
-// What waits, in a line under the title's: how many models have a new price to publish, how many a price below the floor
-// to settle. A new price does not apply before it is published.
-function Summary({ rows }: { rows: readonly Publication[] }) {
-  const { t } = useTranslation();
-  const standings = rows.map(standingOf);
-  const waiting = standings.filter((standing) => standing === "waiting").length;
-  const low = standings.filter((standing) => standing === "floor").length;
-  return (
-    <Text tone="muted">
-      {waiting + low === 0
-        ? t("pricing.sale.allCurrent")
-        : [
-            waiting > 0 ? t("pricing.sale.waiting", { count: waiting }) : null,
-            low > 0 ? t("pricing.sale.low", { count: low }) : null,
-          ]
-            .filter((part) => part !== null)
-            .join(t("pricing.sale.join")) + t("pricing.sale.notYet")}
-    </Text>
   );
 }
 

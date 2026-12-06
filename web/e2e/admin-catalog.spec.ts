@@ -251,6 +251,47 @@ test.describe("pricing", () => {
     await expect(row.getByText(zhText("pricing.sale.standing.current"))).toBeVisible();
   });
 
+  test("发布 N 个新售价 publishes the waiting proposals in one dialog, a request each, and the badge keeps the one under the floor", async ({
+    page,
+  }) => {
+    await open(page, "/pricing");
+    const tab = page.getByRole("tab", { name: new RegExp(zhText("pricing.tabs.prices")) });
+    await expect(tab).toContainText("2");
+    const all = page.getByRole("button", { name: zhText("pricing.publish.allTitle").replace("{{count}}", "1") });
+    await all.click();
+    await expect(dialog(page).getByText(zhText("pricing.publish.allRaises"))).toBeVisible();
+    const sent = page.waitForRequest(
+      (request) => request.method() === "POST" && /\/pricing\/publications\//.test(request.url()),
+    );
+    await send(page, "the vendor's prices went up");
+    expect((await sent).postDataJSON()).toMatchObject({
+      candidate_id: uuid(10, 0),
+      confirmed: true,
+      override_floor: false,
+    });
+    await expect(page.getByText(zhText("pricing.publish.allDone").replace("{{count}}", "1"))).toBeVisible();
+    await expect(all).toHaveCount(0);
+    await expect(tab).toContainText("1");
+  });
+
+  test("leaving the policy tab with a change asks first, and staying keeps the change", async ({ page }) => {
+    await open(page, "/pricing?tab=policy");
+    const fee = page.getByLabel(words("setting.pricing.byok"));
+    await fee.fill("7");
+    await page.getByRole("tab", { name: new RegExp(zhText("pricing.tabs.prices")) }).click();
+    await expect(dialog(page).getByText(zhText("drafts.leaveBody"))).toBeVisible();
+    await dialog(page)
+      .getByRole("button", { name: words("drafts.stay") })
+      .click();
+    await expect(page).toHaveURL(/tab=policy/);
+    await expect(fee).toHaveValue("7");
+    await page.getByRole("tab", { name: new RegExp(zhText("pricing.tabs.prices")) }).click();
+    await dialog(page)
+      .getByRole("button", { name: words("drafts.leave") })
+      .click();
+    await expect(page).not.toHaveURL(/tab=policy/);
+  });
+
   test("a price the rule asks below the floor is marked, and goes to the rules or out at the floor", async ({
     page,
   }) => {

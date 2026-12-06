@@ -1,5 +1,6 @@
 import { can, useSession } from "@axiom/app";
 import { ActionButton } from "@axiom/ui";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +11,10 @@ import zhRates from "../locales/zh/exchange-rates";
 import zh from "../locales/zh/price-policy";
 import { PricePolicy } from "../pricing/price-policy";
 import { PricesTab } from "../pricing/prices-tab";
+import { PublishAllDialog } from "../pricing/publish-all";
 import { newRule, RulesTab } from "../pricing/rules-tab";
+import { openCount, waitingOf } from "../pricing/standing";
+import { publicationsQuery } from "../queries";
 import { usePageScope } from "../setting-rows";
 import { TabbedPage, useTabs } from "../tabbed-page";
 import ExchangeRates from "./exchange-rates";
@@ -20,6 +24,36 @@ export const messages = {
   zh: { pricePolicy: zh, exchangeRates: zhRates, ...settingWords.zh },
   en: { pricePolicy: en, exchangeRates: enRates, ...settingWords.en },
 };
+
+// What the top right offers: a new rule on the rules tab, publishing the waiting prices on the sale tab.
+function Actions({
+  tab,
+  manage,
+  waiting,
+  onNewRule,
+  onPublishAll,
+}: {
+  tab: string;
+  manage: boolean;
+  waiting: number;
+  onNewRule: () => void;
+  onPublishAll: () => void;
+}) {
+  const { t } = useTranslation();
+  if (!manage) return null;
+  if (tab === "rules") {
+    return (
+      <ActionButton variant="pri" icon="plus" onClick={onNewRule}>
+        {t("pricing.rule.new")}
+      </ActionButton>
+    );
+  }
+  return tab === "prices" && waiting > 0 ? (
+    <ActionButton variant="pri" onClick={onPublishAll}>
+      {t("pricing.publish.allTitle", { count: waiting })}
+    </ActionButton>
+  ) : null;
+}
 
 // Pricing in the admin's one page (adPg_pricing in admin_pages_b.js): the sale prices and what is waiting to be
 // published, the rules they are made by, the exchange rates costs are turned into the site's currency with, and the
@@ -33,10 +67,14 @@ export default function Pricing() {
   const platform = usePageScope("platform");
   // What is being edited is the rule with this ID as the page has it now; the dialog is the rules tab's.
   const [editing, setEditing] = useState<string | null>(null);
+  const [publishingAll, setPublishingAll] = useState(false);
+  // The sale tab's badge and 发布 N 个新售价 are of the publication list the tab itself reads.
+  const publications = useQuery(publicationsQuery).data?.data ?? [];
+  const waiting = waitingOf(publications);
   const tabs = useTabs(
     "/pricing",
     [
-      { key: "prices", label: t("pricing.tabs.prices") },
+      { key: "prices", label: t("pricing.tabs.prices"), count: openCount(publications) || undefined },
       { key: "rules", label: t("pricing.tabs.rules") },
       { key: "rates", label: t("pricing.tabs.rates") },
       { key: "policy", label: t("pricing.tabs.policy") },
@@ -50,11 +88,13 @@ export default function Pricing() {
       tabs={tabs}
       scope={tab === "policy" ? platform : undefined}
       actions={
-        tab === "rules" && manage ? (
-          <ActionButton variant="pri" icon="plus" onClick={() => setEditing(newRule)}>
-            {t("pricing.rule.new")}
-          </ActionButton>
-        ) : undefined
+        <Actions
+          tab={tab}
+          manage={manage}
+          waiting={waiting.length}
+          onNewRule={() => setEditing(newRule)}
+          onPublishAll={() => setPublishingAll(true)}
+        />
       }
     >
       {tab === "prices" ? (
@@ -66,6 +106,7 @@ export default function Pricing() {
       {tab === "rules" ? <RulesTab editing={editing} onEdit={setEditing} /> : null}
       {tab === "rates" ? <ExchangeRates /> : null}
       {tab === "policy" ? <PricePolicy /> : null}
+      {publishingAll ? <PublishAllDialog rows={waiting} onClose={() => setPublishingAll(false)} /> : null}
     </TabbedPage>
   );
 }
