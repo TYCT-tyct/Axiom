@@ -625,7 +625,12 @@
   overflow: hidden;
   border-radius: var(--rPill);
   background: var(--accentSolid);
+  box-shadow: 0 0 0 2px var(--page);
   color: transparent;
+}
+
+.root[data-rail] .entry[aria-current="page"] .count {
+  box-shadow: 0 0 0 2px var(--selected);
 }
 
 .root[data-rail] .chevron {

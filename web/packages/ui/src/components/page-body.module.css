@@ -20,12 +20,6 @@
   margin: -4px 0 0;
 }
 
-/* A row is the board's 52 (.qtbl td: no padding above or below), which a cell of two lines (.qkn: 22, 2, 22) fits in,
-   where a table elsewhere gives a wrapping cell 8 (table.module.css). */
-.root table td {
-  padding-block: 0;
-}
-
 @media (max-width: 1099px) {
   .root {
     padding: 26px 28px 120px;

@@ -15,7 +15,8 @@ type Kind = "all" | Account["kind"];
 const kinds = ["all", "organization", "personal"] as const satisfies readonly Kind[];
 
 // The design's columns (用户管理, 账户): the account with a tag when its calls are paused, its tier, balance and this
-// month's spending, and how many keys and members it has.
+// month's spending, and how many keys and members it has. A tablet keeps the account, balance and spending, a phone the
+// account and balance (the board's adtx and phx).
 function accountColumns(t: TFunction, format: Format): Columns<Account> {
   return [
     {
@@ -29,7 +30,7 @@ function accountColumns(t: TFunction, format: Format): Columns<Account> {
         />
       ),
     },
-    { key: "tier", header: t("users.col.tier"), from: "sm", cell: (account) => account.tier.name },
+    { key: "tier", header: t("users.col.tier"), from: "lg", cell: (account) => account.tier.name },
     {
       key: "balance",
       header: t("users.col.balanceShort"),
@@ -41,7 +42,7 @@ function accountColumns(t: TFunction, format: Format): Columns<Account> {
       key: "spent",
       header: t("users.col.spent"),
       align: "end",
-      from: "lg",
+      from: "sm",
       cell: (account) => format.rounded(account.spent_this_month),
       sort: (account) => Number(account.spent_this_month.amount),
     },
@@ -49,7 +50,7 @@ function accountColumns(t: TFunction, format: Format): Columns<Account> {
       key: "keys",
       header: t("users.col.keys"),
       align: "end",
-      from: "md",
+      from: "lg",
       cell: (account) => format.number(account.key_count),
       sort: (account) => account.key_count,
     },
@@ -57,7 +58,7 @@ function accountColumns(t: TFunction, format: Format): Columns<Account> {
       key: "members",
       header: t("users.col.members"),
       align: "end",
-      from: "md",
+      from: "lg",
       cell: (account) => format.number(account.member_count),
       sort: (account) => account.member_count,
     },
