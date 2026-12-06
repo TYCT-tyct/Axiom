@@ -90,7 +90,7 @@ export default {
     access_token: "访问令牌",
     refresh_token: "刷新令牌",
     access_token_expires_at: "访问令牌的过期时间",
-    open: "更换登录",
+    open: "更新登录",
     title: "更换 {{name}} 的登录",
     body: "用新的登录替换旧的，之后同步会用它重新登录。地址和账号（{{account}}）不变。更换凭据是高风险操作，审计日志只记操作者和理由，不记登录内容。",
     action: "更换登录",
@@ -118,7 +118,7 @@ export default {
     keys: "M1 里 Axiom 不改动供应商那边，它用过的 key 需要有人自己去撤销；key 的清单在审计记录里。",
   },
   unit: {
-    open: "确认单位价值",
+    open: "确认单位",
     title: "确认 {{name}} 的单位价值",
     body: "供应商用“{{unit}}”记余额。1 个单位值多少{{currency}}？这个数把它的成本换算成钱；以后改了只对之后的调用生效，已经算过成本的不变。",
     action: "确认",

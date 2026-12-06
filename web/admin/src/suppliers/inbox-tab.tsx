@@ -90,7 +90,7 @@ function Items({ items, onOpen: setOpen }: { items: Item[]; onOpen: (open: Open)
               </b>
               <span>{words.body}</span>
               <span className="admeta">
-                {words.supplier}，{format.dateTimeMinute(new Date(item.last_seen_at))}
+                {`${words.supplier} · ${format.dateTimeMinute(new Date(item.last_seen_at))}`}
               </span>
             </div>
             <div className="qrc">

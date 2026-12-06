@@ -52,7 +52,7 @@ export default function SettingsTab({ detail }: { detail: SupplierView }) {
         </SettingRow>
         {removable && (
           <SettingRow title={t("upstream.settings.remove")} detail={t("upstream.settings.removeNote")}>
-            {button("remove", t("upstream.settings.removeAction"), true)}
+            {button("remove", t("suppliers.remove.open"), true)}
           </SettingRow>
         )}
       </AdminCard>
@@ -100,7 +100,7 @@ function Ways({ detail, button }: { detail: SupplierView; button: Button }) {
           title={t("upstream.settings.login")}
           detail={t("upstream.settings.loginNote", { account: supplier.upstream_account })}
         >
-          {button("login", t("upstream.settings.loginAction"))}
+          {button("login", t("suppliers.login.open"))}
         </SettingRow>
       );
   }
@@ -122,7 +122,7 @@ function Money({ detail: { supplier }, button }: { detail: SupplierView; button:
           >
             {button(
               "unit",
-              t(supplier.unit_value === undefined ? "upstream.settings.unitAction" : "upstream.settings.unitAgain"),
+              t(supplier.unit_value === undefined ? "suppliers.unit.open" : "upstream.settings.unitAgain"),
             )}
           </SettingRow>
           <SettingRow title={t("suppliers.col.balance")} detail={<NativeBalance supplier={supplier} />}>
