@@ -1,6 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { RulesSummary, systemPreset } from "@axiom/app";
-import { ActionButton, Cluster, Facts, Note, SidePanel, Stack } from "@axiom/ui";
+import { Facts } from "@axiom/boards/ds";
+import { ActionButton, Cluster, Note, SidePanel, Stack } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, useSnapshot } from "../change";

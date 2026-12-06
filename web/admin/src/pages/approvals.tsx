@@ -1,6 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { LoadMore } from "@axiom/app";
-import { Cluster, DataState, DataTable, EmptyState, PageHead, SegmentedControl, TextLink, Tooltip } from "@axiom/ui";
+import { DataTable } from "@axiom/boards/ds";
+import { Cluster, DataState, EmptyState, SegmentedControl, TextLink, Tooltip } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -32,8 +33,7 @@ export default function Approvals() {
     ? t(figure.atLeast ? "approvals.board.waitingAtLeast" : "approvals.board.waiting", { count: figure.count })
     : t("approvals.board.waitingUnknown");
   return (
-    <PageBody>
-      <PageHead title={t("shell.nav.approvals")} />
+    <PageBody title={t("shell.nav.approvals")}>
       <Cluster justify="between">
         <SegmentedControl
           label={t("approvals.board.viewLabel")}

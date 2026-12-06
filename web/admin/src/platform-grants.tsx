@@ -1,6 +1,7 @@
 import { type AdminSchemas, adminApi, unwrapEmptyChange } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Cluster, DataState, DrawerFacts, EmptyState, Text } from "@axiom/ui";
+import { DrawerFacts } from "@axiom/boards/ds";
+import { ActionButton, Cluster, DataState, EmptyState, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

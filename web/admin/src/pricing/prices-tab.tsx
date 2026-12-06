@@ -1,6 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Card, DataState, DataTable, EmptyState, Text } from "@axiom/ui";
+import { DataTable } from "@axiom/boards/ds";
+import { ActionButton, Card, DataState, EmptyState, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";

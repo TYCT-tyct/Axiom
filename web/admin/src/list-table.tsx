@@ -1,5 +1,6 @@
 import { LoadMore } from "@axiom/app";
-import { ActionButton, Card, DataState, DataTable, EmptyState, Stack, TableToolbar, type useFormat } from "@axiom/ui";
+import { AdminCard, DataTable, TableToolbar } from "@axiom/boards/ds";
+import { ActionButton, DataState, EmptyState, type useFormat } from "@axiom/ui";
 import { type ComponentProps, type Key, type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -84,41 +85,40 @@ export function ListTable<T, V extends string = string>({
     </TableToolbar>
   );
   return (
-    <div>
+    <>
       {toolbarIn !== undefined ? toolbarIn && createPortal(bar, toolbarIn) : headToolbar ? null : bar}
-      <Stack gap={12}>
-        {panel}
-        <Card layout="flush" title={title} lede={lede} foot={foot} actions={headToolbar ? bar : undefined}>
-          {notice}
-          <DataState
-            query={query}
-            isEmpty={() => rows.length === 0}
-            skeleton={<DataTable label={label} columns={columns} rows={[]} rowKey={rowKey} loading={8} />}
-            empty={
-              narrowed ? (
-                <EmptyState title={t("list.noMatch.title")}>{t("list.noMatch.body")}</EmptyState>
-              ) : (
-                <EmptyState title={empty.title}>{empty.body}</EmptyState>
-              )
-            }
-          >
-            {() => (
-              <DataTable
-                label={label}
-                columns={columns}
-                rows={rows}
-                rowKey={rowKey}
-                selected={selected}
-                onOpen={onOpen}
-                select={select}
-                dim={dim}
-              />
-            )}
-          </DataState>
-          <LoadMore list={query} />
-        </Card>
-      </Stack>
-    </div>
+
+      {panel}
+      <AdminCard table title={title} lede={lede} foot={foot} actions={headToolbar ? bar : undefined}>
+        {notice}
+        <DataState
+          query={query}
+          isEmpty={() => rows.length === 0}
+          skeleton={<DataTable label={label} columns={columns} rows={[]} rowKey={rowKey} loading={8} />}
+          empty={
+            narrowed ? (
+              <EmptyState title={t("list.noMatch.title")}>{t("list.noMatch.body")}</EmptyState>
+            ) : (
+              <EmptyState title={empty.title}>{empty.body}</EmptyState>
+            )
+          }
+        >
+          {() => (
+            <DataTable
+              label={label}
+              columns={columns}
+              rows={rows}
+              rowKey={rowKey}
+              selected={selected}
+              onOpen={onOpen}
+              select={select}
+              dim={dim}
+            />
+          )}
+        </DataState>
+        <LoadMore list={query} />
+      </AdminCard>
+    </>
   );
 }
 

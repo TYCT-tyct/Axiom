@@ -1,5 +1,6 @@
 import { accountKey } from "@axiom/app";
-import { ActionButton, PageTabs, Text, useFormat } from "@axiom/ui";
+import { PageTabs } from "@axiom/boards/ds";
+import { ActionButton, Text, useFormat } from "@axiom/ui";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";

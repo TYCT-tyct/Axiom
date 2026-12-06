@@ -1,6 +1,7 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, RulesSummary, systemPreset, useSession } from "@axiom/app";
-import { ActionButton, Card, DataState, DataTable, EmptyState, Reminder, TableToolbar, Text } from "@axiom/ui";
+import { DataTable, TableToolbar } from "@axiom/boards/ds";
+import { ActionButton, Card, DataState, EmptyState, Reminder, Text } from "@axiom/ui";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";

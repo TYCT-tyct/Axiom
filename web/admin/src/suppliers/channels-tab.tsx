@@ -1,10 +1,10 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
+import { DataTable } from "@axiom/boards/ds";
 import {
   ActionButton,
   Card,
   DataState,
-  DataTable,
   EmptyState,
   Initial,
   Loading,

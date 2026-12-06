@@ -1,7 +1,7 @@
 import type { AdminOperation } from "@axiom/api";
 import { accountKey, useErrors } from "@axiom/app";
-import { Dialog } from "@axiom/boards/ds";
-import { SettingRow, Stack, Text, UnsavedBar } from "@axiom/ui";
+import { Dialog, SettingRow } from "@axiom/boards/ds";
+import { Stack, Text, UnsavedBar } from "@axiom/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useSearch } from "@tanstack/react-router";
 import type { TFunction } from "i18next";

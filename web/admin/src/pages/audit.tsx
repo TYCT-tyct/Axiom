@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { IdText, Mono, PageHead, Text, Tooltip } from "@axiom/ui";
+import { IdText, Mono, Text, Tooltip } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -57,8 +57,7 @@ export default function Audit() {
   );
   return (
     <>
-      <PageBody>
-        <PageHead title={t("shell.nav.audit")} />
+      <PageBody title={t("shell.nav.audit")}>
         <ListTable<Entry, Actors>
           label={t("shell.nav.audit")}
           unit={t(audit.hasNextPage ? "audit.unitLoaded" : "audit.unit")}

@@ -1,10 +1,6 @@
+import { Glyph, useFormat } from "@axiom/ui";
 import { type ReactNode, useEffect, useRef } from "react";
-import { board } from "../board-classes";
-import { classes } from "../classes";
-import { Glyph } from "./glyph";
-import { ListCount } from "./list-count";
-import { SegmentedControl } from "./segmented-control";
-import s from "./table-toolbar.module.css";
+import { AdminSegment } from "./ds-admin-settings.tsx";
 
 type Option<V extends string> = { value: V; label: string };
 type FilterProps<V extends string> = {
@@ -40,6 +36,7 @@ export function TableToolbar<V extends string>({
   unit: string;
   children?: ReactNode;
 }) {
+  const format = useFormat();
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const jump = (event: KeyboardEvent) => {
@@ -52,8 +49,8 @@ export function TableToolbar<V extends string>({
     return () => document.removeEventListener("keydown", jump);
   }, []);
   return (
-    <search aria-label={label} className={s.root}>
-      <label className={s.search}>
+    <search aria-label={label} className="adtool">
+      <label className="adsrch">
         <Glyph name="search" />
         <input
           ref={input}
@@ -72,10 +69,15 @@ export function TableToolbar<V extends string>({
             }
           }}
         />
-        <kbd>{"/"}</kbd>
+        <kbd className="mono">{"/"}</kbd>
       </label>
       {filter ? <Filter {...filter} /> : null}
-      {count ? <ListCount {...count} unit={unit} /> : null}
+      {count ? (
+        <span className="adcnt num" role="status">
+          {count.shown !== count.total && `${format.number(count.shown)} / `}
+          {format.number(count.total)} {unit}
+        </span>
+      ) : null}
       {children}
     </search>
   );
@@ -83,15 +85,10 @@ export function TableToolbar<V extends string>({
 
 function Filter<V extends string>({ label, value, options, onChange }: FilterProps<V>) {
   if (options.length <= segmentedMost) {
-    return <SegmentedControl label={label} value={value} options={options} onChange={onChange} />;
+    return <AdminSegment label={label} value={value} options={options} onChange={onChange} />;
   }
   return (
-    <select
-      className={classes(board.qin, s.select)}
-      aria-label={label}
-      value={value}
-      onChange={(event) => onChange(event.target.value as V)}
-    >
+    <select className="qin" aria-label={label} value={value} onChange={(event) => onChange(event.target.value as V)}>
       {options.map((option) => (
         <option key={option.value} value={option.value}>
           {option.label}

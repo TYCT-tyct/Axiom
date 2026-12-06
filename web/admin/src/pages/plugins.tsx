@@ -1,20 +1,16 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, LoadMore, useSession } from "@axiom/app";
+import { DataTable, DrawerFacts, PageTabs, TableToolbar } from "@axiom/boards/ds";
 import {
   ActionButton,
   Card,
   Cluster,
   DataState,
-  DataTable,
-  DrawerFacts,
   EmptyState,
   Grid,
-  PageHead,
-  PageTabs,
   SegmentedControl,
   Stack,
   StatusDot,
-  TableToolbar,
   useFormat,
 } from "@axiom/ui";
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -71,29 +67,30 @@ export default function Plugins() {
   const tab = tabs.find((item) => pathname.endsWith(item.to)) ?? tabs[0];
   const reach = usePageScope("platform");
   return (
-    <PageBody>
-      <PageHead
-        title={t("shell.nav.plugins")}
-        scope={tab.key === "overview" ? undefined : reach}
-        actions={
-          tab.key === "overview" ? (
-            <Freshness readAt={stats.dataUpdatedAt} read="plugin-stats" />
-          ) : tab.key === "web" ? (
-            <AddEngineButton />
-          ) : tab.key === "file" ? (
-            <TestParserButton />
-          ) : undefined
-        }
-      />
-      <PageTabs
-        label={t("plugins.tabsLabel")}
-        items={tabs.map((item) => ({
-          label: t(`plugins.tabs.${item.key}`),
-          current: item.key === tab.key,
-          href: router.buildLocation({ to: item.to }).href,
-          onSelect: () => void navigate({ to: item.to }),
-        }))}
-      />
+    <PageBody
+      title={t("shell.nav.plugins")}
+      scope={tab.key === "overview" ? undefined : reach}
+      actions={
+        tab.key === "overview" ? (
+          <Freshness readAt={stats.dataUpdatedAt} read="plugin-stats" />
+        ) : tab.key === "web" ? (
+          <AddEngineButton />
+        ) : tab.key === "file" ? (
+          <TestParserButton />
+        ) : undefined
+      }
+      tabs={
+        <PageTabs
+          label={t("plugins.tabsLabel")}
+          items={tabs.map((item) => ({
+            label: t(`plugins.tabs.${item.key}`),
+            current: item.key === tab.key,
+            href: router.buildLocation({ to: item.to }).href,
+            onSelect: () => void navigate({ to: item.to }),
+          }))}
+        />
+      }
+    >
       {tab.key === "web" ? (
         <SearchSettings />
       ) : tab.key === "file" ? (

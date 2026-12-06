@@ -9,7 +9,6 @@ import {
   ForbiddenState,
   FormError,
   Grid,
-  PageHead,
   Select,
   Stack,
   Table,
@@ -40,8 +39,7 @@ export default function RateLimits() {
   const allowed = can(useSession(), "sites.manage");
   const reach = usePageScope("platform");
   return (
-    <PageBody>
-      <PageHead title={t("shell.nav.rateLimits")} scope={reach} />
+    <PageBody title={t("shell.nav.rateLimits")} scope={reach}>
       {allowed ? (
         <PageScope.Provider value="platform">
           <Frame>

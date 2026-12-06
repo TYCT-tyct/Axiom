@@ -1,17 +1,7 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { LoadMore, useErrors } from "@axiom/app";
-import {
-  ActionButton,
-  Card,
-  CopyButton,
-  DataState,
-  DataTable,
-  EmptyState,
-  Field,
-  Stack,
-  Text,
-  useFormat,
-} from "@axiom/ui";
+import { DataTable } from "@axiom/boards/ds";
+import { ActionButton, Card, CopyButton, DataState, EmptyState, Field, Stack, Text, useFormat } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";

@@ -1,6 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { Card, DataState, DataTable, EmptyState, Switch } from "@axiom/ui";
+import { DataTable } from "@axiom/boards/ds";
+import { Card, DataState, EmptyState, Switch } from "@axiom/ui";
 import { usePrefetchQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

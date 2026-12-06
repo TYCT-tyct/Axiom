@@ -1,17 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { LoadMore } from "@axiom/app";
-import {
-  Card,
-  DataState,
-  DataTable,
-  EmptyState,
-  Grid,
-  type Selection,
-  Stack,
-  Text,
-  useFormat,
-  useSelection,
-} from "@axiom/ui";
+import { DataTable } from "@axiom/boards/ds";
+import { Card, DataState, EmptyState, Grid, type Selection, Stack, Text, useFormat, useSelection } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";

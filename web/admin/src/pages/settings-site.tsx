@@ -1,6 +1,7 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useReadSession } from "@axiom/app";
-import { CopyButton, DataState, Mono, SettingRow } from "@axiom/ui";
+import { SettingRow } from "@axiom/boards/ds";
+import { CopyButton, DataState, Mono } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { modelPricesChangeUnconfirmed } from "../model-prices";

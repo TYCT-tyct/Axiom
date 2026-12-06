@@ -1,10 +1,10 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
+import { DataTable } from "@axiom/boards/ds";
 import {
   ActionButton,
   Card,
   DataState,
-  DataTable,
   EmptyState,
   Loading,
   SegmentedControl,

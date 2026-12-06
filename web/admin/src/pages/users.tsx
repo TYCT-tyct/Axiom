@@ -1,5 +1,5 @@
 import { can, useSession } from "@axiom/app";
-import { PageBody, PageHead } from "@axiom/ui";
+import { PageBody } from "@axiom/boards/ds";
 import { useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import enGrants from "../locales/en/platform-grants";
@@ -31,18 +31,21 @@ export default function Users() {
   const roles = can(useSession(), "platform_grants.manage");
   const Current = tabs[path] ?? UsersTab;
   return (
-    <PageBody>
-      <PageHead title={t("shell.nav.users")} />
-      <RouteTabs
-        label={t("users.tabs.label")}
-        current={path}
-        tabs={[
-          { key: "/users", to: "/users", label: t("users.tabs.users") },
-          { key: "/users/accounts", to: "/users/accounts", label: t("users.tabs.accounts") },
-          ...(roles ? [{ key: "/users/roles" as const, to: "/users/roles", label: t("users.tabs.roles") }] : []),
-          { key: "/users/tiers", to: "/users/tiers", label: t("users.tabs.tiers") },
-        ]}
-      />
+    <PageBody
+      title={t("shell.nav.users")}
+      tabs={
+        <RouteTabs
+          label={t("users.tabs.label")}
+          current={path}
+          tabs={[
+            { key: "/users", to: "/users", label: t("users.tabs.users") },
+            { key: "/users/accounts", to: "/users/accounts", label: t("users.tabs.accounts") },
+            ...(roles ? [{ key: "/users/roles" as const, to: "/users/roles", label: t("users.tabs.roles") }] : []),
+            { key: "/users/tiers", to: "/users/tiers", label: t("users.tabs.tiers") },
+          ]}
+        />
+      }
+    >
       <Current />
     </PageBody>
   );

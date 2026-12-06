@@ -1,5 +1,6 @@
 import { can, useSession } from "@axiom/app";
-import { ActionButton, DrawerFacts, DrawerSection, StatusDot, Tag, Text, TextLink, useFormat } from "@axiom/ui";
+import { DrawerFacts, DrawerSection } from "@axiom/boards/ds";
+import { ActionButton, StatusDot, Tag, Text, TextLink, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";

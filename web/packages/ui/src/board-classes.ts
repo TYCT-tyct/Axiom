@@ -83,6 +83,8 @@ export const board = {
 
 // Classes emitted by adShell and its navigation in AxAdmin.
 export const adminBoard = {
+  adtabs: "adtabs",
+  num: "num",
   abody: "abody",
   adbit: "adbit",
   adbn: "adbn",

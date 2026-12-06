@@ -1,4 +1,5 @@
-import { type PageTab, PageTabs, SidePanel } from "@axiom/ui";
+import { PageTabs } from "@axiom/boards/ds";
+import { type PageTab, SidePanel } from "@axiom/ui";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

@@ -1,6 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { Card, SegmentedControl, SettingRow } from "@axiom/ui";
+import { SettingRow } from "@axiom/boards/ds";
+import { Card, SegmentedControl } from "@axiom/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

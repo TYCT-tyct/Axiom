@@ -4,9 +4,8 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { initReactI18next } from "react-i18next";
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
-import { DrawerFacts, DrawerSection, QuotaMeter, Tally } from "./drawer-parts";
-import { TableToolbar } from "./table-toolbar";
+import { afterEach, beforeAll, beforeEach, expect, it } from "vitest";
+import { DrawerFacts, QuotaMeter, Tally } from "./drawer-parts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -28,47 +27,6 @@ afterEach(() => {
 // The page the test draws into: one for each test.
 const host = () => mounted?.host ?? document.body;
 const render = (node: ReactNode) => act(() => mounted?.root.render(node));
-const key = (target: Element | null, name: string) =>
-  act(() => {
-    target?.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
-  });
-
-const toolbar = (search: (value: string) => void, value = "") =>
-  render(
-    <TableToolbar
-      label="users"
-      search={{ label: "Find", value, onChange: search }}
-      filter={{
-        label: "state",
-        value: "all",
-        options: [
-          { value: "all", label: "All" },
-          { value: "on", label: "On" },
-        ],
-        onChange: () => {},
-      }}
-      count={{ shown: 3, total: 10 }}
-      unit="rows"
-    />,
-  );
-
-it("says how many rows it lists, clears its search on Escape and takes focus on /", () => {
-  const search = vi.fn();
-  toolbar(search, "ab");
-  expect(host().querySelector('[role="status"]')?.textContent).toBe("3 / 10 rows");
-  const input = host().querySelector("input[type=search]");
-  key(input, "Escape");
-  expect(search).toHaveBeenLastCalledWith("");
-
-  key(document.body, "/");
-  expect(document.activeElement).toBe(input);
-  const other = document.body.appendChild(document.createElement("input"));
-  other.focus();
-  key(other, "/");
-  expect(document.activeElement).toBe(other);
-  other.remove();
-});
-
 it("clamps the quota bar and marks an allowance used up, and names the line that is the answer", () => {
   render(
     <>
@@ -89,16 +47,6 @@ it("clamps the quota bar and marks an allowance used up, and names the line that
     "paid",
     "at most",
   ]);
-});
-
-it("names a section by its title and keeps what sits at its end", () => {
-  const html = renderToStaticMarkup(
-    <DrawerSection title="Money" aside={<b>{"tag"}</b>}>
-      <p>{"body"}</p>
-    </DrawerSection>,
-  );
-  expect(html).toMatch(/<h3[^>]*>Money<\/h3><b>tag<\/b>/);
-  expect(html).toContain("<p>body</p>");
 });
 
 it("lists each fact as a term and its value, with no box of its own", () => {

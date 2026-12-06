@@ -1,4 +1,5 @@
-import { ActionButton, Cluster, DataTable, Stack, Text, Tooltip } from "@axiom/ui";
+import { DataTable } from "@axiom/boards/ds";
+import { ActionButton, Cluster, Stack, Text, Tooltip } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import type { Line, Lines } from "../lines";
 import { Code } from "../parts";

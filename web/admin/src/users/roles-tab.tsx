@@ -1,5 +1,6 @@
 import { can, useSession } from "@axiom/app";
-import { ActionButton, DrawerSection, ForbiddenState, Text } from "@axiom/ui";
+import { DrawerSection } from "@axiom/boards/ds";
+import { ActionButton, ForbiddenState, Text } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";

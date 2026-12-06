@@ -1,8 +1,26 @@
-import type { ReactNode } from "react";
+import { createContext, type KeyboardEvent, type MouseEvent, type ReactNode, useContext } from "react";
 import { board } from "../board-classes";
 import { classes } from "../classes";
 import s from "./table.module.css";
 import { Tooltip } from "./tooltip";
+
+// Board-specific table classes supplied by the consuming design system.
+const defaultDesign = {
+  table: s.table,
+  hover: "",
+  phoneHidden: "",
+  desktopOnly: "",
+  sortHead: "",
+  sort: s.sort,
+  hint: s.hint,
+  current: s.current,
+  picked: s.picked,
+  dim: s.dim,
+  check: s.tick,
+  section: s.section,
+  sorted: s.sorted,
+};
+export const TableDesign = createContext(defaultDesign);
 
 // A table scrolls sideways inside its own box (.qtw/.qtbl from AxApp/regions.css) when the window is too narrow, and
 // never widens the page. The box is a named region in the tab order, as keyboard users can only scroll what takes focus.
@@ -13,17 +31,28 @@ export function Table({
   children,
   label,
   fixed = false,
+  interactive,
   cols,
 }: {
   children: ReactNode;
   label: string;
   fixed?: boolean;
+  interactive?: boolean;
   cols?: readonly { width?: number; from?: Column["from"] }[];
 }) {
+  const design = useContext(TableDesign);
+  const Box = design !== defaultDesign ? "div" : "section";
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need focus to scroll a table region.
-    <section className={classes(board.qtw, s.box)} aria-label={label} tabIndex={0}>
-      <table aria-label={label} className={classes(board.qtbl, s.table, fixed && s.fixed)}>
+    <Box
+      role={design !== defaultDesign ? "region" : undefined}
+      className={classes(board.qtw, s.box)}
+      aria-label={label}
+      tabIndex={0}
+    >
+      <table
+        aria-label={label}
+        className={classes(board.qtbl, design.table, interactive && design.hover, fixed && s.fixed)}
+      >
         {fixed && cols ? (
           <colgroup>
             {cols.map(({ width, from }, i) => (
@@ -37,7 +66,7 @@ export function Table({
         ) : null}
         {children}
       </table>
-    </section>
+    </Box>
   );
 }
 
@@ -49,15 +78,18 @@ type Column = {
   from?: "sm" | "md" | "lg" | "xl" | "2xl";
 };
 
-const column = ({ align, shrink, main, actions, from }: Column) =>
-  classes(
+function useColumn({ align, shrink, main, actions, from }: Column) {
+  const design = useContext(TableDesign);
+  const width = from === "lg" ? design.desktopOnly : design.phoneHidden;
+  return classes(
     align === "end" && board.r,
     align === "end" && s.end,
     (shrink || actions) && s.shrink,
     main && s.main,
     actions && s.actions,
-    from && s[`from${from}`],
+    from && (from === "xl" || from === "2xl" ? s[`from${from}`] : width || s[`from${from}`]),
   );
+}
 
 // Tr is a body row. flash lights it once after an edit changed it; onFlashEnd says the light has gone, so the caller
 // can flash it again later. A row with onOpen takes a press anywhere on it unless the press is on a control of its own
@@ -81,26 +113,39 @@ export function Tr({
   // A row of something that is off (a person who cannot sign in, an account whose calls are paused): its text is muted.
   dim?: boolean;
 }) {
+  const design = useContext(TableDesign);
   return (
     <tr
       className={classes(
         flash && s.flash,
         onOpen && s.open,
-        onOpen && selected && s.current,
-        picked && s.picked,
-        dim && s.dim,
+        onOpen && selected && design.current,
+        picked && design.picked,
+        dim && design.dim,
       )}
+      {...rowEvents(onOpen, design !== defaultDesign)}
       data-picked={picked || undefined}
       onAnimationEnd={flash ? onFlashEnd : undefined}
       aria-selected={onOpen ? selected : undefined}
-      onClick={
-        onOpen &&
-        ((event) => !(event.target as Element).closest("a, button, input, select, textarea, label") && onOpen())
-      }
     >
       {children}
     </tr>
   );
+}
+
+function rowEvents(open: (() => void) | undefined, focusRow: boolean) {
+  if (!open) return {};
+  return {
+    tabIndex: focusRow ? 0 : undefined,
+    onKeyDown(event: KeyboardEvent<HTMLTableRowElement>) {
+      if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+      event.preventDefault();
+      open();
+    },
+    onClick(event: MouseEvent<HTMLTableRowElement>) {
+      if (!(event.target as Element).closest("a, button, input, select, textarea, label")) open();
+    },
+  };
 }
 
 // RowButton is the text of a row's first cell as the button that opens the row, for a keyboard (the pointer has the row).
@@ -114,8 +159,15 @@ export function RowButton({
   expanded?: boolean;
   children: ReactNode;
 }) {
+  const design = useContext(TableDesign);
   return (
-    <button type="button" className={s.opener} onClick={onClick} aria-expanded={expanded}>
+    <button
+      type="button"
+      tabIndex={design === defaultDesign ? undefined : -1}
+      className={s.opener}
+      onClick={onClick}
+      aria-expanded={expanded}
+    >
       {children}
     </button>
   );
@@ -135,32 +187,35 @@ export function Th({
   hint,
   ...layout
 }: { children?: ReactNode; sort?: SortOrder; onSort?: () => void; hint?: string } & Column) {
+  const design = useContext(TableDesign);
+  const active = sort !== undefined && sort !== "none";
+  const label = hint ? (
+    <Tooltip text={hint} passive={Boolean(onSort)}>
+      <span className={design.hint}>{children}</span>
+    </Tooltip>
+  ) : (
+    children
+  );
   return (
-    <th scope="col" aria-sort={onSort ? (sort ?? "none") : undefined} className={column(layout)}>
+    <th
+      scope="col"
+      aria-sort={onSort ? (sort ?? "none") : undefined}
+      className={classes(useColumn(layout), onSort && design.sortHead, active && design.current)}
+    >
       {onSort ? (
         <button
           type="button"
-          className={classes(s.sort, sort !== undefined && sort !== "none" && s.sorted)}
+          className={classes(design.sort, active && design.sorted)}
           onClick={onSort}
           aria-description={hint}
         >
-          {hint ? (
-            <Tooltip text={hint} passive>
-              <span className={s.hint}>{children}</span>
-            </Tooltip>
-          ) : (
-            <span>{children}</span>
-          )}
+          <span>{label}</span>
           <svg viewBox="0 0 12 12" aria-hidden="true">
             <path d={sort === "ascending" ? "M6 9.5v-7M3 5.5l3-3 3 3" : "M6 2.5v7M3 6.5l3 3 3-3"} />
           </svg>
         </button>
-      ) : hint ? (
-        <Tooltip text={hint}>
-          <span className={s.hint}>{children}</span>
-        </Tooltip>
       ) : (
-        children
+        label
       )}
     </th>
   );
@@ -182,9 +237,10 @@ export function SectionRow({
   tick?: ReactNode;
   span: number;
 }) {
+  const design = useContext(TableDesign);
   return (
-    <tr className={s.section}>
-      {tick !== undefined ? <td className={s.tick}>{tick}</td> : null}
+    <tr className={design.section}>
+      {tick !== undefined ? <td className={design.check}>{tick}</td> : null}
       <th scope="colgroup" colSpan={span}>
         <div className={s.sectionLine}>
           <b>{title}</b>
@@ -198,12 +254,13 @@ export function SectionRow({
 
 // TickCell is the narrow first cell that holds a row's tick (the admin's td.adckc).
 export function TickCell({ header = false, children }: { header?: boolean; children: ReactNode }) {
+  const design = useContext(TableDesign);
   return header ? (
-    <th scope="col" className={s.tick}>
+    <th scope="col" className={design.check}>
       {children}
     </th>
   ) : (
-    <td className={s.tick}>{children}</td>
+    <td className={design.check}>{children}</td>
   );
 }
 
@@ -215,7 +272,10 @@ export function Td({
   ...layout
 }: { children?: ReactNode; colSpan?: number; muted?: boolean; mono?: boolean } & Column) {
   return (
-    <td colSpan={colSpan} className={classes(column(layout), muted && board.mut, mono && board.mono, mono && s.mono)}>
+    <td
+      colSpan={colSpan}
+      className={classes(useColumn(layout), muted && board.mut, mono && board.mono, mono && s.mono)}
+    >
       {children}
     </td>
   );

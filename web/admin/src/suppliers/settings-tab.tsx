@@ -1,5 +1,6 @@
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Card, SettingRow, Text, useFormat } from "@axiom/ui";
+import { SettingRow } from "@axiom/boards/ds";
+import { ActionButton, Card, Text, useFormat } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Facts, Time } from "../parts";

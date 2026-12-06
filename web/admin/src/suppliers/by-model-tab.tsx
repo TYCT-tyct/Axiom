@@ -1,10 +1,10 @@
 import { type AdminSchemas, adminApi, unwrap } from "@axiom/api";
 import { accountKey, can, useSession } from "@axiom/app";
+import { DataTable } from "@axiom/boards/ds";
 import {
   Card,
   Cluster,
   DataState,
-  DataTable,
   EmptyState,
   LinkButton,
   MetricStrip,

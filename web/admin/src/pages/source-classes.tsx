@@ -1,17 +1,6 @@
 import { type AdminSchemas, ApiError, adminApi, unwrapChange, unwrapEmptyChange } from "@axiom/api";
-import {
-  ActionButton,
-  Card,
-  Cluster,
-  DataState,
-  DataTable,
-  EmptyState,
-  Field,
-  Grid,
-  Tag,
-  Text,
-  TextArea,
-} from "@axiom/ui";
+import { DataTable } from "@axiom/boards/ds";
+import { ActionButton, Card, Cluster, DataState, EmptyState, Field, Grid, Tag, Text, TextArea } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";

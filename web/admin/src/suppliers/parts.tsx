@@ -1,6 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { DataState, type PanelSteps, Stack, StatusDot, successTone, TableToolbar, Text, useFormat } from "@axiom/ui";
+import { TableToolbar } from "@axiom/boards/ds";
+import { DataState, type PanelSteps, Stack, StatusDot, successTone, Text, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { useTranslation } from "react-i18next";

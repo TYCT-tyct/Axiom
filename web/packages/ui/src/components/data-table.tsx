@@ -159,8 +159,9 @@ export function DataTable<Row>({
       />
     ));
   const all = sections ? sections.flatMap((part) => part.rows) : (rows ?? []);
+  const cols = select ? [{ width: 32 }, ...columns] : columns;
   return (
-    <Table label={label} fixed={fixed} cols={select ? [{ width: 32 }, ...columns] : columns}>
+    <Table interactive={Boolean(onOpen)} label={label} fixed={fixed} cols={cols}>
       <HeadRow
         columns={columns}
         sorting={sorting}

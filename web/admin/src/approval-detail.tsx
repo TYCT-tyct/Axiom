@@ -1,10 +1,10 @@
 import type { AdminSchemas } from "@axiom/api";
+import { DrawerSection } from "@axiom/boards/ds";
 import {
   ActionButton,
   Card,
   Cluster,
   DiffRows,
-  DrawerSection,
   List,
   ListItem,
   SidePanel,

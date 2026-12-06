@@ -1,5 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Cluster, DataTable, PaceBar, Stack, StatusDot, Text } from "@axiom/ui";
+import { DataTable } from "@axiom/boards/ds";
+import { Cluster, PaceBar, Stack, StatusDot, Text } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "../all-suppliers";

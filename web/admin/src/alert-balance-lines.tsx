@@ -1,5 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
-import { ActionButton, SettingRow, Text, useFormat } from "@axiom/ui";
+import { SettingRow } from "@axiom/boards/ds";
+import { ActionButton, Text, useFormat } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Code } from "./parts";

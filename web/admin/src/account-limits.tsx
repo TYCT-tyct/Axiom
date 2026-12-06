@@ -1,6 +1,7 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Cluster, DrawerFacts, DrawerSection, Text, useFormat } from "@axiom/ui";
+import { DrawerFacts, DrawerSection } from "@axiom/boards/ds";
+import { ActionButton, Cluster, Text, useFormat } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyLimitsDialog } from "./key-limits";

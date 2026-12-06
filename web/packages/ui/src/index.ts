@@ -54,7 +54,6 @@ export { DiscoverRow, DiscoverTop } from "./components/discover-board";
 export { DocumentText, type TextBlock } from "./components/document-text";
 export {
   DrawerFacts,
-  DrawerSection,
   Figure,
   QuotaMeter,
   SideBySide,
@@ -62,7 +61,6 @@ export {
   type TallyRow,
   Tick,
 } from "./components/drawer-parts";
-export { Facts } from "./components/facts";
 export { Field, Select, TextArea } from "./components/field";
 export { Fieldset } from "./components/fieldset";
 export { type Filter, FilterBar, filterDefaults } from "./components/filter-bar";
@@ -114,7 +112,6 @@ export { Notice } from "./components/notice";
 export { NoticeActions, NoticeList, NoticeNote, NoticeRow } from "./components/notice-row";
 export { NumberField } from "./components/number-field";
 export { PaceBar } from "./components/pace-bar";
-export { PageBody } from "./components/page-body";
 export { PageFrame } from "./components/page-frame";
 export { PageHead } from "./components/page-head";
 export { type PageTab, PageTabs } from "./components/page-tabs";
@@ -143,7 +140,6 @@ export {
   RailNote,
   RailSection,
   RailTocItem,
-  SettingsFrame,
 } from "./components/settings-rail";
 export { shared } from "./components/shared";
 export { Loading, placeholderText } from "./components/skeleton";
@@ -161,8 +157,7 @@ export { StatusDot, successTone } from "./components/status-dot";
 export { StepList } from "./components/step-list";
 export { Switch } from "./components/switch";
 export { SwitchLine } from "./components/switch-line";
-export { Table, Td, Th } from "./components/table";
-export { TableToolbar } from "./components/table-toolbar";
+export { Table, TableDesign, Td, Th } from "./components/table";
 // Badge is the name pages were written with for a Tag (#747).
 export { Reminder, Tag as Badge, Tag } from "./components/tag";
 export { Text } from "./components/text";

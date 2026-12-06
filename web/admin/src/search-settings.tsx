@@ -1,5 +1,6 @@
 import { type AdminSchemas, ApiError, adminApi, unwrapChange } from "@axiom/api";
 import { can, useErrors, useSession } from "@axiom/app";
+import { SettingRow } from "@axiom/boards/ds";
 import {
   ActionButton,
   CheckField,
@@ -11,7 +12,6 @@ import {
   Grid,
   Reminder,
   Select,
-  SettingRow,
   Stack,
   Switch,
   Text,

@@ -1,4 +1,4 @@
-import { Cluster, DataState, EmptyState, Grid, PageHead, SegmentedControl, Stack } from "@axiom/ui";
+import { Cluster, DataState, EmptyState, Grid, SegmentedControl, Stack } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -73,9 +73,11 @@ export default function MonitorPage() {
   const { window } = useSearch({ from: "/app/monitor" });
   const query = useQuery(monitorQuery(window));
   return (
-    <PageBody>
-      <PageHead title={t("title")} actions={<Controls window={window} readAt={query.dataUpdatedAt} />} />
-      <MonitorTabs current="overview" />
+    <PageBody
+      title={t("title")}
+      actions={<Controls window={window} readAt={query.dataUpdatedAt} />}
+      tabs={<MonitorTabs current="overview" />}
+    >
       {notBuilt(query.error) ? (
         <EmptyState title={t("notBuilt.title")}>{t("notBuilt.body")}</EmptyState>
       ) : (

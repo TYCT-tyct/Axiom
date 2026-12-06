@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { DataState, ForbiddenState, PageHead } from "@axiom/ui";
+import { DataState, ForbiddenState } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { PageBody } from "./parts";
@@ -28,8 +28,7 @@ export function SiteContentPage({
   const account = useQuery({ ...accountQuery(session.account), enabled: allowed });
   const reach = usePageScope(scope ?? "site");
   return (
-    <PageBody>
-      <PageHead title={title} actions={actions} scope={scope ? reach : undefined} />
+    <PageBody title={title} actions={actions} scope={scope ? reach : undefined}>
       {allowed ? (
         <PageScope.Provider value={scope}>
           <DataState query={account}>{(data) => children(data.site_id, data.balance.balance.currency)}</DataState>

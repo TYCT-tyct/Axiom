@@ -1,6 +1,7 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, useErrors, useSession } from "@axiom/app";
-import { ActionButton, Card, DataState, DataTable, EmptyState, Field, Text } from "@axiom/ui";
+import { DataTable } from "@axiom/boards/ds";
+import { ActionButton, Card, DataState, EmptyState, Field, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

@@ -62,6 +62,10 @@ function eachView(board: AdminBoard, seen: () => void) {
         seen();
         if (width === adminWidths[0]) pressEach(board, () => board.show(width, route, tab), pressed, seen);
       }
+  // More is a phone-only action, so the desktop action pass never opens its grid.
+  board.show(390, "audit");
+  board.root.querySelector<HTMLElement>('[data-act="more"]')?.click();
+  seen();
   eachState(board, seen);
 }
 

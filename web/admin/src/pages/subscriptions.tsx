@@ -1,5 +1,6 @@
 import { can, useSession } from "@axiom/app";
-import { Cluster, PageBody, PageHead } from "@axiom/ui";
+import { PageBody } from "@axiom/boards/ds";
+import { Cluster } from "@axiom/ui";
 import { useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { RouteTabs } from "../row-drawer";
@@ -18,28 +19,29 @@ export default function Subscriptions() {
   const showPlans = can(useSession(), "pricing.view");
   const current = path === plans && showPlans ? plans : "/subscriptions";
   return (
-    <PageBody>
-      <PageHead
-        title={t("shell.nav.subs")}
-        actions={
-          current === plans ? (
-            <Cluster gap={8}>
-              <PlanFilter />
-              <span data-phone-first>
-                <NewPlanButton />
-              </span>
-            </Cluster>
-          ) : undefined
-        }
-      />
-      <RouteTabs
-        label={t("subscriptions.tabs.label")}
-        current={current}
-        tabs={[
-          { key: "/subscriptions", to: "/subscriptions", label: t("subscriptions.tabs.subs") },
-          ...(showPlans ? [{ key: plans, to: plans, label: t("subscriptions.tabs.plans") }] : []),
-        ]}
-      />
+    <PageBody
+      title={t("shell.nav.subs")}
+      actions={
+        current === plans ? (
+          <Cluster gap={8}>
+            <PlanFilter />
+            <span data-phone-first>
+              <NewPlanButton />
+            </span>
+          </Cluster>
+        ) : undefined
+      }
+      tabs={
+        <RouteTabs
+          label={t("subscriptions.tabs.label")}
+          current={current}
+          tabs={[
+            { key: "/subscriptions", to: "/subscriptions", label: t("subscriptions.tabs.subs") },
+            ...(showPlans ? [{ key: plans, to: plans, label: t("subscriptions.tabs.plans") }] : []),
+          ]}
+        />
+      }
+    >
       {current === plans ? <PlansTab /> : <SubsTab />}
     </PageBody>
   );

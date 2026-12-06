@@ -24,7 +24,7 @@ const defaults: Props = {
 const runtime = `class DCLogic { constructor(props) { this.props = props; this.state = {}; } setState(s) { Object.assign(this.state, typeof s === "function" ? s(this.state) : s); } }`;
 
 type AdminComponent = {
-  ad: { route: string; tab: Record<string, string>; mode: string; signed: boolean };
+  ad: { route: string; tab: Record<string, string>; mode: string; signed: boolean; set: boolean };
   adTabDef: Record<string, [string, string][]>;
   adShell(): void;
   adRef(element: Element): void;
@@ -80,6 +80,7 @@ export function adminBoard(html: string): AdminBoard {
       component.ad.mode = (component.adMode as () => string)();
       component.ad.signed = !props.page || !["登录", "两步验证", "绑定验证器"].includes(props.page);
       component.ad.route = route;
+      component.ad.set = route.startsWith("s-");
       if (tab) component.ad.tab[route] = tab;
       component.adShell();
     },

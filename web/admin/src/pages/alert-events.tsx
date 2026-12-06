@@ -1,16 +1,7 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import {
-  ActionButton,
-  Cluster,
-  DrawerFacts,
-  DrawerSection,
-  PageHead,
-  StatusDot,
-  Text,
-  useFormat,
-  useUrlParams,
-} from "@axiom/ui";
+import { DrawerFacts, DrawerSection } from "@axiom/boards/ds";
+import { ActionButton, Cluster, StatusDot, Text, useFormat, useUrlParams } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -71,19 +62,18 @@ export default function AlertEvents() {
   const open = query.isSuccess && selected ? loaded.find((event) => event.id === selected) : undefined;
   return (
     <>
-      <PageBody>
-        <PageHead
-          title={monitor("title")}
-          actions={
-            <Cluster gap={8}>
-              <Freshness readAt={query.dataUpdatedAt} read="alert-events" />
-              <ActionButton asChild>
-                <Link to="/alert-configuration">{monitor("rules")}</Link>
-              </ActionButton>
-            </Cluster>
-          }
-        />
-        <MonitorTabs current="alerts" />
+      <PageBody
+        title={monitor("title")}
+        actions={
+          <Cluster gap={8}>
+            <Freshness readAt={query.dataUpdatedAt} read="alert-events" />
+            <ActionButton asChild>
+              <Link to="/alert-configuration">{monitor("rules")}</Link>
+            </ActionButton>
+          </Cluster>
+        }
+        tabs={<MonitorTabs current="alerts" />}
+      >
         <ListTable<Event, Filter>
           label={t("nav.alertEvents")}
           unit={t("alertEvents.unit")}

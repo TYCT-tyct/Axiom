@@ -17,12 +17,14 @@ export function SettingRow({
   detail,
   meta,
   as: Element = "div",
+  design = s,
   dirty,
   reset,
   flash = false,
   wrap = false,
   children,
 }: {
+  design?: Readonly<Record<string, string | undefined>>;
   title: ReactNode;
   detail?: ReactNode;
   // A fainter line under the detail: when something was last done, or a state beside where it goes (.admeta).
@@ -45,18 +47,18 @@ export function SettingRow({
   return (
     <Element
       ref={ref}
-      className={classes(board.qrow, s.root, dirty && s.dirty, lit && s.flash, wrap && s.wrap)}
+      className={classes(board.qrow, design.root, dirty && design.dirty, lit && design.flash, wrap && design.wrap)}
       // the flash is the row's own ::before; its children's animations end on themselves
       onAnimationEnd={(event) => event.target === event.currentTarget && setLit(false)}
     >
-      <div className={classes(board.qrl, edited && s.words)}>
-        <b className={classes(edited && s.title)}>
+      <div className={classes(board.qrl, edited && design.words)}>
+        <b className={classes(edited && design.title)}>
           {title}
-          {edited ? <i className={s.mark} aria-hidden="true" /> : null}
+          {edited ? <i className={design.mark} aria-hidden="true" /> : null}
           {reset ? (
             <button
               type="button"
-              className={s.reset}
+              className={design.reset}
               aria-label={reset.name}
               tabIndex={dirty ? undefined : -1}
               aria-hidden={dirty ? undefined : true}
@@ -66,8 +68,8 @@ export function SettingRow({
             </button>
           ) : null}
         </b>
-        {detail ? <span className={s.detail}>{detail}</span> : null}
-        {meta ? <span className={s.meta}>{meta}</span> : null}
+        {detail ? <span className={design.detail}>{detail}</span> : null}
+        {meta ? <span className={design.meta}>{meta}</span> : null}
       </div>
       <div className={board.qrc}>{children}</div>
     </Element>

@@ -1,15 +1,14 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
+import { SettingRow } from "@axiom/boards/ds";
 import {
   ActionButton,
   DataState,
   EmptyState,
   Field,
   moneyInput,
-  PageHead,
   parseMoney,
   Select,
-  SettingRow,
   Stack,
   StatusDot,
   Text,
@@ -97,8 +96,7 @@ export default function AlertConfiguration() {
   const query = useQuery(alertConfigurationQuery);
   if (query.data === undefined || query.data.rev === undefined) {
     return (
-      <PageBody>
-        <PageHead title={t("shell.nav.alertRules")} scope={reach} />
+      <PageBody title={t("shell.nav.alertRules")} scope={reach}>
         <DataState
           query={query}
           isEmpty={(view) => view.rev === undefined}
@@ -192,16 +190,15 @@ function Configuration({ view }: { view: Config }) {
   const drafts = useSpendDrafts(view);
   return (
     <PageScope.Provider value="platform">
-      <PageBody>
-        <PageHead
-          title={t("shell.nav.alertRules")}
-          scope={reach}
-          actions={
-            <ActionButton asChild>
-              <Link to="/alert-events">{t("alertConfig.seeEvents")}</Link>
-            </ActionButton>
-          }
-        />
+      <PageBody
+        title={t("shell.nav.alertRules")}
+        scope={reach}
+        actions={
+          <ActionButton asChild>
+            <Link to="/alert-events">{t("alertConfig.seeEvents")}</Link>
+          </ActionButton>
+        }
+      >
         <SettingsLayout drafts={drafts} page="alerts">
           <SettingsCard
             scope="platform"

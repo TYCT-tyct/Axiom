@@ -123,7 +123,7 @@ function scriptFindings(path: string, text: string): Finding[] {
     if (from && isApp(path) && /\.css(\?.*)?$/.test(from) && !isBoardSheetImport(path, from)) {
       add("css-import", node, `app code imports CSS (${from}); a page composes components instead`);
     }
-    jsxFindings(node, modules, add);
+    jsxFindings(node, modules, add, /^packages\/boards\/src\/ds-admin-[\w-]+\.tsx$/.test(path));
     htmlFindings(node, add);
     ts.forEachChild(node, visit);
   };
@@ -133,10 +133,10 @@ function scriptFindings(path: string, text: string): Finding[] {
 
 type Add = (rule: Rule, node: ts.Node, message: string) => void;
 
-function jsxFindings(node: ts.Node, modules: ReadonlySet<string>, add: Add) {
+function jsxFindings(node: ts.Node, modules: ReadonlySet<string>, add: Add, boardPart: boolean) {
   if (!ts.isJsxAttribute(node) || !ts.isIdentifier(node.name)) return;
   const value = node.initializer && ts.isJsxExpression(node.initializer) ? node.initializer.expression : undefined;
-  if (node.name.text === "className" && !(value && fromModule(value, modules))) {
+  if (node.name.text === "className" && !boardPart && !(value && fromModule(value, modules))) {
     add("class-name", node, "className outside a component's own CSS Module; use a component's typed props");
   }
   if (node.name.text === "style" && !(value && customOnly(value))) {

@@ -19,41 +19,12 @@
   color: var(--t2);
 }
 
-.section {
-  margin-top: 24px;
-}
-
-/* The first part of a drawer sits close under its head. */
-.section:first-child {
-  margin-top: 4px;
-}
-
-.sectionHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 28px;
-  margin-bottom: 8px;
-}
-
-.sectionTitle {
-  margin: 0;
-  font-size: var(--fs14);
-  line-height: var(--lh14);
-  font-weight: 500;
-}
-
 .facts {
   display: grid;
   /* A label may be data (a plan's name, as long as the contract allows): it takes at most half the line and wraps. */
   grid-template-columns: fit-content(50%) minmax(0, 1fr);
   column-gap: 24px;
   margin: 0;
-}
-
-.section + .facts {
-  margin-top: 24px;
 }
 
 .fact {

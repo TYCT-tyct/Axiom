@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { Field, MetricStrip, Notice, PageHead, StatusDot, type StripItem, TextLink, useFormat } from "@axiom/ui";
+import { Field, MetricStrip, Notice, StatusDot, type StripItem, TextLink, useFormat } from "@axiom/ui";
 import { type InfiniteData, type UseInfiniteQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -147,11 +147,7 @@ export default function Calls() {
   const steps = usePanelSteps(rows, selected ?? "", (call) => call.id, select);
   return (
     <>
-      <PageBody>
-        <PageHead
-          title={t("shell.nav.calls")}
-          actions={<Freshness readAt={calls.dataUpdatedAt} read="admin-calls" />}
-        />
+      <PageBody title={t("shell.nav.calls")} actions={<Freshness readAt={calls.dataUpdatedAt} read="admin-calls" />}>
         <Strip />
         {filters.site_id ? (
           <Notice>

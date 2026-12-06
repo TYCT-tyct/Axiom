@@ -1,17 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import {
-  ActionButton,
-  Card,
-  Cluster,
-  DataState,
-  EmptyState,
-  ForbiddenState,
-  PageHead,
-  Table,
-  Td,
-  Text,
-} from "@axiom/ui";
+import { ActionButton, Card, Cluster, DataState, EmptyState, ForbiddenState, Table, Td, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,8 +24,7 @@ export default function EgressProxies() {
   const { t } = useTranslation();
   const session = useSession();
   return (
-    <PageBody>
-      <PageHead title={t("egress.title")} />
+    <PageBody title={t("egress.title")}>
       {can(session, "suppliers.view") ? <Proxies manage={can(session, "suppliers.manage")} /> : <ForbiddenState />}
     </PageBody>
   );

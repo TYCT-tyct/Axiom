@@ -7,7 +7,6 @@ import {
   LoadingSlot,
   LoadingState,
   Notice,
-  PageHead,
   SegmentedControl,
   Text,
   useFormat,
@@ -47,11 +46,7 @@ export default function Home() {
 
 function NoAccess() {
   const { t } = useTranslation("dashboard");
-  return (
-    <PageBody>
-      <PageHead title={t("noAccessTitle")} lede={t("noAccessBody")} />
-    </PageBody>
-  );
+  return <PageBody title={t("noAccessTitle")} lede={t("noAccessBody")}></PageBody>;
 }
 
 // The cards under the figures are a chunk of their own (dashboard-cards.tsx), so the first screen is the head and the
@@ -112,15 +107,14 @@ function Dashboard() {
   const { range } = useSearch({ from: "/app/" });
   const { anchor, windows, current, previous, trend, refresh } = useDashboard(range);
   return (
-    <PageBody>
-      <PageHead
-        title={t("title")}
-        lede={t("window", {
-          since: format.dateTime(new Date(windows.current.since)),
-          until: format.dateTime(new Date(windows.current.until)),
-        })}
-        actions={<Controls range={range} anchor={anchor} refresh={refresh} />}
-      />
+    <PageBody
+      title={t("title")}
+      lede={t("window", {
+        since: format.dateTime(new Date(windows.current.since)),
+        until: format.dateTime(new Date(windows.current.until)),
+      })}
+      actions={<Controls range={range} anchor={anchor} refresh={refresh} />}
+    >
       <DataState
         query={current}
         isEmpty={(data) => data.calls === 0 && (trend.data?.calls ?? 0) === 0 && !data.top_models?.length}

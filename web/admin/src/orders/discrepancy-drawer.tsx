@@ -1,5 +1,6 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
-import { ActionButton, DataState, DrawerFacts, DrawerSection, SideBySide, Text, useFormat } from "@axiom/ui";
+import { DrawerFacts, DrawerSection } from "@axiom/boards/ds";
+import { ActionButton, DataState, SideBySide, Text, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

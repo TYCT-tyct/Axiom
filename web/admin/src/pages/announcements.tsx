@@ -1,12 +1,12 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { LoadMore, toInstant, useErrors } from "@axiom/app";
+import { DataTable } from "@axiom/boards/ds";
 import {
   ActionButton,
   Announcement,
   Card,
   Cluster,
   DataState,
-  DataTable,
   EmptyState,
   Field,
   Stack,

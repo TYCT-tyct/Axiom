@@ -48,6 +48,12 @@ describe("app code", () => {
     }
   });
 
+  it("allows board markup in the admin design parts and still checks inline styles", () => {
+    const part = 'export const Part = () => <section className="qpg adpg" style={{ color: "red" }} />;';
+    expect(run({ "packages/boards/src/ds-admin-page.tsx": part })).toEqual([expect.stringContaining("style:")]);
+    expect(run({ "admin/src/pages/audit.tsx": part })).toHaveLength(2);
+  });
+
   it("keeps a baselined use and refuses one more", () => {
     const baseline: Baseline = { migrated: [], counts: { "class-name": { "console/src/pages/a.tsx": 1 } } };
     expect(run(page('<Card className="p-4" />'), baseline)).toEqual([]);

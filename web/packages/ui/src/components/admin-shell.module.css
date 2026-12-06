@@ -30,8 +30,8 @@
 
 /* Phone navigation has no sidebar track and may have fewer tabs after permission filtering. */
 @media (max-width: 599px) {
-  .root > [data-shell="body"] {
-    display: block;
+  .panel {
+    position: relative;
   }
   .tabs {
     grid-template-columns: none;
@@ -101,5 +101,30 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+/* Keep settings drafts mounted as the board drops its desktop side column. */
+@container ov (max-width: 1099.98px) {
+  .main [class~="adsl"] {
+    display: block;
+  }
+  .main [class~="adrail"],
+  .main [class~="adsrch"] kbd {
+    display: none;
+  }
+}
+
+/* Loaded-row counts and exact-filter buttons can be wider than the board examples. */
+.main [class~="adtool"] {
+  flex-wrap: wrap;
+}
+
+/* The board fixes phone menus to its frame; the product header scrolls with the document. */
+@container ov (max-width: 599.98px) {
+  .bar [aria-haspopup] + [role="dialog"] {
+    position: fixed;
+    top: auto;
+    bottom: 8px;
   }
 }

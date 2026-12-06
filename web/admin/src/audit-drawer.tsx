@@ -1,18 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import {
-  CopyButton,
-  DataState,
-  DrawerFacts,
-  DrawerSection,
-  Id,
-  Mono,
-  type PanelSteps,
-  SidePanel,
-  Text,
-  TextLink,
-  useFormat,
-} from "@axiom/ui";
+import { DrawerFacts, DrawerSection } from "@axiom/boards/ds";
+import { CopyButton, DataState, Id, Mono, type PanelSteps, SidePanel, Text, TextLink, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";

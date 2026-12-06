@@ -1,12 +1,11 @@
 import { ApiError } from "@axiom/api";
+import { AdminCard, AdminSegment } from "@axiom/boards/ds";
 import {
-  Card,
   ChipField,
   DataState,
   NumberField,
   PresetRecommended,
   SecretField,
-  SegmentedControl,
   SelectBox,
   Switch,
   TextBox,
@@ -77,9 +76,16 @@ export function SettingsCard({
   useCardRegistration({ id, title, note: note ?? count });
   return (
     <CardIdContext.Provider value={id}>
-      <Card id={id} layout={layout} title={title} lede={lede} actions={actions} scope={useCardScope(scope)}>
+      <AdminCard
+        id={id}
+        flush={layout === "flush"}
+        title={title}
+        lede={lede}
+        actions={actions}
+        scope={useCardScope(scope)}
+      >
         {children}
-      </Card>
+      </AdminCard>
     </CardIdContext.Provider>
   );
 }
@@ -228,7 +234,7 @@ export function ChoiceSetting<K extends SettingKey, V extends string>({
   options,
 }: Props<K> & { options: readonly { value: V; label: string }[] }) {
   // A segmented control holds three options on a phone; more are a select.
-  const Control = options.length > 3 ? SelectBox : SegmentedControl;
+  const Control = options.length > 3 ? SelectBox : AdminSegment;
   return (
     <DraftRow drafts={drafts} setting={setting}>
       <Control

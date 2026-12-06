@@ -1,6 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { useSession } from "@axiom/app";
-import { DataState, PageBody, PageHead } from "@axiom/ui";
+import { PageBody } from "@axiom/boards/ds";
+import { DataState } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -45,18 +46,22 @@ export default function Orders() {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const headed = path === "/orders/refunds" || path === "/orders/discrepancies";
   return (
-    <PageBody>
-      <PageHead title={t("shell.nav.orders")} actions={headed ? <div ref={setSlot} className={s.slot} /> : undefined} />
-      <RouteTabs
-        label={t("orders.tabs.label")}
-        current={path}
-        tabs={(Object.keys(paths) as Path[]).map((key) => ({
-          key,
-          to: key,
-          label: t(`orders.tabs.${paths[key]}`),
-          count: counts[key] || undefined,
-        }))}
-      />
+    <PageBody
+      title={t("shell.nav.orders")}
+      actions={headed ? <div ref={setSlot} className={s.slot} /> : undefined}
+      tabs={
+        <RouteTabs
+          label={t("orders.tabs.label")}
+          current={path}
+          tabs={(Object.keys(paths) as Path[]).map((key) => ({
+            key,
+            to: key,
+            label: t(`orders.tabs.${paths[key]}`),
+            count: counts[key] || undefined,
+          }))}
+        />
+      }
+    >
       <DataState query={owner}>
         {(account) => <Current path={path} siteId={account.site_id} toolbarIn={slot} />}
       </DataState>

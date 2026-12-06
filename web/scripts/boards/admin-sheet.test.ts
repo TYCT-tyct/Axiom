@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { stampHolds } from "../boards.ts";
 import type { AdminBoard } from "./admin-board.ts";
@@ -57,4 +58,9 @@ it.each([
 ])("reuses the admin sheet only when it is %s", (_, source, holds, body = ".x{a:1}") => {
   const made = `/* @generated */\n/* source abc body ${createHash("sha256").update(".x{a:1}").digest("hex").slice(0, 16)} */\n${body}`;
   expect(stampHolds(made, source)).toBe(holds);
+});
+
+it("includes the desktop settings rail and the links in the phone More sheet", () => {
+  const css = readFileSync(new URL("../../packages/boards/src/AxAdmin/admin.css", import.meta.url), "utf8");
+  for (const selector of [".adsl", ".adrail", ".qmg", ".qmi"]) expect(css).toContain(selector);
 });

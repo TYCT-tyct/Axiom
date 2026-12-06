@@ -3,29 +3,6 @@ import type { ReactNode } from "react";
 import { classes } from "../classes";
 import s from "./settings-rail.module.css";
 
-// The body of a settings page and the column beside it (.adsl, .adslm and .adrail in AxAdmin.dc.html): the page's cards in
-// a column at most 840 wide, and, on a computer, the column of what the page is, what is not yet submitted and what was
-// last changed, 264 wide, the whole at most 1120. Below 1100px the column is not shown. The words in the column are the
-// page's, passed as children and props.
-export function SettingsFrame({
-  rail,
-  railLabel,
-  children,
-}: {
-  rail: ReactNode;
-  railLabel: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={s.layout}>
-      <div className={s.main}>{children}</div>
-      <aside className={s.rail} aria-label={railLabel}>
-        {rail}
-      </aside>
-    </div>
-  );
-}
-
 // A block of the column: its name, with a count beside it where there is something to count.
 export function RailSection({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
   return (

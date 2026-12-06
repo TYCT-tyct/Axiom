@@ -1,4 +1,5 @@
-import { PageBody, PageHead, type PageTab, PageTabs } from "@axiom/ui";
+import { PageBody, PageTabs } from "@axiom/boards/ds";
+import type { PageTab } from "@axiom/ui";
 import { useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -53,9 +54,14 @@ export function TabbedPage({
   children: ReactNode;
 }) {
   return (
-    <PageBody>
-      <PageHead title={title} lede={lede} actions={actions} tag={tag} scope={scope} />
-      <PageTabs label={label} items={tabs} />
+    <PageBody
+      title={title}
+      lede={lede}
+      actions={actions}
+      tag={tag}
+      scope={scope}
+      tabs={<PageTabs label={label} items={tabs} />}
+    >
       {children}
     </PageBody>
   );

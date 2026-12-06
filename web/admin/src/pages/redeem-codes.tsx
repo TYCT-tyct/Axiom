@@ -1,18 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { useSession } from "@axiom/app";
-import {
-  ActionButton,
-  DataState,
-  DrawerFacts,
-  Figure,
-  Loading,
-  MetricStrip,
-  PageBody,
-  PageHead,
-  type StripItem,
-  Text,
-  useFormat,
-} from "@axiom/ui";
+import { DrawerFacts, PageBody } from "@axiom/boards/ds";
+import { ActionButton, DataState, Figure, Loading, MetricStrip, type StripItem, Text, useFormat } from "@axiom/ui";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -133,15 +122,14 @@ function Current({ siteId, currency }: { siteId: AdminSchemas["SiteId"]; currenc
     <Loading pending={query.isPending} page>
       {() => (
         <>
-          <PageBody>
-            <PageHead
-              title={t("shell.nav.redeem")}
-              actions={
-                <NewButton permission="sites.manage" label={t("redeem.generate")}>
-                  {(close) => <GenerateDialog siteId={siteId} currency={currency} onClose={close} />}
-                </NewButton>
-              }
-            />
+          <PageBody
+            title={t("shell.nav.redeem")}
+            actions={
+              <NewButton permission="sites.manage" label={t("redeem.generate")}>
+                {(close) => <GenerateDialog siteId={siteId} currency={currency} onClose={close} />}
+              </NewButton>
+            }
+          >
             <Strip rows={rows} more={Boolean(query.hasNextPage)} now={now} />
             <ListTable<RedeemCode, Filter>
               label={t("redeem.codes")}
