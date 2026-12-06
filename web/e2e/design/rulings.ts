@@ -14,6 +14,9 @@ type Region = { selector: string } | { canvas: string } | { x: number; y: number
 // where the board's do, one for one.
 // omitted: the page leaves the board's region out and what follows closes up, so the comparison takes the region out of
 // the board's layout too (design.spec.ts) and compares what follows where the page puts it. Only for a board selector.
+// columns: the ruling names a table column whose content is the product's, which in an auto-layout table shares out the
+// table's width differently and so moves every other column; the board's table then takes the page's column widths
+// (compare.ts), so the other columns, their rows and cells are still compared where the page draws them.
 // wide: where the region is compared instead, for a ruling whose boxes cover more of the viewport than compare.ts allows
 // one ruling (the console shell excuses the page in its frame, which each page's own scene compares). Without it such a
 // ruling fails the comparison: a region that large hides the drawing of everything in it.
@@ -24,6 +27,7 @@ export type Ruling = {
   page?: Region;
   glyphs?: true;
   omitted?: true;
+  columns?: true;
   wide?: string;
 };
 

@@ -56,7 +56,7 @@ async function readyBoard(browser: Browser, board: BoardScene, staged: Stage) {
 }
 
 // The page side: the scene's mocks and session, opened, with no request pending, its fonts loaded and settled.
-async function readyPage(page: Page, design: DesignScene, staged: Stage, language?: "zh" | "en") {
+async function readyPage(page: Page, design: DesignScene, staged: Stage, language?: "zh" | "en", board?: Page) {
   const scene = design.suite.scenes.find((s) => s.name === design.scene);
   if (!scene) throw new Error(`${design.suite.app} has no scene ${design.scene}`);
   await page.setViewportSize(staged.viewport);
@@ -64,7 +64,7 @@ async function readyPage(page: Page, design: DesignScene, staged: Stage, languag
   if (language) await page.addInitScript((value) => localStorage.setItem("axiom.language", value), language);
   await stage(page, staged);
   const state = await design.suite.prepare(page, scene);
-  design.account?.(state);
+  await design.account?.(state, board);
   await scene.open(page);
   // The shell reserves a stable scrollbar gutter (ui/css/base.css) that the boards, which scroll inside their frame,
   // never have: 15px of the page would be compared with the board's content. Set through the CSSOM, which the policy allows.
@@ -118,14 +118,14 @@ for (const design of designScenes) {
         const name = [design.name, width, scheme, languages.length > 1 && language].filter(Boolean).join(" ");
         const key = name.replaceAll(" ", "-");
         scenario(name, async ({ browser, page }, info) => {
-          const staged = view(Number(width), board.height, scheme);
+          const staged = { ...view(Number(width), board.height, scheme), time: design.time ?? demoTime };
           const opened = await readyBoard(
             browser,
             { ...board, props: { ...board.props, ...design.schemes[scheme] } },
             staged,
           );
           try {
-            await readyPage(page, design, staged, language);
+            await readyPage(page, design, staged, language, opened.page);
             const used = rulings.filter((ruling) => ruling.scene === (design.rulingsOf ?? design.name));
             await omit(opened.page, used);
             await design.prepareComparison?.(opened.page, page, language ?? "zh");

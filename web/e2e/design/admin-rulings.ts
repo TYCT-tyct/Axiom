@@ -105,8 +105,6 @@ const keptToolbar = (scene: string): Ruling => ({
 });
 
 const listScenes = [
-  "admin users",
-  "admin user-accounts",
   "admin user-roles",
   "admin order-batches",
   "admin order-refunds",
@@ -153,7 +151,65 @@ const headers = (scene: string, basis: string): Ruling => ({
   page: { selector: "#main thead" },
 });
 
+// The board tints each person's or account's avatar with one of its five demo colours; the API has no colour for either,
+// so the product's avatar is the accent wash.
+const avatarTint = (scene: string): Ruling => ({
+  scene,
+  basis: "the board's avatar colour is its demo's choice per row; the API has none, so every avatar is the accent wash",
+  board: { selector: ".qtw tbody .qav" },
+  page: { selector: "#main tbody .qav" },
+});
+
+// A name is data: its characters outside the admin's own words are not in the Axiom CJK Admin subset, and Chinese at 500
+// is drawn at 400, until the coverage crawl (docs/frontend.md:189). Only the glyphs are excused, each where the board's is.
+const nameGlyphs = (scene: string): Ruling => ({
+  scene,
+  basis: "docs/frontend.md:189: a name's Chinese outside the admin's own words is not in its subset, and 500 is drawn at 400",
+  board: { selector: ".qtw tbody .qkn > b" },
+  page: { selector: "#main tbody [class*='_name_']" },
+  glyphs: true,
+});
+
 const pageRulings: Ruling[] = [
+  {
+    scene: "admin user-accounts",
+    basis:
+      "AccountSummary carries no subscription (api/admin.yaml AccountSummary), so the line under a name is its kind without the board's 团队月包",
+    board: { selector: ".qtw tbody tr:is(:nth-child(-n+3), :nth-child(5)) .qkn > span" },
+    page: { selector: "#main tbody tr:is(:nth-child(-n+3), :nth-child(5)) [class*='_sub_']" },
+  },
+  {
+    scene: "admin user-accounts",
+    basis:
+      "no rule says when a balance is low (AccountSummary has the balance only), so the product does not tag an account 余额偏低",
+    board: { selector: ".qtw tbody tr:nth-child(6) .qkn .qtag" },
+  },
+  avatarTint("admin users"),
+  avatarTint("admin user-accounts"),
+  nameGlyphs("admin users"),
+  nameGlyphs("admin user-accounts"),
+  {
+    scene: "admin users",
+    basis:
+      "docs/frontend.md:275: a list writes a time older than an hour as 11-23 12:57, where the board writes 1 小时前, 32 天前, 今天 10:02 and 昨天",
+    board: { selector: ".qtw tbody tr:is(:nth-child(3), :nth-child(n+5)) > :nth-child(6)" },
+    page: { selector: "#main tbody tr:is(:nth-child(3), :nth-child(n+5)) > :nth-child(6)" },
+  },
+  {
+    scene: "admin users",
+    basis:
+      "docs/frontend.md:46: the roles are the built-in ones of the accounts migration, and the viewer does not read the audit log, so it is 只读, not 只读审计",
+    board: { selector: ".qtw tbody tr:nth-child(6) > :nth-child(7)" },
+    page: { selector: "#main tbody tr:nth-child(6) > :nth-child(7)" },
+  },
+  {
+    scene: "admin users",
+    basis:
+      "UserSummary names the user's own account by its ID only (api/admin.yaml UserSummary), where the board writes the name of the team the person is in",
+    board: { selector: ".qtw tr > :nth-child(3)" },
+    page: { selector: "#main tr > :nth-child(3)" },
+    columns: true,
+  },
   tiersTab("admin users"),
   tiersTab("admin user-accounts"),
   tiersTab("admin user-roles"),
@@ -247,6 +303,8 @@ export const adminRulings: Ruling[] = [
   ...[
     "admin pricing-policy",
     "admin alert-events",
+    "admin users",
+    "admin user-accounts",
     "admin subscription-plans",
     ...listScenes,
     ...supplyScenes,

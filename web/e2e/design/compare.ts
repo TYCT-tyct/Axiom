@@ -26,6 +26,8 @@ export type Comparison = {
   // The share of the viewport the rulings excuse: the union of every ruled box of both sides, all of which are blanked
   // on both shots, and of the ruled canvases.
   excusedShare: number;
+  // The rulings over maxRulingShare without a wide, each with its share: what fails the comparison for its size.
+  overCap?: string[];
   rulings: string[];
   error?: string;
 };
@@ -102,6 +104,33 @@ function moved(ruling: Ruling, board: Rect[], page: Rect[]): string | undefined 
     (["x", "y", "width", "height"] as const).some((side) => Math.abs(a[side] - b[side]) > placeTolerance);
   if (board.length === page.length && page.every((box, i) => !off(board[i] as Rect, box))) return undefined;
   return `ruling "${ruling.basis}" excuses glyphs only, but its boxes moved: board ${JSON.stringify(board)}, page ${JSON.stringify(page)}`;
+}
+
+// alignColumns gives the board's table of a columns ruling the widths of the page's: the first row's cells, one for one,
+// in a fixed layout. A table with another count of columns is not the same table, and fails.
+async function alignColumns(board: Page, page: Page, ruling: Ruling) {
+  const of = (region: Ruling["board"]) => (region && "selector" in region ? region.selector : "");
+  const widths = await page
+    .locator(of(ruling.page))
+    .first()
+    .evaluate((cell) => [...(cell.closest("table")?.rows[0]?.cells ?? [])].map((c) => c.getBoundingClientRect().width));
+  const count = await board
+    .locator(of(ruling.board))
+    .first()
+    .evaluate((cell, widths) => {
+      const table = cell.closest("table") as HTMLTableElement;
+      const cells = [...(table.rows[0]?.cells ?? [])];
+      if (cells.length !== widths.length) return cells.length;
+      table.style.tableLayout = "fixed";
+      cells.forEach((c, i) => {
+        c.style.width = `${widths[i]}px`;
+        c.style.boxSizing = "border-box";
+      });
+      return cells.length;
+    }, widths);
+  if (count !== widths.length) {
+    throw new Error(`ruling "${ruling.basis}": the board's table has ${count} columns, the page's ${widths.length}`);
+  }
 }
 
 // Rectangle rulings cover everything in their boxes; canvas rulings change only the backing pixels under other DOM.
@@ -198,7 +227,9 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
   const blanks: Rect[] = [];
   const excused: Rect[] = [];
   const faults: string[] = [];
+  const overCap: string[] = [];
   const { width, height } = page.viewportSize() as { width: number; height: number };
+  for (const ruling of scene.filter((ruling) => ruling.columns)) await alignColumns(board, page, ruling);
   for (const ruling of scene) {
     const sides = [await rects(board, ruling, "board"), await rects(page, ruling, "page")] as const;
     blanks.push(...sides[0], ...sides[1]);
@@ -207,6 +238,7 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
     excused.push(...boxes);
     const share = covered(boxes, width, height);
     if (share > maxRulingShare && !ruling.wide) {
+      overCap.push(`${(share * 100).toFixed(1)}% ${ruling.basis}`);
       faults.push(
         `ruling "${ruling.basis}" excuses ${(share * 100).toFixed(1)}% of the viewport, over the ${maxRulingShare * 100}% one ruling may: narrow it, give the mock the board's data, or say where the region is compared instead (wide)`,
       );
@@ -223,6 +255,7 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
   const actual = await shot(page, blanks, canvases("page"));
   const result = await compareShots(reference, actual, key, info, scene, page);
   result.excusedShare = covered(excused, width, height);
+  if (overCap.length) result.overCap = overCap;
   if (faults.length) result.error = [result.error, ...faults].filter(Boolean).join("\n");
   return result;
 }

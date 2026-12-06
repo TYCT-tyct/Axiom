@@ -22,7 +22,7 @@ const seed = 0x5eed;
 // How long a side may take to load: its clock starts this long before the scene's moment and runs, because the apps
 // wait on timers while they load; settle then pauses it at the moment, so what is drawn after does not depend on how
 // long loading took.
-const loading = 30_000;
+export const loading = 30_000;
 
 // stage prepares a page before it loads anything: Math.random replaced by a seeded generator (mulberry32) and the
 // clock (Date, timers, requestAnimationFrame, performance.now) installed, running towards the scene's moment.
