@@ -102,8 +102,13 @@
   overflow: hidden;
 }
 
+/* Three to a row is the monitor's six numbers (.adk6), each centred in its half of the card's height. */
 .c3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.c3 .cell {
+  justify-content: center;
 }
 
 .c4 {

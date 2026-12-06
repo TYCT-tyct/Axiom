@@ -95,7 +95,20 @@ function buckets(window: "1h" | "24h", now: number, quiet: boolean): Bucket[] {
   });
 }
 
-function getMonitor({ query, state }: Ctx<"/api/admin/v1/reports/monitor", "get">) {
+const shown = new WeakMap<AdminState, Partial<Record<"1h" | "24h", Schemas["OperationsMonitor"]>>>();
+
+// useMonitor answers a window with this summary in place of the one made from the mocked suppliers (a design scene's
+// board data).
+export function useMonitor(state: AdminState, monitor: Schemas["OperationsMonitor"]) {
+  shown.set(state, { ...shown.get(state), [monitor.window]: monitor });
+}
+
+function getMonitor(ctx: Ctx<"/api/admin/v1/reports/monitor", "get">) {
+  const fixed = shown.get(ctx.state)?.[ctx.query.get("window") === "24h" ? "24h" : "1h"];
+  return fixed ? ok(fixed) : madeMonitor(ctx);
+}
+
+function madeMonitor({ query, state }: Ctx<"/api/admin/v1/reports/monitor", "get">) {
   const window = query.get("window") === "24h" ? ("24h" as const) : ("1h" as const);
   const now = Date.now();
   const quiet = state.calls.length === 0;

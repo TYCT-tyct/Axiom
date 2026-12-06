@@ -1,6 +1,7 @@
 import type { AdminState } from "./admin-data.ts";
 import { useDiscrepancies } from "./admin-finance-api.ts";
 import { pad, type Schemas, uuid } from "./admin-fixtures.ts";
+import { useMonitor } from "./admin-monitor-api.ts";
 import { useAlertEvents } from "./admin-policies-api.ts";
 import { subscriptionsOf } from "./admin-subscriptions-api.ts";
 import { at, type BoardData, boardAccount, boardNow, boardUsers, money } from "./design-admin-data.ts";
@@ -228,4 +229,160 @@ export function boardCalls(state: AdminState, ad: BoardData) {
     price: money(call.fee),
     ...(callErrors[call.st] ? { error_kind: callErrors[call.st] } : {}),
   }));
+}
+
+type BoardSupplier = { id: string; name: string; st: string; days: number | null };
+type BoardLine = { id: string; sup: string; group: string; on: boolean; ttft: number | null };
+type BoardKey = { sup: string; line: string; conc: number };
+type BoardOps = {
+  req: number[];
+  err: number[];
+  p50: number[];
+  p95: number[];
+  tpm: number;
+  sw: number;
+  ttft: number[];
+  dur: number[];
+  hist: [string, number][];
+  why: [string, number, number][];
+  by: Record<string, [number, number]>;
+};
+
+const supplierStates: Record<string, Schemas["SupplierStatus"]> = {
+  active: "active",
+  paused: "paused",
+  setup: "connecting",
+};
+
+// boardSuppliers puts the board's upstream accounts in place of the mocked ones: each with its lines as groups taken in,
+// its balance in days and its keys. The supplier whose key is at its ceiling (Harbor's) comes first, as the mock holds
+// the first key of the list at its ceiling (admin-monitor-api.ts listCredentials).
+function boardSuppliers(state: AdminState, ad: BoardData) {
+  const [base] = state.suppliers;
+  if (!base) throw new Error("the mocked suppliers are missing");
+  const lines = ad.lines as unknown as BoardLine[];
+  const keys = ad.upk as unknown as BoardKey[];
+  const sup = (ad.sup as unknown as BoardSupplier[]).toSorted(
+    (a, b) => Number(b.id === "harbor") - Number(a.id === "harbor"),
+  );
+  state.suppliers = sup.map((one, i) => {
+    const groups = lines
+      .filter((line) => line.sup === one.id)
+      .map((line, n) => ({
+        id: uuid(3, (i + 1) * 100 + n + 1),
+        upstream_ref: line.group,
+        name: line.group,
+        ratio: "1",
+        selected: true,
+        present: true,
+        codename: line.id,
+      }));
+    const group = (line: string) => groups.find((one) => one.codename === line)?.id ?? "";
+    return {
+      ...base,
+      supplier: {
+        ...base.supplier,
+        id: uuid(2, i + 1),
+        name: one.name,
+        status: supplierStates[one.st] ?? "active",
+        balance_days: one.days ?? undefined,
+      },
+      groups,
+      credentials: keys
+        .filter((key) => key.sup === one.id)
+        .map((key, n) => ({
+          id: uuid(4, (i + 1) * 100 + n + 1),
+          group_id: group(key.line),
+          upstream_key_ref: `key-${one.id}-${n + 1}`,
+          status: "active" as const,
+          max_concurrency: key.conc,
+        })),
+      unbound_keys: [],
+      endpoints: [],
+    };
+  });
+}
+
+// The board's failure causes as the call log's error kinds, and whether each is the supplier's side.
+const causeKinds: Record<string, string> = {
+  "上游返回 5xx": "upstream_error",
+  上游超时: "timeout",
+  上游限流: "upstream_rate_limited",
+  请求格式不对: "invalid_request",
+  余额不足: "insufficient_balance",
+};
+
+// The board's lines by their traffic in the hour (AD.ops[0].by), on the groups boardSuppliers made of them.
+function monitorLines(state: AdminState, ad: BoardData, ops: BoardOps) {
+  const lines = ad.lines as unknown as BoardLine[];
+  const groupOf = (id: string) =>
+    state.suppliers.flatMap((detail) =>
+      detail.groups
+        .filter((group) => group.codename === id)
+        .map((group) => ({ supplier: detail.supplier.id, group: group.id })),
+    )[0];
+  return Object.entries(ops.by).flatMap(([id, [count, failures]]) => {
+    const where = groupOf(id);
+    const ttft = lines.find((line) => line.id === id)?.ttft;
+    return where
+      ? [
+          {
+            supplier_id: where.supplier,
+            group_id: where.group,
+            calls: count,
+            failures,
+            ...(ttft == null ? {} : { first_token_ms_p50: Math.round(ttft * 1000) }),
+          },
+        ]
+      : [];
+  });
+}
+
+// boardMonitor puts the board's last hour (运维监控, 概况: AD.ops[0]) in place of the mocked summary, on the board's
+// suppliers, lines and alerts, so the health score is worked out from the same things the board's is.
+export function boardMonitor(state: AdminState, ad: BoardData) {
+  boardAlerts(state, ad);
+  boardSuppliers(state, ad);
+  const ops = (ad.ops as unknown as BoardOps[])[0];
+  if (!ops) throw new Error("the board has no last hour");
+  const start = new Date("2026-11-23T13:00:00+08:00").getTime();
+  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+  const calls = sum(ops.req);
+  const ms = (seconds: number[]) => ({
+    p50: Math.round((seconds[0] ?? 0) * 1000),
+    p90: Math.round((seconds[1] ?? 0) * 1000),
+    p95: Math.round((seconds[2] ?? 0) * 1000),
+    p99: Math.round((seconds[3] ?? 0) * 1000),
+  });
+  const bounds = [1000, 2000, 5000, 10000, 30000];
+  useMonitor(state, {
+    window: "1h",
+    since: new Date(start).toISOString(),
+    until: new Date(start + 60 * 60_000).toISOString(),
+    bucket_seconds: 60,
+    buckets: ops.req.map((count, i) => ({
+      at: new Date(start + i * 60_000).toISOString(),
+      calls: count,
+      failures: ops.err[i] ?? 0,
+      tokens: Math.round(ops.tpm * 10_000),
+      first_token_ms_p50: Math.round((ops.p50[i] ?? 0) * 1000),
+      first_token_ms_p95: Math.round((ops.p95[i] ?? 0) * 1000),
+    })),
+    calls,
+    failures: sum(ops.err),
+    tokens: Math.round(ops.tpm * 10_000) * ops.req.length,
+    switched_calls: Math.round((calls * ops.sw) / 100),
+    first_token_ms: ms(ops.ttft),
+    total_ms: ms(ops.dur),
+    durations: ops.hist.map(([, share], i) => ({
+      ...(bounds[i] === undefined ? {} : { below_ms: bounds[i] }),
+      calls: Math.round(share * 10),
+    })),
+    failure_causes: ops.why.map(([label, count, upstream]) => ({
+      error_kind: causeKinds[label] ?? label,
+      upstream: upstream === 1,
+      calls: count,
+    })),
+    lines: monitorLines(state, ad, ops),
+  });
 }

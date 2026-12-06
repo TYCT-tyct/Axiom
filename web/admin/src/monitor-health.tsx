@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "./all-suppliers";
 import { type Cause, type Deduction, type Health, healthOf } from "./health";
 import { lineKey, useLineNames } from "./lines";
+import s from "./monitor-health.module.css";
 import { useAllCredentials } from "./monitor-queries";
 import { alertEventsQuery } from "./policy-queries";
 
@@ -99,13 +100,13 @@ export function HealthCard({ monitor }: { monitor: Monitor }) {
   const { verdict } = health;
   if (suppliers.needed && !suppliers.ready) {
     return (
-      <Card title={t("health.title")} lede={t("health.lede")}>
+      <Card title={t("health.title")}>
         <DataState query={suppliers.query}>{() => null}</DataState>
       </Card>
     );
   }
   return (
-    <Card title={t("health.title")} lede={t("health.lede")}>
+    <Card title={t("health.title")}>
       <RingChart
         label={t("health.ring", { score: health.score, verdict: t(`health.${verdict}`) })}
         size={148}
@@ -115,7 +116,11 @@ export function HealthCard({ monitor }: { monitor: Monitor }) {
         ]}
         centre={format.number(health.score)}
         centreLabel={t(`health.${verdict}`)}
-        aside={<RowList label={t("health.deductions")} empty={t("health.none")} items={rows} />}
+        aside={
+          <div className={s.reasons}>
+            <RowList label={t("health.deductions")} empty={t("health.none")} items={rows} />
+          </div>
+        }
       />
     </Card>
   );

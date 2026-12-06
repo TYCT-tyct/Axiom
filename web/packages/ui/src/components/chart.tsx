@@ -35,6 +35,8 @@ type ChartProps = {
   current?: number;
   // Name the baseline 0 on the axis too, as the admin's charts do.
   zero?: boolean;
+  // false leaves the legend to the card's head (ChartLegend), as the admin's monitor draws it.
+  legend?: false;
 };
 
 const plotHeight = 190;
@@ -380,16 +382,24 @@ function Chart({ kind, ...props }: ChartProps & { kind: "bar" | "line" }) {
           ) : null,
         )}
       </div>
-      <ul className={s.legend}>
-        {series.map((one, order) => (
-          <li key={one.key}>
-            <i className={colour(one, order)} />
-            {one.label}
-          </li>
-        ))}
-      </ul>
+      {props.legend === false ? null : <ChartLegend series={series} />}
       <ChartTable label={props.label} series={series} points={points} words={words} />
     </figure>
+  );
+}
+
+// ChartLegend names a chart's series by their colours, under the plot or, for a chart drawn without its own, in its
+// card's head (the admin's adLegend), in the order given.
+export function ChartLegend({ series, head = false }: { series: readonly Series[]; head?: boolean }) {
+  return (
+    <ul className={head ? s.headLegend : s.legend}>
+      {series.map((one, order) => (
+        <li key={one.key}>
+          <i className={colour(one, order)} />
+          {one.label}
+        </li>
+      ))}
+    </ul>
   );
 }
 

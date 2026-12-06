@@ -16,7 +16,6 @@ export default {
   },
   health: {
     title: "健康分",
-    lede: "从线路成功率、上游余额、告警和并发算出来",
     ring: "健康分 {{score}}，{{verdict}}",
     deductions: "扣分的地方",
     none: "没有扣分的地方。",
@@ -53,7 +52,7 @@ export default {
   },
   firstTokenChart: {
     title: "首字时间",
-    unit: "毫秒",
+    unit: "秒",
     p50: "中位数",
     p95: "95% 的请求在这以内",
   },
@@ -69,9 +68,9 @@ export default {
   },
   spread: {
     title: "完成耗时分布",
-    lede: "从收到请求到回完最后一个字",
     none: "这段时间没有完成的请求。",
-    between: "{{from}}–{{to}} 秒",
+    under: "{{to}} 秒内",
+    between: "{{from}} 到 {{to}} 秒",
     over: "{{from}} 秒以上",
   },
   failed: {
