@@ -1,6 +1,7 @@
 import type { AdminState } from "./admin-data.ts";
 import { useDiscrepancies } from "./admin-finance-api.ts";
 import { pad, type Schemas, uuid } from "./admin-fixtures.ts";
+import { useAlertEvents } from "./admin-policies-api.ts";
 import { subscriptionsOf } from "./admin-subscriptions-api.ts";
 import { at, type BoardData, boardAccount, boardNow, boardUsers, money } from "./design-admin-data.ts";
 import { userId } from "./mock-auth.ts";
@@ -110,4 +111,106 @@ export function boardDiscrepancies(state: AdminState, ad: BoardData) {
       detail: { note: row.detail },
     })),
   );
+}
+
+type BoardAlert = { id: string; sev: string; obj: string; at: string; st: string; sent: [string, string, string][] };
+
+// The kind of each of the board's alerts whose sentence (dashboard todo.alerts) says what the board's title says, and
+// the supplier it names. The board's reading (当时的值) and rule are not in an AlertEvent.
+const alertKinds: Record<string, [kind: string, supplier?: string]> = {
+  al92: ["endpoint_still_down"],
+  al91: ["suppliers.low_balance", "Harbor"],
+  al90: ["observability.spend_anomaly"],
+  al89: ["payments.query_failed"],
+  al88: ["endpoint_offline"],
+};
+
+// boardAlerts puts the board's alerts (运维监控, 告警) in place of the mocked ones.
+export function boardAlerts(state: AdminState, ad: BoardData) {
+  useAlertEvents(
+    state,
+    (ad.alerts as unknown as BoardAlert[]).map((alert) => {
+      const [kind, supplier] = alertKinds[alert.id] ?? ["endpoint_offline"];
+      const event: Schemas["AlertEvent"] = {
+        id: boardUuid(40, alert.id),
+        kind,
+        key: alert.obj,
+        severity: alert.sev === "bad" ? "critical" : "warning",
+        state: alert.st === "已解决" ? "resolved" : "delivered",
+        fired_at: at(alert.at),
+        occurrences: 1,
+        fields: supplier ? { supplier } : ({} as Record<string, string>),
+        receipts: alert.sent.map(([rule, sent], n) => ({
+          id: uuid(41, Number(alert.id.replace(/\D/g, "")) * 10 + n),
+          rule_id: rule,
+          sequence: n,
+          state: sent === "已送达" ? "delivered" : "failed",
+          at: at(alert.at),
+        })),
+      };
+      return event;
+    }),
+  );
+}
+
+type BoardAudit = { id: string; at: string; who: string; act: string; obj: string; why: string };
+
+// The action the backend writes for each of the board's entries, by the board's words for it. The board's own words
+// that the backend's do not say (提出售价变更) keep the nearest action.
+const auditActions: Record<string, string> = {
+  发放额度: "credit.add",
+  解决告警: "alert_event.resolve",
+  停用端点: "supplier.endpoint.enabled",
+  提出售价变更: "approval.request",
+  修改注册策略: "site_registration.update",
+  批准退款: "refund.approve",
+  拒绝提案: "approval.reject",
+  修改平台默认预设: "routing.default.update",
+  修改站点与品牌: "site_brand.update",
+  修改请求限流: "rate_limit.update",
+  修改登录方式: "site_sign_in.update",
+  "修改运营 agent": "agent_limits.set",
+};
+
+// boardAudit puts the board's log (操作日志) in place of the mocked entries: the board's people by their user IDs, the
+// operations agent by its credential's.
+export function boardAudit(state: AdminState, ad: BoardData) {
+  const people = new Map(ad.users.map((user, i) => [user.n, userId(i + 1)]));
+  state.audit = (ad.audit as unknown as BoardAudit[]).map((entry) => {
+    const agent = entry.who.includes("agent");
+    return {
+      id: boardUuid(12, entry.id),
+      actor_kind: agent ? "operations_agent" : "user",
+      actor_id: agent ? `opc_${pad(1)}` : (people.get(entry.who) ?? userId(9)),
+      action: auditActions[entry.act] ?? entry.act,
+      module: "admin",
+      target_kind: "",
+      target_id: entry.obj,
+      reason: entry.why || undefined,
+      at: at(entry.at),
+      site_id: state.siteId,
+      detail: {},
+    };
+  });
+  state.auditEntries = new Map(state.audit.map((entry) => [entry.id ?? "", entry]));
+}
+
+type BoardCall = { id: string; at: string; acct: string; model: string; dur: number; fee: string; st: string };
+
+// What went wrong in the board's failed and limited calls, as the summary's error kind; a call that succeeded on another
+// line has none.
+const callErrors: Record<string, string | undefined> = { fail: "upstream_error", limit: "rate_limited" };
+
+// boardCalls puts the board's calls (使用记录) in place of the mocked ones.
+export function boardCalls(state: AdminState, ad: BoardData) {
+  state.calls = (ad.calls as unknown as BoardCall[]).map((call) => ({
+    id: call.id,
+    at: at(call.at),
+    account_id: boardAccount(call.acct),
+    site_id: state.siteId,
+    model: call.model,
+    latency_ms: Math.round(call.dur * 1000),
+    price: money(call.fee),
+    ...(callErrors[call.st] ? { error_kind: callErrors[call.st] } : {}),
+  }));
 }

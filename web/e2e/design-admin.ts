@@ -6,6 +6,9 @@ import { adminSuite } from "./admin-scenes.ts";
 import type { BoardScene } from "./design/board.ts";
 import { type BoardData, boardAccounts, boardData, boardNow, boardUsers } from "./design-admin-data.ts";
 import {
+  boardAlerts,
+  boardAudit,
+  boardCalls,
   boardDiscrepancies,
   boardPaidBatches,
   boardPlanCards,
@@ -88,7 +91,13 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
   ["admin exchange-rates", "exchange-rates", ["pricing", { tab: "fx" }], "admin/pages/pricing"],
   ["admin plugins", "plugins", ["plugins", { tab: "all" }], "admin/pages/plugins"],
   ["admin monitor", "monitor", ["ops", { tab: "live" }], "admin/pages/monitor"],
-  ["admin alert-events", "alert-events", ["ops", { tab: "alerts" }], "admin/pages/alert-events"],
+  [
+    "admin alert-events",
+    "alert-events",
+    ["ops", { tab: "alerts" }],
+    "admin/pages/alert-events",
+    fromBoard(boardAlerts),
+  ],
   ["admin users", "users", ["users", { tab: "users" }], "admin/pages/users", fromBoard(boardUsers)],
   ["admin user-accounts", "user-accounts", ["users", { tab: "accts" }], "admin/pages/users", fromBoard(boardAccounts)],
   ["admin user-roles", "user-roles", ["users", { tab: "grants" }], "admin/pages/users", fromBoard(boardRoles)],
@@ -120,8 +129,8 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
     "admin/pages/orders",
     fromBoard(boardDiscrepancies),
   ],
-  ["admin audit", "audit", ["audit"], "admin/pages/audit"],
-  ["admin calls", "calls", ["calls"], "admin/pages/calls"],
+  ["admin audit", "audit", ["audit"], "admin/pages/audit", fromBoard(boardAudit)],
+  ["admin calls", "calls", ["calls"], "admin/pages/calls", fromBoard(boardCalls)],
   ["admin models", "models", ["models", { tab: "catalog" }], "admin/pages/models"],
   ["admin model-authors", "model-authors", ["models", { tab: "authors" }], "admin/pages/models"],
   ["admin routing-defaults", "routing-defaults", ["routing", { tab: "defaults" }], "admin/pages/routing"],

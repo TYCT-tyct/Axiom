@@ -1,0 +1,4 @@
+/* The page head holds the refunds' and the differences' toolbar, whose own gap under it is the table's, not the head's. */
+.slot > * {
+  margin-bottom: 0;
+}

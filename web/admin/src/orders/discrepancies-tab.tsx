@@ -13,26 +13,18 @@ import { DiscrepancyDrawer } from "./discrepancy-drawer";
 type Discrepancy = AdminSchemas["PaymentDiscrepancy"];
 type Standing = "all" | (typeof discrepancyStates)[number];
 
+// The design's columns: the difference, its order, the account, what kind it is, when it was found and where it stands.
+// The amounts are the detail's, untyped, and shown in the drawer.
 function discrepancyColumns(t: TFunction): Columns<Discrepancy> {
   return [
-    { key: "id", header: t("discrepancies.id"), cell: (row) => <ShortId id={row.id} /> },
-    { key: "kind", from: "sm", header: t("discrepancies.kind"), cell: (row) => row.kind ?? "—" },
-    {
-      key: "order",
-      from: "lg",
-      header: t("discrepancies.order"),
-      cell: (row) => <ShortId id={row.order_id} />,
-    },
-    {
-      key: "account",
-      from: "sm",
-      header: t("discrepancies.account"),
-      cell: (row) => <ShortId id={row.account_id} />,
-    },
+    { key: "id", from: "sm", header: t("discrepancies.col.id"), cell: (row) => <ShortId id={row.id} /> },
+    { key: "order", from: "lg", header: t("discrepancies.col.order"), cell: (row) => <ShortId id={row.order_id} /> },
+    { key: "account", header: t("discrepancies.col.account"), cell: (row) => <ShortId id={row.account_id} /> },
+    { key: "kind", header: t("discrepancies.kind"), cell: (row) => row.kind ?? "—" },
     {
       key: "created",
       from: "lg",
-      header: t("discrepancies.created"),
+      header: t("discrepancies.col.created"),
       muted: true,
       cell: (row) => <ListTime at={row.created_at} />,
       sort: (row) => (row.created_at ? Date.parse(row.created_at) : null),
@@ -42,7 +34,7 @@ function discrepancyColumns(t: TFunction): Columns<Discrepancy> {
       header: t("discrepancies.status"),
       cell: (row) =>
         row.state ? (
-          <State tone={row.state === "open" ? "warn" : "good"}>{t(`discrepancies.state.${row.state}`)}</State>
+          <State tone={row.state === "open" ? "warn" : "neutral"}>{t(`discrepancies.state.${row.state}`)}</State>
         ) : (
           "—"
         ),
@@ -53,7 +45,7 @@ function discrepancyColumns(t: TFunction): Columns<Discrepancy> {
 // The payment differences tab: what the daily reconciliation found that the channel and the site's own records do not
 // agree on, open ones first by when they were found. A row opens the two records side by side and the investigation. The
 // state is the address's, as before (/orders/discrepancies?state=open).
-export function DiscrepanciesTab() {
+export function DiscrepanciesTab({ toolbarIn }: { toolbarIn: Element | null }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { state } = useSearch({ strict: false }) as { state?: (typeof discrepancyStates)[number] };
@@ -94,6 +86,8 @@ export function DiscrepanciesTab() {
         narrowed={Boolean(word) || Boolean(state)}
         empty={{ title: t("discrepancies.empty"), body: t("discrepancies.emptyBody") }}
         columns={discrepancyColumns(t)}
+        dim={(row) => row.state !== "open"}
+        toolbarIn={toolbarIn}
       />
       {selected ? (
         <DiscrepancyDrawer id={selected} keys={rows.flatMap((row) => (row.id ? [row.id] : []))} select={select} />

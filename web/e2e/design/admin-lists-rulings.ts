@@ -132,40 +132,207 @@ const plans: Ruling[] = [
   ),
 ];
 
-// The rulings the other scenes had before they were given the board's data; each scene's own list replaces its part.
 const toolbarEdges = (scene: string) =>
   rule(scene, "docs/frontend.md:201: controls are edged in --ctl-line, darker than the board's 0.5px line", {
     board: ".adsrch, .adseg",
     page: "#main search label, #main [role=radiogroup]",
   });
-const listData = (scene: string) =>
-  rule(scene, "the rows are the mocked API's data (names, amounts, times, how many), not the board's demo", {
-    board: ".qtw tbody, .adcnt, .adtabs em",
-    page: "#main tbody, #main search [role=status], #main [role=tablist] em",
+// A list's cells in one column, on each side.
+const cells = (n: number) => ({ board: `.qtw tbody td:nth-child(${n})`, page: `#main tbody td:nth-child(${n})` });
+const shortIds =
+  "the contract's IDs are UUIDs and TypeIDs, which a list writes by their last eight characters (orders/states.ts shortId), where the board writes b0931";
+const accountIds = (schema: string) =>
+  `${schema} names the account by its ID only (api/admin.yaml ${schema}), so the list writes the ID where the board writes the account's name`;
+const waitingCounts = (scene: string) =>
+  rule(scene, "the waiting counts are the mocked queues' (docs/frontend.md:40): the scene's data is this tab's", {
+    board: ".adtabs em",
+    page: "#main [role=tablist] em",
   });
-const keptToolbar = (scene: string) =>
-  rule(scene, "docs/frontend.md:46: the list keeps its search and its filter, which the board's page does not draw", {
-    page: "#main search",
-  });
-const headers = (scene: string, basis: string) => rule(scene, basis, { board: ".qtw thead", page: "#main thead" });
+// The refunds' and the differences' lists keep their search and filter (docs/frontend.md:46), in the page head's actions
+// where the board has none, so the rows start where the board's do.
+const headToolbar = (scene: string) =>
+  rule(
+    scene,
+    "docs/frontend.md:46: the list keeps its search and its filter, in the page head where the board draws none",
+    {
+      page: "#main [data-page-head] > div:last-child",
+    },
+  );
 
-const carried: Ruling[] = [
-  ...["admin order-batches", "admin order-refunds", "admin payment-discrepancies", "admin audit", "admin calls"].map(
-    listData,
-  ),
-  ...["admin order-batches", "admin audit", "admin calls"].map(toolbarEdges),
-  ...["admin order-refunds", "admin payment-discrepancies"].map(keptToolbar),
-  headers(
+const orders: Ruling[] = [
+  rule(
     "admin order-batches",
-    "PaidBatch (api/admin.yaml:PaidBatch) carries no remaining amount, expiry or gift and code kinds: 还剩, 来源 and 过期 are left out",
+    "PaidBatch (api/admin.yaml PaidBatch) carries no remaining amount, kind or expiry: 还剩, 来源 and 过期 are left out",
+    { board: ".qtw tr > :is(:nth-child(4), :nth-child(5), :nth-child(7))" },
+    { omitted: true },
   ),
-  headers(
-    "admin calls",
-    "AdminCallSummary carries no line, first-token time or token counts (api/admin.yaml:AdminCallSummary): 线路, 首字 and token are left out, and 插件 and 耗时 are the contract's",
+  rule(
+    "admin order-batches",
+    "docs/frontend.md:46: the list holds the paid batches only, so the board's gift and code batches are not rows",
+    { board: ".qtw tbody tr:is(:nth-child(4), :nth-child(6))" },
+    { omitted: true },
   ),
-  headers(
+  rule("admin order-batches", shortIds, cells(1), { columns: true }),
+  rule("admin order-batches", accountIds("PaidBatch"), cells(2)),
+  rule(
+    "admin order-batches",
+    "an amount is written with the money format's two decimals (format.ts money), where the board writes ¥5,000",
+    cells(3),
+  ),
+  rule("admin order-batches", `an online batch comes from its order: ${shortIds}`, cells(4)),
+  rule(
+    "admin order-batches",
+    "docs/frontend.md:46: the list holds the paid batches only, so its filter is 在线订单 and 线下 and it counts the paid ones, where the board filters 充值, 赠送 and 兑换码",
+    { board: ".adseg, .adcnt", page: "#main search [role=radiogroup], #main search [role=status]" },
+  ),
+  rule(
+    "admin order-batches",
+    "docs/frontend.md:201: controls are edged in --ctl-line, darker than the board's 0.5px line",
+    {
+      board: ".adsrch",
+      page: "#main search label",
+    },
+  ),
+  waitingCounts("admin order-batches"),
+  rule("admin order-refunds", shortIds, cells(1), { columns: true }),
+  rule("admin order-refunds", accountIds("PaymentRefund"), cells(2)),
+  rule(
+    "admin order-refunds",
+    "PaymentRefund names who asked by a user ID only (api/admin.yaml PaymentRefund requested_by), so 申请 is the time without the board's name",
+    cells(5),
+  ),
+  rule(
+    "admin order-refunds",
+    "a refused refund is PaymentRefundState failed, which the list marks in the bad tone (orders/states.ts refundTone), where the board's 已拒绝 is grey",
+    { board: ".qtw tbody tr:nth-child(3) td:nth-child(6)", page: "#main tbody tr:nth-child(3) td:nth-child(6)" },
+  ),
+  headToolbar("admin order-refunds"),
+  rule(
+    "admin payment-discrepancies",
+    "PaymentDiscrepancy's amounts are in its untyped detail with no currency (api/admin.yaml PaymentDiscrepancy), so 金额 is the drawer's",
+    {
+      board: ".qtw tr > :nth-child(5)",
+    },
+    { omitted: true },
+  ),
+  rule(
+    "admin payment-discrepancies",
+    shortIds,
+    {
+      board: ".qtw tbody td:is(:nth-child(1), :nth-child(2))",
+      page: "#main tbody td:is(:nth-child(1), :nth-child(2))",
+    },
+    { columns: true },
+  ),
+  rule("admin payment-discrepancies", accountIds("PaymentDiscrepancy"), cells(3)),
+  waitingCounts("admin payment-discrepancies"),
+  headToolbar("admin payment-discrepancies"),
+];
+
+const alerts: Ruling[] = [
+  rule(
+    "admin alert-events",
+    "AlertEvent carries no reading or rule (api/admin.yaml AlertEvent), so 当时的值 and 规则 are not columns",
+    { board: ".qtw tr > :is(:nth-child(2), :nth-child(3))" },
+    { omitted: true },
+  ),
+  rule(
+    "admin alert-events",
+    "an alert's sentence is its kind's (dashboard todo.alerts), where the board writes the reading into the title",
+    { board: ".qtw tbody .qkn > b", page: "#main tbody [class*='_name_']" },
+    { columns: true },
+  ),
+  rule(
+    "admin alert-events",
+    "the line under an alert is the event's key (AlertEvent key), where the board names the object in its words",
+    { board: ".qtw tbody .qkn > span", page: "#main tbody [class*='_sub_']" },
+  ),
+  rule("admin alert-events", "when the list was read is this computer's clock", {
+    board: ".adfresh",
+    page: "#main [data-page-head] > div:last-child > div > :first-child",
+  }),
+  rule(
+    "admin alert-events",
+    "docs/frontend.md:275: a list writes a time under an hour old as 17 分钟前, where the board writes 11-23 13:41",
+    { board: ".qtw tbody tr:first-child td:nth-child(4)", page: "#main tbody tr:first-child td:nth-child(2)" },
+  ),
+  toolbarEdges("admin alert-events"),
+];
+
+const audit: Ruling[] = [
+  rule(
     "admin audit",
-    "AuditEntry's detail is untyped (api/admin.yaml:AuditEntry): there is no 变更 column, and the actor's ID is shown under its kind",
+    "AuditEntry's detail is untyped (api/admin.yaml AuditEntry), so 变更 is the drawer's, not a column",
+    { board: ".qtw tr > :nth-child(5)" },
+    { omitted: true },
+  ),
+  rule(
+    "admin audit",
+    "AuditEntry names who made a change by kind and ID only (api/admin.yaml AuditEntry actor_kind, actor_id), so the list writes 人 or 运营 agent and the ID where the board draws an avatar and a name",
+    cells(2),
+    { columns: true },
+  ),
+  rule(
+    "admin audit",
+    "an action's words are the backend action's (locales/zh/audit-events.ts), where the board names some in its own words (停用端点, 提出售价变更, 修改站点与品牌)",
+    {
+      board:
+        ".qtw tbody tr:is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(7), :nth-child(8), :nth-child(9), :nth-child(n+12)) td:nth-child(3)",
+      page: "#main tbody tr:is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(7), :nth-child(8), :nth-child(9), :nth-child(n+12)) td:nth-child(3)",
+    },
+  ),
+  rule(
+    "admin audit",
+    "docs/frontend.md:275: a list writes a time under an hour old as 38 分钟前, where the board writes 11-23 13:20",
+    { board: ".qtw tbody tr:first-child td:first-child", page: "#main tbody tr:first-child td:first-child" },
+  ),
+  rule(
+    "admin audit",
+    "docs/frontend.md:46: the log keeps its 更多条件 for the exact conditions, at the toolbar's end",
+    {
+      page: "#main search button[aria-expanded]",
+    },
+  ),
+  toolbarEdges("admin audit"),
+];
+
+const calls: Ruling[] = [
+  rule(
+    "admin calls",
+    "AdminCallSummary carries no token counts (api/admin.yaml AdminCallSummary), so token，入 / 出 is not a column",
+    { board: ".qtw tr > :nth-child(7)" },
+    { omitted: true },
+  ),
+  rule(
+    "admin calls",
+    "docs/frontend.md:275: a list writes a time under an hour old as 刚刚 or 8 分钟前, where the board writes 13:58:41",
+    cells(1),
+    { columns: true },
+  ),
+  rule("admin calls", "the request ID keeps its copy button (Id), which the board's list does not draw", cells(2)),
+  rule("admin calls", accountIds("AdminCallSummary"), cells(3)),
+  rule(
+    "admin calls",
+    "a model's colour is the model library's, which the call summary does not carry, so the list writes the model's name without the board's dot",
+    cells(4),
+  ),
+  rule(
+    "admin calls",
+    "AdminCallSummary has no line (api/admin.yaml AdminCallSummary): the plugins the call used stand in its place",
+    { board: ".qtw tr > :nth-child(5)", page: "#main tr > :nth-child(5)" },
+  ),
+  rule(
+    "admin calls",
+    "AdminCallSummary has how long a call took, not its first token (latency_ms): 耗时 stands in 首字's place",
+    { board: ".qtw tr > :nth-child(6)", page: "#main tr > :nth-child(6)" },
+  ),
+  rule(
+    "admin calls",
+    "AdminCallStatus is ok or error (api/admin.yaml AdminCallStatus), so a call that succeeded on another line is 成功 and a limited one 失败, and the segment has 全部, 成功 and 失败",
+    {
+      board: ".qtw tbody tr:is(:nth-child(3), :nth-child(10)) td:last-child, .adseg",
+      page: "#main tbody tr:is(:nth-child(3), :nth-child(10)) td:last-child, #main search [role=radiogroup]",
+    },
   ),
   rule(
     "admin calls",
@@ -181,12 +348,21 @@ const carried: Ruling[] = [
     "the call log's retention is the gateway setting's, read by a session that may and not by the mocked API",
     { board: ".adtfoot" },
   ),
-  toolbarEdges("admin alert-events"),
   rule(
-    "admin alert-events",
-    "the alerts are the mocked API's; AlertEvent (api/admin.yaml:9119) carries no reading or rule, so 当时的值 and 规则 are not columns",
-    { board: ".adtc, .adcnt, .adtabs em", page: "#main table, #main search [role=status], #main [role=tablist] em" },
+    "admin calls",
+    "docs/frontend.md:46: the log keeps its 更多条件 for the exact conditions, at the toolbar's end",
+    {
+      page: "#main search button[aria-expanded]",
+    },
   ),
+  rule("admin calls", "docs/frontend.md:201: controls are edged in --ctl-line, darker than the board's 0.5px line", {
+    board: ".adsrch",
+    page: "#main search label",
+  }),
+];
+
+// The rulings the other scenes had before they were given the board's data; each scene's own list replaces its part.
+const carried: Ruling[] = [
   rule("admin monitor", "when the summary was read is this computer's clock", {
     board: ".adfresh",
     page: "#main [data-page-head] > div:nth-child(2) > div:first-child > :not([role=radiogroup])",
@@ -206,4 +382,4 @@ const carried: Ruling[] = [
   ),
 ];
 
-export const adminListsRulings: Ruling[] = [...roles, ...plans, ...carried];
+export const adminListsRulings: Ruling[] = [...roles, ...plans, ...orders, ...alerts, ...audit, ...calls, ...carried];

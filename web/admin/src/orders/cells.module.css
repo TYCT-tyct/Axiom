@@ -1,0 +1,14 @@
+/* A long free text cut to one line in a list (the design's .adell); the whole of it is in the title. */
+.ell {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+/* An amount that leads its row (the design's .adb): medium weight in the row's colour, so a dimmed row dims it too. */
+.strong {
+  font-weight: 500;
+}

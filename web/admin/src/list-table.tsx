@@ -1,6 +1,7 @@
 import { LoadMore } from "@axiom/app";
 import { ActionButton, Card, DataState, DataTable, EmptyState, Stack, TableToolbar, type useFormat } from "@axiom/ui";
 import { type ComponentProps, type Key, type ReactNode, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 // What a table's columns are, and the formats a column's cells write dates and amounts with.
@@ -35,6 +36,7 @@ export function ListTable<T, V extends string = string>({
   notice,
   foot,
   headToolbar = false,
+  toolbarIn,
 }: {
   label: string;
   // A heading for the card the rows are in, when the page has more than one card.
@@ -63,6 +65,9 @@ export function ListTable<T, V extends string = string>({
   foot?: ReactNode;
   // The toolbar sits in the card's head, for a page whose design draws the card bare (the platform roles).
   headToolbar?: boolean;
+  // The toolbar sits in this element instead, for a list whose design draws none, so the rows start where the design's
+  // do (a page head's actions: useToolbarSlot); null while the element is not there yet.
+  toolbarIn?: Element | null;
 }) {
   const { t } = useTranslation();
   // The toolbar and what is under it are one block, so the page's gap does not come between them: the design's toolbar is 12px
@@ -80,7 +85,7 @@ export function ListTable<T, V extends string = string>({
   );
   return (
     <div>
-      {headToolbar ? null : bar}
+      {toolbarIn !== undefined ? toolbarIn && createPortal(bar, toolbarIn) : headToolbar ? null : bar}
       <Stack gap={12}>
         {panel}
         <Card layout="flush" title={title} lede={lede} foot={foot} actions={headToolbar ? bar : undefined}>
