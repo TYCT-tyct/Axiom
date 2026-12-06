@@ -4,11 +4,9 @@ import { Dialog } from "@axiom/boards/ds";
 import {
   ActionButton,
   boardMedia,
-  Card,
   DataState,
   EmptyState,
   Field,
-  Grid,
   LinkButton,
   LoadMore,
   Select,
@@ -97,32 +95,34 @@ function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (p
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <Grid columns="1:1">
+    <div className="adg adg11">
       {rows.map((row) => {
         const read = way(row);
         return (
-          <Card
-            key={row.id}
-            title={`${read.from} → ${read.to}`}
-            lede={t("exchangeRates.versionOf", {
-              version: format.number(row.version),
-              by: row.created_by,
-              at: format.shortDateTime(new Date(row.created_at)),
-              source: sourceName(t, row.source),
-            })}
-            actions={
-              manage ? (
+          <section className="qcard adfx" key={row.id}>
+            <div className="qch">
+              <div>
+                <h2>{`${read.from} → ${read.to}`}</h2>
+                <p>
+                  {t("exchangeRates.versionOf", {
+                    version: format.number(row.version),
+                    by: row.created_by,
+                    at: format.shortDateTime(new Date(row.created_at)),
+                    source: sourceName(t, row.source),
+                  })}
+                </p>
+              </div>
+              {manage && (
                 <ActionButton size="sm" onClick={() => open({ kind: "edit", pair: row })}>
                   {t("exchangeRates.edit")}
                 </ActionButton>
-              ) : undefined
-            }
-          >
+              )}
+            </div>
             <Recent rate={row} read={read} onHistory={() => open({ kind: "history", pair: row })} />
-          </Card>
+          </section>
         );
       })}
-    </Grid>
+    </div>
   );
 }
 

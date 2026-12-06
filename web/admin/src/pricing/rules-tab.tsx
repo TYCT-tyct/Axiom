@@ -1,7 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { DataTable } from "@axiom/boards/ds";
-import { Card, DataState, EmptyState, Switch } from "@axiom/ui";
+import { AdminCard, DataTable } from "@axiom/boards/ds";
+import { DataState, EmptyState, Switch } from "@axiom/ui";
 import { usePrefetchQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,7 +43,7 @@ export function RulesTab({
   const switched = rules.data?.data.find((rule) => rule.id === switching);
   return (
     <>
-      <Card layout="flush">
+      <AdminCard layout="table">
         <DataState
           query={rules}
           isEmpty={(data) => data.data.length === 0}
@@ -57,7 +57,7 @@ export function RulesTab({
             />
           )}
         </DataState>
-      </Card>
+      </AdminCard>
       {previewing ? <PreviewPanel onClose={onPreviewClose} /> : null}
       {editing ? <RuleDialog rule={current} onClose={() => onEdit(null)} /> : null}
       {switched ? <RuleEnabledDialog rule={switched} onClose={() => setSwitching(undefined)} /> : null}
