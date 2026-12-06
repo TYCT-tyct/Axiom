@@ -49,8 +49,10 @@ func (a Actor) UserID() (id uuid.UUID, ok bool) {
 // for site data, neither for platform and public data. The pair must be registered (RegisterSite, RegisterAccount).
 type Target struct {
 	Module, Kind, ID string
-	Name             string    // the target's name at the time of the change, when known; ignored for users
-	Site, Account    uuid.UUID // the zero UUID is none
+	// Name is the target's name at the time of the change, when known. It is ignored for users.
+	// Never pass a name for account targets either, since a personal account's name is the person's display name.
+	Name          string
+	Site, Account uuid.UUID // the zero UUID is none
 }
 
 // Event is one change. Action is a stable name, <noun>.<verb> such as api_key.revoke, for searching and replay.

@@ -32,6 +32,16 @@ func TestSourceClassLines(t *testing.T) {
 	} {
 		endpoints = append(endpoints, routing.Endpoint{ID: routing.EndpointID(uuid.NewV7()), Model: catalog.ModelID(uuid.NewV7()), Codename: ep.line, Class: routing.Class(ep.class), Context: 1, ServiceTiers: tiers})
 	}
+	for _, owner := range []routing.Owner{
+		{Site: routing.SiteID(uuid.NewV7())},
+		{Account: routing.AccountID(uuid.NewV7())},
+	} {
+		private := endpoints[0]
+		private.ID = routing.EndpointID(uuid.NewV7())
+		private.Codename = "private"
+		private.Owner = owner
+		endpoints = append(endpoints, private)
+	}
 	snap, err := router.NewSnapshot(time.Now(), endpoints, nil)
 	if err != nil {
 		t.Fatal(err)
