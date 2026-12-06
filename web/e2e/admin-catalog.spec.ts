@@ -47,20 +47,23 @@ test.describe("the model catalog", () => {
   }) => {
     await open(page, "/models");
     await expect(h1(page, zhText("nav.models"))).toBeVisible();
-    await page.getByLabel(words("models.col.status")).selectOption("draft");
-    await page.getByRole("button", { name: zhText("filter.apply") }).click();
+    await page.getByRole("radio", { name: zhText("models.state.draft") }).check({ force: true });
     await expect(models(page).getByRole("row")).toHaveCount(2);
     await expect(page.getByText("deepseek/model-3")).toBeVisible();
     expect(new URL(page.url()).searchParams.get("status")).toBe("draft");
     await page.reload();
     await expect(models(page).getByRole("row")).toHaveCount(2);
-    await page.getByRole("button", { name: zhText("filter.reset") }).click();
-    await page.getByLabel(words("models.slugPrefix")).fill("google/");
-    await page.getByRole("button", { name: zhText("filter.apply") }).click();
+    await page.getByRole("radio", { name: zhText("models.anyStatus") }).check({ force: true });
+    await page.getByRole("searchbox", { name: zhText("models.search") }).fill("google/");
     await expect(models(page).getByRole("row").nth(1)).toContainText("google/");
-    await page.getByLabel(words("models.slugPrefix")).fill("nothing/");
+    expect(new URL(page.url()).searchParams.get("q")).toBe("google/");
+    await page.getByRole("searchbox", { name: zhText("models.search") }).fill("nothing/");
+    await expect(page.getByRole("heading", { name: zhText("list.noMatch.title") })).toBeVisible();
+    await page.getByRole("searchbox", { name: zhText("models.search") }).fill("");
+    await page.getByRole("button", { name: zhText("models.more") }).click();
+    await page.getByLabel(words("models.col.author")).selectOption("google");
     await page.getByRole("button", { name: zhText("filter.apply") }).click();
-    await expect(page.getByRole("heading", { name: zhText("models.noMatch.title") })).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("author")).toBe("google");
   });
 
   test("a draft is reviewed: what is missing is listed, then it gets a name and a price and goes on sale", async ({

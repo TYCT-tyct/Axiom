@@ -90,7 +90,10 @@ export const initial = {
       saved: "这个月的目标已保存。",
     },
   },
-  list: { noMatch: { title: "没有符合条件的记录", body: "换一个关键词，或者清除筛选。" } },
+  list: {
+    noMatch: { title: "没有符合条件的记录", body: "换一个关键词，或者清除筛选。" },
+    time: { now: "刚刚", minutes: "{{count}} 分钟前" },
+  },
   filter: { apply: "筛选", reset: "清除" },
   change: {
     reasonOptional: "理由（选填）",

@@ -54,7 +54,7 @@ test.describe("users and credit", () => {
     await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("USER1");
     await expect(page.getByRole("row")).toHaveCount(12);
     await page.getByRole("searchbox", { name: zhText("users.search") }).fill("nobody");
-    await expect(page.getByRole("heading", { name: zhText("users.noMatch.title") })).toBeVisible();
+    await expect(page.getByRole("heading", { name: zhText("list.noMatch.title") })).toBeVisible();
   });
 
   test("an account's key limits show where they come from, and a change sets the account's own over the site's", async ({

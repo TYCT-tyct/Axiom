@@ -83,8 +83,6 @@ export default {
     providerRef: "渠道退款号",
     review: "审核信息",
     title: "退款申请",
-    description:
-      "用户申请后冻结的退款。需由另一位管理员批准，才会开始走渠道退款；驳回会把冻结的额度退回账户，不动现金。",
     emptyTitle: "没有等待审核的退款",
     emptyBody: "用户一提交退款申请，就会出现在这里。",
     col: {
@@ -96,6 +94,8 @@ export default {
       amount: "现金",
       reason: "申请原因",
       requested: "申请人",
+      reasonColumn: "原因",
+      askedColumn: "申请",
       firstApproved: "第一批准人",
       state: "状态",
     },
@@ -135,11 +135,9 @@ export default {
     filter: "按方式筛选",
     filters: { all: "全部", online: "在线订单", offline: "线下" },
     title: "付费充值",
-    description:
-      "看板付费用户和月流水背后的充值批次，按批次自己的时间排列。窗口开始前创建、窗口内入账的订单会出现在这里；同一账户可能有多笔批次，付费用户按账户去重，这里列出每一笔。",
     emptyTitle: "这个时间范围内没有付费充值",
     emptyBody: "付费充值入账时，会按充值批次创建的时间出现在这里。",
-    col: { id: "批次", at: "时间", account: "账户", amount: "额度", channel: "来自" },
+    col: { id: "批次", at: "时间", account: "账户", amount: "发放", channel: "来自" },
     online: "在线订单",
     offline: "线下：{{channel}}",
   },

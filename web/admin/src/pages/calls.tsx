@@ -1,10 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
-import { can, LoadMore, useSession } from "@axiom/app";
+import { can, useSession } from "@axiom/app";
 import {
-  Card,
-  DataState,
-  DataTable,
-  EmptyState,
   Field,
   MetricStrip,
   Notice,
@@ -14,22 +10,29 @@ import {
   TextLink,
   useFormat,
 } from "@axiom/ui";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { type InfiniteData, type UseInfiniteQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCallColumns } from "../call-columns";
 import { CallDrawer } from "../call-drawer";
+import { type Columns, ListTable, useMoreConditions } from "../list-table";
 import en from "../locales/en/calls";
+import enMonitor from "../locales/en/monitor";
 import zh from "../locales/zh/calls";
+import zhMonitor from "../locales/zh/monitor";
+import { Freshness } from "../monitor-tabs";
 import type { CallsEmptyKind } from "../overview";
-import { callStatus, callsArchivedWhole, callsCoverage, callsEmptyKind, lastDay } from "../overview";
+import { callsArchivedWhole, callsCoverage, callsEmptyKind, lastDay } from "../overview";
 import { usePanelSteps } from "../panel-steps";
 import { ChoiceFilter, FilterBar, PageBody, text, toInstant, toLocalInput } from "../parts";
 import { adminPlugins, callPlugin } from "../plugins";
+import { logRetentionQuery } from "../policy-queries";
 import { adminCallsQuery, overviewQuery } from "../queries";
 
 export const messages = { zh: { calls: zh }, en: { calls: en } };
+export const namespaces = { monitor: { zh: zhMonitor, en: enMonitor } };
 
 type Call = AdminSchemas["AdminCallSummary"];
 
@@ -44,17 +47,14 @@ type CallFilters = {
   until?: string;
 };
 
-function narrowed(filters: CallFilters): boolean {
-  return Boolean(
-    filters.account_id ||
-      filters.request_id ||
-      filters.site_id ||
-      filters.model ||
-      filters.status ||
-      filters.plugin ||
-      filters.since ||
-      filters.until,
+// Whether the address names a condition the form under 更多条件 holds (the result is the segment's, the site a notice's).
+const narrowedExactly = (filters: CallFilters) =>
+  Boolean(
+    filters.account_id || filters.request_id || filters.model || filters.plugin || filters.since || filters.until,
   );
+
+function narrowed(filters: CallFilters): boolean {
+  return narrowedExactly(filters) || Boolean(filters.site_id || filters.status);
 }
 
 // An older node does not know the model and result filters: it answers without echoing them, and its rows were not
@@ -68,13 +68,13 @@ export function unfiltered(filters: CallFilters, page: AdminSchemas["AdminCallLi
 }
 
 // What the filter form means in the address: text that is blank narrows nothing, and a time is the instant it names.
-function callSearch(values: Record<string, string>, site?: string) {
+function callSearch(values: Record<string, string>, site?: string, status?: CallFilters["status"]) {
   return {
     account_id: text(values.account_id),
     request_id: text(values.request_id),
     site_id: site,
     model: text(values.model),
-    status: callStatus(values.status),
+    status,
     plugin: callPlugin(values.plugin),
     since: toInstant(values.since),
     until: toInstant(values.until),
@@ -87,21 +87,20 @@ export function anyUnfiltered(filters: CallFilters, pages: readonly AdminSchemas
   return pages.some((page) => unfiltered(filters, page));
 }
 
-// CallEmpty explains an empty list without calling a partly archived window archived, or claiming a filter ruled out
-// calls that were archived. Its own switch keeps the page's render tree readable.
-function CallEmpty({ kind }: { kind: CallsEmptyKind }) {
-  const { t } = useTranslation();
+// What an empty list says without calling a partly archived window archived, or claiming a filter ruled out calls that were
+// archived.
+function emptyWords(t: TFunction, kind: CallsEmptyKind) {
   switch (kind) {
     case "archived":
-      return <EmptyState title={t("calls.archived.title")}>{t("calls.archived.body")}</EmptyState>;
+      return { title: t("calls.archived.title"), body: t("calls.archived.body") };
     case "retainedFiltered":
-      return <EmptyState title={t("calls.retainedFiltered.title")}>{t("calls.retainedFiltered.body")}</EmptyState>;
+      return { title: t("calls.retainedFiltered.title"), body: t("calls.retainedFiltered.body") };
     case "retainedWindow":
-      return <EmptyState title={t("calls.retainedWindow.title")}>{t("calls.retainedWindow.body")}</EmptyState>;
+      return { title: t("calls.retainedWindow.title"), body: t("calls.retainedWindow.body") };
     case "filtered":
-      return <EmptyState title={t("calls.noMatch.title")}>{t("calls.noMatch.body")}</EmptyState>;
+      return { title: t("calls.noMatch.title"), body: t("calls.noMatch.body") };
     case "window":
-      return <EmptyState title={t("calls.empty.title")}>{t("calls.empty.body")}</EmptyState>;
+      return { title: t("calls.empty.title"), body: t("calls.empty.body") };
   }
 }
 
@@ -130,43 +129,36 @@ function CoverageNotice({
   );
 }
 
+type Status = "all" | "ok" | "error";
+const statuses = ["all", "ok", "error"] as const satisfies readonly Status[];
+
+// Whether a loaded call is one the box asks for: its text is looked for, in any case, in the request, account, model and
+// the plugins it used. The API has no free-text search, so this narrows what is loaded and no more.
+const matches = (call: Call, word: string) =>
+  [call.id, call.account_id, call.model, ...(call.plugins ?? []).map((run) => run.plugin)].some((field) =>
+    field?.toLowerCase().includes(word),
+  );
+
 // The list of calls and, over it, one call's detail (adPg_calls in admin_pages_c.js). Whoever may search calls reads the
 // summary of each; the lines a request went through and what it cost upstream are the operator's, and the drawer asks
-// for them only when the session may inspect.
+// for them only when the session may inspect. The box narrows the calls loaded; the result is the server's, and the exact
+// conditions (account, request, model, plugin, time) are folded behind 更多条件.
 export default function Calls() {
   const { t } = useTranslation();
   const filters = useSearch({ from: "/app/calls" });
-  const calls = useInfiniteQuery(
-    adminCallsQuery({
-      account_id: filters.account_id,
-      request_id: filters.request_id,
-      site_id: filters.site_id,
-      model: filters.model,
-      status: filters.status,
-      plugin: filters.plugin,
-      since: filters.since,
-      until: filters.until,
-    }),
-  );
-  const rows = calls.data?.pages.flatMap((page) => page.data ?? []) ?? [];
-  const unsupported = calls.data ? anyUnfiltered(filters, calls.data.pages) : false;
-  const page = calls.data?.pages[0];
-  const coverage = calls.data ? callsCoverage(calls.data.pages) : false;
-  const availableSince = page?.available_since;
-  const emptyKind = callsEmptyKind(
-    coverage,
-    callsArchivedWhole(coverage, availableSince, page?.until),
-    narrowed(filters),
-  );
+  const calls = useInfiniteQuery(adminCallsQuery({ ...filters }));
+  const [text, setText] = useState("");
+  const word = text.trim().toLowerCase();
+  const loaded = calls.data?.pages.flatMap((page) => page.data ?? []) ?? [];
+  const rows = loaded.filter((call) => matches(call, word));
   const [selected, select] = useState<string>();
   const open = rows.find((call) => call.id === selected);
   const steps = usePanelSteps(rows, selected ?? "", (call) => call.id, select);
   return (
     <>
       <PageBody>
-        <PageHead title={t("shell.nav.calls")} />
+        <PageHead title={t("shell.nav.calls")} actions={<Freshness readAt={calls.dataUpdatedAt} read="admin-calls" />} />
         <Strip />
-        <Filters filters={filters} />
         {filters.site_id ? (
           <Notice>
             {t("calls.filters.siteScoped")}{" "}
@@ -177,16 +169,95 @@ export default function Calls() {
             </TextLink>
           </Notice>
         ) : null}
-        <Card layout="flush">
-          {unsupported ? <Notice>{t("calls.filters.unsupported")}</Notice> : null}
-          <CoverageNotice coverage={coverage} availableSince={availableSince} />
-          <DataState query={calls} isEmpty={() => rows.length === 0} empty={<CallEmpty kind={emptyKind} />}>
-            {() => <CallsTable rows={rows} selected={selected} onOpen={(call) => select(call.id)} />}
-          </DataState>
-          <LoadMore list={calls} />
-        </Card>
+        <CallsList
+          calls={calls}
+          filters={filters}
+          rows={rows}
+          loaded={loaded.length}
+          search={{ text, setText }}
+          selected={{ id: selected, select }}
+        />
       </PageBody>
       {open ? <CallDrawer call={open} steps={steps} onClose={() => select(undefined)} /> : null}
+    </>
+  );
+}
+
+// The calls as a list: the box over what is loaded, the result segment and the exact conditions under 更多条件, and over the
+// rows what an older node could not do and how far back the log answers.
+function CallsList({
+  calls,
+  filters,
+  rows,
+  loaded,
+  search,
+  selected,
+}: {
+  calls: UseInfiniteQueryResult<InfiniteData<AdminSchemas["AdminCallList"]>>;
+  filters: CallFilters;
+  rows: Call[];
+  loaded: number;
+  search: { text: string; setText: (text: string) => void };
+  selected: { id: string | undefined; select: (id: string | undefined) => void };
+}) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const pages = calls.data?.pages ?? [];
+  const coverage = calls.data ? callsCoverage(pages) : false;
+  const first = pages[0];
+  const emptyKind = callsEmptyKind(
+    coverage,
+    callsArchivedWhole(coverage, first?.available_since, first?.until),
+    narrowed(filters),
+  );
+  const more = useMoreConditions(t("calls.more"), <Filters filters={filters} />, narrowedExactly(filters));
+  const columns = useCallsColumns();
+  const foot = useRetentionFoot();
+  return (
+    <ListTable<Call, Status>
+      label={t("shell.nav.calls")}
+      unit={t(calls.hasNextPage ? "calls.unitLoaded" : "calls.unit")}
+      search={{ label: t("calls.search"), value: search.text, onChange: search.setText }}
+      filter={{
+        label: t("calls.col.result"),
+        value: filters.status ?? "all",
+        options: statuses.map((value) => ({ value, label: t(`calls.filters.${value}`) })),
+        onChange: (value) =>
+          void navigate({ to: "/calls", search: { ...filters, status: value === "all" ? undefined : value } }),
+      }}
+      query={calls}
+      rows={rows}
+      loaded={loaded}
+      columns={columns}
+      rowKey={(call) => call.id ?? ""}
+      selected={selected.id}
+      onOpen={(call) => selected.select(call.id)}
+      narrowed={Boolean(search.text.trim())}
+      empty={emptyWords(t, emptyKind)}
+      notice={
+        <>
+          {calls.data && anyUnfiltered(filters, pages) ? <Notice>{t("calls.filters.unsupported")}</Notice> : null}
+          <CoverageNotice coverage={coverage} availableSince={first?.available_since} />
+        </>
+      }
+      foot={foot}
+      {...more}
+    />
+  );
+}
+
+// What the log still holds, under the rows, and the way to change it: the retention is a setting of the gateway (the design
+// opens it in a dialog here). Only for a session that may read it, and once it has been read.
+function useRetentionFoot() {
+  const { t } = useTranslation();
+  const retention = useQuery({ ...logRetentionQuery, enabled: can(useSession(), "sites.manage") });
+  if (retention.data?.hot_days === undefined) return undefined;
+  return (
+    <>
+      <span>{t("calls.retained", { count: retention.data.hot_days })}</span>
+      <TextLink>
+        <Link to="/settings/gateway">{t("calls.retention")}</Link>
+      </TextLink>
     </>
   );
 }
@@ -247,7 +318,7 @@ function Filters({ filters }: { filters: CallFilters }) {
   return (
     <FilterBar
       values={filters}
-      onApply={(values) => navigate({ to: "/calls", search: callSearch(values, filters.site_id) })}
+      onApply={(values) => navigate({ to: "/calls", search: callSearch(values, filters.site_id, filters.status) })}
     >
       <Searches filters={filters} />
       <Choices filters={filters} />
@@ -291,29 +362,17 @@ function Searches({ filters }: { filters: CallFilters }) {
   );
 }
 
-// How it went and what it used.
+// What it used.
 function Choices({ filters }: { filters: CallFilters }) {
   const { t } = useTranslation();
   return (
-    <>
-      <ChoiceFilter
-        label={t("calls.filters.result")}
-        name="status"
-        value={filters.status}
-        any={t("calls.filters.anyResult")}
-        options={[
-          { value: "ok", label: t("calls.filters.ok") },
-          { value: "error", label: t("calls.filters.error") },
-        ]}
-      />
-      <ChoiceFilter
-        label={t("calls.filters.plugin")}
-        name="plugin"
-        value={filters.plugin}
-        any={t("calls.filters.anyPlugin")}
-        options={adminPlugins.map((plugin) => ({ value: plugin, label: t(`calls.plugin.${plugin}`) }))}
-      />
-    </>
+    <ChoiceFilter
+      label={t("calls.filters.plugin")}
+      name="plugin"
+      value={filters.plugin}
+      any={t("calls.filters.anyPlugin")}
+      options={adminPlugins.map((plugin) => ({ value: plugin, label: t(`calls.plugin.${plugin}`) }))}
+    />
   );
 }
 
@@ -350,56 +409,39 @@ function PluginRuns({ call }: { call: Call }) {
   ));
 }
 
-function CallsTable({
-  rows,
-  selected,
-  onOpen,
-}: {
-  rows: Call[];
-  selected: string | undefined;
-  onOpen: (call: Call) => void;
-}) {
+function useCallsColumns(): Columns<Call> {
   const { t } = useTranslation();
   const format = useFormat();
   const { at, id, account, model } = useCallColumns();
-  return (
-    <DataTable<Call>
-      label={t("shell.nav.calls")}
-      rows={rows}
-      rowKey={(call) => call.id ?? ""}
-      onOpen={onOpen}
-      selected={selected}
-      columns={[
-        at,
-        id,
-        account,
-        model,
-        { key: "plugins", header: t("calls.col.plugins"), from: "xl", cell: (call) => <PluginRuns call={call} /> },
-        {
-          key: "latency",
-          header: t("calls.col.latency"),
-          align: "end",
-          from: "lg",
-          sort: (call) => call.latency_ms,
-          cell: (call) => (call.latency_ms === undefined ? "—" : t("calls.ms", { ms: format.number(call.latency_ms) })),
-        },
-        {
-          key: "price",
-          header: t("calls.col.price"),
-          align: "end",
-          from: "sm",
-          cell: (call) => (call.price ? format.money(call.price) : "—"),
-        },
-        {
-          key: "result",
-          header: t("calls.col.result"),
-          cell: (call) => (
-            <StatusDot tone={call.error_kind ? "bad" : "ok"}>
-              {call.error_kind ? t("calls.failed") : t("calls.ok")}
-            </StatusDot>
-          ),
-        },
-      ]}
-    />
-  );
+  return [
+    at,
+    id,
+    account,
+    model,
+    { key: "plugins", header: t("calls.col.plugins"), from: "xl", cell: (call) => <PluginRuns call={call} /> },
+    {
+      key: "latency",
+      header: t("calls.col.latency"),
+      align: "end",
+      from: "lg",
+      sort: (call) => call.latency_ms,
+      cell: (call) => (call.latency_ms === undefined ? "—" : t("calls.ms", { ms: format.number(call.latency_ms) })),
+    },
+    {
+      key: "price",
+      header: t("calls.col.price"),
+      align: "end",
+      from: "sm",
+      cell: (call) => (call.price ? format.money(call.price) : "—"),
+    },
+    {
+      key: "result",
+      header: t("calls.col.result"),
+      cell: (call) => (
+        <StatusDot tone={call.error_kind ? "bad" : "ok"}>
+          {call.error_kind ? t("calls.failed") : t("calls.ok")}
+        </StatusDot>
+      ),
+    },
+  ];
 }

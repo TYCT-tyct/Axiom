@@ -1,11 +1,11 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, useErrors, useSession } from "@axiom/app";
-import { ActionButton, Card, Cluster, DataState, DataTable, EmptyState, Field } from "@axiom/ui";
+import { ActionButton, Card, DataState, DataTable, EmptyState, Field } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "../change";
-import { Code } from "../parts";
+import { Code, NewButton } from "../parts";
 import { authorsQuery } from "../queries";
 
 type Author = AdminSchemas["Author"];
@@ -16,16 +16,9 @@ export function Authors() {
   const { t } = useTranslation();
   const authors = useQuery(authorsQuery);
   const manage = can(useSession(), "catalog.manage");
-  const [editing, setEditing] = useState<Author | "new" | null>(null);
+  const [editing, setEditing] = useState<Author | null>(null);
   return (
     <>
-      {manage ? (
-        <Cluster justify="end">
-          <ActionButton variant="pri" icon="plus" onClick={() => setEditing("new")}>
-            {t("models.authors.add")}
-          </ActionButton>
-        </Cluster>
-      ) : null}
       <Card layout="flush">
         <DataState
           query={authors}
@@ -35,10 +28,18 @@ export function Authors() {
           {(data) => <AuthorsTable authors={data.data} onEdit={manage ? setEditing : undefined} />}
         </DataState>
       </Card>
-      {editing ? (
-        <AuthorDialog author={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />
-      ) : null}
+      {editing ? <AuthorDialog author={editing} onClose={() => setEditing(null)} /> : null}
     </>
+  );
+}
+
+// The button over the page that adds an author (the design's 新建作者), for a session that may change the catalog.
+export function NewAuthorButton() {
+  const { t } = useTranslation();
+  return (
+    <NewButton permission="catalog.manage" label={t("models.authors.add")}>
+      {(close) => <AuthorDialog onClose={close} />}
+    </NewButton>
   );
 }
 
@@ -50,7 +51,7 @@ function AuthorsTable({ authors, onEdit }: { authors: Author[]; onEdit: ((author
       rows={authors}
       rowKey={(author) => author.slug}
       columns={[
-        { key: "name", header: t("models.authors.name"), cell: (author) => author.name },
+        { key: "name", header: t("models.authors.title"), cell: (author) => author.name },
         { key: "slug", header: t("models.authors.slug"), cell: (author) => <Code>{author.slug}</Code> },
         ...(onEdit
           ? [
@@ -60,12 +61,12 @@ function AuthorsTable({ authors, onEdit }: { authors: Author[]; onEdit: ((author
                 align: "end" as const,
                 cell: (author: Author) => (
                   <ActionButton
-                    variant="gho"
                     size="sm"
-                    icon="pencil"
                     aria-label={t("models.authors.rename", { name: author.name })}
                     onClick={() => onEdit(author)}
-                  />
+                  >
+                    {t("models.authors.edit")}
+                  </ActionButton>
                 ),
               },
             ]

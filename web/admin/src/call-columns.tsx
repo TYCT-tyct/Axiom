@@ -1,8 +1,9 @@
 import type { AdminSchemas } from "@axiom/api";
 import type { DataTable } from "@axiom/ui";
-import { Id, useFormat } from "@axiom/ui";
+import { Id } from "@axiom/ui";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
+import { ListTime } from "./parts";
 
 type Call = AdminSchemas["AdminCallSummary"];
 type Column = ComponentProps<typeof DataTable<Call>>["columns"][number];
@@ -12,9 +13,8 @@ type Column = ComponentProps<typeof DataTable<Call>>["columns"][number];
 // takes its columns by, under the words of the calls page (calls.col) whichever page lists them.
 export function useCallColumns(): Record<"at" | "id" | "account" | "model", Column> {
   const { t } = useTranslation();
-  const format = useFormat();
   return {
-    at: { key: "at", header: t("calls.col.at"), cell: (call) => (call.at ? format.dateTime(new Date(call.at)) : "—") },
+    at: { key: "at", header: t("calls.col.at"), muted: true, cell: (call) => <ListTime at={call.at} /> },
     id: { key: "id", header: t("calls.col.id"), from: "lg", cell: (call) => (call.id ? <Id value={call.id} /> : "—") },
     account: {
       key: "account",

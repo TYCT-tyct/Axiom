@@ -1,9 +1,9 @@
 import { can, useSession } from "@axiom/app";
-import { PageBody, PageHead } from "@axiom/ui";
+import { Cluster, PageBody, PageHead } from "@axiom/ui";
 import { useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { RouteTabs } from "../row-drawer";
-import { PlansTab } from "../subscriptions/plans-tab";
+import { NewPlanButton, PlanFilter, PlansTab } from "../subscriptions/plans-tab";
 import { SubsTab } from "../subscriptions/subs-tab";
 
 const plans = "/subscriptions/plans";
@@ -19,7 +19,19 @@ export default function Subscriptions() {
   const current = path === plans && showPlans ? plans : "/subscriptions";
   return (
     <PageBody>
-      <PageHead title={t("shell.nav.subs")} />
+      <PageHead
+        title={t("shell.nav.subs")}
+        actions={
+          current === plans ? (
+            <Cluster gap={8}>
+              <PlanFilter />
+              <span data-phone-first>
+                <NewPlanButton />
+              </span>
+            </Cluster>
+          ) : undefined
+        }
+      />
       <RouteTabs
         label={t("subscriptions.tabs.label")}
         current={current}

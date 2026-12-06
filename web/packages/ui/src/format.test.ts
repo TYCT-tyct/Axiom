@@ -106,6 +106,19 @@ describe("dateTimeMinute", () => {
   });
 });
 
+describe("shortDateTime", () => {
+  // A list writes an older moment as month-day and clock, in the viewer's zone, with the year only when it is not this one.
+  it.each([
+    ["zh", "2026-12-06T08:00:00Z", "11-23 13:41"],
+    ["zh", "2027-01-02T08:00:00Z", "2026-11-23 13:41"],
+    ["en", "2026-12-06T08:00:00Z", "Nov 23 13:41"],
+    ["en", "2027-01-02T08:00:00Z", "Nov 23, 2026 13:41"],
+  ] as const)("%s, now %s: %s", (language, now, expected) => {
+    const at = new Date("2026-11-23T05:41:59Z");
+    expect(formatters(language, "Asia/Shanghai").shortDateTime(at, new Date(now))).toBe(expected);
+  });
+});
+
 describe("the viewer's chosen zone", () => {
   // A time shows in the zone the viewer chose, an explicit zone (a UTC day bucket) is not moved by it, and clearing the
   // choice goes back to the system's.

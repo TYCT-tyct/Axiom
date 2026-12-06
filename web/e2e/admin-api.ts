@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { listAccounts } from "./admin-accounts-api.ts";
 import { catalogHandlers } from "./admin-catalog.ts";
 import { type AdminState, emptyState, type Schemas, usualState, worstState } from "./admin-data.ts";
 import { financeHandlers, startFinance } from "./admin-finance-api.ts";
@@ -478,6 +479,7 @@ const handlers: Handler<AdminState>[] = [
     decideRefund("reject", ctx),
   ),
   route("get", `${base}/users`, reads("users.view"), listUsers),
+  route("get", `${base}/accounts`, reads("users.view"), listAccounts),
   route("get", `${base}/accounts/{account_id}`, reads("users.view"), getAccount),
   route("put", `${base}/accounts/{account_id}/key-limits`, changes("sites.manage"), putAccountKeyLimits),
   route("put", `${base}/accounts/{account_id}/suspension`, changes("users.manage"), putSuspension),

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import type { AdminSchemas } from "@axiom/api";
-import { useFormat } from "@axiom/ui";
 import { act } from "react";
 import { useTranslation } from "react-i18next";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -29,7 +28,6 @@ const order = (id: string): Order =>
 
 function Orders({ data }: { data: Order[] | undefined }) {
   const { t } = useTranslation();
-  const format = useFormat();
   const query = {
     status: data ? ("success" as const) : ("pending" as const),
     data,
@@ -51,7 +49,7 @@ function Orders({ data }: { data: Order[] | undefined }) {
       rowKey={(row) => row.id ?? ""}
       narrowed={false}
       empty={{ title: "none", body: "none" }}
-      columns={ordersColumns(t, format)}
+      columns={ordersColumns(t)}
     />
   );
 }
