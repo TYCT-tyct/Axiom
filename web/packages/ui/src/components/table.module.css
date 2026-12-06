@@ -292,8 +292,3 @@
   flex: none;
   margin-left: auto;
 }
-
-/* The opener of a muted cell (the admin's td.mut: a list's order number) is muted with it. */
-.muted > .opener {
-  color: inherit;
-}

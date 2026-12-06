@@ -250,133 +250,154 @@ function nativeBalance(supplier: BoardSupplier) {
   return { balance_native: supplier.bal.replaceAll(/[^\d.]/g, ""), unit_value: "1" };
 }
 
+type Upstreams = { suppliers: BoardSupplier[]; lines: BoardLine[]; keys: BoardKey[]; endpoints: BoardEndpoint[] };
+
+const groupId = (board: Upstreams, line: BoardLine) => uuid(3, board.lines.indexOf(line) + 1);
+const linesOf = (board: Upstreams, supplier: BoardSupplier) => board.lines.filter((line) => line.sup === supplier.id);
+
+// An account's groups: a relay's are the board's, the ones it takes in being lines; another way in has one per line.
+function groupsOf(board: Upstreams, supplier: BoardSupplier, i: number): Schemas["SupplierGroup"][] {
+  const own = linesOf(board, supplier);
+  if (modeOf(supplier) !== "relay") {
+    return own.map((line) => ({
+      id: groupId(board, line),
+      upstream_ref: line.group,
+      name: line.group,
+      ratio: "1",
+      selected: true,
+      present: true,
+      codename: line.group,
+      key_state: "ready" as const,
+    }));
+  }
+  return (supplier.gr ?? []).map((group, g) => {
+    const line = own.find((l) => l.group === group.g);
+    return {
+      id: line ? groupId(board, line) : uuid(3, 1000 + i * 20 + g),
+      upstream_ref: group.g,
+      name: group.g,
+      ratio: String(group.r),
+      model_count: group.n,
+      ...(group.was ? { previous_ratio: String(group.was), ratio_changed_at: boardNow.toISOString() } : {}),
+      selected: Boolean(line),
+      present: true,
+      ...(line ? { codename: group.g, key_state: "ready" as const } : {}),
+    };
+  });
+}
+
+function supplierOf(supplier: BoardSupplier, i: number): Schemas["Supplier"] {
+  return {
+    id: uuid(2, i + 1),
+    name: supplier.name,
+    kind: kindOf(supplier).kind,
+    mode: modeOf(supplier),
+    ...(supplier.way === "custom" ? { api_format: "openai" as const } : {}),
+    origin: supplier.origin,
+    upstream_account: supplier.acct,
+    native_unit: supplier.cur === "USD" ? "usd" : "quota",
+    settlement_currency: supplier.cur,
+    status: supplierStatus(supplier.st),
+    ...nativeBalance(supplier),
+    ...(supplier.days === null ? {} : { balance_days: supplier.days }),
+  };
+}
+
+function credentialsOf(board: Upstreams, supplier: BoardSupplier): Schemas["SupplierCredential"][] {
+  const own = linesOf(board, supplier);
+  return board.keys.flatMap((key, k) => {
+    const line = own.find((l) => l.id === key.line);
+    if (!line) return [];
+    const source = tokenSource(supplier, line);
+    return [
+      {
+        id: uuid(4, k + 1),
+        group_id: groupId(board, line),
+        upstream_key_ref: key.ref,
+        status: key.bad ? ("rejected" as const) : ("active" as const),
+        ...(source ? { key_source: source } : {}),
+        max_concurrency: key.conc,
+        requests_per_minute: key.rpm,
+        created_at: new Date(`2026-${key.at}T09:00:00+08:00`).toISOString(),
+        in_flight: key.used,
+        requests_last_minute: key.now,
+      },
+    ];
+  });
+}
+
+function endpointsOf(board: Upstreams, supplier: BoardSupplier, state: AdminState): Schemas["SupplierEndpoint"][] {
+  const own = linesOf(board, supplier);
+  return board.endpoints.flatMap((endpoint, e) => {
+    const line = own.find((l) => l.id === endpoint.line);
+    const model = state.models.find((m) => m.slug.endsWith(`/${endpoint.model}`));
+    if (!line || !model) return [];
+    return [
+      {
+        id: uuid(9, e + 1),
+        group_id: groupId(board, line),
+        model_id: model.id,
+        upstream_name: endpoint.model,
+        formats: endpoint.fmt as Schemas["ModelFormat"][],
+        cost_state: "known" as const,
+        enabled: endpoint.on,
+      },
+    ];
+  });
+}
+
+// The last day's calls of each line: its share of a hundred thousand, its failures what its success leaves of them. An
+// account with one line has the board's figure for the account, which is what the list shows.
+function monitorLinesOf(board: Upstreams) {
+  const supplierId = (id: string) => uuid(2, board.suppliers.findIndex((s) => s.id === id) + 1);
+  return board.lines
+    .filter((line) => line.share > 0)
+    .map((line) => {
+      const calls = line.share * 1000;
+      const alone = board.lines.filter((other) => other.sup === line.sup && other.share > 0).length === 1;
+      const ok = alone ? (board.suppliers.find((s) => s.id === line.sup)?.ok ?? line.ok) : line.ok;
+      return {
+        supplier_id: supplierId(line.sup),
+        group_id: groupId(board, line),
+        calls,
+        failures: Math.round(calls * (1 - (ok ?? 100) / 100)),
+      };
+    });
+}
+
 // boardUpstreams puts the board's upstream accounts (上游) in place of the mocked ones: each with its groups, the lines
 // taken in among them, their keys and the models they serve, and the last day's calls of each line in the monitor, so
-// the list, an account's page, the keys and the pages that name lines hold what the board draws. A line's calls are
-// its share of a hundred thousand, its failures what its success leaves of them.
-// An account's own page reads the first: first names the board's account to put there.
+// the list, an account's page, the keys and the pages that name lines hold what the board draws. An account's own page
+// reads the first: first names the board's account to put there.
 export function boardUpstreams(state: AdminState, ad: BoardData, first?: string) {
   boardCatalog(state, ad);
   const listed = rows<BoardSupplier>(ad, "sup");
-  const suppliers = first ? [...listed.filter((s) => s.id === first), ...listed.filter((s) => s.id !== first)] : listed;
-  const lines = rows<BoardLine>(ad, "lines");
-  const keys = rows<BoardKey>(ad, "upk");
-  const endpoints = rows<BoardEndpoint>(ad, "ep");
+  const board: Upstreams = {
+    suppliers: first ? [...listed.filter((s) => s.id === first), ...listed.filter((s) => s.id !== first)] : listed,
+    lines: rows<BoardLine>(ad, "lines"),
+    keys: rows<BoardKey>(ad, "upk"),
+    endpoints: rows<BoardEndpoint>(ad, "ep"),
+  };
   addSupplierTypes(
     state,
-    [...new Map(suppliers.map((s) => [kindOf(s).kind, { ...kindOf(s), mode: modeOf(s) }])).values()].filter(
+    [...new Map(board.suppliers.map((s) => [kindOf(s).kind, { ...kindOf(s), mode: modeOf(s) }])).values()].filter(
       (type) => !["newapi", "openai", "compatible"].includes(type.kind),
     ),
   );
-  const supplierId = (id: string) => uuid(2, suppliers.findIndex((s) => s.id === id) + 1);
-  const groupId = (line: BoardLine) => uuid(3, lines.indexOf(line) + 1);
-  state.suppliers = suppliers.map((supplier, i): Schemas["SupplierDetail"] => {
-    const own = lines.filter((line) => line.sup === supplier.id);
-    const relay = modeOf(supplier) === "relay";
-    const groups: Schemas["SupplierGroup"][] = relay
-      ? (supplier.gr ?? []).map((group, g) => {
-          const line = own.find((l) => l.group === group.g);
-          return {
-            id: line ? groupId(line) : uuid(3, 1000 + i * 20 + g),
-            upstream_ref: group.g,
-            name: group.g,
-            ratio: String(group.r),
-            model_count: group.n,
-            ...(group.was ? { previous_ratio: String(group.was), ratio_changed_at: boardNow.toISOString() } : {}),
-            selected: Boolean(line),
-            present: true,
-            ...(line ? { codename: group.g, key_state: "ready" as const } : {}),
-          };
-        })
-      : own.map((line) => ({
-          id: groupId(line),
-          upstream_ref: line.group,
-          name: line.group,
-          ratio: "1",
-          selected: true,
-          present: true,
-          codename: line.group,
-          key_state: "ready" as const,
-        }));
-    const lineOf = (id: string) => own.find((line) => line.id === id);
-    return {
-      supplier: {
-        id: uuid(2, i + 1),
-        name: supplier.name,
-        kind: kindOf(supplier).kind,
-        mode: modeOf(supplier),
-        ...(supplier.way === "custom" ? { api_format: "openai" as const } : {}),
-        origin: supplier.origin,
-        upstream_account: supplier.acct,
-        native_unit: supplier.cur === "USD" ? "usd" : "quota",
-        settlement_currency: supplier.cur,
-        status: supplierStatus(supplier.st),
-        ...nativeBalance(supplier),
-        ...(supplier.days === null ? {} : { balance_days: supplier.days }),
-      },
-      groups,
-      credentials: keys.flatMap((key, k) => {
-        const line = lineOf(key.line);
-        return line
-          ? [
-              {
-                id: uuid(4, k + 1),
-                group_id: groupId(line),
-                upstream_key_ref: key.ref,
-                status: key.bad ? ("rejected" as const) : ("active" as const),
-                ...(tokenSource(supplier, line) ? { key_source: tokenSource(supplier, line) } : {}),
-                max_concurrency: key.conc,
-                requests_per_minute: key.rpm,
-                created_at: new Date(`2026-${key.at}T09:00:00+08:00`).toISOString(),
-                in_flight: key.used,
-                requests_last_minute: key.now,
-              },
-            ]
-          : [];
-      }),
-      unbound_keys: [],
-      endpoints: endpoints.flatMap((endpoint, e) => {
-        const line = lineOf(endpoint.line);
-        const model = state.models.find((m) => m.slug.endsWith(`/${endpoint.model}`));
-        return line && model
-          ? [
-              {
-                id: uuid(9, e + 1),
-                group_id: groupId(line),
-                model_id: model.id,
-                upstream_name: endpoint.model,
-                formats: endpoint.fmt as Schemas["ModelFormat"][],
-                cost_state: "known" as const,
-                enabled: endpoint.on,
-              },
-            ]
-          : [];
-      }),
-    };
-  });
+  state.suppliers = board.suppliers.map((supplier, i) => ({
+    supplier: supplierOf(supplier, i),
+    groups: groupsOf(board, supplier, i),
+    credentials: credentialsOf(board, supplier),
+    unbound_keys: [],
+    endpoints: endpointsOf(board, supplier, state),
+  }));
   // The board's accounts that are connecting stay so: the mock settles one on its second read.
   for (const detail of state.suppliers) {
     if (detail.supplier.status === "connecting") state.reads.set(detail.supplier.id, Number.NEGATIVE_INFINITY);
   }
   // The board's inbox holds nine things to handle.
   state.pending = state.pending.slice(0, 9);
-  useMonitorLines(state, {
-    calls: 100_000,
-    lines: lines
-      .filter((line) => line.share > 0)
-      .map((line) => {
-        const calls = line.share * 1000;
-        // An account's own success is the board's figure for it; an account with one line has that line's.
-        const alone = lines.filter((other) => other.sup === line.sup && other.share > 0).length === 1;
-        const ok = alone ? (suppliers.find((s) => s.id === line.sup)?.ok ?? line.ok) : line.ok;
-        return {
-          supplier_id: supplierId(line.sup),
-          group_id: groupId(line),
-          calls,
-          failures: Math.round(calls * (1 - (ok ?? 100) / 100)),
-        };
-      }),
-  });
+  useMonitorLines(state, { calls: 100_000, lines: monitorLinesOf(board) });
 }
 
 type BoardPreset = {

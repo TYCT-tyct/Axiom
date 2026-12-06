@@ -112,7 +112,10 @@ export function useMonitor(state: AdminState, monitor: Schemas["OperationsMonito
 
 function getMonitor(ctx: Ctx<"/api/admin/v1/reports/monitor", "get">) {
   const fixed = shown.get(ctx.state)?.[ctx.query.get("window") === "24h" ? "24h" : "1h"];
-  return fixed ? ok(fixed) : madeMonitor(ctx);
+  if (fixed) return ok(fixed);
+  const made = madeMonitor(ctx);
+  const lines = boardLines.get(ctx.state);
+  return lines ? ok({ ...made.json, ...lines }) : made;
 }
 
 function madeMonitor({ query, state }: Ctx<"/api/admin/v1/reports/monitor", "get">) {
@@ -150,8 +153,7 @@ function madeMonitor({ query, state }: Ctx<"/api/admin/v1/reports/monitor", "get
           { error_kind: "upstream_error", upstream: true, calls: Math.max(0, failures - 1) },
           { error_kind: "invalid_request", upstream: false, calls: Math.min(1, failures) },
         ],
-    ...boardLines.get(state),
-    lines: boardLines.get(state)?.lines ?? [
+    lines: [
       {
         supplier_id: first?.supplier.id ?? "",
         group_id: first?.groups[0]?.id ?? "",

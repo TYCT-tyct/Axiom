@@ -254,17 +254,7 @@ function channelColumns(
       header: t("upstream.channels.col.lines"),
       align: "end",
       from: "sm",
-      cell: (row) => {
-        const lines = counts(row);
-        return lines ? (
-          <>
-            {lines.inUse}
-            <Text as="span" tone="muted">{` / ${lines.all}`}</Text>
-          </>
-        ) : (
-          "—"
-        );
-      },
+      cell: (row) => <LineCount lines={counts(row)} />,
     },
     {
       key: "balance",
@@ -345,6 +335,17 @@ function ChannelName({ supplier, typeName }: { supplier: Supplier; typeName: str
         </Text>
       }
     />
+  );
+}
+
+// The lines in use over all of them, the total muted, as the board's; unknown while the account's detail is read.
+function LineCount({ lines }: { lines: { inUse: number; all: number } | undefined }) {
+  if (!lines) return "—";
+  return (
+    <>
+      {lines.inUse}
+      <Text as="span" tone="muted">{` / ${lines.all}`}</Text>
+    </>
   );
 }
 

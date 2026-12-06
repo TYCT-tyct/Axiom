@@ -125,7 +125,13 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
     "admin/pages/supplier",
     fromBoard((state, ad) => boardUpstreams(state, ad, "harbor")),
   ],
-  ["admin routing-models", "routing", ["routing", { tab: "models" }], "admin/pages/routing", fromBoard(both(boardUpstreams, boardPrices))],
+  [
+    "admin routing-models",
+    "routing",
+    ["routing", { tab: "models" }],
+    "admin/pages/routing",
+    fromBoard(both(boardUpstreams, boardPrices)),
+  ],
   [
     "admin routing-presets",
     "routing-presets",

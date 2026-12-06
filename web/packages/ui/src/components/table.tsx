@@ -215,7 +215,7 @@ export function Td({
   ...layout
 }: { children?: ReactNode; colSpan?: number; muted?: boolean; mono?: boolean } & Column) {
   return (
-    <td colSpan={colSpan} className={classes(column(layout), muted && board.mut, muted && s.muted, mono && board.mono, mono && s.mono)}>
+    <td colSpan={colSpan} className={classes(column(layout), muted && board.mut, mono && board.mono, mono && s.mono)}>
       {children}
     </td>
   );
