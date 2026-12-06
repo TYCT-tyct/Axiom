@@ -48,20 +48,22 @@
 
 /* The models page's own main (the boards' .mdd, .mdpgx and .mdl): the page's column is 1200px with 32px of room at its
    sides from 1100px, 24px on the tablet and 16px on the phone; the list's is 1360px, with 28px on its left. Its room
-   above is 20px, the list's 28px (the board's .mdmain). */
+   above is 20px, the list's 28px from 640px (the board's .mdmain). */
 .main {
   padding-block: 20px 40px;
   --text1: var(--t1);
   --text2: var(--t2);
 }
 
-.wide {
-  padding-block-start: 28px;
-}
-
 @media (width < 640px) {
   .main {
     padding-inline: 16px;
+  }
+}
+
+@media (width >= 640px) {
+  .wide {
+    padding-block-start: 28px;
   }
 }
 

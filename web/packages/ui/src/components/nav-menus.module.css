@@ -33,6 +33,10 @@
   transition: var(--tx-colour);
 }
 
+.nav[data-size="bar"] .trigger {
+  gap: 6px;
+}
+
 .nav[data-size="console"] .trigger {
   height: 32px;
   padding: 0 10px;

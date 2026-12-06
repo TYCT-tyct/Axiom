@@ -19,6 +19,11 @@
   line-height: var(--lh16);
 }
 
+/* the bar's name is set at the bar's 16px (the board's .tbbar), not the 15px of the other headers */
+.brand > span {
+  font-size: var(--fs16);
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -117,7 +122,6 @@
   display: inline-flex;
   align-items: center;
   height: 36px;
-  margin: 0 4px;
   padding: 0 14px;
   border-radius: var(--r8);
   background: var(--priBg);

@@ -307,6 +307,11 @@
 }
 
 @media (width < 640px) {
+  /* the board's phone page has 12px above it (.mdd.mdph), the frame gives 20px */
+  .detail {
+    margin-top: -8px;
+  }
+
   .header {
     gap: 12px;
     margin-top: 12px;
