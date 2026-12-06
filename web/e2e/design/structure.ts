@@ -81,9 +81,9 @@ export async function pageOutline(page: Page): Promise<Outline> {
   return outlineOf(new JSDOM(await visibleHtml(page.locator("main").first())).window.document, "page");
 }
 
-// The stylesheets the admin's shell loads, which are the board's own rules (scripts/boards/admin-sheet.ts).
+// The stylesheet the admin's shell loads, its board's own rules (scripts/boards/admin-sheet.ts).
 const boards = join(import.meta.dirname, "../../packages/boards/src");
-const sheets = ["AxApp/regions.css", "AxAdmin/admin.css"]
+const sheets = ["AxAdmin/admin.css"]
   .map((file) => readFileSync(join(boards, file), "utf8"))
   .join("\n");
 

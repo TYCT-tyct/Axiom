@@ -50,11 +50,10 @@ const globalCss = new Set([
   "packages/ui/src/css/fonts.css",
   "packages/ui/src/css/base.css",
 ]);
-// The AxApp-family board stylesheet is generated once and imported where the console and admin shells mount.
+// Each shell imports its board's generated stylesheet once: the console AxApp/regions.css, the admin AxAdmin/admin.css.
 const isUiComponent = (path: string) => path.startsWith("packages/ui/src/components/");
 const isBoardSheetImport = (path: string, from: string) =>
-  (from === "@axiom/boards/AxApp/regions.css" &&
-    (path === "console/src/layout.tsx" || path === "admin/src/layout.tsx")) ||
+  (from === "@axiom/boards/AxApp/regions.css" && path === "console/src/layout.tsx") ||
   (from === "@axiom/boards/AxAdmin/admin.css" && path === "admin/src/layout.tsx");
 const tokensPath = "packages/ui/src/css/tokens.css";
 

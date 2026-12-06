@@ -1,4 +1,5 @@
-import "@axiom/boards/AxApp/regions.css";
+// The admin's board rules are its own board's (AxAdmin/admin.css), which carries the shared parts' rules too: the console's
+// sheet comes from a newer console board and would restyle the admin's shell.
 import "@axiom/boards/AxAdmin/admin.css";
 import { can, Gate, NewVersionNotice, SignOutError, useSession, useSignOut } from "@axiom/app";
 import { useWaiting } from "@axiom/app/tanstack";

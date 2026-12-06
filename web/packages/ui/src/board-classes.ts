@@ -69,11 +69,8 @@ export const board = {
   pmi: "pmi",
   pmh: "pmh",
   pmd: "pmd",
-  // The bar's icon button and the inbox bell on it (.ib .qbell .qbdg .qinbox).
+  // The bar's icon button (.ib).
   ib: "ib",
-  qbell: "qbell",
-  qbdg: "qbdg",
-  qinbox: "qinbox",
   ck: "ck",
   // Toasts (.fxt ok/bad on/out).
   fxt: "fxt",
@@ -155,3 +152,7 @@ export const adminBoard = {
   tabs: "otabs adotabs",
   up: "qbcb up",
 } as const;
+
+// The console's inbox bell on its bar (.qbell .qbdg .qinbox): only the console draws it, so only AxApp/regions.css must
+// carry these (checked by test); the admin's bell is its board's own.
+export const consoleBoard = { qbell: "qbell", qbdg: "qbdg", qinbox: "qinbox" } as const;

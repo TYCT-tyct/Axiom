@@ -45,6 +45,7 @@ it("keeps the rules the drawn views match and drops the rest", () => {
     ".adapp.ad-p .shown{a:1}.never{b:2}.adapp .toggled{c:3}",
     "el.classList.add('toggled')",
     board as unknown as AdminBoard,
+    document.createElement("div"),
   );
   expect(sheet).toContain("a:1");
   expect(sheet).not.toContain("b:2");

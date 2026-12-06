@@ -109,14 +109,17 @@ function toggled(logic: string): string[] {
 
 // adminSheet is the board's stylesheet cut to what the board draws: the rules any drawn view matches, in the board's
 // order and @layer board, scoped to the shell's root as the console's sheet is (sharedRegionCSS).
-export function adminSheet(css: string, logic: string, board: AdminBoard): string {
+// shared is markup of the board parts @axiom/ui draws itself (toasts, dialogs, menus: the uiPrimitivesMarkup the console's
+// sheet keeps too), so the admin, which loads only this sheet, keeps their rules whatever the board's views show.
+export function adminSheet(css: string, logic: string, board: AdminBoard, shared: Element): string {
   const sheet = widthQueries(css);
   const candidates = uniqueSelectors(sheet);
   const states = toggled(logic);
   const kept = new Set<string>();
   // Matched view by view: a selector kept once is not tried again, and no view is held after it is replaced.
-  eachView(board, () =>
-    collectMatched(candidates, kept, new Set([board.root, ...board.root.querySelectorAll("*")]), undefined, states),
-  );
+  const match = (root: Element) =>
+    collectMatched(candidates, kept, new Set([root, ...root.querySelectorAll("*")]), undefined, states);
+  match(shared);
+  eachView(board, () => match(board.root));
   return sharedRegionCSS(sheet, kept);
 }
