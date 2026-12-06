@@ -1,7 +1,7 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, RulesSummary, systemPreset, useSession } from "@axiom/app";
-import { DataTable, TableToolbar } from "@axiom/boards/ds";
-import { ActionButton, Card, DataState, EmptyState, Reminder, Text } from "@axiom/ui";
+import { AdminCard, DataTable, TableToolbar } from "@axiom/boards/ds";
+import { ActionButton, DataState, EmptyState, Reminder, Text } from "@axiom/ui";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -29,9 +29,9 @@ export function PresetsTab({ selected }: { selected: string | undefined }) {
   const platform = useQuery(layerPresetsQuery({ scope: "platform" }));
   if (platform.error instanceof ApiError && platform.error.status === 404) {
     return (
-      <Card title={t("routingPresets.unavailableTitle")}>
+      <AdminCard title={t("routingPresets.unavailableTitle")}>
         <Text tone="muted">{t("routingPresets.unavailableBody")}</Text>
-      </Card>
+      </AdminCard>
     );
   }
   return (
@@ -112,7 +112,7 @@ function Presets({
         count={both.status === "success" ? { shown: shown.length, total: rows.length } : undefined}
         onCreate={manage ? (layer) => setCreating(layer === "platform" ? { scope: "platform" } : siteLayer) : undefined}
       />
-      <Card layout="flush">
+      <AdminCard layout="table">
         <DataState
           query={both}
           isEmpty={() => shown.length === 0}
@@ -120,7 +120,7 @@ function Presets({
         >
           {() => <PresetsTable rows={shown} lines={lines} defaultOf={defaultOf} onOpen={(id) => open(id)} />}
         </DataState>
-      </Card>
+      </AdminCard>
       {creating ? <PresetDialog layer={creating} currency={currency} onClose={() => setCreating(undefined)} /> : null}
       {chosen ? (
         <PresetDrawer

@@ -1,6 +1,6 @@
 import { type AdminSchemas, ApiError, adminApi, unwrapChange, unwrapEmptyChange } from "@axiom/api";
-import { DataTable, DrawerSection } from "@axiom/boards/ds";
-import { ActionButton, Card, Cluster, DataState, EmptyState, Field, Grid, Tag, Text, TextArea } from "@axiom/ui";
+import { AdminCard, DataTable, DrawerSection } from "@axiom/boards/ds";
+import { ActionButton, Cluster, DataState, EmptyState, Field, Grid, Tag, Text, TextArea } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";
@@ -30,9 +30,9 @@ export default function SourceClassesPage({ adding, onAdded }: { adding: boolean
   // A node of the release before has no such operation. DataState would call that a missing page; say what it is.
   if (query.isError && query.error instanceof ApiError && query.error.status === 404) {
     return (
-      <Card title={t("sourceClasses.unavailableTitle")}>
+      <AdminCard title={t("sourceClasses.unavailableTitle")}>
         <Text tone="muted">{t("sourceClasses.unavailableBody")}</Text>
-      </Card>
+      </AdminCard>
     );
   }
   return (
@@ -73,7 +73,7 @@ export function Classes({
   };
   return (
     <>
-      <Card layout="flush">
+      <AdminCard layout="table">
         {classes.length === 0 ? (
           <EmptyState title={t("sourceClasses.empty")} />
         ) : (
@@ -85,7 +85,7 @@ export function Classes({
             columns={classColumns(t, chinese, (slug) => setRetiring(slug))}
           />
         )}
-      </Card>
+      </AdminCard>
       {editing === null || (editing.kind === "edit" && edited === undefined) ? null : (
         <Editor key={edited?.slug ?? ""} cls={edited} onClose={close} />
       )}
@@ -300,11 +300,16 @@ function EditorFields({ current }: { current?: Class }) {
               {current.lines.map((line) => (
                 <li className="adli" key={line.codename}>
                   <span className="adln">{line.codename}</span>
-                  <span className="adlit"><b>{line.name}</b><span>{t("sourceClasses.endpoints", { count: line.endpoints })}</span></span>
+                  <span className="adlit">
+                    <b>{line.name}</b>
+                    <span>{t("sourceClasses.endpoints", { count: line.endpoints })}</span>
+                  </span>
                 </li>
               ))}
             </ul>
-          ) : <p>{t(current.lines ? "sourceClasses.noLines" : "sourceClasses.awaitingSnapshot")}</p>}
+          ) : (
+            <p>{t(current.lines ? "sourceClasses.noLines" : "sourceClasses.awaitingSnapshot")}</p>
+          )}
         </DrawerSection>
       )}
       {current?.fallback ? (
