@@ -103,6 +103,8 @@ export default {
       manageSupply: "修改上游、模型、路由和定价",
       approve: "批准运营 agent 的提案",
       settings: "修改设置、授予平台角色",
+      calls: "搜索使用记录",
+      supply: "查看上游、模型和定价",
     },
   },
   col: {
