@@ -30,8 +30,9 @@ export default {
   "m86a63f23a0": "外观",
   "maa0819dfc4": "浅色",
   "ma6b75d0680": "深色",
-  "m96a055f345": "注册就能拿到Key，改两行配置，接着用你现在的工具。",
+  "m47c6ec490e": "© Axiom · 本站中文使用了 MiSans 字体",
+  "mba440f367f": "注册就能拿到Key，把工具的地址和Key换成本站的，接着用你现在的工具。",
   "mcaf724c6bd": "注册，获取API key",
-  "m4ab0ec9fb8": "一个Key，接入所有模型。"
+  "me84c9a4876": "一个Key，接入它能用的所有模型。"
 } as const;
 /* jscpd:ignore-end */

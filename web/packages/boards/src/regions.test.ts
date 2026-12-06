@@ -109,7 +109,10 @@ function edit(root: Element, region: Region) {
   for (const { found, tag, set = {} } of changes) {
     // The page's link component stands in for an <a> where the region uses no other.
     const el = tag ? retag(found, tag === "link" ? "a" : tag) : found;
-    for (const [name, value] of Object.entries(set)) el.setAttribute(name, value);
+    for (const [name, value] of Object.entries(set)) {
+      if (value === null) el.removeAttribute(name);
+      else el.setAttribute(name, value);
+    }
   }
 }
 

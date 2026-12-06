@@ -3,7 +3,7 @@
 import type zh from "./Trust.zh.ts";
 export default {
   "m9b68aa6c7d": "Before production, settle these first",
-  "m90a20e4359": "Whose route it is, how you are charged, and what to do when a key leaks.",
+  "m473789b9d5": "Whose route it is, how you are charged, and what to do when a key leaks. The prices, bill and limit in the demo are sample data.",
   "md3a84a17e9": "Input / million tokens",
   "mb770360c59": "Official",
   "m376cbd8cfc": "Third party",
@@ -21,6 +21,6 @@ export default {
   "m95ed54ee52": "IP allowlist",
   "mad99584991": "Every key has its own ceiling",
   "mcb7f6ab708": "Set a monthly limit, the models and the IPs that may call, key by key. When the limit is reached the key stops, and nothing more is charged.",
-  "m2bcc8efa57": ""
+  "mc94dccc87f": ""
 } satisfies Record<keyof typeof zh, string>;
 /* jscpd:ignore-end */

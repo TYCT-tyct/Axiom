@@ -445,6 +445,19 @@ const segmentsByDay = (page: Page) =>
     });
 
 test.describe("overview", () => {
+  test("switches each year cell between a square and three tower faces", async ({ page }) => {
+    signedInAs(await mockConsole(page));
+    await page.goto("/console/");
+    const cells = main(page).locator(".yrsv > g[data-i]");
+    await expect(cells).toHaveCount(364);
+    await expect(cells.locator("polygon")).toHaveCount(0);
+    await main(page).getByRole("button", { name: "立体" }).click();
+    await expect(cells.locator("polygon:last-child").first()).toHaveAttribute("points", /,/);
+    await expect(cells.locator("polygon")).toHaveCount(364 * 3);
+    await main(page).getByRole("button", { name: "平面" }).click();
+    await expect(cells.locator("polygon")).toHaveCount(0);
+  });
+
   test("compares the month's spend with the same days of last month and splits each day by model", async ({ page }) => {
     const state = await mockConsole(page);
     withLastMonth(state, 23);

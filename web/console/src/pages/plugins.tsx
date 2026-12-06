@@ -4,7 +4,7 @@ import wideZh from "@axiom/boards/AxApp/regions/Plugins.zh";
 import Phone from "@axiom/boards/AxAppPhone/regions/Plugins";
 import phoneEn from "@axiom/boards/AxAppPhone/regions/Plugins.en";
 import phoneZh from "@axiom/boards/AxAppPhone/regions/Plugins.zh";
-import { PageFrame, Tag, Text, usePageTitle } from "@axiom/ui";
+import { PageFrame, Tag, usePageTitle } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { type BoardSlice, DrawnSlice, useWide } from "../board";
 import "../locales/lazy/plugins";
@@ -31,8 +31,6 @@ export default function Plugins() {
   return (
     <PageFrame>
       <DrawnSlice slice={slice} wide={wide} english={english} props={props} />
-      <Text tone="muted">{t("plugins.pendingNote")}</Text>
-      <Text tone="muted">{t("plugins.snippetNote")}</Text>
     </PageFrame>
   );
 }

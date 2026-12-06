@@ -2,11 +2,11 @@
 /* jscpd:ignore-start */
 import type { Props } from "./Bed.tsx";
 import type en from "./Bed.en.ts";
-export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {}, text: {credit: "© 2026 Axiom",
+export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {}, text: {credit: t("m47c6ec490e"),
 apiV1: "https://api.axiom.example/v1",
-lede: t("m96a055f345"),
+lede: t("mba440f367f"),
 join: t("mcaf724c6bd"),
-tagline: t("m4ab0ec9fb8"),
+tagline: t("me84c9a4876"),
 signUpHref: "#",
 homeHref: "#",
 modelsHref: "#",

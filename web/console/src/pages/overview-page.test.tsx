@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { Schemas } from "@axiom/api";
-import type { ReactNode } from "react";
+import { act, type ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { answer, press, render, setUpPages } from "../testing";
 import Overview from "./overview";
@@ -120,6 +120,7 @@ it("draws the year's towers' faces only after the switch to 3D", async () => {
   expect(container.querySelectorAll(".yrsv g[data-i] rect")).toHaveLength(364);
   expect(faces()).toBe(0);
   await press(container, /^(立体|3D)$/);
+  await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
   expect(faces()).toBe(364 * 3);
 });
 

@@ -37,7 +37,7 @@ const shellEnglish = {
   mdc569f3d8d: "Balance",
   m2c363db2ea: "Top up",
   ma57cfcb842: "Help",
-  m83db2e5d84: "Models and pricing",
+  m105079aa39: "Models and pricing",
   mb94d13a45e: "Profile",
   mdfe0487d70: "Sign-in and security",
   m4b6ded8a7f: "Notifications",
@@ -127,13 +127,14 @@ const wide = {
 
 const phone = {
   ...frame("phone"),
+  ".qmore > .cfnxb": { set: { class: "", "data-shell": "site-nav" } },
   ".pm": styled("sheetStyle", { "data-shell": "popover" }),
   // The space switch is not built here; the bar keeps its place, as it lays out the buttons after it.
   ".gbar > .qbcp": placeholder,
   ".otabs": styled("tabsStyle", { "aria-label": "{{navigation}}", "data-shell": "tabs" }),
   ".otabs > a:not([data-pg])": { set: { ...button, ...expanded("moreOpen") } },
   ...links(".otabs > a", ["ov", "usage", "logs", "keys"]),
-  ...links(".qmi", ["route", "presets", "byok", "bill"]),
+  ...links(".qmi", ["route", "presets", "models", "plugins", "byok", "observe", "bill", "mkeys"]),
 };
 
 // The board styles its tabs only where it lays the page out for a phone (up to 600px), but the console and admin take
@@ -165,13 +166,11 @@ const bell: NonNullable<Region["css"]> = {
 // (css/base.css); the website's bar gives its avatar the same name (site/src/home/topbar.module.css).
 const stays: NonNullable<Region["css"]> = { ".ov .qgav": "view-transition-name:ax-avatar" };
 
-// Besides the drawing's own omissions, what it hides in the personal space it shows: the team and workspace levels and
-// the space switch's menus (O1, #816), and the help menu's models and docs, which moved to the bar (menus above). Left
-// out, they cost the console nothing; the drawing is unchanged.
+// docs/frontend.md:277 calls for the shared navigation panel. The page supplies it in both shells.
 const omitted = [
-  ".qhlp > .pmi:has(.ic-docs)",
-  ".qhlp > .pmi:has(.ic-models)",
-  ".qhlp > .pmd:nth-of-type(2)",
+  ".g11r > .cfnw, .g11r > .tbql",
+  ".qmore .cfnxc",
+  ".qmore > .tbsite, .qmore > .cfnxb:has(+ .cfnx)",
   ".qdrs",
   ".qdr",
   ".kov",
@@ -198,7 +197,11 @@ const shell = (board: string): Region => ({
   before: { bell: ".pw:has(> .ghlp)", ...(board === "AxApp" ? { quick: ".g11r > .pw:first-child" } : {}) },
   // The site's logo, or its initial where the board draws an A; the account menu, which the topbar board redrew and
   // the website shares (AccountMenu in @axiom/ui); on a phone, the website's 模型 ▾, 排行榜 ▾ and 文档 at the end of 更多.
-  slots: { mark: ".glogo .bm", menu: ".qme", ...(board === "AxApp" ? {} : { siteNav: ".qmore .cfnx" }) },
+  slots: {
+    mark: ".glogo .bm",
+    menu: ".qme",
+    ...(board === "AxApp" ? {} : { siteNav: ".qmore > [data-shell=site-nav]" }),
+  },
   english: shellEnglish,
   text: {
     ...(board === "AxApp"

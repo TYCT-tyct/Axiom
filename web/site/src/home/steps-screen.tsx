@@ -27,7 +27,7 @@ const en = { ...wideEn, ...narrowEn };
 // lede says are sample data.
 export function StepsScreen({ wide }: { wide: boolean }) {
   const { t } = useTranslation();
-  const word = useBoardWords(zh, en, { mac86e0f670: ` ${t("script.steps.sample")}` });
+  const word = useBoardWords(zh, en);
   // the base_url the reader is shown is the site's API address, which arrives after the script starts
   const api = useSite().brand?.api_base_url;
   const url = useRef("");

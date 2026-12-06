@@ -177,7 +177,6 @@ export default {
     },
     steps: {
       // after the screen's lede: what the demonstration shows is the board's, not an account's
-      sample: "演示中的 Key、耗时和金额是示例数据。",
       noKey: "还没有Key",
       creating: "创建中",
       created: "已创建",
@@ -192,7 +191,6 @@ export default {
       ok: "OK",
     },
     trust: {
-      sample: "演示中的价格、账单和额度是示例数据。",
       // who is not charged is the billing rule's (docs/domains/billing.md「免单规则」)
       ledgerNote:
         "模型、线路、token、金额一条一条记下，能按Key筛选，能导出CSV。没有内容交到你手里就失败的请求，不收模型用量。",

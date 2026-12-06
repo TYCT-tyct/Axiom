@@ -109,7 +109,7 @@ function elementAttrs(el: Element, state: Emitter, fields?: Map<Node | Attr, str
   return attrs.length ? ` ${attrs.join(" ")}` : "";
 }
 
-export function jsx(node: Node, state: Emitter, fields?: Map<Node | Attr, string>): string {
+export function jsx(node: Node, state: Emitter, fields?: Map<Node | Attr, string>, extraChildren = ""): string {
   const replacement = state.replacements.get(node);
   if (replacement !== undefined) return replacement;
   const field = fields?.get(node);
@@ -119,7 +119,7 @@ export function jsx(node: Node, state: Emitter, fields?: Map<Node | Attr, string
   if (["script", "sc-for"].includes(el.localName)) throw new Error(`unsupported region element ${el.localName}`);
   const tag = state.links.has(el) ? "Link" : el.localName;
   const open = `<${tag}${elementAttrs(el, state, fields)}`;
-  const children = [...el.childNodes].map((child) => jsx(child, state, fields)).join("");
+  const children = [...el.childNodes].map((child) => jsx(child, state, fields)).join("") + extraChildren;
   const out = children ? `${open}>${children}</${tag}>` : `${open} />`;
   const hole = state.unless.get(el);
   return hole ? `{!${state.value(hole, "boolean")} && (${out})}` : out;

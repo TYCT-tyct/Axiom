@@ -2,6 +2,7 @@
 /* jscpd:ignore-start */
 import type zh from "./Observe.zh.ts";
 export default {
+  "m63ec276c63": "",
   "mba1902c7c9": "Observability",
   "md498b718b7": "Forward each request’s record to the tools you already use, with no code change.",
   "mebe300b9a4": "See each call’s input, output and timing; good for tuning prompts",

@@ -60,23 +60,25 @@ function tipTextOf(day: YearDay, label: string, currency: string | undefined, fo
 }
 
 function cellRow(cell: YearDrawing["cells"][number]): Cell {
-  const faces = cell.faces ?? { left: "", right: "", top: "" };
+  const faces = cell.faces;
   return {
     key: String(cell.i),
     kind: "1",
     f0: String(cell.i),
-    // the faces' colours reach the polygons through these variables (the manifest's css)
-    f1: `--w: ${cell.week}; --yt: ${cell.fill}; --yl: ${cell.sides.left}; --yr: ${cell.sides.right};`,
+    f1: `--w: ${cell.week};`,
     f2: cell.flat.x,
     f3: cell.flat.y,
     f4: cell.flat.size,
     f5: cell.flat.size,
     f6: "2",
     f7: `fill: ${cell.fill};`,
-    f8: faces.left,
-    f9: faces.right,
-    f10: "t",
-    f11: faces.top,
+    children: faces && (
+      <>
+        <polygon fill={cell.sides.left} points={faces.left} />
+        <polygon fill={cell.sides.right} points={faces.right} />
+        <polygon fill={cell.fill} points={faces.top} />
+      </>
+    ),
   };
 }
 
@@ -168,7 +170,6 @@ export function useYear(
       yearTipStyle: tip ? `left: ${Math.max(0, tip.x + 14)}px; top: ${tip.y - 40}px;` : "",
       hideYearRequests: metric !== "requests",
       hideYearSpend: metric !== "spend",
-      hideYearFaces: !towers && mixed === 0,
     },
     tip: tipText,
     text: yearTexts(drawing?.viewBox, totals, currency, format, t),

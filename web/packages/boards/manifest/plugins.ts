@@ -4,6 +4,10 @@ import type { Region } from "../regions.ts";
 // drawn disabled and the function itself is 「待定」; a count would need a per-plugin figure the console API does not
 // give, so none is drawn. The board draws each workspace level's copy and the personal level's shows.
 const english: Record<string, string> = {
+  m63ec276c63: "Coming soon",
+  m83bb86c489: "The plugin switches are not connected yet; for now they only show.",
+  ma7c07ca749:
+    "The gateway accepts web, file-parser, response-healing and context-compression today; any other id returns 400. web is for chat requests only.",
   me806fbbe8e: "Plugins",
   ma781ea3f9d: "This workspace’s ",
   mb89f895e3b: "Which plugins requests carry by default.",

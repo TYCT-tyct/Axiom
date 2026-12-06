@@ -32,7 +32,9 @@ it("draws every path of the figure through the same points as the board", () => 
   expect(ds(svg)).toEqual(ds(board));
   // nothing but the path data changed, and it got shorter
   expect(svg.replace(/ d="[^"]*"/g, "")).toBe(board.replace(/ d="[^"]*"/g, ""));
-  expect(svg.length).toBeLessThan(board.length * 0.7);
+  // The pinned drawing already uses relative coordinates; keep the shipped figure within its previous 326 kB.
+  expect(svg.length).toBeLessThan(326_000);
+  expect(svg.length).toBeLessThanOrEqual(board.length);
 });
 
 it("says the board's script changed shape when the figure's line is gone", () => {

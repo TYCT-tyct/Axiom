@@ -2,6 +2,7 @@
 /* jscpd:ignore-start */
 import type zh from "./Plugins.zh.ts";
 export default {
+  "m63ec276c63": "Coming soon",
   "me806fbbe8e": "Plugins",
   "ma781ea3f9d": "This workspace’s ",
   "mb89f895e3b": "Which plugins requests carry by default.",
@@ -14,6 +15,8 @@ export default {
   "m481acc2c14": "Image generation",
   "mf18a931009": "The model can call an image model to draw",
   "mbade69e420": "Turn one on or off inside a request",
-  "m21afc9dc34": "What a request writes overrides the default here"
+  "m21afc9dc34": "What a request writes overrides the default here",
+  "m83bb86c489": "The plugin switches are not connected yet; for now they only show.",
+  "ma7c07ca749": "The gateway accepts web, file-parser, response-healing and context-compression today; any other id returns 400. web is for chat requests only."
 } satisfies Record<keyof typeof zh, string>;
 /* jscpd:ignore-end */

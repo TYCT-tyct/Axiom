@@ -3,7 +3,7 @@
 import type { Props } from "./FirstScreen.tsx";
 import type en from "./FirstScreen.en.ts";
 export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {}, text: {lede: t("m0d0cee5072"),
-signIn: t("m980e5e70bd"),
+signIn: t("mcaf724c6bd"),
 signInHref: "#",
 docsHref: "#"},  });
 /* jscpd:ignore-end */

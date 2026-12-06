@@ -2,7 +2,7 @@
 /* jscpd:ignore-start */
 import type zh from "./Shell.zh.ts";
 export default {
-  "me4caeeb097": "",
+  "me63abb0c86": "",
   "m15dec50795": "Personal",
   "m5ce662ac8d": "Account settings",
   "md041c02e58": "Search pages and keys, or type a command",

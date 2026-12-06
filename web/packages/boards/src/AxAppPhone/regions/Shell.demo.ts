@@ -3,5 +3,5 @@
 import type { Props } from "./Shell.tsx";
 import type en from "./Shell.en.ts";
 export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {}, text: {lang: "zh-CN",
-frameStyle: "height: 844px;"}, mark: "A", menu: t("me4caeeb097"), siteNav: "", });
+frameStyle: "height: 844px;"}, mark: "A", menu: t("me63abb0c86"), siteNav: "", });
 /* jscpd:ignore-end */

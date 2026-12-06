@@ -2,7 +2,7 @@
 /* jscpd:ignore-start */
 export default {
   "m660c2c2cea": "三步，从注册到第一个请求",
-  "mac86e0f670": "用你现在的SDK，只改两行配置。",
+  "m626d9702e9": "用你现在的SDK，只改两行配置。 演示中的 Key、耗时和金额是示例数据。",
   "mcaf724c6bd": "注册，获取API key",
   "md006830a9e": "查看文档",
   "m099fc1e8b6": "创建Key",

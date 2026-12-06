@@ -3,7 +3,7 @@
 import type zh from "./Prefs.zh.ts";
 export default {
   "m616df9ed2a": "SystemLightDark",
-  "m82b209f47c": "ChineseEnglish",
+  "m9937e365aa": "",
   "m81fb7d7fa9": "China Standard Time (UTC+8)",
   "m1b19ed56b6": "ComfortableCompact",
   "m81e531c3b1": "Appearance and language",

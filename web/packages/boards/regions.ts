@@ -35,13 +35,13 @@ export type Region = {
   // Content the page adds that the drawing leaves out, by prop name: placed before the first element each selector
   // names. Left out, it draws nothing.
   before?: Record<string, string>;
-  repeats?: Record<string, string>;
+  repeats?: Record<string, string | { selector: string; appendChildren: true }>;
   text?: Record<string, string>;
   attributes?: Record<string, { selector: string; attribute: string }>;
   // What the product needs on an element that the drawing leaves out, by selector (a root included): another tag, where
   // "link" renders the router link the page passes as `link`; attributes set, whose values may hold {{holes}}; and
   // unless, a boolean hole that leaves the element out while true.
-  elements?: Record<string, { tag?: string; set?: Record<string, string>; unless?: string }>;
+  elements?: Record<string, { tag?: string; set?: Record<string, string | null>; unless?: string }>;
   classes?: Record<string, string[]>;
   english?: Record<string, string>;
   // Markup an engine inserts into the region at run time (the connect screen's figure, an SVG fetched and parsed into

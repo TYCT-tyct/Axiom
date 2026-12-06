@@ -68,7 +68,8 @@ const modelsEnglish: Record<string, string> = {
 const stepsEnglish: Record<string, string> = {
   md006830a9e: "Read the docs",
   m660c2c2cea: "Three steps from sign-up to your first request",
-  mac86e0f670: "Keep the SDK you use now and change two lines of configuration.",
+  m626d9702e9:
+    "Keep the SDK you use now and change two lines of configuration. The key, timings and amounts in the demo are sample data.",
   mcaf724c6bd: "Sign up and get an API key",
   m099fc1e8b6: "Create key",
   md44e9b3d3b: "Name",
@@ -92,7 +93,8 @@ const trustEnglish: Record<string, string> = {
   m9b68aa6c7d: "Before production, settle these first",
   m27dffa08b5: "Before production, ",
   mc6aef08746: "settle these first",
-  m90a20e4359: "Whose route it is, how you are charged, and what to do when a key leaks.",
+  m473789b9d5:
+    "Whose route it is, how you are charged, and what to do when a key leaks. The prices, bill and limit in the demo are sample data.",
   md3a84a17e9: "Input / million tokens",
   mb770360c59: "Official",
   m376cbd8cfc: "Third party",

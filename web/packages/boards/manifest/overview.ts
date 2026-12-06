@@ -6,6 +6,8 @@ const overviewEnglish = {
   mba00f96381: "Retried on another route",
   m053461ce86: "Success",
   mfea405f9b0: "Overview",
+  m4e509cd35b: "Site announcements",
+  m2cea1d1d31: " New",
   m569c43d6cc: "Copy Base URL",
   mc7b62164df: "New key",
   m02e9734a51: "Spent this month",
@@ -76,7 +78,8 @@ const overviewRepeats = (year: boolean) => ({
   liveBars: ".qlvbars > i",
   ...(year
     ? {
-        yearCells: ".yrsv > g[data-i]",
+        // The board creates tower faces at runtime. Append the page’s per-day polygons only while the grid rises.
+        yearCells: { selector: ".yrsv > g[data-i]", appendChildren: true as const },
         yearMonths: ".yrsv > text.mo",
         yearWeekdays: ".yrsv > text.wd",
       }
@@ -105,6 +108,8 @@ const overviewText = (year: boolean) => ({
   liveAxis: ".qlvx span",
   ...(year ? { yearRequests: ".yrR", yearSpend: ".yrC" } : { yearRequests: ".yrTot" }),
 });
+
+const announcementCard = ".qcard:has(> [data-announcements])";
 
 // The team workspaces' views, the key-limit strip and the budget stay out (#816, O23; the budget waits for the
 // guardrails). The chart's currency axis goes because the board writes ¥ in its CSS; the page's money comes from the
@@ -137,15 +142,16 @@ function overviewRegion(board: string): Region {
       liveDot: { selector: ".qlvd", attribute: "class" },
       ...(year ? { yearViewBox: { selector: ".yrsv", attribute: "viewBox" } } : {}),
     },
+    before: { announcements: announcementCard },
     ...(year ? { slots: { yearTip: ".yrtip" } } : {}),
     elements: {
+      // docs/frontend.md:28 uses the account’s unread count. The live disclosure takes the demo card’s place.
+      [announcementCard]: { unless: "liveAnnouncements" },
       ".qleg": { unless: "hideForecast" },
       ".qlvx span:nth-child(2)": { set: { style: "{{liveMidStyle}}" } },
       ...(year
         ? {
             ".yrR": { unless: "hideYearRequests" },
-            // Flat, the cells' three faces would all be empty: they exist only while the grid is rising or risen.
-            ".yrsv > g[data-i] > polygon": { unless: "hideYearFaces" },
             ".yrC": { unless: "hideYearSpend" },
             ".yrtip": { set: { class: "qtip yrtip {{yearTipCls}}", style: "{{yearTipStyle}}" } },
           }
@@ -158,11 +164,8 @@ function overviewRegion(board: string): Region {
       ".ov .qlvx span": "white-space:nowrap",
       ".ov .qlvd.bad": "background:color-mix(in srgb,var(--bad) 14%,transparent)",
       ".ov .qlvd.bad i": "background:var(--bad);animation:none",
-      // The towers' faces take the colours the page gives each day (--yl, --yr, --yt on its group); the board's own
-      // script painted them one by one.
-      ".ov .qyr .yrsv polygon:nth-of-type(1)": "fill:var(--yl)",
-      ".ov .qyr .yrsv polygon:nth-of-type(2)": "fill:var(--yr)",
-      ".ov .qyr .yrsv polygon.t": "fill:var(--yt)",
+      // React appends the top face last; give it the same hover outline as the board's flat square.
+      ".ov .qyr .yrsv g:hover polygon:last-child": "stroke:var(--t1);stroke-width:1px;vector-effect:non-scaling-stroke",
     },
     english: year ? overviewEnglish : { ...overviewEnglish, ...phoneYearEnglish },
   };

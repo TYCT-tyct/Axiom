@@ -3,7 +3,7 @@
 import type zh from "./Steps.zh.ts";
 export default {
   "m660c2c2cea": "Three steps from sign-up to your first request",
-  "mac86e0f670": "Keep the SDK you use now and change two lines of configuration.",
+  "m626d9702e9": "Keep the SDK you use now and change two lines of configuration. The key, timings and amounts in the demo are sample data.",
   "m990d2e8e40": "Sign up and create a key",
   "m40981b6b53": "After signing up, create a key in the console. One key per project keeps its limits and its bill apart from the rest.",
   "m099fc1e8b6": "Create key",

@@ -4,14 +4,13 @@ import type { Props } from "./Route.tsx";
 import type en from "./Route.en.ts";
 export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {}, text: {title: t("mb9670c85a4"),
 notice: t("m54341b67f3"),
-listTitle: t("m223b24b821"),
-listHint: t("m2a60026a5f"),
-colName: t("m223b24b821"),
-colLayer: t("m6320b4a872"),
-colRules: t("mfd198d22ce"),
-colKeys: t("mcd1c07b148"),
-colVersion: t("m0f4371a7a9")}, description: t("m2ab93e3755"), create: "", sortHeading: t("m495d02a865"),rows: {presets0: [{ key: "0", kind: "0", f0: "preset",f1: "false",f2: "",f3: "qkn",f4: "button",f5: "0",f6: "preset",f7: t("mf940739d4d"),f8: "mut",f9: t("mb770360c59"),f10: "",f11: "qsd ok",f12: t("m296de0e31f"),f13: "r num",f14: t("mf55252e7da"),f15: "r num",f16: "99.99%",f17: "r",f18: t("mbe5bdd33a5") },
-{ key: "1", kind: "0", f0: "preset",f1: "false",f2: "",f3: "qkn",f4: "button",f5: "0",f6: "preset",f7: t("ma9ef9e0623"),f8: "mut",f9: t("m376cbd8cfc"),f10: "",f11: "qsd ok",f12: t("m296de0e31f"),f13: "r num",f14: t("m9d029bd063"),f15: "r num",f16: "99.96%",f17: "r",f18: t("m4113faff49") },
-{ key: "2", kind: "0", f0: "preset",f1: "false",f2: "",f3: "qkn",f4: "button",f5: "0",f6: "preset",f7: t("m03667795a2"),f8: "mut",f9: t("m376cbd8cfc"),f10: "",f11: "qsd ok",f12: t("m296de0e31f"),f13: "r num",f14: t("m9c1e885e8f"),f15: "r num",f16: "99.82%",f17: "r",f18: t("mbbf4f33047") },
-{ key: "3", kind: "0", f0: "preset",f1: "false",f2: "",f3: "qkn",f4: "button",f5: "0",f6: "preset",f7: t("mc390b4e5b1"),f8: "mut",f9: t("m376cbd8cfc"),f10: "",f11: "qsd warn",f12: t("mefe09e7ac6"),f13: "r num",f14: t("m97f979871d"),f15: "r num",f16: "98.70%",f17: "r",f18: t("m53b0eaf669") }]} });
+listTitle: t("mf1de1e2621"),
+listHint: t("m130722930c"),
+colName: t("md44e9b3d3b"),
+colLayer: t("m9b6a4a82e3"),
+colRules: t("m1123245d1b"),
+colKeys: t("m051faaf8d2"),
+colVersion: t("m5f76b2bf82")}, description: t("m2ab93e3755"), create: t("ma61bc16ca0"), sortHeading: t("m495d02a865"),rows: {presets0: [{ key: "0", kind: "0", f0: "preset",f1: "false",f2: "",f3: "qkn",f4: "button",f5: "0",f6: "preset",f7: t("m2588b5b9ba"),f8: "mut",f9: t("mde22e38ae9"),f10: "",f11: "qsd ok",f12: t("m910887705c"),f13: "r num",f14: t("m4f8406a269"),f15: "r num",f16: "3",f17: "r",f18: "12" },
+{ key: "1", kind: "0", f0: "preset",f1: "false",f2: "",f3: "qkn",f4: "button",f5: "0",f6: "preset",f7: t("m8d51f1de90"),f8: "mut",f9: "cheapest",f10: "",f11: "qsd ok",f12: t("m910887705c"),f13: "r num",f14: t("m7329942583"),f15: "r num",f16: "0",f17: "r",f18: "4" },
+{ key: "2", kind: "0", f0: "preset",f1: "false",f2: "",f3: "qkn",f4: "button",f5: "0",f6: "preset",f7: t("m3f2b3ef4f4"),f8: "mut",f9: "prod-strict",f10: "",f11: "qsd ok",f12: t("m6c2eb6ceec"),f13: "r num",f14: t("m93d7f49607"),f15: "r num",f16: "2",f17: "r",f18: "3" }]} });
 /* jscpd:ignore-end */

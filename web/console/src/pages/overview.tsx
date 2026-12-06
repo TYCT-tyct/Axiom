@@ -21,7 +21,7 @@ export { warmOverview as warm } from "./overview-data";
 // The console's overview is the board's Overview slice (#747). The Shell slice that carries the board's frame and its
 // page padding lands in its own change; until then the page keeps the frame classes the slice's CSS scopes itself with.
 // When the shell replaces layout.tsx, the wrapper and the padding go with it. The year card is drawn by the slice from
-// the page's rows (overview-year-view.ts); the phone board has its own, smaller year card, which the console leaves out.
+// the page's rows (overview-year-view.tsx); the phone board has its own, smaller year card.
 export default function Overview() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -47,6 +47,7 @@ export default function Overview() {
   const desktopT = (key: keyof typeof DesktopZH) => labels(key) ?? (english ? DesktopEN[key] : DesktopZH[key]);
   const phoneT = (key: keyof typeof PhoneZH) => labels(key) ?? (english ? PhoneEN[key] : PhoneZH[key]);
   const values = {
+    liveAnnouncements: true,
     copyBase,
     nkx: () => void navigate({ to: "/keys" }),
     go_usage: () => void navigate({ to: "/usage" }),
@@ -63,6 +64,7 @@ export default function Overview() {
       {copy === "failed" ? <CopyFailure apiBase={data.apiBase} t={t} /> : null}
       {wide ? (
         <DesktopOverview
+          announcements={<Announcements />}
           t={desktopT}
           values={{ ...values, ...year.values }}
           text={text}
@@ -71,6 +73,7 @@ export default function Overview() {
         />
       ) : (
         <PhoneOverview
+          announcements={<Announcements />}
           t={phoneT}
           values={values}
           text={{ ...data.text, ...phoneYear.text }}
@@ -79,7 +82,6 @@ export default function Overview() {
       )}
       <DailySpend rows={data.dayTable} month={format.monthLabel(data.period.month)} t={t} />
       <ErrorLinks list={data.errorList} t={t} />
-      <Announcements />
     </PageFrame>
   );
 }

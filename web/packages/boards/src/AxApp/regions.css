@@ -403,7 +403,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qbci b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .ov .qbcs{margin:0 2px;font-size:16px;font-weight:400;color:var(--t3);opacity:0.55}
 .ov .qbct{padding:0 6px;font-size:14px;font-weight:500}
-.ov .qbcw{animation:qbcIn var(--d-base) var(--ease-in-water) 250ms both}
+.ov .qbcw{animation:qbcIn var(--d-base) var(--ease-in-water) 200ms both}
 .ov .wsk0 .qbcw .qbci{animation:qbcA var(--d-base) var(--ease-in-water) both}
 .ov .wsk1 .qbcw .qbci{animation:qbcB var(--d-base) var(--ease-in-water) both}
 @keyframes qbcIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
@@ -561,6 +561,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qpid{display:inline-flex;align-items:center;height:20px;margin-left:8px;padding:0 6px;border-radius:6px;vertical-align:1px;background:var(--hover);font-size:12px;font-weight:400;color:var(--t2)}
 .ov .qdsth{display:flex;align-items:center;justify-content:flex-start;gap:10px}
 .ov .qdsm{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:8px;background:var(--hover);box-shadow:inset 0 0 0 var(--bw) var(--line);font-size:12px;font-weight:500;color:var(--t1)}
+.ov .qnote2{margin:4px 2px 0;font-size:12px;line-height:18px;color:var(--t3)}
 .ov .qkeyt td .qra{width:14px;height:14px;color:var(--t3)}
 @container ov (max-width: 600px){.ov .qtbl .phx{display:none}
 .ov .qtbl th,.ov .qtbl td{padding:0 8px}
@@ -587,6 +588,10 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .pg-security .qpg.p-security{display:block}
 .ov .pg-notify .qpg.p-notify{display:block}
 .ov .pg-prefs .qpg.p-prefs{display:block}
+.ov details[data-announcements]{padding:16px 20px}
+.ov details[data-announcements] summary{cursor:pointer;font-size:14px;color:var(--t1)}
+.ov details[data-announcements] [data-unread]{color:var(--accentT)}
+.ov .qsw[disabled]{opacity:.45;pointer-events:none}
 .ov .wa0 .wv:not(.w0){display:none!important}
 .ov .wa1 .wv:not(.w1){display:none!important}
 .ov .wa2 .wv:not(.w2){display:none!important}
@@ -657,7 +662,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qyr .yrsv{display:block;width:100%;height:auto;overflow:visible;cursor:pointer}
 .ov .qyr .yrsv text{fill:var(--t2);font-size:12px}
 .ov .qyr .yrsv g.pre{opacity:.5}
-.ov .qyr .yrsv g:hover rect,.ov .qyr .yrsv g:hover .t{stroke:var(--t1);stroke-width:1px;vector-effect:non-scaling-stroke}
+.ov .qyr .yrsv g:hover rect{stroke:var(--t1);stroke-width:1px;vector-effect:non-scaling-stroke}
 .ov .qyrlg{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:12px;font-size:12px;line-height:18px;color:var(--t2)}
 .ov .qyrlg i{width:10px;height:10px;border-radius:2px}
 .ov .qyrlg i.bad{margin-left:12px;background:var(--bad)}
@@ -1133,19 +1138,6 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .stb .stbid code{font-family:'Axiom Mono','Axiom CJK',monospace}
 .ov .stb .stbid button{all:unset;color:var(--t2);cursor:pointer}
 .ov .stb .stbid button:hover{color:var(--t1)}
-.ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst){position:relative;pointer-events:none;overflow:hidden}
-.ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst) > *{visibility:hidden}
-.ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst)::before{content:'';position:absolute;left:20px;top:20px;width:min(34%,160px);height:12px;border-radius:6px;background:var(--sk);animation:stPulse 1.4s var(--ease-tide) infinite alternate}
-.ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst)::after{content:'';position:absolute;left:20px;right:20px;top:52px;bottom:16px;
-  background:linear-gradient(to bottom,var(--sk) 0 8px,transparent 8px) 0 0 / 100% 96px repeat-y,
-             linear-gradient(to bottom,var(--sk) 0 8px,transparent 8px) 0 32px / 72% 96px repeat-y,
-             linear-gradient(to bottom,var(--sk) 0 8px,transparent 8px) 0 64px / 48% 96px repeat-y;
-  -webkit-mask:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);mask:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);
-  animation:stPulse 1.4s var(--ease-tide) .2s infinite alternate}
-.ov .pstL .qpg :is(.tmk > button,.qdst)::after{top:44px;background:linear-gradient(var(--sk),var(--sk)) 0 0 / 48% 20px no-repeat,linear-gradient(var(--sk),var(--sk)) 0 32px / 30% 8px no-repeat}
-@keyframes stPulse{from{opacity:.55}to{opacity:1}}
-.ov .pstIn .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst) > *{animation:stFade var(--d-base) var(--ease-in-water) both}
-@keyframes stFade{from{opacity:0}}
 .ov{--sk:color-mix(in srgb,var(--t1) 7%,transparent)}
 @container ov (max-width: 600px){.ov .stb{padding:56px 8px 64px}}
 .ov .qhr.pyh{min-width:260px;gap:10px;align-self:center}
@@ -1219,6 +1211,8 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qpg > *{animation:fxIn var(--d-base) var(--ease-in-water) backwards}
 .ov .qpg > :nth-child(2){animation-delay:40ms}
 .ov .qpg > :nth-child(3){animation-delay:80ms}
+.ov .qpg > :nth-child(4){animation-delay:120ms}
+.ov .qpg > :nth-child(5){animation-delay:160ms}
 @keyframes fxIn{from{opacity:0;transform:translateY(8px)}}
 .ov :is(.ppinw.bad,.nkin.bad,textarea.bad){animation:fxShake var(--d-base) var(--ease-in-water)}
 @keyframes fxShake{0%,100%{transform:none}25%{transform:translateX(-4px)}60%{transform:translateX(3px)}85%{transform:translateX(-1px)}}
@@ -1268,6 +1262,47 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .tmv table th:nth-child(4){padding-right:24px}}
 .ov .qhlp .fnext{margin-left:auto;width:14px;height:14px;fill:none;stroke:var(--t3);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}
 .ov .qhlp .pmi:has(.qsd) .fnext{margin-left:8px}
+.ov .phn .qme{width:auto}
+.ov .phn .gbar :is(.glogo,.qbcp,.gsi,.ghlp,.qgav){position:relative}
+.ov .phn .gbar :is(.glogo,.qbcp,.gsi,.ghlp,.qgav)::before{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:44px;transform:translateY(-50%)}
+.ov .phn .gbar .glogo::before{left:-16px}
+.ov .phn .gbar .qgav::before{right:-10px}
+.ov .phn :is(.qseg,.tseg) button::before{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+@container ov (max-width: 1100px){.ov .gbar.g11{grid-template-columns:minmax(0,1fr) minmax(160px,240px) max-content}
+.ov .g11 .gsr kbd{display:none}}
+@keyframes axFade{ from { opacity:0 } }
+.ov .qpg{ animation:axFade var(--d-base) var(--ease-in-water) both}
+.ov .axsel{ position:absolute;top:0;left:0;pointer-events:none;opacity:0;transition:opacity var(--d-base) var(--ease-in-water)}
+.ov .qsl > .qpn > .axsel{ right:0;height:34px;border-radius:8px;background:var(--selected) }
+.ov .fxt.out{ transition:transform var(--d-hover) var(--ease-out-water),opacity var(--d-hover) var(--ease-out-water)}
+.ov .cold .sbar .ni > .nl,.ov .cold .scol .nl{ transition:opacity var(--d-base) var(--ease-in-water),transform var(--d-base) var(--ease-in-water)}
+.ov .cold .sbar .ni:hover > .nl,.ov .cold .scol:hover .nl{ transition:opacity var(--d-hover) var(--ease-in-water) 80ms,transform var(--d-hover) var(--ease-in-water) 80ms}
+.ov .qlvd i{ animation-duration:3s}
+.ax .btn:where(.board.ax.ov, .board.ax.ov *),.ov .ib{ transition-property:background-color,color,box-shadow,opacity,transform;transition-duration:var(--d-hover),var(--d-hover),var(--d-hover),var(--d-hover),var(--d-base);transition-timing-function:var(--ease-in-water),var(--ease-in-water),var(--ease-in-water),var(--ease-in-water),var(--ease-tide)}
+.ax .btn:active:where(.board.ax.ov, .board.ax.ov *),.ov .ib:active{ transform:scale(.975);transition-duration:var(--d-press)}
+.ax .ic-help :is(.a2,.a3):where(.board.ax.ov, .board.ax.ov *){ transform-box:view-box;transform-origin:10px 10px }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-mail .a2:where(.board.ax.ov, .board.ax.ov *){ transform:translateY(1px) }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-report :is(.a2,.a3):where(.board.ax.ov, .board.ax.ov *){ transform:translateY(-1px) }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-help :is(.a2,.a3):where(.board.ax.ov, .board.ax.ov *){ transform:rotate(-14deg) }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-search .a1:where(.board.ax.ov, .board.ax.ov *){ transform:rotate(-12deg) }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-chev .a1:where(.board.ax.ov, .board.ax.ov *){ transform:translateY(1px) }
+.ov .pstL .qpg{ --skc:color-mix(in srgb,var(--t1) 7%,var(--cardBg,var(--page))) }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail){ pointer-events:none;text-decoration:line-through var(--skc)!important;text-decoration-thickness:.62em!important;text-decoration-skip-ink:none!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) *,.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) *::before,.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) *::after{ color:transparent!important;-webkit-text-fill-color:transparent;caret-color:transparent;background-color:transparent!important;background-image:none!important;animation:none!important;transition:none!important}
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :not(span,em,i,small,sub,sup,s,u,code,kbd,abbr,time,mark){ text-decoration:line-through var(--skc)!important;text-decoration-thickness:.62em!important;text-decoration-skip-ink:none!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) *::before,.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) *::after{ visibility:hidden!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) ::placeholder{ color:transparent!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) .qbig *{ font-size:inherit!important;vertical-align:baseline!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(svg,img,canvas,.qav,.adav){ background-color:var(--skc)!important;border-radius:6px }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(svg,.qlvbars,.adcb,.adplx,.adhbt,.adrtbar,.adring,.qlvd) *{ visibility:hidden!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(.qlvbars,.adcb,.adplx,.adhbt,.adrtbar){ background-color:var(--skc)!important;border-radius:8px }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(.adring,.qlvd){ background-color:var(--skc)!important;border-radius:50% }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(i,s):empty{ background-color:var(--skc)!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(.on,.cur,[aria-selected="true"],[aria-checked="true"],[aria-pressed="true"]){ box-shadow:inset 0 0 0 var(--bw,.5px) var(--line2,var(--line))!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) > *{ animation:axBreath 2.4s var(--ease-tide) infinite!important}
+@keyframes axBreath{ 0%,100% { opacity:1 } 50% { opacity:.6 } }
+.ov .pstIn .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) > *{ animation:axFade var(--d-base) var(--ease-in-water) both}
+@container ov (max-width: 600px){.ov input:not([type=checkbox]):not([type=radio]):not([type=range]),.ov textarea,.ov select{font-size:16px !important}}
 .ov .pyd .pyerr [role=status]{color:var(--t2)}
 @container ov (min-width: 601px){.ov .lgl{display:grid;column-gap:12px}.ov .lgl > *{grid-column:1/-1}.ov .lgw .lgl > :is(.lgh,.lgr){grid-template-columns:subgrid}}
 @container ov (min-width: 1101px){.ov .lgl{grid-template-columns:92px 88px minmax(0,1.3fr) minmax(0,1fr) 92px 64px 64px 112px minmax(92px,max-content)}}
@@ -1280,9 +1315,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qlvx span{white-space:nowrap}
 .ov .qlvd.bad{background:color-mix(in srgb,var(--bad) 14%,transparent)}
 .ov .qlvd.bad i{background:var(--bad);animation:none}
-.ov .qyr .yrsv polygon:nth-of-type(1){fill:var(--yl)}
-.ov .qyr .yrsv polygon:nth-of-type(2){fill:var(--yr)}
-.ov .qyr .yrsv polygon.t{fill:var(--yt)}
+.ov .qyr .yrsv g:hover polygon:last-child{stroke:var(--t1);stroke-width:1px;vector-effect:non-scaling-stroke}
 .ov .p-route .qseg[data-unset="true"] > i{opacity:0}
 .ov .p-route .qstr:disabled{cursor:default;opacity:.6;background:none}
 .ov .p-route .qsw:disabled{cursor:default;opacity:.6}

@@ -4,6 +4,7 @@ import { boardEngines, boardNames, engineNames } from "../packages/boards/catalo
 import { regions } from "../packages/boards/regions.ts";
 import { boardProps, pinBoard, readBoard } from "../packages/boards/source.ts";
 import { csp, exportComponent } from "./boards/csp.ts";
+import { productEngine } from "./boards/engine-patches.ts";
 import { normalizeEngineMotion, normalizeMotion } from "./boards/motion.ts";
 import { sharedRegionCSS, uniqueSelectors } from "./boards/region-css.ts";
 import { collectMarkup, convertRegion, type SheetCollector } from "./boards/regions.ts";
@@ -152,8 +153,9 @@ async function outputs(input = inputRoot, names: readonly string[] = boardNames)
 `;
   for (const name of engineNames) {
     const raw = readFileSync(join(input, `${name}.js.txt`), "utf8");
-    const adapted = csp(raw);
-    const imports = adapted === raw ? "" : 'import { boardHTML, boardCSS } from "../dom.ts";\n';
+    const engine = productEngine(name, raw);
+    const adapted = csp(engine);
+    const imports = adapted === engine ? "" : 'import { boardHTML, boardCSS } from "../dom.ts";\n';
     result[`engines/${name}.js`] =
       `${marker}\n/* jscpd:ignore-start */\n${imports}${normalizeEngineMotion(adapted)}\nexport {};\n/* jscpd:ignore-end */\n`;
   }

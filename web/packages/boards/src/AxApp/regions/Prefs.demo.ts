@@ -2,5 +2,5 @@
 /* jscpd:ignore-start */
 import type { Props } from "./Prefs.tsx";
 import type en from "./Prefs.en.ts";
-export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {},  look: t("m616df9ed2a"), language: t("m82b209f47c"), zone: t("m81fb7d7fa9"), icons: "", density: t("m1b19ed56b6"), });
+export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {},  look: t("m616df9ed2a"), language: t("m9937e365aa"), zone: t("m81fb7d7fa9"), icons: "", density: t("m1b19ed56b6"), });
 /* jscpd:ignore-end */

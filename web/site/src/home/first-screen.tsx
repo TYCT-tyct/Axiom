@@ -18,7 +18,8 @@ export function FirstScreen() {
       t={(key) => t(`board.${key}`)}
       text={{
         lede: opened(words.lede),
-        signIn: opened(words.signInForKey),
+        // docs/frontend.md:162 keeps the first screen’s entry on sign-in for every registration mode.
+        signIn: t("script.bed.join.signIn"),
         signInHref: links.signIn,
         docsHref: links.docs,
       }}

@@ -17,7 +17,7 @@ const en = { ...wideEn, ...narrowEn };
 // on the board's own figures, which the lede says are sample data.
 export function TrustScreen({ wide }: { wide: boolean }) {
   const { t } = useTranslation();
-  const word = useBoardWords(zh, en, { m90a20e4359: ` ${t("script.trust.sample")}` });
+  const word = useBoardWords(zh, en);
   const { setStage, stage, values, entered } = useScript(start, { t: (w) => t(`script.trust.${w}`) });
   useFitFrame(stage, !wide);
   const Region = wide ? Wide : Narrow;

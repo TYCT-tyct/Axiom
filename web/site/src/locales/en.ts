@@ -156,7 +156,6 @@ export default {
       emptyBody: "Once they are, the models and their routes show here.",
     },
     steps: {
-      sample: "The key, timings and amounts in the demo are sample data.",
       noKey: "No key yet",
       creating: "Creating",
       created: "Created",
@@ -171,7 +170,6 @@ export default {
       ok: "OK",
     },
     trust: {
-      sample: "The prices, bill and limit in the demo are sample data.",
       ledgerNote:
         "Model, route, tokens and amount are recorded request by request, can be filtered by key and exported as CSV. A request that fails before any output reaches you is not charged for model usage.",
       inUse: "In use",

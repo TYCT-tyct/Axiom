@@ -2,5 +2,5 @@
 /* jscpd:ignore-start */
 import type { Props } from "./Plugins.tsx";
 import type en from "./Plugins.en.ts";
-export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {},  badge: "", code: "\"plugins\": [{ \"id\": \"web\" }, { \"id\": \"code\", \"enabled\": false }]", });
+export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {},  badge: t("m63ec276c63"), code: "\"plugins\": [{ \"id\": \"web\" }, { \"id\": \"response-healing\", \"enabled\": false }]", });
 /* jscpd:ignore-end */

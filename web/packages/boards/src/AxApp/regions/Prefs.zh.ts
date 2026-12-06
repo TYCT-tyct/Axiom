@@ -2,7 +2,7 @@
 /* jscpd:ignore-start */
 export default {
   "m616df9ed2a": "跟随系统浅色深色",
-  "m82b209f47c": "中文English",
+  "m9937e365aa": "简体中文",
   "m81fb7d7fa9": "中国标准时间（UTC+8）",
   "m1b19ed56b6": "舒展紧凑",
   "m81e531c3b1": "外观和语言",
