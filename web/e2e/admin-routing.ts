@@ -148,6 +148,13 @@ const sourceClasses = ["official", "cloud", "relay"].map((slug, position) => ({
   updated_at: at,
 }));
 
+// The presets a scene puts in place of the mocked ones, with the platform's default among them.
+export function useRoutingPresets(state: AdminState, presets: Preset[], platformDefault: string) {
+  const routing = routingOf(state);
+  routing.presets = presets;
+  routing.defaults = new Map([["platform", { preset_id: platformDefault, version: 1 }]]);
+}
+
 // The classes a scene puts in place of the three built-in ones, as one that shows the board's own does.
 const classesOf = new WeakMap<AdminState, Schemas["SourceClass"][]>();
 export function useSourceClasses(state: AdminState, classes: Schemas["SourceClass"][]) {

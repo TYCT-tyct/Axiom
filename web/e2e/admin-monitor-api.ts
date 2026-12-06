@@ -95,6 +95,13 @@ function buckets(window: "1h" | "24h", now: number, quiet: boolean): Bucket[] {
   });
 }
 
+// The lines and the calls of the window a scene that shows the board's own upstreams answers with instead.
+type Lines = { calls: number; lines: Schemas["MonitorLine"][] };
+const boardLines = new WeakMap<AdminState, Lines>();
+export function useMonitorLines(state: AdminState, lines: Lines) {
+  boardLines.set(state, lines);
+}
+
 function getMonitor({ query, state }: Ctx<"/api/admin/v1/reports/monitor", "get">) {
   const window = query.get("window") === "24h" ? ("24h" as const) : ("1h" as const);
   const now = Date.now();
@@ -130,7 +137,8 @@ function getMonitor({ query, state }: Ctx<"/api/admin/v1/reports/monitor", "get"
           { error_kind: "upstream_error", upstream: true, calls: Math.max(0, failures - 1) },
           { error_kind: "invalid_request", upstream: false, calls: Math.min(1, failures) },
         ],
-    lines: [
+    ...boardLines.get(state),
+    lines: boardLines.get(state)?.lines ?? [
       {
         supplier_id: first?.supplier.id ?? "",
         group_id: first?.groups[0]?.id ?? "",
@@ -157,7 +165,7 @@ function listCredentials({ query, state }: Ctx<"/api/admin/v1/supplier-credentia
     .filter((detail) => !supplier || detail.supplier.id === supplier)
     .flatMap((detail) => detail.credentials.map((credential) => ({ ...credential, supplier_id: detail.supplier.id })))
     .filter((credential) => !wanted || credential.status === wanted)
-    .map((credential, at) => ({ ...credential, in_flight: at === 0 ? credential.max_concurrency : 1 }));
+    .map((credential, at) => ({ in_flight: at === 0 ? credential.max_concurrency : 1, ...credential }));
   return ok({ data: credentials, next_cursor: null });
 }
 

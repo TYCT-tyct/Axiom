@@ -1,8 +1,10 @@
 import type { AdminState } from "./admin-data.ts";
 import { useExchangeRates } from "./admin-finance-api.ts";
 import { type Schemas, tierId, uuid } from "./admin-fixtures.ts";
+import { useMonitorLines } from "./admin-monitor-api.ts";
 import { useBoardPrices } from "./admin-pricing.ts";
-import { useSourceClasses } from "./admin-routing.ts";
+import { useRoutingPresets, useSourceClasses } from "./admin-routing.ts";
+import { addSupplierTypes } from "./admin-supply.ts";
 import { type BoardData, boardNow } from "./design-admin-data.ts";
 
 // The AxAdmin board's demo data (its script's AD) for the upstream, model, routing, pricing and plugin pages, put into
@@ -181,4 +183,218 @@ export function boardPrices(state: AdminState, ad: BoardData) {
       ]),
     ),
   });
+}
+
+type BoardGroup = { g: string; r: number };
+type BoardSupplier = {
+  id: string;
+  name: string;
+  kind: string;
+  way?: string;
+  fmt?: string;
+  origin: string;
+  acct: string;
+  cur: string;
+  bal: string;
+  days: number | null;
+  st: string;
+  gr?: BoardGroup[];
+  ven?: string;
+};
+type BoardLine = { id: string; sup: string; group: string; on: boolean; ok: number | null; share: number };
+type BoardKey = {
+  ref: string;
+  line: string;
+  conc: number;
+  used: number;
+  rpm: number;
+  now: number;
+  at: string;
+  bad?: string;
+};
+type BoardEndpoint = { model: string; line: string; fmt: string[]; on: boolean };
+
+// The board's systems and vendors as the API names an adapter, with the name the types list gives each.
+const boardKinds: Record<string, { kind: string; name: string }> = {
+  "new-api": { kind: "newapi", name: "New API" },
+  sub2api: { kind: "sub2api", name: "Sub2API" },
+  自定义接口: { kind: "compatible", name: "Custom API" },
+  deepseek: { kind: "deepseek", name: "DeepSeek" },
+  openai: { kind: "openai", name: "OpenAI" },
+  vertex: { kind: "vertex", name: "Vertex AI" },
+  bedrock: { kind: "bedrock", name: "AWS Bedrock" },
+};
+const kindOf = (supplier: BoardSupplier) =>
+  (boardKinds[supplier.ven ?? ""] ?? boardKinds[supplier.kind] ?? boardKinds["new-api"]) as {
+    kind: string;
+    name: string;
+  };
+const modeOf = (supplier: BoardSupplier): Schemas["SupplierMode"] =>
+  supplier.way === "cloud" ? "cloud" : supplier.way === "custom" ? "direct" : "relay";
+const supplierStatus = (st: string): Schemas["SupplierStatus"] =>
+  st === "paused" ? "paused" : st === "setup" ? "connecting" : "active";
+
+// The board's balance as the account's own: "¥8,420.50" is 8420.50 of a unit worth one yuan, "$1,284.20" of one worth a
+// dollar; an account the board does not read a balance of has none.
+function nativeBalance(supplier: BoardSupplier) {
+  if (!/^[¥$]/.test(supplier.bal)) return {};
+  return { balance_native: supplier.bal.replaceAll(/[^\d.]/g, ""), unit_value: "1" };
+}
+
+// boardUpstreams puts the board's upstream accounts (上游) in place of the mocked ones: each with its groups, the lines
+// taken in among them, their keys and the models they serve, and the last day's calls of each line in the monitor, so
+// the list, an account's page, the keys and the pages that name lines hold what the board draws. A line's calls are
+// its share of a hundred thousand, its failures what its success leaves of them.
+// An account's own page reads the first: first names the board's account to put there.
+export function boardUpstreams(state: AdminState, ad: BoardData, first?: string) {
+  boardCatalog(state, ad);
+  const listed = rows<BoardSupplier>(ad, "sup");
+  const suppliers = first ? [...listed.filter((s) => s.id === first), ...listed.filter((s) => s.id !== first)] : listed;
+  const lines = rows<BoardLine>(ad, "lines");
+  const keys = rows<BoardKey>(ad, "upk");
+  const endpoints = rows<BoardEndpoint>(ad, "ep");
+  addSupplierTypes(
+    state,
+    [...new Map(suppliers.map((s) => [kindOf(s).kind, { ...kindOf(s), mode: modeOf(s) }])).values()].filter(
+      (type) => !["newapi", "openai", "compatible"].includes(type.kind),
+    ),
+  );
+  const supplierId = (id: string) => uuid(2, suppliers.findIndex((s) => s.id === id) + 1);
+  const groupId = (line: BoardLine) => uuid(3, lines.indexOf(line) + 1);
+  state.suppliers = suppliers.map((supplier, i): Schemas["SupplierDetail"] => {
+    const own = lines.filter((line) => line.sup === supplier.id);
+    const relay = modeOf(supplier) === "relay";
+    const groups: Schemas["SupplierGroup"][] = relay
+      ? (supplier.gr ?? []).map((group, g) => {
+          const line = own.find((l) => l.group === group.g);
+          return {
+            id: line ? groupId(line) : uuid(3, 1000 + i * 20 + g),
+            upstream_ref: group.g,
+            name: group.g,
+            ratio: String(group.r),
+            selected: Boolean(line),
+            present: true,
+            ...(line ? { codename: group.g, key_state: "ready" as const } : {}),
+          };
+        })
+      : own.map((line) => ({
+          id: groupId(line),
+          upstream_ref: line.group,
+          name: line.group,
+          ratio: "1",
+          selected: true,
+          present: true,
+          codename: line.group,
+          key_state: "ready" as const,
+        }));
+    const lineOf = (id: string) => own.find((line) => line.id === id);
+    return {
+      supplier: {
+        id: uuid(2, i + 1),
+        name: supplier.name,
+        kind: kindOf(supplier).kind,
+        mode: modeOf(supplier),
+        ...(supplier.way === "custom" ? { api_format: "openai" as const } : {}),
+        origin: supplier.origin,
+        upstream_account: supplier.acct,
+        native_unit: supplier.cur === "USD" ? "usd" : "quota",
+        settlement_currency: supplier.cur,
+        status: supplierStatus(supplier.st),
+        ...nativeBalance(supplier),
+        ...(supplier.days === null ? {} : { balance_days: supplier.days }),
+      },
+      groups,
+      credentials: keys.flatMap((key, k) => {
+        const line = lineOf(key.line);
+        return line
+          ? [
+              {
+                id: uuid(4, k + 1),
+                group_id: groupId(line),
+                upstream_key_ref: key.ref,
+                status: key.bad ? ("rejected" as const) : ("active" as const),
+                max_concurrency: key.conc,
+                requests_per_minute: key.rpm,
+                created_at: new Date(`2026-${key.at}T09:00:00+08:00`).toISOString(),
+                in_flight: key.used,
+                requests_last_minute: key.now,
+              },
+            ]
+          : [];
+      }),
+      unbound_keys: [],
+      endpoints: endpoints.flatMap((endpoint, e) => {
+        const line = lineOf(endpoint.line);
+        const model = state.models.find((m) => m.slug.endsWith(`/${endpoint.model}`));
+        return line && model
+          ? [
+              {
+                id: uuid(9, e + 1),
+                group_id: groupId(line),
+                model_id: model.id,
+                upstream_name: endpoint.model,
+                formats: endpoint.fmt as Schemas["ModelFormat"][],
+                cost_state: "known" as const,
+                enabled: endpoint.on,
+              },
+            ]
+          : [];
+      }),
+    };
+  });
+  useMonitorLines(state, {
+    calls: 100_000,
+    lines: lines
+      .filter((line) => line.share > 0)
+      .map((line) => {
+        const calls = line.share * 1000;
+        return {
+          supplier_id: supplierId(line.sup),
+          group_id: groupId(line),
+          calls,
+          failures: Math.round(calls * (1 - (line.ok ?? 100) / 100)),
+        };
+      }),
+  });
+}
+
+type BoardPreset = {
+  n: string;
+  slug: string;
+  scope: string;
+  ver: number;
+  def: boolean;
+  rules: [string, string[]][];
+  used: number;
+  st: string;
+};
+
+// boardPresets puts the board's presets (路由, 预设) in place of the mocked ones, over the board's upstreams so their
+// lines have names. A preset's first rule is its line order, named by each line's codename; the board's rules for other
+// models are model rules of the preset's own.
+export function boardPresets(state: AdminState, ad: BoardData) {
+  boardUpstreams(state, ad);
+  const lines = rows<BoardLine>(ad, "lines");
+  const codename = (letter: string) => lines.find((line) => line.id === letter)?.group ?? letter;
+  const presets = rows<BoardPreset>(ad, "presets").map((preset, i): Schemas["RoutingPreset"] => {
+    const [first, ...more] = preset.rules;
+    return {
+      id: uuid(16, i + 1),
+      scope: preset.scope === "平台" ? "platform" : "site",
+      slug: preset.slug,
+      name: preset.n,
+      revision: preset.ver,
+      version: preset.ver,
+      rules: {
+        default: {},
+        advanced: { order: (first?.[1] ?? []).map(codename) },
+        ...(more.length ? { rules: more.map(([model]) => ({ model })) } : {}),
+      } as Schemas["RoutingRules"],
+      disabled: preset.st === "已停用",
+      keys: preset.used,
+      created_at: boardNow.toISOString(),
+      updated_at: boardNow.toISOString(),
+    };
+  });
+  useRoutingPresets(state, presets, uuid(16, rows<BoardPreset>(ad, "presets").findIndex((p) => p.def) + 1));
 }
