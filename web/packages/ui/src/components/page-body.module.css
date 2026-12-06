@@ -62,9 +62,9 @@
     margin: -2px -16px -4px;
   }
 
-  /* The head's buttons are 42 tall on the board's phone (.ad-p .qph .btn). */
+  /* The head's buttons are 44 tall on the board's phone (.ad-p .qph .btn). */
   .root > [data-page-head] > div:last-child :is(button, a):not([aria-label]) {
-    min-height: 42px;
+    min-height: 44px;
   }
 
   /* The phone's bar names the page (AdminShell), so its heading stays for screen readers only, and a head that is only
