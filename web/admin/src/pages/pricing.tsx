@@ -17,7 +17,7 @@ import { openCount, waitingOf } from "../pricing/standing";
 import { publicationsQuery } from "../queries";
 import { usePageScope } from "../setting-rows";
 import { TabbedPage, useTabs } from "../tabbed-page";
-import ExchangeRates from "./exchange-rates";
+import ExchangeRates, { useAddInHead } from "./exchange-rates";
 
 // The policy tab's rows are registered settings (settings-registry.ts), in the settings' words.
 export const messages = {
@@ -81,6 +81,7 @@ export default function Pricing() {
   const search = useSearch({ from: "/app/pricing" });
   const tab: "prices" | "rules" | "rates" | "policy" = search.tab ?? "prices";
   const manage = can(useSession(), "pricing.manage");
+  const addInHead = useAddInHead();
   const platform = usePageScope("platform");
   // What is being edited is the rule with this ID as the page has it now; the dialog is the rules tab's.
   const [editing, setEditing] = useState<string | null>(null);
@@ -107,15 +108,18 @@ export default function Pricing() {
       tabs={tabs}
       scope={tab === "policy" ? platform : undefined}
       actions={
-        <Actions
-          tab={tab}
-          manage={manage}
-          waiting={waiting.length}
-          onNewRule={() => setEditing(newRule)}
-          onPreview={() => setPreviewing(true)}
-          onAddRate={() => setAddingRate(true)}
-          onPublishAll={() => setPublishingAll(true)}
-        />
+        // A phone's head holds nothing on the rates tab, so it takes no room above the tabs (useAddInHead).
+        tab === "rates" && !(manage && addInHead) ? undefined : (
+          <Actions
+            tab={tab}
+            manage={manage}
+            waiting={waiting.length}
+            onNewRule={() => setEditing(newRule)}
+            onPreview={() => setPreviewing(true)}
+            onAddRate={() => setAddingRate(true)}
+            onPublishAll={() => setPublishingAll(true)}
+          />
+        )
       }
     >
       {tab === "prices" ? (

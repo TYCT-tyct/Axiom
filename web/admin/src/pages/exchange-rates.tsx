@@ -3,11 +3,12 @@ import { can, useErrors, useSession } from "@axiom/app";
 import { Dialog } from "@axiom/boards/ds";
 import {
   ActionButton,
+  boardMedia,
   Card,
-  Cluster,
   DataState,
   EmptyState,
   Field,
+  LinkButton,
   LoadMore,
   Select,
   Sparkline,
@@ -15,6 +16,7 @@ import {
   Table,
   Td,
   Text,
+  useBoardMedia,
   useFormat,
 } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -37,6 +39,14 @@ const samePair = (a: Pair, b: Pair) => a.base === b.base && a.quote === b.quote;
 const kinds = ["initial", "adjustment", "correction"] as const;
 const pairName = ({ base, quote }: Pair) => `${base} / ${quote}`;
 
+const phone = boardMedia("(max-width: 599px)");
+
+// Whether 添加汇率 sits in the page's head: a phone's head would push the tabs down, where the board has none, so there
+// it follows the cards.
+export function useAddInHead() {
+  return !useBoardMedia(phone);
+}
+
 // ExchangeRates is the pricing page's tab of the rates costs in a foreign currency are turned into the site's with. The
 // page's head holds 添加汇率 (adding), which opens the dialog until it closes (onAdded).
 export default function ExchangeRates({
@@ -49,6 +59,7 @@ export default function ExchangeRates({
   const { t } = useTranslation();
   const manage = can(useSession(), "pricing.manage");
   const query = useQuery(exchangeRatesQuery);
+  const addInHead = useAddInHead();
   const [chosen, setPanel] = useState<Panel>();
   const panel = chosen ?? (adding ? ({ kind: "add" } as const) : undefined);
   const close = () => {
@@ -65,6 +76,13 @@ export default function ExchangeRates({
       >
         {({ data }) => <Rates rows={data} manage={manage} open={setPanel} />}
       </DataState>
+      {manage && query.isSuccess && !addInHead ? (
+        <div>
+          <ActionButton variant="pri" icon="plus" onClick={() => setPanel({ kind: "add" })}>
+            {t("exchangeRates.add")}
+          </ActionButton>
+        </div>
+      ) : null}
       {panel?.kind === "history" ? <History pair={panel.pair} onClose={close} /> : null}
       {panel?.kind === "add" ? <EditRate onClose={close} /> : null}
       {current ? <EditRate live={current} onClose={close} /> : null}
@@ -93,19 +111,14 @@ function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (p
               source: sourceName(t, row.source),
             })}
             actions={
-              <Cluster gap={8}>
-                <ActionButton size="sm" onClick={() => open({ kind: "history", pair: row })}>
-                  {t("exchangeRates.history")}
+              manage ? (
+                <ActionButton size="sm" onClick={() => open({ kind: "edit", pair: row })}>
+                  {t("exchangeRates.edit")}
                 </ActionButton>
-                {manage ? (
-                  <ActionButton size="sm" onClick={() => open({ kind: "edit", pair: row })}>
-                    {t("exchangeRates.edit")}
-                  </ActionButton>
-                ) : null}
-              </Cluster>
+              ) : undefined
             }
           >
-            <Recent rate={row} read={read} />
+            <Recent rate={row} read={read} onHistory={() => open({ kind: "history", pair: row })} />
           </Card>
         );
       })}
@@ -116,9 +129,9 @@ function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (p
 const recentCount = 10;
 
 // Recent is the rate in large figures beside the line of the pair's last ten versions, read the same way, and under
-// them how many versions the line has and their lowest and highest. The line waits for the history, and says nothing
-// when it could not be read.
-function Recent({ rate, read }: { rate: Rate; read: ReturnType<typeof way> }) {
+// them how many versions the line has, 历史 for every version with its reason, and their lowest and highest. The line
+// and the range wait for the history, and say nothing when it could not be read.
+function Recent({ rate, read, onHistory }: { rate: Rate; read: ReturnType<typeof way>; onHistory: () => void }) {
   const { t } = useTranslation();
   const history = useInfiniteQuery(exchangeHistoryQuery({ base: rate.base, quote: rate.quote }));
   const versions = (history.data?.pages[0]?.data ?? [])
@@ -140,17 +153,20 @@ function Recent({ rate, read }: { rate: Rate; read: ReturnType<typeof way> }) {
           />
         ) : null}
       </div>
-      {low && high ? (
-        <div className={s.range}>
-          <span>{t("exchangeRates.recent", { count: versions.length })}</span>
+      <div className={s.range}>
+        <span>
+          {versions.length > 0 ? `${t("exchangeRates.recent", { count: versions.length })} · ` : null}
+          <LinkButton onClick={onHistory}>{t("exchangeRates.history")}</LinkButton>
+        </span>
+        {low && high ? (
           <span>
             {t("exchangeRates.range", {
               low: rateText(low.numerator, low.denominator),
               high: rateText(high.numerator, high.denominator),
             })}
           </span>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </>
   );
 }

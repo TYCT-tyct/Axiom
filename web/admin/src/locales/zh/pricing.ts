@@ -68,6 +68,7 @@ export default {
     method: "算法",
     state: "状态",
     enabled: "启用",
+    updated: "更新时间",
     toggle: "启用“{{target}}”规则",
   },
   target: {

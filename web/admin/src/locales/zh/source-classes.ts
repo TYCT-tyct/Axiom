@@ -9,6 +9,7 @@ export default {
   empty: "还没有来源类别。内置类别应由迁移写入；如果这里是空的，先检查数据库迁移。",
   system: "内置",
   fallback: "回退",
+  updated: "更新时间",
   rulesCount: "{{count}} 条",
   noRules: "没有识别条件",
   matchAll: "全部满足",

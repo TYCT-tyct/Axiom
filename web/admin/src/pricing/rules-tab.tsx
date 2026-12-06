@@ -4,7 +4,7 @@ import { Card, DataState, DataTable, EmptyState, Switch } from "@axiom/ui";
 import { usePrefetchQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Code } from "../parts";
+import { Code, ListTime } from "../parts";
 import { listedModelsQuery, rulesQuery, tiersQuery } from "../queries";
 import { MethodSummary } from "./describe";
 import { PreviewPanel } from "./preview-panel";
@@ -102,6 +102,14 @@ function RulesTable({
           width: 200,
           header: t("pricing.rules.method"),
           cell: (rule) => <MethodSummary method={rule.method} />,
+        },
+        {
+          key: "updated",
+          from: "lg",
+          width: 170,
+          header: t("pricing.rules.updated"),
+          muted: true,
+          cell: (rule) => <ListTime at={rule.updated_at} />,
         },
         {
           key: "enabled",

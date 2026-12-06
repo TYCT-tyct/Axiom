@@ -1,11 +1,23 @@
 import { type AdminSchemas, ApiError, adminApi, unwrapChange, unwrapEmptyChange } from "@axiom/api";
-import { ActionButton, Card, DataState, DataTable, EmptyState, Field, Grid, Tag, Text, TextArea } from "@axiom/ui";
+import {
+  ActionButton,
+  Card,
+  Cluster,
+  DataState,
+  DataTable,
+  EmptyState,
+  Field,
+  Grid,
+  Tag,
+  Text,
+  TextArea,
+} from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, isProblem, type Problem, useSnapshot } from "../change";
-import { Code, Named } from "../parts";
+import { Code, ListTime, Named } from "../parts";
 import { sourceClassesQuery } from "../queries";
 import { ConditionRows, type Rules, readRules } from "../source-class-rules";
 
@@ -94,8 +106,9 @@ export function Classes({
 }
 
 // The board's columns: the recognition order, the name with its English one under it, the slug, how its conditions
-// combine and how many there are. 线路 (the lines of each class) is not here: no operation says which class an endpoint
-// was recognised as. The row opens the editor; 停用 is the one thing a row's own button does.
+// combine and how many there are, then when the class last changed. 线路 (the lines of each class) is not here: no
+// operation says which class an endpoint was recognised as. The row opens the editor; 停用 is the one thing a row's own
+// button does.
 function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: string) => void) {
   return [
     {
@@ -136,17 +149,28 @@ function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: 
           : t("sourceClasses.rulesCount", { count: item.rules.conditions.length }),
     },
     {
-      key: "act",
-      header: "",
+      key: "updated",
+      header: t("sourceClasses.updated"),
       align: "end" as const,
-      cell: (item: Class) =>
-        item.system ? null : (
-          <ActionButton size="sm" onClick={() => onRetire(item.slug)}>
-            {t("sourceClasses.retire")}
-          </ActionButton>
-        ),
+      cell: (item: Class) => <Updated item={item} onRetire={onRetire} />,
     },
   ];
+}
+
+// When a class last changed, and 停用 for one that is not built in: the board's last column is 线路, which no operation
+// can fill.
+function Updated({ item, onRetire }: { item: Class; onRetire: (slug: string) => void }) {
+  const { t } = useTranslation();
+  return (
+    <Cluster gap={12} justify="end">
+      <ListTime at={item.updated_at} />
+      {item.system ? null : (
+        <ActionButton size="sm" onClick={() => onRetire(item.slug)}>
+          {t("sourceClasses.retire")}
+        </ActionButton>
+      )}
+    </Cluster>
+  );
 }
 
 // A class's name with its English one under it, and the tags of a built-in class and of the fallback.
