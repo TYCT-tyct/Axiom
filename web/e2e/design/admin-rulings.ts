@@ -110,8 +110,6 @@ const listScenes = [
   "admin payment-discrepancies",
   "admin audit",
   "admin calls",
-  "admin models",
-  "admin model-authors",
 ];
 
 const planCards = (scene: string): Ruling[] => [
@@ -252,14 +250,6 @@ const pageRulings: Ruling[] = [
     "admin calls",
     "AdminCallSummary carries no line, first-token time or token counts (api/admin.yaml:AdminCallSummary): 线路, 首字 and token are left out, and 插件 and 耗时 are the contract's",
   ),
-  headers(
-    "admin models",
-    "ModelSummary carries no context length, capabilities or price (api/admin.yaml:ModelSummary): 上下文, 能力 and 售价 are left out, and 状态 and 版本依据 are the product's",
-  ),
-  headers(
-    "admin model-authors",
-    "Author is a slug and a name (api/admin.yaml:Author): no model count, so no 模型 column",
-  ),
   {
     scene: "admin audit",
     basis:
@@ -284,12 +274,6 @@ const pageRulings: Ruling[] = [
     scene: "admin calls",
     basis: "the call log's retention is the gateway setting's, read by a session that may and not by the mocked API",
     board: { selector: ".adtfoot" },
-  },
-  {
-    scene: "admin models",
-    basis:
-      "docs/frontend.md:44: 从公开价目表导入 is the model library's, which shows when its backend is there, beside 新建模型",
-    page: { selector: "#main [data-page-head] > div:last-child > :first-child" },
   },
 ];
 
@@ -331,9 +315,7 @@ export const adminRulings: Ruling[] = [
   ].flatMap(adminFrame),
   ...planCards("admin subscription-plans"),
   ...listScenes.flatMap(listData),
-  ...["admin users", "admin user-accounts", "admin order-batches", "admin audit", "admin calls", "admin models"].map(
-    toolbar,
-  ),
+  ...["admin users", "admin user-accounts", "admin order-batches", "admin audit", "admin calls"].map(toolbar),
   ...["admin user-roles", "admin order-refunds", "admin payment-discrepancies"].map(keptToolbar),
   ...settingsPages.flatMap(settingsFrame),
   ...["admin settings-registration", "admin settings-limits", "admin alert-configuration", "admin settings-agent"].map(

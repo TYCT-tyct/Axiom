@@ -87,6 +87,12 @@ export function startFinance(state: AdminState, data: MockData) {
   });
 }
 
+// useExchangeRates puts rates in place of the fixture's, newest version first within a pair, as a scene that shows the
+// board's own does.
+export function useExchangeRates(state: AdminState, rates: Rate[]) {
+  finance(state).rates = rates;
+}
+
 function finance(state: AdminState) {
   const current = states.get(state);
   if (!current) throw new Error("missing admin finance fixtures");

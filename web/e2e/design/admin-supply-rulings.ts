@@ -1,12 +1,15 @@
 import type { Ruling } from "./rulings.ts";
 
-// The admin's upstream, routing, pricing, plugin and monitor pages against the AxAdmin boards (web/e2e/design-admin.ts).
-// What each page shows of the API is the mocked API's, not the board's demo data; a ruling below names what the board
-// draws that no operation of api/admin.yaml can fill, or what the product keeps that the board has no place for.
+// The admin's upstream, model, routing, pricing, plugin and monitor pages against the AxAdmin boards
+// (web/e2e/design-admin.ts). The scenes hold the board's own demo data (design-admin-data-supply.ts); a ruling below
+// names what the board draws that no operation of api/admin.yaml can fill, or what the product keeps that the board has
+// no place for.
 export const supplyScenes = [
   "admin suppliers",
   "admin upstream-keys",
   "admin supplier",
+  "admin models",
+  "admin model-authors",
   "admin routing-models",
   "admin routing-presets",
   "admin routing-sources",
@@ -24,12 +27,33 @@ const tableData = {
 const strip = { board: ".adkpi", page: "#main section[aria-label]" };
 const head = { board: ".qpa", page: "#main [data-page-head] > div:nth-child(2)" };
 
-const rule = (scene: string, basis: string, where: { board?: string; page?: string }): Ruling => ({
+type Region = { board?: string; page?: string };
+const rule = (scene: string, basis: string, where: Region, more: Partial<Ruling> = {}): Ruling => ({
   scene,
   basis,
   ...(where.board ? { board: { selector: where.board } } : {}),
   ...(where.page ? { page: { selector: where.page } } : {}),
+  ...more,
 });
+
+// A column of the board's table and the page's, at the same place: the board's table takes the page's widths.
+const column = (scene: string, basis: string, board: number, page = board): Ruling =>
+  rule(
+    scene,
+    basis,
+    { board: `.qtw tr > :nth-child(${board})`, page: `#main tr > :nth-child(${page})` },
+    { columns: true },
+  );
+
+// A column of the board's the API cannot fill, taken out of its table, which then takes the page's widths so the rest
+// line up.
+const omitted = (scene: string, basis: string, ...columns: number[]): Ruling =>
+  rule(
+    scene,
+    basis,
+    { board: columns.map((n) => `.qtw tr > :nth-child(${n})`).join(", ") },
+    { omitted: true, columns: true },
+  );
 
 // Form controls are edged in the control's own 1px line, where the boards draw a lighter 0.5px one (docs/frontend.md
 // 「对比度令牌」, --ctl-line).
@@ -39,10 +63,92 @@ const edges = (scene: string): Ruling =>
     page: "#main search label, #main [role=radiogroup]",
   });
 
+// A model's cell: the board gives each model a colour of its demo's, where the catalog has none (the page's square is the
+// line colour the board draws a model without one in), and writes the model's name alone, where its slug is
+// `<author>/<model>` (api/admin.yaml ModelSlug).
+const modelBasis =
+  "a model's slug is `<author>/<model>` (api/admin.yaml ModelSlug), where the board writes the name alone; the board's colour per model is its demo's, and the catalog has none";
+const catalog: Ruling[] = [
+  edges("admin models"),
+  rule("admin models", "docs/frontend.md:44: 从公开价目表导入 is the model library's, beside 新建模型", {
+    page: "#main [data-page-head] > div:last-child > :first-child",
+  }),
+  rule(
+    "admin models",
+    "docs/frontend.md:44: the author is a condition folded behind 更多条件, at the toolbar's end, so the count sits before it",
+    { board: ".adcnt", page: "#main search button, #main search [role=status]" },
+  ),
+  omitted(
+    "admin models",
+    "ModelSummary carries no context length, capabilities or price (api/admin.yaml ModelSummary): 上下文, 能力 and 售价 are left out",
+    3,
+    4,
+    5,
+  ),
+  rule("admin models", `${modelBasis}; a model out of sale is 已下线 (docs/frontend.md:44)`, {
+    board: ".qtw tbody .admdl, .qtw tbody .qtag",
+    page: "#main tbody [class*='_model_']",
+  }),
+  rule("admin models", "the lines are the mocked suppliers' (the scene does not feed the board's upstreams yet)", {
+    board: ".qtw tbody tr > :nth-child(7)",
+    page: "#main tbody tr > :nth-child(4)",
+  }),
+  omitted(
+    "admin model-authors",
+    "Author is a slug and a name (api/admin.yaml Author): no model count, so no 模型 column",
+    3,
+  ),
+  rule(
+    "admin model-authors",
+    "antialias: the board's bold <b> and the page's medium text land a subpixel apart in two names",
+    {
+      board: ".qtw tbody tr:is(:nth-child(2), :nth-child(3)) td:first-child b",
+      page: "#main tbody tr:is(:nth-child(2), :nth-child(3)) td:first-child span",
+    },
+    { glyphs: true },
+  ),
+  rule(
+    "admin model-authors",
+    "docs/frontend.md:189: a name's Chinese outside the admin's own words is not in its subset, and 500 is drawn at 400",
+    { board: ".qtw tbody tr:nth-child(6) td:first-child b", page: "#main tbody tr:nth-child(6) td:first-child span" },
+    { glyphs: true },
+  ),
+];
+
+const pricing: Ruling[] = [
+  omitted(
+    "admin pricing-rules",
+    "docs/frontend.md:45: a rule has no name and its floor is not applied this version, so 规则 and 底线 are not columns",
+    1,
+    5,
+  ),
+  rule(
+    "admin pricing-rules",
+    "the board's first column is 规则, left out, so its 对象 keeps a middle column's padding; and a model's slug is `<author>/<model>` (api/admin.yaml ModelSlug)",
+    { board: ".qtw tr > :nth-child(2)", page: "#main tr > :nth-child(1)" },
+  ),
+  rule(
+    "admin exchange-rates",
+    "a new pair is added from 添加汇率 in the page's head; the board has no way to add one",
+    { page: "#main [data-page-head] > div:last-child" },
+  ),
+  rule(
+    "admin exchange-rates",
+    "历史 lists every version with its reason, beside 设置汇率; the board's card has no place for it",
+    { page: '#main section button:has-text("历史")' },
+  ),
+  rule(
+    "admin pricing-rules",
+    "docs/frontend.md:45: the preview of the stored rules is kept, opened from 预览售价 beside 新建规则",
+    { page: "#main [data-page-head] > div:last-child button:first-child" },
+  ),
+];
+
 const upstreamAccounts =
   "the rows and figures are the mocked API's accounts; the board's per-account avatar, tags, 本月花费 and 24-hour line, and the RMB balance, have no operation to come from (docs/frontend.md:43 待定)";
 
-export const adminSupplyRulings: Ruling[] = [
+// The pages not compared with the board's data yet keep their earlier rulings.
+const earlier: Ruling[] = [
   ...["admin suppliers", "admin upstream-keys", "admin routing-presets", "admin plugins"].map(edges),
   rule("admin suppliers", upstreamAccounts, strip),
   rule("admin suppliers", upstreamAccounts, tableData),
@@ -88,31 +194,11 @@ export const adminSupplyRulings: Ruling[] = [
     { board: ".adtool, .adtc, .qpa", page: "#main search, #main table" },
   ),
   rule(
-    "admin routing-sources",
-    "the classes are the mocked API's; the board's 线路 column has no operation (no endpoint says which class it was recognised as)",
-    { board: ".adtc", page: "#main table" },
-  ),
-  rule(
     "admin pricing",
     "the rows are the mocked publications, costs and margins; PricePublication has no reason, so 变动原因 is not a column (api/admin.yaml PricePublication), and the model's colour dot is the model library's",
     tableData,
   ),
   rule("admin pricing", "the count of waiting prices is the mocked list's", head),
-  rule(
-    "admin pricing-rules",
-    "the rules are the mocked API's; a rule has no name and its limits are not applied (api/admin.yaml PricingConstraints), so 规则 and 底线 are not columns",
-    tableData,
-  ),
-  rule(
-    "admin pricing-rules",
-    "the preview of the stored rules is kept (docs/frontend.md 后台定价); the board has no place for it",
-    { page: "#main section[aria-labelledby]" },
-  ),
-  rule(
-    "admin exchange-rates",
-    "the pairs are the mocked API's; the board's line of the last ten versions is not drawn because a rate is an exact fraction",
-    { board: ".adfx", page: "#main section[aria-labelledby]" },
-  ),
   rule(
     "admin plugins",
     "the figures are the mocked plugin statistics; the board's icon tile has no place in a card head",
@@ -127,6 +213,27 @@ export const adminSupplyRulings: Ruling[] = [
     "the requests are the mocked calls; the list API filters by one plugin, so a plugin switch sits beside 全部 and 失败 (docs/frontend.md 插件)",
     { board: ".adplt, .adcnt", page: "#main table, #main search [role=status]" },
   ),
+];
+
+const routing: Ruling[] = [
+  rule(
+    "admin routing-sources",
+    "docs/frontend.md:189: a name's Chinese outside the admin's own words is not in its subset",
+    { board: ".qtw tbody tr:nth-child(3) .qkn > b", page: "#main tbody tr:nth-child(3) [class*='_name_']" },
+    { glyphs: true },
+  ),
+  column(
+    "admin routing-sources",
+    "the board's 线路 has no operation (no endpoint says which class it was recognised as); the page's last column holds 停用 for a class that is not built in",
+    6,
+  ),
+];
+
+export const adminSupplyRulings: Ruling[] = [
+  ...catalog,
+  ...pricing,
+  ...routing,
+  ...earlier,
   rule("admin monitor", "when the summary was read is this computer's clock", {
     board: ".adfresh",
     page: "#main [data-page-head] > div:nth-child(2) > div:first-child > :not([role=radiogroup])",

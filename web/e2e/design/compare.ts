@@ -117,20 +117,26 @@ function moved(ruling: Ruling, board: Rect[], page: Rect[]): string | undefined 
   return `ruling "${ruling.basis}" excuses glyphs only, but its boxes moved: board ${JSON.stringify(board)}, page ${JSON.stringify(page)}`;
 }
 
-// alignColumns gives the board's table of a columns ruling the widths of the page's: the first row's cells, one for one,
-// in a fixed layout. A table with another count of columns is not the same table, and fails.
+// alignColumns gives the board's table of a columns ruling the widths of the page's: the first row's shown cells, one for
+// one, in a fixed layout. A table with another count of columns is not the same table, and fails.
 async function alignColumns(board: Page, page: Page, ruling: Ruling) {
   const of = (region: Ruling["board"]) => (region && "selector" in region ? region.selector : "");
+  // An omitted column's ruling names no region of the page: its table is the page's first.
   const widths = await page
-    .locator(of(ruling.page))
+    .locator(of(ruling.page) || "#main table")
     .first()
-    .evaluate((cell) => [...(cell.closest("table")?.rows[0]?.cells ?? [])].map((c) => c.getBoundingClientRect().width));
+    .evaluate((cell) =>
+      [...(cell.closest("table")?.rows[0]?.cells ?? [])]
+        .filter((c) => getComputedStyle(c).display !== "none")
+        .map((c) => c.getBoundingClientRect().width),
+    );
   const count = await board
     .locator(of(ruling.board))
     .first()
     .evaluate((cell, widths) => {
       const table = cell.closest("table") as HTMLTableElement;
-      const cells = [...(table.rows[0]?.cells ?? [])];
+      // A column out of the layout (an omitted one, or one a narrow width hides) has no width to take or give.
+      const cells = [...(table.rows[0]?.cells ?? [])].filter((c) => getComputedStyle(c).display !== "none");
       if (cells.length !== widths.length) return cells.length;
       table.style.tableLayout = "fixed";
       cells.forEach((c, i) => {
