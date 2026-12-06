@@ -1,16 +1,5 @@
 import { can, useSession } from "@axiom/app";
-import {
-  ActionButton,
-  Avatar,
-  Cluster,
-  DrawerFacts,
-  DrawerSection,
-  Reminder,
-  StatusDot,
-  Text,
-  TextLink,
-  useFormat,
-} from "@axiom/ui";
+import { ActionButton, DrawerFacts, DrawerSection, StatusDot, Tag, Text, TextLink, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -20,7 +9,7 @@ import { SignInAction } from "../account-actions";
 import { GrantButton } from "../credit-dialog";
 import type { Columns, Format } from "../list-table";
 import { shortId } from "../orders/states";
-import { ListTime, SubLine } from "../parts";
+import { ListTime, Named } from "../parts";
 import { PlatformGrants } from "../platform-grants";
 import { accountQuery } from "../queries";
 import { RowDrawer } from "../row-drawer";
@@ -40,16 +29,11 @@ export function userColumns(t: TFunction, format: Format): Columns<User> {
       key: "user",
       header: t("users.col.user"),
       cell: (user) => (
-        <Cluster>
-          <Avatar name={user.display_name || user.email} size="sm" />
-          <div>
-            <Cluster>
-              {user.display_name || user.email}
-              {signInOff(user) ? <Reminder kind="disabled" /> : null}
-            </Cluster>
-            {user.display_name ? <SubLine>{user.email}</SubLine> : null}
-          </div>
-        </Cluster>
+        <Named
+          name={user.display_name || user.email}
+          tags={signInOff(user) ? <Tag>{t("users.account.signInDisabled")}</Tag> : null}
+          sub={user.display_name ? user.email : undefined}
+        />
       ),
     },
     accountColumn(t),

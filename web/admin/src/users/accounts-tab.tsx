@@ -1,11 +1,11 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Avatar, Cluster, Tag, useFormat } from "@axiom/ui";
+import { Tag, useFormat } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { type Columns, type Format, ListTable } from "../list-table";
-import { SubLine } from "../parts";
+import { Named } from "../parts";
 import { useAddressParam, useSelected } from "../row-drawer";
 import { AccountDrawer } from "./account-drawer";
 import { accountsQuery } from "./account-list";
@@ -22,16 +22,11 @@ function accountColumns(t: TFunction, format: Format): Columns<Account> {
       key: "account",
       header: t("users.col.account"),
       cell: (account) => (
-        <Cluster>
-          <Avatar name={account.name} size="sm" />
-          <div>
-            <Cluster>
-              {account.name}
-              {account.calls_suspended ? <Tag>{t("users.account.pausedTag")}</Tag> : null}
-            </Cluster>
-            <SubLine>{t(`users.account.kind.${account.kind}`)}</SubLine>
-          </div>
-        </Cluster>
+        <Named
+          name={account.name}
+          tags={account.calls_suspended ? <Tag>{t("users.account.pausedTag")}</Tag> : null}
+          sub={t(`users.account.kind.${account.kind}`)}
+        />
       ),
     },
     { key: "tier", header: t("users.col.tier"), from: "sm", cell: (account) => account.tier.name },
@@ -108,6 +103,7 @@ export function AccountsTab() {
         loaded={rows.length}
         columns={accountColumns(t, format)}
         rowKey={(account) => account.id}
+        dim={(account) => account.calls_suspended}
         selected={selected}
         onOpen={(account) => select(account.id)}
         narrowed={Boolean(search) || kind !== "all"}

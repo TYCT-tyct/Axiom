@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { type Columns, ListTable } from "../list-table";
 import { useSelected } from "../row-drawer";
-import { type User, type UserFilter, userFilters, useUserList } from "./user-list";
+import { signInOff, type User, type UserFilter, userFilters, useUserList } from "./user-list";
 
 type Select = ReturnType<typeof useSelected>[1];
 export type Open = {
@@ -58,6 +58,7 @@ export function UserTable({
         selected={selected}
         onOpen={(user) => select(keyOf(user))}
         select={bulk ? { selection, label: (user) => user.display_name || user.email } : undefined}
+        dim={signInOff}
         narrowed={Boolean(q) || filter !== "all"}
         empty={{ title: t("users.empty.title"), body: t("users.empty.body") }}
       />

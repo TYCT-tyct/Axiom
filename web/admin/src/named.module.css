@@ -1,0 +1,34 @@
+/* A list's first cell for a person or an account (the design's .qwc and .qkn): a 24px avatar, then the name over a
+   second line, two 22px lines 2px apart, so the cell is 46px in the table's 52px row. */
+.named {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.named > [aria-hidden] {
+  width: 24px;
+  height: 24px;
+}
+
+.lines {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 22px;
+}
+
+/* A tag sits in the name's line, 8 after it, as the design's tag in its <b> (.adt td .qkn > b > .qtag). */
+.name {
+  font-size: var(--fs14);
+  font-weight: 500;
+}
+
+.name > * {
+  margin-left: 8px;
+}
+
+.sub {
+  font-size: var(--fs12);
+  color: var(--t2);
+}

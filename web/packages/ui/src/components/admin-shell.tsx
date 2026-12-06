@@ -8,7 +8,6 @@ import { Avatar } from "./avatar";
 import { BoardMark, usePreferences } from "./board-shell";
 import { Dialog, SidePanel } from "./dialog";
 import { Glyph, type GlyphName } from "./glyph";
-import { Icon } from "./icon";
 import { NavGroup } from "./nav-group";
 import { Popover } from "./popover";
 import { Segmented } from "./segmented";
@@ -163,7 +162,7 @@ function TopBar(props: AdminShellProps & { phone: boolean }) {
       <div className={s.tools}>
         {props.phone ? (
           <button type="button" className={s.iconButton} aria-label={text.search} onClick={props.onSearch}>
-            <Glyph name="search" />
+            <Glyph name="search" size={20} />
           </button>
         ) : null}
         {props.alerts ? <Bell {...props} alerts={props.alerts} /> : null}
@@ -239,8 +238,8 @@ function Help({
         label={text.help}
         align="end"
         trigger={(trigger) => (
-          <button type="button" {...trigger} className={s.iconButton} aria-label={text.help}>
-            <Glyph name="help" />
+          <button type="button" {...trigger} className={`${s.iconButton} ${s.help}`} aria-label={text.help}>
+            <Glyph name="help" size={20} />
           </button>
         )}
       >
@@ -423,7 +422,7 @@ function Sidebar(props: AdminShellProps & { rail: boolean; settingsOpen: boolean
         aria-label={rail ? text.expand : text.collapse}
         onClick={props.onToggle}
       >
-        <Glyph name="collapse" size={20} />
+        <Glyph name="collapse" />
       </button>
     </aside>
   );
@@ -459,7 +458,7 @@ function MainNav({ groups, settings, link: Link, rail, text }: AdminShellProps &
             <Glyph name={settings.entry.icon} size={20} selected={settings.entry.current} />
             <span className={s.label}>{settings.entry.label}</span>
             <span className={s.chevron}>
-              <Icon name="right" />
+              <Glyph name="chevron" />
             </span>
           </Link>
         </div>
@@ -478,7 +477,7 @@ function SettingsNav({
     <>
       <Link href={settings.backHref} className={classes(s.entry, s.back)}>
         <span className={s.backArrow}>
-          <Icon name="left" />
+          <Glyph name="back" />
         </span>
         <span className={s.label}>{text.back}</span>
       </Link>

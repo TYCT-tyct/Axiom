@@ -70,6 +70,7 @@ export function Tr({
   onOpen,
   selected = false,
   picked = false,
+  dim = false,
 }: {
   children: ReactNode;
   flash?: boolean;
@@ -77,10 +78,18 @@ export function Tr({
   onOpen?: () => void;
   selected?: boolean;
   picked?: boolean;
+  // A row of something that is off (a person who cannot sign in, an account whose calls are paused): its text is muted.
+  dim?: boolean;
 }) {
   return (
     <tr
-      className={classes(flash && s.flash, onOpen && s.open, onOpen && selected && s.current, picked && s.picked)}
+      className={classes(
+        flash && s.flash,
+        onOpen && s.open,
+        onOpen && selected && s.current,
+        picked && s.picked,
+        dim && s.dim,
+      )}
       data-picked={picked || undefined}
       onAnimationEnd={flash ? onFlashEnd : undefined}
       aria-selected={onOpen ? selected : undefined}

@@ -211,6 +211,9 @@ const icons = {
     ["a2 nf cut", "p", "M8 8a2 2 0 0 1 3.9.6c0 1.4-1.9 1.7-1.9 3"],
     ["a3 cut", "c", "10 14.1 .55"],
   ],
+  // The admin board's chevrons (.adcv): what opens further in the sidebar, and its way back.
+  chevron: [["a1 nf", "p", "m8 5.5 4.5 4.5L8 14.5"]],
+  back: [["a1 nf", "p", "M12 5.5 7.5 10l4.5 4.5"]],
   link: [
     ["a1 nf", "p", "M8.5 11.5a3 3 0 0 0 4.25 0l2.5-2.5a3 3 0 0 0-4.25-4.25l-1 1"],
     ["a2 nf", "p", "M11.5 8.5a3 3 0 0 0-4.25 0l-2.5 2.5a3 3 0 0 0 4.25 4.25l1-1"],

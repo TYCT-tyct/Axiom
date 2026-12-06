@@ -70,10 +70,10 @@
   text-overflow: ellipsis;
 }
 
-/* The page's name in a phone's bar. */
+/* The page's name in a phone's bar, 4 in from its 4 after the mark (.ad-p .adbc .qbcb). */
 .title {
   min-width: 0;
-  margin-left: 8px;
+  margin-left: 4px;
   overflow: hidden;
   font-size: var(--fs16);
   font-weight: 500;
@@ -87,10 +87,8 @@
 }
 
 .slash {
-  margin: 0 2px;
-  font-size: var(--fs16);
+  font-size: var(--fs14);
   color: var(--t3);
-  opacity: 0.55;
 }
 
 .logo {
@@ -177,8 +175,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: var(--r8);
@@ -188,9 +186,14 @@
   transition: var(--tx-colour);
 }
 
+/* The bell is the board's 28px .ib; help (.ghlp) and the account (.qgav) are 32. */
+.help,
 .avatar {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
+}
+
+.avatar {
   border-radius: var(--rPill);
 }
 
@@ -216,12 +219,13 @@
 /* The bell's mark: there are unresolved alerts. */
 .ping {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 5px;
+  right: 5px;
   width: 6px;
   height: 6px;
   border-radius: var(--rPill);
   background: var(--bad);
+  box-shadow: 0 0 0 2px var(--page);
   opacity: 0;
   transform: scale(0.4);
   transition: var(--tx-appear);
@@ -387,7 +391,7 @@
 
 /* The rail's names show beside it, outside its box: it is short enough not to scroll. */
 .root[data-rail] .sidebar {
-  padding: 4px 14px 12px;
+  padding: 6px 12px 12px;
   overflow: visible;
 }
 
@@ -543,9 +547,9 @@
   padding: 0;
 }
 
-/* The rail's groups are a thin line apart, closer than the named groups. */
+/* The rail's groups are 8 apart, a thin line at the top of each (nav-group.module.css). */
 .root[data-rail] .nav {
-  gap: 4px;
+  gap: 8px;
 }
 
 .root[data-rail] .fold {
@@ -707,7 +711,7 @@
   .bar {
     grid-template-columns: auto minmax(0, 1fr) auto;
     height: 52px;
-    padding: 0 8px 0 16px;
+    padding: 0 10px 0 16px;
   }
 
   .main {
@@ -721,11 +725,16 @@
     display: block;
   }
 
-  /* 36 to the eye, 44 to the finger (.ad-p .ib and its ::before). */
-  .iconButton,
-  .avatar {
+  /* 36 to the eye, 44 to the finger (.ad-p .ib and its ::before); the account is the board's 28 (.phn .qgav .qav). */
+  .iconButton {
     width: 36px;
     height: 36px;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    margin-left: 2px;
   }
 
   .iconButton::before,
@@ -733,6 +742,10 @@
     content: "";
     position: absolute;
     inset: -4px;
+  }
+
+  .avatar::before {
+    inset: -8px;
   }
 
   .logo {

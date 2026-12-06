@@ -1,11 +1,11 @@
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Avatar, Cluster, DrawerSection, ForbiddenState, Text } from "@axiom/ui";
+import { ActionButton, DrawerSection, ForbiddenState, Text } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Columns, ListTable } from "../list-table";
-import { ListTime, SubLine } from "../parts";
+import { ListTime, Named } from "../parts";
 import { PlatformGrants } from "../platform-grants";
 import { usersQuery } from "../queries";
 import { RowDrawer, useAddressParam, useSelected } from "../row-drawer";
@@ -22,15 +22,7 @@ function roleColumns(t: TFunction, self: string, open: (user: User) => void): Co
     {
       key: "user",
       header: t("users.col.user"),
-      cell: (user) => (
-        <Cluster>
-          <Avatar name={user.display_name || user.email} size="sm" />
-          <div>
-            {user.display_name || user.email}
-            {user.display_name ? <SubLine>{user.email}</SubLine> : null}
-          </div>
-        </Cluster>
-      ),
+      cell: (user) => <Named name={user.display_name || user.email} sub={user.display_name ? user.email : undefined} />,
     },
     {
       key: "roles",
