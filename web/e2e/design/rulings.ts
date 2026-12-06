@@ -318,13 +318,23 @@ export const rulings: Ruling[] = [
     board: { selector: ".p-keys .qkeyt thead th:nth-child(2)" },
     page: { selector: ".p-keys .qkeyt thead th:nth-child(2)" },
   },
-  // The rows are the account the scene signs in as, not the board's demo account: three keys against five, and another
-  // currency, limits, names and times, so the card that holds them differs.
+  // The rows hold the board's own demo keys (design-console-data.ts); what the product writes otherwise is excused.
   {
     scene: "console keys",
-    basis: "G3: the rows are the scene's account keys, not the board's demo keys",
-    board: { selector: ".p-keys .wv.w2 .qcard" },
-    page: { selector: ".p-keys .wv.w2 .qcard" },
+    basis: "the list shows where a key starts and ends (prefix…last4, console parts.tsx), the board its first four",
+    ...both(".p-keys .wv.w2 .qkn > .mut"),
+    glyphs: true,
+  },
+  {
+    scene: "console keys",
+    basis: "G3: a row names its limit's period after the limit (· 每月), which the board leaves out",
+    ...both(".p-keys .wv.w2 .qkm .num > .mut"),
+    columns: true,
+  },
+  {
+    scene: "console keys",
+    basis: "the last use is Intl.RelativeTimeFormat's (43分钟前, keys-data.ts), where the board writes 43 分钟前",
+    ...both(".p-keys .wv.w2 .qkeyt tbody td:nth-child(5)"),
   },
   ...frame.map((ruling) => inScene("console bill", ruling)),
   {

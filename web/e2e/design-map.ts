@@ -14,6 +14,7 @@ import type { MockState } from "./console-data.ts";
 import { consoleSuite, requestPresetPrompts } from "./console-scenes.ts";
 import type { BoardScene } from "./design/board.ts";
 import { adminDesignScenes } from "./design-admin.ts";
+import { boardKeys } from "./design-console-data.ts";
 import type { Suite } from "./scene.ts";
 import { siteSuite } from "./site-scenes.ts";
 
@@ -393,6 +394,16 @@ function lastMonthIn(state: unknown) {
   inYuan(state);
 }
 
+// What a console page's scene puts into the mocked API before the page opens: the board's own demo data where an adapter
+// reads it (design-console-data.ts), and otherwise the scene's account in yuan.
+const consoleAccounts: Record<string, NonNullable<DesignScene["account"]>> = {
+  overview: lastMonthIn,
+  keys: async (state, board) => {
+    inYuan(state);
+    await boardKeys(state as MockState, board as Page, demoTime);
+  },
+};
+
 // The console's pages, each in both languages: [name, the e2e scene, the board's page]. The English scene is the
 // Chinese board put into English (above) against the page in English, with the Chinese scene's rulings.
 const chineseOnly = new Set(["overview", "usage", "bill", "notifications"]);
@@ -427,7 +438,7 @@ const consolePages: DesignScene[] = [
       // both sides in grayscale, as the page's layers and the board's do not get the same subpixel text (the phone's
       // mark); Chinese also unhinted and in the console's faces, as the request presets' scene is
       textRasterization: language === "zh" ? ("unhinted" as const) : ("grayscale" as const),
-      account: name === "overview" ? lastMonthIn : inYuan,
+      account: consoleAccounts[name as string] ?? inYuan,
       prepareComparison: language === "en" ? prepareConsoleEnglish : consoleFaces,
     })),
 );
