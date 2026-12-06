@@ -105,7 +105,6 @@ const keptToolbar = (scene: string): Ruling => ({
 });
 
 const listScenes = [
-  "admin user-roles",
   "admin order-batches",
   "admin order-refunds",
   "admin payment-discrepancies",
@@ -164,13 +163,30 @@ const avatarTint = (scene: string): Ruling => ({
 // is drawn at 400, until the coverage crawl (docs/frontend.md:189). Only the glyphs are excused, each where the board's is.
 const nameGlyphs = (scene: string): Ruling => ({
   scene,
-  basis: "docs/frontend.md:189: a name's Chinese outside the admin's own words is not in its subset, and 500 is drawn at 400",
+  basis:
+    "docs/frontend.md:189: a name's Chinese outside the admin's own words is not in its subset, and 500 is drawn at 400",
   board: { selector: ".qtw tbody .qkn > b" },
   page: { selector: "#main tbody [class*='_name_']" },
   glyphs: true,
 });
 
 const pageRulings: Ruling[] = [
+  avatarTint("admin user-roles"),
+  nameGlyphs("admin user-roles"),
+  {
+    scene: "admin user-roles",
+    basis:
+      "docs/frontend.md:275: a list writes a time older than an hour as 11-23 10:02, where the board writes 今天 10:02",
+    board: { selector: ".qtw tbody tr:nth-child(3) > :nth-child(3)" },
+    page: { selector: "#main tbody tr:nth-child(3) > :nth-child(3)" },
+  },
+  {
+    scene: "admin user-roles",
+    basis:
+      "docs/frontend.md:46: the roles are the built-in ones of the accounts migration, and the viewer does not read the audit log, so it is 只读, not 只读审计",
+    board: { selector: ".qtw tbody tr:nth-child(3) > :nth-child(2)" },
+    page: { selector: "#main tbody tr:nth-child(3) > :nth-child(2)" },
+  },
   {
     scene: "admin user-accounts",
     basis:
@@ -182,7 +198,9 @@ const pageRulings: Ruling[] = [
     scene: "admin user-accounts",
     basis:
       "no rule says when a balance is low (AccountSummary has the balance only), so the product does not tag an account 余额偏低",
-    board: { selector: ".qtw tbody tr:nth-child(6) .qkn .qtag" },
+    // The tag stands a pixel taller than the name's line, so the lines under it sit half a pixel lower on the board.
+    board: { selector: ".qtw tbody tr:nth-child(6) .qkn" },
+    page: { selector: "#main tbody tr:nth-child(6) [class*='_lines_']" },
   },
   avatarTint("admin users"),
   avatarTint("admin user-accounts"),
@@ -305,6 +323,7 @@ export const adminRulings: Ruling[] = [
     "admin alert-events",
     "admin users",
     "admin user-accounts",
+    "admin user-roles",
     "admin subscription-plans",
     ...listScenes,
     ...supplyScenes,

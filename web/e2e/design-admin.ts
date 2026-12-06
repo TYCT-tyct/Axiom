@@ -78,24 +78,6 @@ function boardPlans(state: unknown) {
   }
 }
 
-// The people the board gives platform roles to (林知远 管理员, 陈雨桐 客服, 沈青 只读审计), among the mocked users.
-function boardPeople(state: unknown) {
-  const users = (state as AdminState).users;
-  const grants: [number, string[], number][] = [
-    [0, ["admin"], 0],
-    [1, ["support"], 8],
-    [2, ["viewer"], 160],
-  ];
-  for (const [at, roles, minutes] of grants) {
-    const user = users[at];
-    if (user)
-      Object.assign(user, {
-        platform_roles: roles,
-        last_active_at: new Date(Date.now() - minutes * 60_000).toISOString(),
-      });
-  }
-}
-
 // The paid batches the page asks for are those of its last day, by the page's clock, which a scene fixes at the boards' own
 // "today" (demoTime); the mocked batches are dated by this computer's, so they are moved to the page's day.
 function boardBatches(state: unknown) {
@@ -126,7 +108,7 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
   ["admin alert-events", "alert-events", ["ops", { tab: "alerts" }], "admin/pages/alert-events"],
   ["admin users", "users", ["users", { tab: "users" }], "admin/pages/users", fromBoard(boardUsers)],
   ["admin user-accounts", "user-accounts", ["users", { tab: "accts" }], "admin/pages/users", fromBoard(boardAccounts)],
-  ["admin user-roles", "user-roles", ["users", { tab: "grants" }], "admin/pages/users", boardPeople],
+  ["admin user-roles", "user-roles", ["users", { tab: "grants" }], "admin/pages/users", fromBoard(boardUsers)],
   [
     "admin subscription-plans",
     "subscription-plans",

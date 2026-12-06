@@ -44,9 +44,20 @@ async function rects(page: Page, ruling: Ruling, side: "board" | "page"): Promis
         const range = document.createRange();
         range.selectNodeContents(element);
         const { x, y, width, height } = (text ? range : element).getBoundingClientRect();
-        // An SVG shape's box is its geometry: the stroke reaches half its width beyond it.
-        const reach =
-          element instanceof SVGGraphicsElement ? Number.parseFloat(getComputedStyle(element).strokeWidth) / 2 || 0 : 0;
+        // An SVG shape's box is its geometry: the stroke reaches half its width beyond it. An outer box-shadow (a dot's
+        // ring in the page's colour) paints its spread and blur beyond the box. Glyphs are only their text.
+        const style = getComputedStyle(element);
+        const ring = style.boxShadow.includes("inset")
+          ? []
+          : [...style.boxShadow.matchAll(/(-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px (-?[\d.]+)px/g)].map(
+              ([, x, y, blur, spread]) =>
+                Math.max(Math.abs(Number(x)), Math.abs(Number(y))) + Number(blur) + Number(spread),
+            );
+        const reach = text
+          ? 0
+          : element instanceof SVGGraphicsElement
+            ? Number.parseFloat(style.strokeWidth) / 2 || 0
+            : Math.max(0, ...ring);
         return { x: x - reach, y: y - reach, width: width + 2 * reach, height: height + 2 * reach };
       }),
     ruling.glyphs === true,
