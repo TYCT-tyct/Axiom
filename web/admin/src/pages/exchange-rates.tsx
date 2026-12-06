@@ -8,7 +8,6 @@ import {
   DataState,
   EmptyState,
   Field,
-  Grid,
   LoadMore,
   Select,
   Sparkline,
@@ -80,7 +79,7 @@ function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (p
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <Grid columns={2}>
+    <div className={s.cards}>
       {rows.map((row) => {
         const read = way(row);
         return (
@@ -110,7 +109,7 @@ function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (p
           </Card>
         );
       })}
-    </Grid>
+    </div>
   );
 }
 

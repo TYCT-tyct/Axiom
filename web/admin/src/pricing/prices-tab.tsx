@@ -1,10 +1,11 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Card, Cluster, DataState, DataTable, EmptyState, LinkButton, Text } from "@axiom/ui";
+import { ActionButton, Card, DataState, DataTable, EmptyState, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ModelMark } from "../parts";
 import { listedModelsQuery, previewLimit, publicationsQuery } from "../queries";
 import { Margin, type PreviewRow, Price, usePreview } from "./preview";
 import { PriceDrawer } from "./price-drawer";
@@ -124,15 +125,17 @@ function PricesTable({
       label={t("pricing.publish.title")}
       rows={rows}
       rowKey={publicationKey}
+      onOpen={onOpen}
       columns={[
         {
           key: "model",
           width: 260,
           header: t("pricing.publish.model"),
-          cell: (row) => <ModelCell row={row} name={slugOf(row)} onOpen={() => onOpen(row)} />,
+          cell: (row) => <ModelCell row={row} name={slugOf(row)} />,
         },
         {
           key: "cost",
+          align: "end",
           from: "lg",
           width: 160,
           header: t("pricing.sale.cost"),
@@ -140,14 +143,16 @@ function PricesTable({
         },
         {
           key: "current",
+          align: "end",
           from: "sm",
           width: 160,
           header: t("pricing.sale.current"),
           cell: (row) => <Price compact schedule={row.current_schedule} />,
         },
-        { key: "new", width: 160, header: t("pricing.sale.new"), cell: (row) => <NewPrice row={row} /> },
+        { key: "new", width: 160, align: "end", header: t("pricing.sale.new"), cell: (row) => <NewPrice row={row} /> },
         {
           key: "margin",
+          align: "end",
           from: "lg",
           width: 110,
           header: t("pricing.sale.margin"),
@@ -199,19 +204,19 @@ function NewPrice({ row }: { row: Publication }) {
   );
 }
 
-// A model's name, which opens its price, and the audience when the price is not for everyone.
-function ModelCell({ row, name, onOpen }: { row: Publication; name: string; onOpen: () => void }) {
+// A model as the board draws it, and the audience when the price is not for everyone. The row opens its price.
+function ModelCell({ row, name }: { row: Publication; name: string }) {
   const { t } = useTranslation();
   return (
-    <Cluster gap={8}>
-      <LinkButton label={t("pricing.sale.open", { model: name })} onClick={onOpen}>
-        {name}
-      </LinkButton>
-      {row.audience && row.audience.kind !== "all" ? (
-        <Text as="span" size="sm" tone="faint">
-          {t(`pricing.audience.${row.audience.kind}`)}
-        </Text>
-      ) : null}
-    </Cluster>
+    <ModelMark
+      slug={name}
+      tags={
+        row.audience && row.audience.kind !== "all" ? (
+          <Text as="span" size="sm" tone="faint">
+            {t(`pricing.audience.${row.audience.kind}`)}
+          </Text>
+        ) : null
+      }
+    />
   );
 }

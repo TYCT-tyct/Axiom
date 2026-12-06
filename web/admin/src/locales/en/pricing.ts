@@ -42,7 +42,6 @@ export default {
   },
   sale: {
     empty: "No model can be priced yet",
-    open: "Open the price of {{model}}",
     cost: "Cost",
     current: "Current price",
     new: "New price",

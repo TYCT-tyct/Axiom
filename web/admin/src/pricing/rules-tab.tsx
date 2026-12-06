@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { Card, DataState, DataTable, EmptyState, Switch, Text } from "@axiom/ui";
+import { Card, DataState, DataTable, EmptyState, Switch } from "@axiom/ui";
 import { usePrefetchQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -85,13 +85,14 @@ function RulesTable({
       columns={[
         {
           key: "target",
+          from: "sm",
           width: 240,
           header: t("pricing.rules.target"),
           cell: (rule) => <RuleTarget rule={rule} />,
         },
         {
           key: "audience",
-          from: "lg",
+          from: "sm",
           width: 220,
           header: t("pricing.rules.audience"),
           cell: (rule) => <Audience rule={rule} />,
@@ -123,8 +124,8 @@ function Audience({ rule }: { rule: Rule }) {
   if (tier) return <>{t("pricing.audience.tierNamed", { name: tier.name })}</>;
   return (
     <>
-      <Text as="span">{t(`pricing.audience.${kind}`)}</Text>
-      {id ? <Code>{id}</Code> : null}
+      {t(`pricing.audience.${kind}`)}
+      {id ? <Code>{` ${id}`}</Code> : null}
     </>
   );
 }

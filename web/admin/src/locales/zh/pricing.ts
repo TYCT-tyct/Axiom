@@ -35,7 +35,6 @@ export default {
   tabs: { label: "定价的分页", prices: "售价", rules: "价格规则", rates: "汇率", policy: "定价策略" },
   sale: {
     empty: "还没有可以定价的模型",
-    open: "打开 {{model}} 的售价",
     cost: "成本",
     current: "当前售价",
     new: "新售价",

@@ -311,9 +311,7 @@ test.describe("pricing", () => {
     const low = table.getByRole("row").filter({ hasText: "google/model-2" });
     await expect(low.getByText(zhText("pricing.sale.standing.floor"))).toBeVisible();
     await expect(low.getByRole("button", { name: words("pricing.publish.short") })).toHaveCount(0);
-    await page
-      .getByRole("button", { name: zhText("pricing.sale.open").replace("{{model}}", "google/model-2") })
-      .click();
+    await low.getByRole("button").first().click();
     await expect(drawer(page).getByText(zhText("pricing.sale.floorTitle"))).toBeVisible();
     await drawer(page)
       .getByRole("button", { name: words("pricing.publish.atFloor") })
