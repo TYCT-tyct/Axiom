@@ -4,6 +4,12 @@ import { useTranslation } from "react-i18next";
 import { failureSplit, type Monitor, perMinute, switchRate } from "./monitor";
 import { callsDrill } from "./overview";
 
+// A compact count as the design draws it: the digits big and the language's unit (万, K) small beside them.
+function compactParts(text: string) {
+  const [, value = text, unit] = text.match(/^([\d.,\s]+?)\s*(\D+)$/) ?? [];
+  return unit ? { value, suffix: unit } : { value: text };
+}
+
 // The monitor's six numbers over the window (adk6): requests and tokens a minute, how many failed, how long the first
 // token and the whole answer took, and how often a failed call went on to another line. A time is a median with the
 // 95th percentile as its sub line; a number the window could not measure (no call had it) says so.
@@ -28,7 +34,7 @@ export function Figures({ monitor }: { monitor: Monitor }) {
     {
       key: "tokens",
       label: t("tokensPerMinute"),
-      value: format.compact(tokens.average),
+      ...compactParts(format.compact(tokens.average)),
       note: t("tokensNote"),
     },
     {

@@ -5,6 +5,7 @@ import {
   BarRows,
   boardMedia,
   Card,
+  ChartLegend,
   Cluster,
   LineChart,
   RowList,
@@ -31,10 +32,23 @@ export function RequestsCard({ monitor }: { monitor: Monitor }) {
   const paired = useBoardMedia(phone) && monitor.window === "1h";
   const buckets = paired ? pairCounts(monitor.buckets) : monitor.buckets;
   return (
-    <Card title={label} lede={t(paired ? "requests.per.2m" : `requests.per.${monitor.window}`)}>
+    <Card
+      title={label}
+      lede={t(paired ? "requests.per.2m" : `requests.per.${monitor.window}`)}
+      actions={
+        <ChartLegend
+          head
+          series={[
+            { key: "ok", label: t("requests.ok"), colour: "data" },
+            { key: "failed", label: t("requests.failed"), colour: "bad" },
+          ]}
+        />
+      }
+    >
       <BarChart
         label={label}
         empty={t("requests.empty")}
+        legend={false}
         series={[
           { key: "failed", label: t("requests.failed"), colour: "bad" },
           { key: "ok", label: t("requests.ok"), colour: "data" },
@@ -52,16 +66,29 @@ export function RequestsCard({ monitor }: { monitor: Monitor }) {
 }
 
 // FirstTokenCard is how long the first token took in each minute or hour, the median and the 95th percentile (the
-// board's 首字时间), in milliseconds as the API counts them. A minute or hour in which no call had a first token is a gap
+// board's 首字时间), in seconds as the design writes them (the API counts milliseconds). A minute or hour in which no call had a first token is a gap
 // in the line, never 0 ms; and it keeps the API's own points on a phone too, since two percentiles cannot be merged.
 export function FirstTokenCard({ monitor }: { monitor: Monitor }) {
   const { t } = useTranslation("monitor");
   const label = t("firstTokenChart.title");
   return (
-    <Card title={label} lede={t("firstTokenChart.unit")}>
+    <Card
+      title={label}
+      lede={t("firstTokenChart.unit")}
+      actions={
+        <ChartLegend
+          head
+          series={[
+            { key: "p50", label: t("firstTokenChart.p50"), colour: "data" },
+            { key: "p95", label: t("firstTokenChart.p95"), colour: "data3" },
+          ]}
+        />
+      }
+    >
       <LineChart
         label={label}
         empty={t("requests.empty")}
+        legend={false}
         series={[
           { key: "p95", label: t("firstTokenChart.p95"), colour: "data3" },
           { key: "p50", label: t("firstTokenChart.p50"), colour: "data" },
@@ -69,8 +96,8 @@ export function FirstTokenCard({ monitor }: { monitor: Monitor }) {
         points={(monitor.calls === 0 ? [] : monitor.buckets).map((bucket) => ({
           at: new Date(bucket.at),
           values: {
-            ...(bucket.first_token_ms_p50 === undefined ? {} : { p50: bucket.first_token_ms_p50 }),
-            ...(bucket.first_token_ms_p95 === undefined ? {} : { p95: bucket.first_token_ms_p95 }),
+            ...(bucket.first_token_ms_p50 === undefined ? {} : { p50: bucket.first_token_ms_p50 / 1000 }),
+            ...(bucket.first_token_ms_p95 === undefined ? {} : { p95: bucket.first_token_ms_p95 / 1000 }),
           },
         }))}
         unit="count"
@@ -136,9 +163,11 @@ export function SpreadCard({ monitor }: { monitor: Monitor }) {
   const name = (from: number, to: number | undefined) =>
     to === undefined
       ? t("spread.over", { from: format.number(from) })
-      : t("spread.between", { from: format.number(from), to: format.number(to) });
+      : from === 0
+        ? t("spread.under", { to: format.number(to) })
+        : t("spread.between", { from: format.number(from), to: format.number(to) });
   return (
-    <Card title={t("spread.title")} lede={t("spread.lede")}>
+    <Card title={t("spread.title")}>
       {rows.every((row) => row.share === 0) ? (
         <Text tone="faint">{t("spread.none")}</Text>
       ) : (
