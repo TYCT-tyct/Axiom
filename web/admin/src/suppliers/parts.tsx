@@ -116,9 +116,12 @@ export function ModeFilter({
   values,
   onChange,
   count,
+  unit,
   children,
 }: {
   search: string;
+  // What the count counts, when not rows (the accounts are 个).
+  unit?: string;
   values: ModeFilters;
   onChange: (values: ModeFilters) => void;
   // Absent while the list's total is not known.
@@ -141,7 +144,7 @@ export function ModeFilter({
         onChange: (mode) => onChange({ ...values, mode }),
       }}
       count={count}
-      unit={t("upstream.rows")}
+      unit={unit ?? t("upstream.rows")}
     >
       {children}
     </TableToolbar>

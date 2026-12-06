@@ -1,9 +1,10 @@
 import type { AdminSchemas } from "@axiom/api";
-import { DataTable, PaceBar, Stack, StatusDot, Text, useFormat } from "@axiom/ui";
+import { Cluster, DataTable, PaceBar, Stack, StatusDot, Text } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "../all-suppliers";
 import { useLines } from "../lines";
+import { Code, ListTime } from "../parts";
 import { checkText } from "./credential-dialogs";
 import { ModeText } from "./parts";
 import { credentialName, modeOf } from "./upstream";
@@ -54,12 +55,12 @@ function Use({ label, used, ceiling }: { label: string; used: number; ceiling: n
     );
   }
   return (
-    <span>
+    <Cluster gap={8}>
       <PaceBar label={label} value={used} max={ceiling} width={72} />
-      <Text as="span" size="sm" tone="muted" numeric>
-        {` ${used} / ${ceiling}`}
+      <Text as="span" tone="muted" numeric nowrap>
+        {`${used} / ${ceiling}`}
       </Text>
-    </span>
+    </Cluster>
   );
 }
 
@@ -81,7 +82,6 @@ export function CredentialTable({
   current?: string;
 }) {
   const { t } = useTranslation();
-  const format = useFormat();
   return (
     <DataTable
       label={t("upstream.tabs.keys")}
@@ -89,7 +89,7 @@ export function CredentialTable({
       rowKey={(row) => row.id}
       onOpen={onOpen}
       selected={current}
-      columns={credentialColumns(t, format, (row) => suppliers.get(row.supplier_id ?? ""), lineOf, across)}
+      columns={credentialColumns(t, (row) => suppliers.get(row.supplier_id ?? ""), lineOf, across)}
     />
   );
 }
@@ -101,7 +101,7 @@ function Account({ credential, supplier }: { credential: Credential; supplier?: 
   return (
     <>
       <Text as="span" medium>
-        {credentialName(credential)}
+        <Code>{credentialName(credential)}</Code>
       </Text>
       {supplier ? (
         <Text size="sm" tone="muted">
@@ -114,7 +114,6 @@ function Account({ credential, supplier }: { credential: Credential; supplier?: 
 
 function credentialColumns(
   t: TFunction<"admin">,
-  format: ReturnType<typeof useFormat>,
   supplier: (row: Credential) => Supplier | undefined,
   lineOf: (credential: Credential) => string,
   across: boolean,
@@ -130,7 +129,7 @@ function credentialColumns(
           {
             key: "mode",
             header: t("upstream.keys.col.mode"),
-            from: "md" as const,
+            from: "sm" as const,
             cell: (row: Credential) => {
               const of = supplier(row);
               return of ? <ModeText mode={modeOf(of)} /> : "—";
@@ -138,7 +137,7 @@ function credentialColumns(
           },
         ]
       : []),
-    { key: "line", header: t("upstream.keys.col.line"), cell: (row: Credential) => lineOf(row) },
+    { key: "line", header: t("upstream.keys.col.line"), cell: (row: Credential) => <Code>{lineOf(row)}</Code> },
     {
       key: "concurrency",
       header: t("upstream.keys.col.concurrency"),
@@ -151,7 +150,7 @@ function credentialColumns(
     {
       key: "minute",
       header: t("upstream.keys.col.minute"),
-      from: "xl",
+      from: "lg",
       cell: (row: Credential) => (
         <Use
           label={t("upstream.keys.col.minute")}
@@ -170,7 +169,7 @@ function credentialColumns(
       header: t("upstream.keys.col.added"),
       from: "lg",
       muted: true,
-      cell: (row: Credential) => (row.created_at ? format.dateTimeMinute(new Date(row.created_at)) : "—"),
+      cell: (row: Credential) => <ListTime at={row.created_at} />,
     },
   ] as const;
 }
@@ -182,5 +181,7 @@ export function useSuppliers() {
   const suppliers = new Map(all.map((s) => [s.id, s] as const));
   const lineOf = (credential: Credential) =>
     lines.byGroup.get(credential.group_id)?.name ?? suppliers.get(credential.supplier_id ?? "")?.name ?? "—";
-  return { suppliers, lineOf };
+  // A table names the group alone: its account is in the row's first cell (adGrp).
+  const groupOf = (credential: Credential) => lines.anyGroup.get(credential.group_id) ?? lineOf(credential);
+  return { suppliers, lineOf, groupOf };
 }

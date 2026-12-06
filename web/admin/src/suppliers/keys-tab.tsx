@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, LoadMore, useSession } from "@axiom/app";
-import { ActionButton, Card, EmptyState, Loading, MetricStrip, Text } from "@axiom/ui";
+import { ActionButton, Card, EmptyState, Loading, MetricStrip, Text, useFormat } from "@axiom/ui";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -42,7 +42,7 @@ export default function KeysTab({ credential }: { credential: string | undefined
   const navigate = useNavigate();
   const [filters, setFilters] = useState<ModeFilters>({ q: "", mode: "all" });
   const { list, whole, reading } = useWholeList(filters.mode);
-  const { suppliers, lineOf } = useSuppliers();
+  const { suppliers, lineOf, groupOf } = useSuppliers();
   const rows = list.data?.pages.flatMap((page) => page.data) ?? [];
   const shown = matching(rows, filters.q, suppliers, lineOf);
   const open = (id: string | undefined, replace = false) =>
@@ -53,7 +53,8 @@ export default function KeysTab({ credential }: { credential: string | undefined
   return (
     <Loading pending={reading}>
       {() => (
-        <>
+        // One block, as the board's: the page's gap does not come between the figures, the toolbar and the table.
+        <div>
           {whole && rows.length > 0 ? <Strip rows={rows} suppliers={suppliers} /> : null}
           <ModeFilter search={t("upstream.keys.search")} values={filters} onChange={setFilters} count={count}>
             <TestAll />
@@ -69,7 +70,7 @@ export default function KeysTab({ credential }: { credential: string | undefined
                   <CredentialTable
                     rows={shown}
                     suppliers={suppliers}
-                    lineOf={lineOf}
+                    lineOf={groupOf}
                     across
                     onOpen={(row) => open(row.id)}
                     current={credential}
@@ -89,7 +90,7 @@ export default function KeysTab({ credential }: { credential: string | undefined
               onClose={() => open(undefined)}
             />
           ) : null}
-        </>
+        </div>
       )}
     </Loading>
   );
@@ -165,6 +166,7 @@ const percent = (used: number, of: number) => (of > 0 ? Math.round((used / of) *
 
 function Strip({ rows, suppliers }: { rows: readonly Credential[]; suppliers: ReadonlyMap<string, Supplier> }) {
   const { t } = useTranslation();
+  const format = useFormat();
   const by = (mode: Mode) =>
     rows.filter((row) => {
       const of = suppliers.get(row.supplier_id ?? "");
@@ -191,15 +193,15 @@ function Strip({ rows, suppliers }: { rows: readonly Credential[]; suppliers: Re
         {
           key: "flight",
           label: t("upstream.keys.inFlight"),
-          value: String(used),
-          suffix: `/ ${ceiling}`,
+          value: format.number(used),
+          suffix: `/ ${format.number(ceiling)}`,
           note: t("upstream.keys.inFlightNote", { percent: percent(used, ceiling) }),
         },
         {
           key: "minute",
           label: t("upstream.keys.minute"),
-          value: String(minute),
-          suffix: rpm > 0 ? `/ ${rpm}` : undefined,
+          value: format.number(minute),
+          suffix: rpm > 0 ? `/ ${format.number(rpm)}` : undefined,
           note:
             rpm > 0 ? t("upstream.keys.minuteNote", { percent: percent(minute, rpm) }) : t("upstream.keys.noCeiling"),
         },

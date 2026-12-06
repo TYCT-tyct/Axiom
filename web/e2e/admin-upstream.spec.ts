@@ -44,7 +44,7 @@ test.describe("suppliers", () => {
   // The list's status is a dot (its reason is on the supplier's page); the longest address is what a row may wrap.
   test("the longest address takes two lines in the list and is whole on the title", async ({ page }) => {
     const state = await open(page, "/suppliers", "worst");
-    const host = page.locator("p[title]").filter({ hasText: "a-very-long-host-" }).first();
+    const host = page.locator("[title]").filter({ hasText: "a-very-long-host-" }).first();
     await expect(host).toBeVisible();
     expect(await host.getAttribute("title")).toBe(state.suppliers[0]?.supplier.origin);
     const lines = await host.evaluate(
