@@ -1,15 +1,6 @@
 import { ApiError } from "@axiom/api";
-import { AdminCard, AdminSegment } from "@axiom/boards/ds";
-import {
-  ChipField,
-  DataState,
-  NumberField,
-  PresetRecommended,
-  SecretField,
-  SelectBox,
-  Switch,
-  TextBox,
-} from "@axiom/ui";
+import { AdminCard, AdminSegment, PresetRecommended } from "@axiom/boards/ds";
+import { ChipField, DataState, NumberField, SecretField, SelectBox, Switch, TextBox } from "@axiom/ui";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -48,6 +39,7 @@ export function SettingsCard({
   note,
   items,
   lines,
+  preset,
   layout = "rows",
   children,
 }: {
@@ -62,6 +54,7 @@ export function SettingsCard({
   items?: number;
   lines?: number;
   // A card of a table is flush, its rows reaching the card's edges.
+  preset?: boolean;
   layout?: "rows" | "flush";
   children: ReactNode;
 }) {
@@ -78,7 +71,7 @@ export function SettingsCard({
     <CardIdContext.Provider value={id}>
       <AdminCard
         id={id}
-        flush={layout === "flush"}
+        layout={preset ? "preset" : layout}
         title={title}
         lede={lede}
         actions={actions}

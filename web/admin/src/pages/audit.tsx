@@ -1,4 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
+import { CellTitle } from "@axiom/boards/ds";
 import { IdText, Mono, Text, Tooltip } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
@@ -7,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { AuditDrawer } from "../audit-drawer";
 import { useEventLabel } from "../audit-events";
 import { AuditExactFilters } from "../audit-filters";
-import { type Actors, actors, auditMatches } from "../audit-search";
+import { type Actors, actors, auditMatches, auditTarget } from "../audit-search";
 import { type Columns, ListTable, useMoreConditions } from "../list-table";
 import { emptyOf } from "../loaded-search";
 import en from "../locales/en/audit";
@@ -57,7 +58,7 @@ export default function Audit() {
   );
   return (
     <>
-      <PageBody title={t("shell.nav.audit")}>
+      <PageBody route="audit" title={t("shell.nav.audit")}>
         <ListTable<Entry, Actors>
           label={t("shell.nav.audit")}
           unit={t(audit.hasNextPage ? "audit.unitLoaded" : "audit.unit")}
@@ -94,9 +95,7 @@ function Action({ entry }: { entry: Entry }) {
   const label = useEventLabel()(entry.action);
   return (
     <>
-      <Text as="span" medium>
-        {label.text}
-      </Text>
+      <CellTitle>{label.text}</CellTitle>
       {label.raw ? (
         <Text as="div" size="sm" tone="faint">
           <Mono>{label.raw}</Mono>
@@ -134,12 +133,10 @@ function useColumns(): Columns<Entry> {
       key: "target",
       header: t("audit.col.target"),
       from: "sm",
-      cell: (entry) =>
-        entry.target_id ? (
-          <Tooltip text={[entry.target_kind, entry.target_id].filter(Boolean).join(" ")} width={160} />
-        ) : (
-          "—"
-        ),
+      cell: (entry) => {
+        const target = auditTarget(entry);
+        return target ? <Tooltip text={target} /> : "—";
+      },
     },
     {
       key: "reason",

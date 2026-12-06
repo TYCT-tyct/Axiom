@@ -473,7 +473,7 @@ function MoreSheet({ groups, settings, link, text, onClose }: AdminShellProps & 
     ? [...groups, { label: settings.entry.label, entries: settings.groups.flatMap((group) => group.entries) }]
     : groups;
   return (
-    <SidePanel drawer title={text.more} onClose={onClose}>
+    <SidePanel drawer="more-sheet" title={text.more} onClose={onClose}>
       {all.map((group) => (
         <Fragment key={group.label}>
           <span className={board.pmh}>{group.label}</span>

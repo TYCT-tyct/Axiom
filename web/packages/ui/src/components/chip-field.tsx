@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useRef, useState } from "react";
+import { adminBoard } from "../board-classes";
 import { classes } from "../classes";
 import s from "./chip-field.module.css";
 import { Icon } from "./icon";
@@ -41,9 +42,9 @@ export function ChipField({
     box.current?.focus();
   };
   return (
-    <div className={s.root}>
+    <div className={classes(adminBoard.adchips, s.root)}>
       {values.map((value, at) => (
-        <span key={value} className={classes(s.chip, mono && s.mono)}>
+        <span key={value} className={classes(adminBoard.adchip, s.chip, mono && s.mono)}>
           {value}
           <button
             type="button"

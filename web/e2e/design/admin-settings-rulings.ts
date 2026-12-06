@@ -66,7 +66,7 @@ const presetWords = (scene: string): Ruling[] => [
     scene,
     basis: "docs/frontend.md:49: a group's sentence says only what the backend does, naming the function in its words",
     board: { selector: ".adpsum" },
-    page: { selector: "#main p[class*=sentence]" },
+    page: { selector: "#main .adpsum" },
   },
   {
     scene,

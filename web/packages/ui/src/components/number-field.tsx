@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from "react";
+import { adminBoard } from "../board-classes";
 import { classes } from "../classes";
 import s from "./number-field.module.css";
 
@@ -60,6 +61,7 @@ export function NumberField({
   return (
     <label
       className={classes(
+        adminBoard.adinp,
         s.root,
         (unit?.length ?? 0) > 2 && s.long,
         width !== undefined && s.sized,

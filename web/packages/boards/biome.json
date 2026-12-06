@@ -7,6 +7,7 @@
       "!src/**/logic.ts",
       "!src/**/board.css",
       "!src/**/regions.css",
+      "!src/AxAdmin/admin.css",
       "!src/**/regions",
       "!src/engines",
       "!inputs",

@@ -89,7 +89,7 @@ export function ListTable<T, V extends string = string>({
       {toolbarIn !== undefined ? toolbarIn && createPortal(bar, toolbarIn) : headToolbar ? null : bar}
 
       {panel}
-      <AdminCard table title={title} lede={lede} foot={foot} actions={headToolbar ? bar : undefined}>
+      <AdminCard layout="table" title={title} lede={lede} foot={foot} actions={headToolbar ? bar : undefined}>
         {notice}
         <DataState
           query={query}

@@ -83,6 +83,19 @@ export const board = {
 
 // Classes emitted by adShell and its navigation in AxAdmin.
 export const adminBoard = {
+  adrtoc: "adrtoc",
+  adrt: "adrt",
+  adrd: "adrd",
+  adra: "adra",
+  adrdn: "adrdn",
+  adrda: "adrda",
+  adlink: "adlink",
+  adflash: "adflash",
+  adell: "adell",
+  adinp: "adinp",
+  adchips: "adchips",
+  adchip: "adchip",
+  changedToc: "adrt ch",
   adtabs: "adtabs",
   num: "num",
   abody: "abody",
@@ -136,6 +149,7 @@ export const adminBoard = {
   search: "inp gsr",
   sfl: "sfl",
   sidebar: "sbar q8 adsb",
+  sheet: "pm r admenu adsheet open",
   signOut: "pmi mut2",
   tabCount: "adtb num",
   tabs: "otabs adotabs",

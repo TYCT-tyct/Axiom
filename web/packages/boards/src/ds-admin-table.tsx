@@ -1,5 +1,5 @@
 import { DataTable as Rows, TableDesign } from "@axiom/ui";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 // The admin and console share row selection, sorting, expandable sections and placeholders.
 const design = {
@@ -24,4 +24,8 @@ export function DataTable<T>(props: ComponentProps<typeof Rows<T>>) {
       <Rows {...props} />
     </TableDesign.Provider>
   );
+}
+
+export function CellTitle({ children }: { children: ReactNode }) {
+  return <b className="adb">{children}</b>;
 }

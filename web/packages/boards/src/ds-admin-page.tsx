@@ -9,11 +9,20 @@ type Heading = {
   scope?: { label: string; tip: string };
 };
 
-export function PageBody({ tabs, children, ...heading }: Heading & { tabs?: ReactNode; children?: ReactNode }) {
+export function PageBody({
+  route,
+  tabs,
+  children,
+  ...heading
+}: Heading & { route?: string; tabs?: ReactNode; children?: ReactNode }) {
   usePageTitle(heading.title);
   return (
-    <section className="qpg adpg">
-      <div className="qph adph" data-page-head="">
+    <section className="qpg adpg" data-route={route}>
+      <div
+        className="qph adph"
+        data-page-head=""
+        data-title-only={(!heading.lede && !heading.tag && !heading.scope && !heading.actions) || undefined}
+      >
         <div className="qpht">
           <div className="qptl">
             <h1>{heading.title}</h1>
@@ -39,30 +48,31 @@ export function PageTabs(props: { label: string; items: readonly PageTab[] }) {
   return <LinkedTabs {...props} appearance="admin" />;
 }
 
+const cardClasses = {
+  rows: "qcard rows adcard",
+  flush: "qcard flush adcard",
+  preset: "qcard rows adcard adpre",
+  table: "qcard flush adtc",
+};
+
 export function AdminCard({
   id,
   title,
   lede,
   actions,
   scope,
-  table,
-  flush,
+  layout = "rows",
   foot,
   children,
 }: Partial<Heading> & {
   id?: string;
-  table?: boolean;
-  flush?: boolean;
+  layout?: keyof typeof cardClasses;
   foot?: ReactNode;
   children: ReactNode;
 }) {
   const heading = useId();
   return (
-    <section
-      id={id}
-      className={table ? "qcard flush adtc" : flush ? "qcard flush adcard" : "qcard rows adcard"}
-      aria-labelledby={title ? heading : undefined}
-    >
+    <section id={id} className={cardClasses[layout]} aria-labelledby={title ? heading : undefined}>
       {(title || lede || actions || scope) && (
         <div className="qch">
           <div>

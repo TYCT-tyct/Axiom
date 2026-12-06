@@ -64,25 +64,23 @@ function PageCards<K extends SettingKey>({
 }) {
   const { t } = useTranslation();
   return (
-    <RailSection title={t("rail.page")}>
-      <nav>
-        {cards.map((card) => {
-          const own = [...rows].filter(([, id]) => id === card.id).map(([key]) => key as K);
-          const changed = own.filter((key) => drafts.dirty(key)).length;
-          const note = changed
-            ? t("rail.changedCount", { count: changed })
-            : (card.note ?? (own.length ? t("rail.items", { count: own.length }) : ""));
-          return (
-            <RailTocItem
-              key={card.id}
-              title={card.title}
-              note={note}
-              changed={changed > 0}
-              onClick={() => lightCard(card.id)}
-            />
-          );
-        })}
-      </nav>
+    <RailSection title={t("rail.page")} toc>
+      {cards.map((card) => {
+        const own = [...rows].filter(([, id]) => id === card.id).map(([key]) => key as K);
+        const changed = own.filter((key) => drafts.dirty(key)).length;
+        const note = changed
+          ? t("rail.changedCount", { count: changed })
+          : (card.note ?? (own.length ? t("rail.items", { count: own.length }) : ""));
+        return (
+          <RailTocItem
+            key={card.id}
+            title={card.title}
+            note={note}
+            changed={changed > 0}
+            onClick={() => lightCard(card.id)}
+          />
+        );
+      })}
     </RailSection>
   );
 }

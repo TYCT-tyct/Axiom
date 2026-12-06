@@ -298,11 +298,6 @@ const audit: Ruling[] = [
   ),
   rule(
     "admin audit",
-    "AuditEntry names what a change was made to by kind and ID (api/admin.yaml AuditEntry target_kind, target_id), where the board writes its name; readable names are deferred",
-    cells(4),
-  ),
-  rule(
-    "admin audit",
     "docs/frontend.md:275: a list writes a time under an hour old as 38 分钟前, where the board writes 11-23 13:20",
     { board: ".qtw tbody tr:first-child td:first-child", page: "#main tbody tr:first-child td:first-child" },
   ),

@@ -152,7 +152,7 @@ export default {
       humanCheckDetail: "浏览器先完成一次计算再提交，拦截批量注册",
       bits: "人机验证的难度",
       bitsDetail: "数字每加 1，浏览器要算的时间翻一倍；18 在普通电脑上约 1 秒",
-      burst: "同一个邮箱域名，一次最多注册",
+      burst: "同一个邮箱域名，短时间内最多注册",
       perHour: "同一个邮箱域名，每小时最多注册",
       allow: "只允许这些邮箱域名",
       allowDetail: "留空表示不限制",

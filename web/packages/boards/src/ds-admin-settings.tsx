@@ -24,8 +24,10 @@ export function AdminSegment<V extends string>({
   label,
   value,
   options,
+  preset,
   onChange,
 }: {
+  preset?: boolean;
   label: string;
   value: V;
   options: readonly { label: string; value: V }[];
@@ -34,7 +36,7 @@ export function AdminSegment<V extends string>({
   const index = options.findIndex((option) => option.value === value);
   return (
     <div
-      className="qseg adseg"
+      className={preset ? "qseg adpseg" : "qseg adseg"}
       role="radiogroup"
       aria-label={label}
       style={{ "--n": options.length, "--i": Math.max(0, index) } as React.CSSProperties}

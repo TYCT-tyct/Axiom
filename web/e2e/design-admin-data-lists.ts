@@ -177,7 +177,7 @@ const auditActions: Record<string, string> = {
   "修改运营 agent": "agent_limits.set",
 };
 
-// What a change is made to, by its action, as the API names it: a kind and an ID, never a name.
+// What a change is made to, by its action, as the API names it: a kind and an ID alongside its recorded name.
 function auditTarget(state: AdminState, action: string, n: number) {
   const kind =
     action.startsWith("site") || action.startsWith("rate_limit") || action.startsWith("agent_limits")
@@ -201,6 +201,7 @@ export function boardAudit(state: AdminState, ad: BoardData) {
       actor_id: agent ? `opc_${pad(1)}` : (people.get(entry.who) ?? userId(9)),
       action: auditActions[entry.act] ?? entry.act,
       module: "admin",
+      target_name: entry.obj,
       ...auditTarget(state, auditActions[entry.act] ?? "", n),
       reason: entry.why || undefined,
       at: at(entry.at),

@@ -91,13 +91,13 @@ async function observeShifts(page: Page) {
   });
 }
 
-// One Logo is visible at a time: on the admin's sign-in page in its header, on the console's in the Login board's brand
+// One Logo is visible at a time: on the admin's sign-in page above the card heading, on the console's in the Login board's brand
 // over the sea, and in either shell's top bar at every width, where the board's mark holds it. The admin's sidebar
 // holds no logo; its spans with an icon (the settings entry's chevron) are not one.
 const slotSelector = "header > span:has(> img), header > span:has(> svg), .lg-sea > a.brand";
 // The shells' marks, which show the site's initial when there is no logo, as the boards draw Axiom's A: the console's
 // board mark, and the one child of the admin bar's home link.
-const boardMark = "header a.glogo > span, header > a > span";
+const boardMark = "header a.glogo > span, header > a > span, #main > div > span:has(+ h1)";
 const logoSlot = (page: Page) => page.locator(`${slotSelector}, ${boardMark}`).filter({ visible: true });
 
 async function waitForLogo(page: Page, path: string, failing: boolean) {
@@ -105,7 +105,9 @@ async function waitForLogo(page: Page, path: string, failing: boolean) {
   await expect(slot, "one visible logo slot").toHaveCount(1);
   if (failing) {
     await expect(slot.locator("img")).toHaveCount(0);
-    await expect(slot.locator("svg").or(slot.getByText(/^\S$/))).toHaveCount(1);
+    const svg = slot.locator("svg");
+    if (await svg.count()) await expect(svg).toHaveCount(1);
+    else await expect(slot).toHaveText(/^\S$/);
     return;
   }
   const image = slot.locator("img");
@@ -128,19 +130,17 @@ const frames = (page: Page) =>
 // left out; a shrunken name or a repaint adds none. A page-wide reflow that crosses the slot in passing is not the
 // logo's doing and is not counted.
 async function shiftsAroundLogo(page: Page) {
-  return page.evaluate(() => {
+  return page.evaluate((markSelector) => {
     type Source = { node: Node | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly };
     type Entry = PerformanceEntry & { value: number; hadRecentInput: boolean; sources?: Source[] };
     const entries = (window as unknown as { __logoShifts?: Entry[] }).__logoShifts ?? [];
     const slots = [
-      ...document.querySelectorAll<HTMLElement>(
-        "header > span, header a.glogo > span, header > a > span, .lg-sea > a.brand",
-      ),
+      ...document.querySelectorAll<HTMLElement>(`header > span, .lg-sea > a.brand, ${markSelector}`),
     ].filter((span) => {
       if (span.getClientRects().length === 0) {
         return false;
       }
-      const mark = span.matches("a.glogo > span, header > a > span");
+      const mark = span.matches(markSelector);
       return mark || [...span.children].some((child) => ["img", "svg"].includes(child.tagName.toLowerCase()));
     });
     const touches = (source: Source) => {
@@ -169,7 +169,7 @@ async function shiftsAroundLogo(page: Page) {
               ];
         }),
     };
-  });
+  }, boardMark);
 }
 
 async function checkSurface(browser: Browser, app: App, surface: string, logo: Logo, width: number) {
@@ -200,13 +200,12 @@ async function checkSurface(browser: Browser, app: App, surface: string, logo: L
   await page.waitForLoadState("networkidle");
   await frames(page);
 
-  // The shell's initial in place of a failed logo (the console's AxApp shell, the admin's AdminShell) is the board's own
-  // 24px mark, not a 20x20 box.
-  const lettered = surface !== "sign-in" && logo.fail;
+  // The fallback initial fills its board mark: 32px on the admin sign-in card, 24px in either shell.
+  const lettered = logo.fail && (surface !== "sign-in" || app.name === "admin");
   const slot = logoSlot(page);
   const mark = await (lettered ? slot : slot.locator("img, svg")).first().boundingBox();
   expect(mark, "the logo mark").not.toBeNull();
-  const side = lettered ? 24 : 20;
+  const side = lettered ? (surface === "sign-in" ? 32 : 24) : 20;
   expect(mark?.width, "the logo mark's width").toBeCloseTo(side, 1);
   expect(mark?.height, "the logo mark's height").toBeCloseTo(side, 1);
   const outcome = await shiftsAroundLogo(page);

@@ -5,7 +5,7 @@ import { SiteContentPage } from "../site-content-page";
 export default function RegistrationSettings() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.registration")} scope="site">
+    <SiteContentPage route="s-reg" title={t("shell.nav.registration")} scope="site">
       {(siteId) => <SiteRegistration siteId={siteId} />}
     </SiteContentPage>
   );

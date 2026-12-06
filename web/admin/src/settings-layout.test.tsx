@@ -103,14 +103,14 @@ async function open(given: Partial<Record<keyof typeof stored, string>>, saved =
     </QueryClientProvider>,
   );
   mounted.push(view.unmount);
-  await vi.waitFor(() => expect(document.querySelector("input[type=radio]")).not.toBeNull());
+  await vi.waitFor(() => expect(document.querySelector("[role=radio]")).not.toBeNull());
 }
 
 const levelRadio = (name: string) =>
-  [...document.querySelectorAll("label")].find((label) => label.textContent === name)?.querySelector("input");
+  [...document.querySelectorAll<HTMLButtonElement>("[role=radio]")].find((button) => button.textContent === name);
 const choose = (name: string) =>
   act(async () => {
-    (levelRadio(name) as HTMLInputElement).click();
+    (levelRadio(name) as HTMLButtonElement).click();
   });
 const numbers = () => [...document.querySelectorAll<HTMLInputElement>("input:not([type=radio])")].map((i) => i.value);
 const text = () => document.body.textContent ?? "";
@@ -159,8 +159,8 @@ it("rows that equal a level that is not offered stand at Custom", async () => {
     { "gateway.outputTokens": "1024", "gateway.overshoot": "10" },
   );
   expect(levelRadio("Strict")).toBeUndefined();
-  expect(levelRadio("Custom")?.checked).toBe(true);
-  expect(levelRadio("Loose")?.checked).toBe(false);
+  expect(levelRadio("Custom")?.getAttribute("aria-checked")).toBe("true");
+  expect(levelRadio("Loose")?.getAttribute("aria-checked")).toBe("false");
 });
 
 it("a group the API gives no default for has no Recommended", async () => {

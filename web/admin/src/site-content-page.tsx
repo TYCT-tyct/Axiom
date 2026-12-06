@@ -14,12 +14,14 @@ export function SiteContentPage({
   title,
   scope,
   actions,
+  route,
   permission = "sites.manage",
   children,
 }: {
   title: string;
   scope?: Scope;
   actions?: ReactNode;
+  route?: string;
   permission?: string;
   children: (siteId: AdminSchemas["SiteId"], currency: string) => ReactNode;
 }) {
@@ -28,7 +30,7 @@ export function SiteContentPage({
   const account = useQuery({ ...accountQuery(session.account), enabled: allowed });
   const reach = usePageScope(scope ?? "site");
   return (
-    <PageBody title={title} actions={actions} scope={scope ? reach : undefined}>
+    <PageBody route={route} title={title} actions={actions} scope={scope ? reach : undefined}>
       {allowed ? (
         <PageScope.Provider value={scope}>
           <DataState query={account}>{(data) => children(data.site_id, data.balance.balance.currency)}</DataState>

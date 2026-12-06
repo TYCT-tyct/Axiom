@@ -160,7 +160,7 @@ export default {
         "The browser first solves a small puzzle bound to this site and the email before the server keeps the sign-up, which stops bulk sign-ups.",
       bits: "Check difficulty",
       bitsDetail: "12 to 24 bits; the higher, the longer the browser works.",
-      burst: "Sign-ups per email domain at once",
+      burst: "Sign-ups per email domain in a short period",
       perHour: "Sign-ups per email domain per hour",
       allow: "Only these email domains",
       allowDetail: "Empty means any domain. An entry covers its subdomains.",

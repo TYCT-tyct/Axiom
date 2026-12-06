@@ -119,7 +119,6 @@ export { usePageTitle } from "./components/page-title";
 export { Panel } from "./components/panel";
 export { Popover } from "./components/popover";
 export { Globe, LookIcon, SeaIcon, strokeFor24 } from "./components/pref-icons";
-export { PresetGroup, PresetRecommended } from "./components/preset-group";
 export { QrMatrix } from "./components/qr-matrix";
 export { ReasonPicks } from "./components/reason-picks";
 export { RingChart, type RingPart } from "./components/ring-chart";

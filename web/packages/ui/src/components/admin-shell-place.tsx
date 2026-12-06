@@ -10,14 +10,6 @@ const hereOf = ({ groups, settings }: AdminShellProps) =>
 export function Crumbs(props: AdminShellProps) {
   const { homeHref, link: Link, text } = props;
   const here = hereOf(props);
-  const settings = props.settings?.groups.some((group) => group.entries.some((entry) => entry.current));
-  const up = (href: string, label: string) => (
-    <Link href={href} className={a.up}>
-      <span className={a.qbci}>
-        <b>{label}</b>
-      </span>
-    </Link>
-  );
   const sep = (
     <span className={a.qbcs} aria-hidden="true">
       {"/"}
@@ -25,13 +17,11 @@ export function Crumbs(props: AdminShellProps) {
   );
   return (
     <nav className={a.crumbs} aria-label={text.location}>
-      {up(homeHref, text.root)}
-      {settings && props.settings && (
-        <>
-          {sep}
-          {up(props.settings.entry.href, props.settings.entry.label)}
-        </>
-      )}
+      <Link href={homeHref} className={a.up}>
+        <span className={a.qbci}>
+          <b>{text.root}</b>
+        </span>
+      </Link>
       {here && (
         <>
           {sep}

@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { board } from "../board-classes";
+import { adminBoard, board } from "../board-classes";
 import { classes } from "../classes";
 import { ActionButton } from "./action-button";
 import s from "./dialog.module.css";
@@ -180,7 +180,7 @@ export function SidePanel({
   subtitle?: string;
   onClose: () => void;
   dismissible?: boolean;
-  drawer?: boolean;
+  drawer?: boolean | "more-sheet";
   wide?: boolean;
   steps?: PanelSteps;
   saveState?: SaveState;
@@ -208,8 +208,14 @@ export function SidePanel({
     <ModalShell
       title={title}
       subtitle={subtitle}
-      look={drawer ? drawerLook(wide) : boardLook(true)}
-      drawer={drawer}
+      look={
+        drawer === "more-sheet"
+          ? { ...drawerLook(false), root: adminBoard.sheet, body: undefined }
+          : drawer
+            ? drawerLook(wide)
+            : boardLook(true)
+      }
+      drawer={Boolean(drawer)}
       dismissible={dismissible}
       onClose={onClose}
       onKeyDown={(event) => {

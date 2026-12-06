@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { adminBoard } from "../board-classes";
 import { classes } from "../classes";
 import { motion } from "../motion";
 import { usePresence } from "../presence";
@@ -66,7 +67,7 @@ export function Tooltip({
       ref={trigger}
       // A passive tip is inside a control that takes focus; any other one is reached from the keyboard by its trigger.
       tabIndex={passive ? undefined : 0}
-      className={classes(s.root, !children && s.clip)}
+      className={classes(s.root, !children && s.clip, !children && adminBoard.adell)}
       style={width ? ({ "--w": `${width}px` } as Record<`--${string}`, string>) : undefined}
       aria-describedby={open && children ? id : undefined}
       onPointerEnter={() => {
