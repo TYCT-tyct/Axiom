@@ -18,7 +18,7 @@ const at = "2026-11-01T08:00:00Z";
 const manage = "sites.manage";
 const created = <T>(json: T) => ({ status: 201 as const, json });
 
-function policy(state: AdminState) {
+export function policy(state: AdminState) {
   const current = states.get(state);
   if (!current) throw new Error("missing admin policy fixtures");
   return current;

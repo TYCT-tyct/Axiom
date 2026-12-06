@@ -39,7 +39,7 @@ function money(text: string): Schemas["Money"] {
 // an instant around boardNow, so the page writes them as the board does.
 // A page draws its list while its clock still runs towards the scene's moment, up to `loading` before it (stage.ts), so a
 // relative time is counted back from that start: 8 分钟前 stays 8 minutes, and 刚刚 is not ahead of the page's clock.
-function at(text: string): string {
+export function at(text: string): string {
   const minutes = (n: number) => new Date(boardNow.getTime() - loading - n * 60_000).toISOString();
   const day = (date: string, time = "12:00") => new Date(`${date}T${time}+08:00`).toISOString();
   const ago = text.match(/^(\d+) (分钟|小时|天)前$/);

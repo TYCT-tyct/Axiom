@@ -6,6 +6,19 @@ import { adminSuite } from "./admin-scenes.ts";
 import { subscriptionsOf } from "./admin-subscriptions-api.ts";
 import type { BoardScene } from "./design/board.ts";
 import { type BoardData, boardAccounts, boardData, boardNow, boardUsers } from "./design-admin-data.ts";
+import {
+  boardAgent,
+  boardAlerts,
+  boardLegal,
+  boardLimits,
+  boardMail,
+  boardParser,
+  boardPayments,
+  boardRegistration,
+  boardRouting,
+  boardSearch,
+  boardSignIn,
+} from "./design-admin-data-settings.ts";
 import { type DesignScene, demoTime } from "./design-map.ts";
 
 // The admin's pages against the AxAdmin boards (docs/frontend.md「截图对比」). The three boards are one Component at three
@@ -123,18 +136,48 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
   ["admin calls", "calls", ["calls"], "admin/pages/calls"],
   ["admin models", "models", ["models", { tab: "catalog" }], "admin/pages/models"],
   ["admin model-authors", "model-authors", ["models", { tab: "authors" }], "admin/pages/models"],
-  ["admin routing-defaults", "routing-defaults", ["routing", { tab: "defaults" }], "admin/pages/routing"],
-  ["admin plugins-web", "plugins-web", ["plugins", { tab: "web" }], "admin/pages/plugins"],
-  ["admin plugins-file", "plugins-file", ["plugins", { tab: "file" }], "admin/pages/plugins"],
-  ["admin legal-documents", "legal-documents", ["s-legal"], "admin/pages/legal-documents"],
-  ["admin settings-sign-in", "settings-sign-in", ["s-signin"], "admin/pages/settings-sign-in"],
-  ["admin settings-registration", "settings-registration-folded", ["s-reg"], "admin/pages/settings-registration"],
-  ["admin settings-limits", "settings-limits-folded", ["s-limits"], "admin/pages/settings-limits"],
+  [
+    "admin routing-defaults",
+    "routing-defaults",
+    ["routing", { tab: "defaults" }],
+    "admin/pages/routing",
+    fromBoard(boardRouting),
+  ],
+  ["admin plugins-web", "plugins-web", ["plugins", { tab: "web" }], "admin/pages/plugins", fromBoard(boardSearch)],
+  ["admin plugins-file", "plugins-file", ["plugins", { tab: "file" }], "admin/pages/plugins", fromBoard(boardParser)],
+  ["admin legal-documents", "legal-documents", ["s-legal"], "admin/pages/legal-documents", fromBoard(boardLegal)],
+  ["admin settings-sign-in", "settings-sign-in", ["s-signin"], "admin/pages/settings-sign-in", fromBoard(boardSignIn)],
+  [
+    "admin settings-registration",
+    "settings-registration-folded",
+    ["s-reg"],
+    "admin/pages/settings-registration",
+    fromBoard(boardRegistration),
+  ],
+  [
+    "admin settings-limits",
+    "settings-limits-folded",
+    ["s-limits"],
+    "admin/pages/settings-limits",
+    fromBoard(boardLimits),
+  ],
   ["admin rate-limits", "rate-limits", ["s-rate"], "admin/pages/rate-limits"],
-  ["admin settings-payments", "settings-payments", ["s-pay"], "admin/pages/settings-payments"],
-  ["admin settings-mail", "settings-mail", ["s-mail"], "admin/pages/settings-mail"],
-  ["admin alert-configuration", "alert-configuration-folded", ["s-alerts"], "admin/pages/alert-configuration"],
-  ["admin settings-agent", "settings-agent-folded", ["s-agent"], "admin/pages/settings-agent"],
+  [
+    "admin settings-payments",
+    "settings-payments",
+    ["s-pay"],
+    "admin/pages/settings-payments",
+    fromBoard(boardPayments),
+  ],
+  ["admin settings-mail", "settings-mail", ["s-mail"], "admin/pages/settings-mail", fromBoard(boardMail)],
+  [
+    "admin alert-configuration",
+    "alert-configuration-folded",
+    ["s-alerts"],
+    "admin/pages/alert-configuration",
+    fromBoard(boardAlerts),
+  ],
+  ["admin settings-agent", "settings-agent-folded", ["s-agent"], "admin/pages/settings-agent", fromBoard(boardAgent)],
   ["admin sign-in", "sign-in", { page: "登录" }, "admin/auth/sign-in"],
   ["admin mfa", "mfa", { page: "两步验证" }, "admin/auth/mfa"],
 ];
