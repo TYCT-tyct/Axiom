@@ -1,5 +1,5 @@
 import { type AdminSchemas, ApiError, adminApi, unwrapChange, unwrapEmptyChange } from "@axiom/api";
-import { DataTable } from "@axiom/boards/ds";
+import { DataTable, DrawerSection } from "@axiom/boards/ds";
 import { ActionButton, Card, Cluster, DataState, EmptyState, Field, Grid, Tag, Text, TextArea } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
@@ -94,10 +94,6 @@ export function Classes({
   );
 }
 
-// The board's columns: the recognition order, the name with its English one under it, the slug, how its conditions
-// combine and how many there are, then when the class last changed. 线路 (the lines of each class) is not here: no
-// operation says which class an endpoint was recognised as. The row opens the editor; 停用 is the one thing a row's own
-// button does.
 function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: string) => void) {
   return [
     {
@@ -146,8 +142,6 @@ function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: 
   ];
 }
 
-// When a class last changed, and 停用 for one that is not built in: the board's last column is 线路, which no operation
-// can fill.
 function Updated({ item, onRetire }: { item: Class; onRetire: (slug: string) => void }) {
   const { t } = useTranslation();
   return (
@@ -299,6 +293,20 @@ function EditorFields({ current }: { current?: Class }) {
         defaultValue={current?.position}
         disabled={current?.fallback}
       />
+      {current && (
+        <DrawerSection title={t("sourceClasses.lines")}>
+          {current.lines?.length ? (
+            <ul className="adlist flat">
+              {current.lines.map((line) => (
+                <li className="adli" key={line.codename}>
+                  <span className="adln">{line.codename}</span>
+                  <span className="adlit"><b>{line.name}</b><span>{t("sourceClasses.endpoints", { count: line.endpoints })}</span></span>
+                </li>
+              ))}
+            </ul>
+          ) : <p>{t(current.lines ? "sourceClasses.noLines" : "sourceClasses.awaitingSnapshot")}</p>}
+        </DrawerSection>
+      )}
       {current?.fallback ? (
         <Text tone="muted">{t("sourceClasses.fallbackRules")}</Text>
       ) : (
