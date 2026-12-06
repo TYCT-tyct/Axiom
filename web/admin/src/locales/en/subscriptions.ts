@@ -63,6 +63,9 @@ export default {
   },
   plan: {
     lasts: "Valid for {{span}}",
+    days_one: "{{count}} day",
+    days_other: "{{count}} days",
+    quotaDaily: "Quota each day",
     quotaEvery: "Quota every {{span}}",
     holders: "Held by",
     accounts_one: "{{count}} account",

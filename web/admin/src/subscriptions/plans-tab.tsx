@@ -6,9 +6,7 @@ import {
   DataState,
   DrawerFacts,
   EmptyState,
-  Figure,
   Grid,
-  PaceBar,
   SegmentedControl,
   Text,
   useFormat,
@@ -22,6 +20,7 @@ import { NewButton, State } from "../parts";
 import { accountQuery } from "../queries";
 import { SubscriptionPlanDialog } from "../subscription-plan-dialog";
 import { subscriptionPlansQuery, subscriptionSummaryQuery } from "../subscription-queries";
+import s from "./plans-tab.module.css";
 
 type Plan = AdminSchemas["SubscriptionPlan"];
 
@@ -120,6 +119,20 @@ function PlanDialog({
   ) : null;
 }
 
+// A price as the design's big figure (adBig): the currency's sign and the cents small beside the whole units.
+function Price({ text }: { text: string }) {
+  const [, sign = "", whole = text, cents = ""] = text.match(/^([^\d]*)([\d,]+)(\.\d+)?$/) ?? [];
+  return (
+    <b className={s.price}>
+      <small>{sign}</small>
+      {whole}
+      <small>{cents}</small>
+    </b>
+  );
+}
+
+const day = 86_400;
+
 function PlanCard({
   plan,
   share,
@@ -132,47 +145,66 @@ function PlanCard({
   const { t } = useTranslation();
   const format = useFormat();
   const duration = useDuration();
+  const term =
+    plan.term_seconds % day === 0
+      ? t("subscriptions.plan.days", { count: plan.term_seconds / day })
+      : duration(plan.term_seconds);
   return (
     <Card
       title={plan.name}
-      lede={t("subscriptions.plan.lasts", { span: duration(plan.term_seconds) })}
+      lede={t("subscriptions.plan.lasts", { span: term })}
       actions={
         <State tone={plan.active ? "good" : "neutral"}>
           {plan.active ? t("subscriptions.active") : t("subscriptions.inactive")}
         </State>
       }
     >
-      <Figure value={format.money(plan.price)} />
+      <Price text={format.money(plan.price)} />
       <DrawerFacts
         rows={[
           [
-            t("subscriptions.plan.quotaEvery", { span: duration(plan.window_seconds) }),
+            plan.window_seconds === day
+              ? t("subscriptions.plan.quotaDaily")
+              : t("subscriptions.plan.quotaEvery", { span: duration(plan.window_seconds) }),
             format.money({ amount: plan.quota, currency: plan.price.currency }),
           ],
           ...(share
             ? [
                 [
                   t("subscriptions.plan.holders"),
-                  share.active > 0
-                    ? t("subscriptions.plan.accounts", { count: share.active })
-                    : t("subscriptions.plan.nobody"),
+                  share.active > 0 ? (
+                    t("subscriptions.plan.accounts", { count: share.active })
+                  ) : (
+                    <Text tone="muted">{t("subscriptions.plan.nobody")}</Text>
+                  ),
                 ] as const,
               ]
             : []),
         ]}
       />
       {share ? (
-        <>
-          <PaceBar label={t("subscriptions.plan.share")} value={share.share_bp} max={10_000} warn={false} />
+        <div className={s.share}>
+          <span
+            className={s.bar}
+            role="progressbar"
+            aria-label={t("subscriptions.plan.share")}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={share.share_bp / 100}
+          >
+            <i style={{ width: `${share.share_bp / 100}%` }} />
+          </span>
           <Text size="sm" tone="muted" numeric>
-            {t("subscriptions.plan.shareOf", { percent: format.number(share.share_bp / 100) })}
+            {t("subscriptions.plan.shareOf", { percent: format.number(Math.round(share.share_bp / 100)) })}
           </Text>
-        </>
+        </div>
       ) : null}
       {onEdit ? (
-        <ActionButton aria-label={t("subscriptions.editNamed", { name: plan.name })} onClick={onEdit}>
-          {t("subscriptions.edit")}
-        </ActionButton>
+        <div className={s.foot}>
+          <ActionButton aria-label={t("subscriptions.editNamed", { name: plan.name })} onClick={onEdit}>
+            {t("subscriptions.edit")}
+          </ActionButton>
+        </div>
       ) : null}
     </Card>
   );

@@ -60,6 +60,9 @@ export default {
   },
   plan: {
     lasts: "{{span}}有效",
+    days_one: "{{count}} 天",
+    days_other: "{{count}} 天",
+    quotaDaily: "每天额度",
     quotaEvery: "每 {{span}}的额度",
     holders: "持有",
     accounts_one: "{{count}} 个账户",

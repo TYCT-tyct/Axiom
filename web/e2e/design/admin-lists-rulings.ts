@@ -89,6 +89,49 @@ const roles: Ruling[] = [
   ),
 ];
 
+const plans: Ruling[] = [
+  rule(
+    "admin subscription-plans",
+    "a plan's on-sale state is changed in its edit dialog, which asks for the reason (ChangeDialog); the card shows the state, not a switch that would change it unasked",
+    { board: ".adplan .qch > :last-child", page: "#main .qch > :last-child" },
+  ),
+  rule(
+    "admin subscription-plans",
+    "docs/domains/billing.md:50: what a call draws on once a window is used up is the account's billing order, not the plan's, so the card has no 用完之后",
+    { board: ".adplan .adfs > div:nth-child(2)" },
+    { omitted: true },
+  ),
+  rule(
+    "admin subscription-plans",
+    "the page lists the plans on sale by default (docs/frontend.md:46), so the scene's plans are all on sale where the board's 周体验包 is off and greyed",
+    { board: ".adplan.off .adplp", page: "#main section:nth-of-type(3) > b" },
+  ),
+  rule(
+    "admin subscription-plans",
+    "an amount of credit is written with the money format's two decimals (format.ts money), where the board writes ¥20",
+    { board: ".adplan .adfs > div:first-child dd", page: "#main .qcard dl > div:first-child dd" },
+  ),
+  rule(
+    "admin subscription-plans",
+    "docs/frontend.md:46: the list of plans keeps its 仅启用/含已停用 filter, beside the page's button",
+    { page: "#main [role=radiogroup]" },
+  ),
+  rule(
+    "admin subscription-plans",
+    "the 订阅 tab does not count the refunds waiting for approval: a grant's refund proposal is read per account, and no list op gives the site's waiting ones",
+    { board: ".adtabs em" },
+    { omitted: true },
+  ),
+  rule(
+    "admin subscription-plans",
+    "the share is the summary's basis points (2650 for 31 of 117 holders), which round to 27%, where the board rounds the ratio to 26%",
+    {
+      board: ".adplan:nth-child(2) .adplb > :last-child",
+      page: "#main .qcard:nth-child(2) [class*='_share_'] > :last-child",
+    },
+  ),
+];
+
 // The rulings the other scenes had before they were given the board's data; each scene's own list replaces its part.
 const toolbarEdges = (scene: string) =>
   rule(scene, "docs/frontend.md:201: controls are edged in --ctl-line, darker than the board's 0.5px line", {
@@ -138,21 +181,6 @@ const carried: Ruling[] = [
     "the call log's retention is the gateway setting's, read by a session that may and not by the mocked API",
     { board: ".adtfoot" },
   ),
-  rule(
-    "admin subscription-plans",
-    "a plan's on-sale state is changed in its edit dialog, which asks for the reason (ChangeDialog); the card shows the state, not a switch that would change it unasked",
-    { board: ".adplan .qch > :last-child", page: "#main .qch > :last-child" },
-  ),
-  rule(
-    "admin subscription-plans",
-    "the price, quota, holders and share are the mocked plans' and summary's; 用完之后 is not a field of SubscriptionPlan (api/admin.yaml:11431), and the share bar is as wide as its 110px default",
-    { board: ".adplan > :not(.qch):not(.adplf)", page: "#main .qcard > :not(.qch):not(button)" },
-  ),
-  rule(
-    "admin subscription-plans",
-    "docs/frontend.md:46: the list of plans keeps its 仅启用/含已停用 filter, beside the page's button",
-    { page: "#main [role=radiogroup]" },
-  ),
   toolbarEdges("admin alert-events"),
   rule(
     "admin alert-events",
@@ -178,4 +206,4 @@ const carried: Ruling[] = [
   ),
 ];
 
-export const adminListsRulings: Ruling[] = [...roles, ...carried];
+export const adminListsRulings: Ruling[] = [...roles, ...plans, ...carried];

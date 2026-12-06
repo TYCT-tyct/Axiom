@@ -3,11 +3,16 @@ import type { Page } from "@playwright/test";
 import type { AdminState } from "./admin-data.ts";
 import { usePricePolicy } from "./admin-finance-api.ts";
 import { adminSuite } from "./admin-scenes.ts";
-import { subscriptionsOf } from "./admin-subscriptions-api.ts";
 import type { BoardScene } from "./design/board.ts";
 import { type BoardData, boardAccounts, boardData, boardNow, boardUsers } from "./design-admin-data.ts";
-import { boardRoles } from "./design-admin-data-lists.ts";
-import { type DesignScene, demoTime } from "./design-map.ts";
+import {
+  boardDiscrepancies,
+  boardPaidBatches,
+  boardPlanCards,
+  boardRefunds,
+  boardRoles,
+} from "./design-admin-data-lists.ts";
+import type { DesignScene } from "./design-map.ts";
 
 // The admin's pages against the AxAdmin boards (docs/frontend.md「截图对比」). The three boards are one Component at three
 // sizes; adGo is its own way to a page, with the tab in its second argument, and `page` is the prop that opens the
@@ -64,29 +69,6 @@ function boardPolicy(state: unknown) {
   });
 }
 
-// The subscription plans the board sells (开发者月包, 团队月包, 周体验包), in the yuan it prices them in.
-function boardPlans(state: unknown) {
-  const [first, second, third] = subscriptionsOf(state as AdminState).plans;
-  const yuan = (units: string) => ({ amount: `${units}000000000`, currency: "CNY" });
-  const rows = [
-    [first, "开发者月包", "99", "20", 2_592_000],
-    [second, "团队月包", "499", "120", 2_592_000],
-    [third, "周体验包", "19", "5", 604_800],
-  ] as const;
-  for (const [plan, name, price, quota, term] of rows) {
-    if (plan)
-      Object.assign(plan, { name, price: yuan(price), quota: `${quota}000000000`, term_seconds: term, active: true });
-  }
-}
-
-// The paid batches the page asks for are those of its last day, by the page's clock, which a scene fixes at the boards' own
-// "today" (demoTime); the mocked batches are dated by this computer's, so they are moved to the page's day.
-function boardBatches(state: unknown) {
-  (state as AdminState).paidBatches.forEach((batch, at) => {
-    batch.created_at = new Date(demoTime.getTime() - (at + 1) * 30 * 60_000).toISOString();
-  });
-}
-
 // What a scene changes in the mocked state: terms of its own, or the board's demo data put in by an adapter
 // (design-admin-data.ts), in which case both sides run at the board's own "now".
 type Terms = ((state: unknown) => void) | { board: (state: AdminState, ad: BoardData) => void };
@@ -115,11 +97,29 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
     "subscription-plans",
     ["subs", { tab: "plans" }],
     "admin/pages/subscriptions",
-    boardPlans,
+    fromBoard(boardPlanCards),
   ],
-  ["admin order-batches", "order-batches", ["money", { tab: "batches" }], "admin/pages/orders", boardBatches],
-  ["admin order-refunds", "order-refunds", ["money", { tab: "refunds" }], "admin/pages/orders"],
-  ["admin payment-discrepancies", "payment-discrepancies", ["money", { tab: "disputes" }], "admin/pages/orders"],
+  [
+    "admin order-batches",
+    "order-batches",
+    ["money", { tab: "batches" }],
+    "admin/pages/orders",
+    fromBoard(boardPaidBatches),
+  ],
+  [
+    "admin order-refunds",
+    "order-refunds",
+    ["money", { tab: "refunds" }],
+    "admin/pages/orders",
+    fromBoard(boardRefunds),
+  ],
+  [
+    "admin payment-discrepancies",
+    "payment-discrepancies",
+    ["money", { tab: "disputes" }],
+    "admin/pages/orders",
+    fromBoard(boardDiscrepancies),
+  ],
   ["admin audit", "audit", ["audit"], "admin/pages/audit"],
   ["admin calls", "calls", ["calls"], "admin/pages/calls"],
   ["admin models", "models", ["models", { tab: "catalog" }], "admin/pages/models"],
