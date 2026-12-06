@@ -68,7 +68,11 @@ const pageScenes = [
   ...presetScenes,
 ];
 const shell: Ruling[] = [
-  { basis: "the page in the frame is compared in its own scene", ...both(".qpages") },
+  {
+    basis: "the page in the frame is compared in its own scene",
+    wide: "each console page's own scene (consolePages and the request presets in design-map.ts)",
+    ...both(".qpages"),
+  },
   ...frame,
 ].map((ruling) => inScene("console shell", ruling));
 
@@ -79,12 +83,21 @@ const screenFrame: Omit<Ruling, "scene">[] = [
     basis: "the header gives way to the island on the page once scrolled; the board's engines are off",
     ...both(".bar, .isl"),
   },
-  { basis: "§8.2: engines are off on the board; the sea is tested by fx.spec.ts", page: { canvas: "canvas.sea" } },
+  {
+    basis: "§8.2: engines are off on the board; the sea is tested by fx.spec.ts",
+    wide: "fx.spec.ts: the sea plays behind every screen and draws a changing picture",
+    page: { canvas: "canvas.sea" },
+  },
   {
     basis: "the board's tour button is left out of the page: the page does not move the reader on its own",
     board: { selector: ".tour" },
   },
-  { basis: "§5.4: Chinese at 500 is drawn at 400 until the coverage crawl", ...both(".ho .btn") },
+  // the header's buttons are the header's ruling above
+  {
+    basis: "§5.4: Chinese at 500 is drawn at 400 until the coverage crawl",
+    ...both(".ho .btn:not(.bar .btn, .isl .btn)"),
+    glyphs: true,
+  },
 ];
 const siteScreens = ["site connect", "site models screen", "site steps", "site trust", "site faq", "site bed"];
 const accountShell = (scene: string): Ruling[] =>
@@ -522,6 +535,7 @@ export const rulings: Ruling[] = [
   {
     scene: "site home",
     basis: "§8.2: engines are off on the board; the sea is tested by fx.spec.ts",
+    wide: "fx.spec.ts: the sea plays behind every screen and draws a changing picture",
     page: { canvas: "canvas.sea" },
   },
   {
@@ -535,8 +549,8 @@ export const rulings: Ruling[] = [
   {
     scene: "site home",
     basis: "§5.4: Chinese at 500 is drawn at 400 until the coverage crawl",
-    board: { selector: ".ho .btn" },
-    page: { selector: ".ho .btn" },
+    ...both(".ho .btn"),
+    glyphs: true,
   },
   // The connect screen (S2c): the address in each tool's configuration is the site's, and the machine is drawn by the page from its own SVG and moves on its own (fx.spec.ts).
   {
@@ -555,13 +569,7 @@ export const rulings: Ruling[] = [
       "§8.2: the board's machine is drawn by its script; the page's by the fetched figure, both moving on their own",
     ...both(".hfm1 .fig, .hfm1 .wire > *"),
   },
-  // The questions (S2b): the board's ninth question about invoices and contracts, which the product does not do (docs/frontend.md「不做」); the address in the tools' settings is the site's own.
-  {
-    scene: "site faq",
-    basis: "docs/frontend.md「不做」: invoices, contracts and bank transfer are not in the product",
-    board: { selector: ".hfm5 .qs > .q:nth-child(10), .hfm5 .qs > .fq:nth-child(9)" },
-    omitted: true,
-  },
+  // The questions (S2b): the address in the tools' settings is the site's own.
   {
     scene: "site faq",
     basis:
@@ -573,6 +581,7 @@ export const rulings: Ruling[] = [
     scene: "site faq",
     basis: "§5.4: Chinese at 500 is drawn at 400 until the coverage crawl",
     ...both(".hfm5 .qq"),
+    glyphs: true,
   },
   {
     scene: "site faq",
@@ -598,7 +607,8 @@ export const rulings: Ruling[] = [
   },
   {
     scene: "site bed",
-    basis: "§8.2: engines are off on the board; the dune is drawn by script and tested by fx.spec.ts",
+    basis: "§8.2: engines are off on the board; the dune is drawn by script and tested by fx-screens.spec.ts",
+    wide: "fx-screens.spec.ts: the sea bed draws its dune, with the site's name for the wordmark",
     board: { canvas: "canvas.art" },
     page: { canvas: "canvas.art" },
   },
@@ -618,18 +628,19 @@ export const rulings: Ruling[] = [
     basis: "a 1px baseline offset of the step badge and the text under it, in the line box of the inline-flex badge",
     ...both(".hfm3 .sx .st"),
   },
-  // The trust screen (S2a): the ledger is live (its times follow the clock), and paying as a company is not in the
-  // product (docs/frontend.md「不做」).
+  // The trust screen (S2a): the ledger is the board's own lines, each stamped 23 s before the last from the clock the
+  // script starts at (trust-script.ts); the board's were stamped when it was drawn.
   {
     scene: "site trust",
-    basis: "the ledger card (its rows and total) is demonstration data on a live clock",
-    ...both(".hfm4 .vis.v2"),
+    basis: "the ledger's times follow the clock the page's script starts at",
+    ...both(".hfm4 .vis.v2 .lgh + .lg > span:first-child"),
+    glyphs: true,
   },
   {
     scene: "site trust",
-    basis: "docs/frontend.md「不做」: paying as a company (bank transfer, invoices) is not in the product",
-    board: { selector: ".hfm4 .ent" },
-    omitted: true,
+    basis:
+      "the board, drawn without its script, holds only the ledger's newest line and no total; the page's script starts with the four lines and the month's total the board's script keeps (trust-script.ts, Site.dc.html M4)",
+    page: { selector: ".hfm4 .vis.v2 .lg ~ .lg > span, .hfm4 .vis.v2 .vfoot > span" },
   },
   ...modelsRulings,
   ...adminRulings,
