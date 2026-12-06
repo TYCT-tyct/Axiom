@@ -22,7 +22,6 @@ export default {
     entry: "注册入口",
     bot: "防止批量注册",
     domains: "邮箱域名名单",
-    domainsLede: "限制同一个域名的批量注册，或只允许指定域名的邮箱",
     codes: "注册码",
     codesLede: "仅限邀请时，注册要填一个有效的注册码",
   },

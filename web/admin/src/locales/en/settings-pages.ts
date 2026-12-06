@@ -24,7 +24,6 @@ export default {
     entry: "Sign-up",
     bot: "Preventing bulk sign-up",
     domains: "Email domains",
-    domainsLede: "Limit bulk sign-ups from one domain, or allow only the emails of given domains",
     codes: "Registration codes",
     codesLede: "When sign-up is invite only, a valid code is needed to register",
   },

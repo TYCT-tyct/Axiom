@@ -152,11 +152,7 @@ function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; vi
         <RegistrationNumber drafts={drafts} setting="registration.burst" unit={t("unit.count")} />
         <RegistrationNumber drafts={drafts} setting="registration.perHour" unit={t("unit.count")} />
       </PresetCard>
-      <SettingsCard
-        scope="site"
-        title={t("settings.pages.registration.domains")}
-        lede={t("settings.pages.registration.domainsLede")}
-      >
+      <SettingsCard scope="site" title={t("settings.pages.registration.domains")}>
         <ChipSetting
           drafts={drafts}
           setting="registration.allow"
