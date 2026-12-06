@@ -98,7 +98,7 @@ export default {
     slug: "Slug",
     slugHint: "Lower-case letters, digits and hyphens. It is the first part of a model’s slug and never changes.",
     name: "Display name",
-    rename: "Rename {{name}}",
+    rename: "Edit {{name}}",
     renameTitle: "Rename author",
     addTitle: "Add an author",
     save: "Save",
