@@ -35,6 +35,8 @@ export type MockState = AuthState &
     // the failover setting; an account that never set it is on the platform's defaults at version 0
     failover?: Schemas["RoutingFailover"];
     usageBackfillComplete?: boolean;
+    // the account's own provider keys where a scene names them (a design scene's board demo); otherwise console-api.ts's
+    providerKeys?: Schemas["ProviderKey"][];
     // the reset links the server has mailed and not yet spent, by token: the address each is for
     resetLinks: Map<string, string>;
     // the addresses a registration code was mailed to and no registration has spent

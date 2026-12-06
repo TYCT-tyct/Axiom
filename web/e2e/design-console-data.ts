@@ -69,3 +69,23 @@ export async function boardKeys(state: MockState, board: Page, now: Date) {
     });
   });
 }
+
+// boardProviderKeys puts the board's vendors (自带 Key, the personal space's list) in place of the mocked provider keys, a
+// key named after each, in the board's order.
+export async function boardProviderKeys(state: MockState, board: Page) {
+  const names = await board
+    .locator(".p-byok .wv .qcard.rows:first-child .qrl > b")
+    .filter({ visible: true })
+    .allTextContents();
+  state.providerKeys = names.map((name, i) => ({
+    id: `00000000-0000-4000-9100-${String(i + 1).padStart(12, "0")}`,
+    name,
+    provider: "openai",
+    hint: "Qx7d",
+    status: "active",
+    enabled: true,
+    rejected: false,
+    fallback: true,
+    created_at: "2026-10-02T09:00:00Z",
+  }));
+}

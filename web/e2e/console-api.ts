@@ -494,7 +494,9 @@ const handlers: Handler<MockState>[] = [
   route("get", `${base}/workspaces`, { ...signedIn, permission: "api_keys.view" }, () =>
     ok({ data: [defaultWorkspace] }),
   ),
-  route("get", `${base}/provider-keys`, { ...signedIn, permission: "api_keys.view" }, () => ok({ data: providerKeys })),
+  route("get", `${base}/provider-keys`, { ...signedIn, permission: "api_keys.view" }, ({ state }) =>
+    ok({ data: state.providerKeys ?? providerKeys }),
+  ),
   route("get", `${base}/routing-presets`, { ...signedIn, permission: "api_keys.view" }, ({ state }) =>
     ok({ data: state.presets.filter((preset) => !preset.disabled).map(withSummary) }),
   ),

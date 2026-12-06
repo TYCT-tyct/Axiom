@@ -360,18 +360,31 @@ export const rulings: Ruling[] = [
     basis: "console-gap L2: the design draws nowhere to make a preset, so the page's action area is its own",
     page: { selector: ".qph .qpa" },
   },
-  // The board draws four vendors, a workspace-wide "prefer your own key" switch and no test, switch or removal per key.
-  // The API takes one provider (#816 O14) and its fallback is each key's own, and the test, switch and removal are in the
-  // row's dialog (console-gap L20), so the list and those rows are excused.
+  // The rows are keys named after the board's vendors (design-console-data.ts). The API takes one provider (#816 O14),
+  // a key's fallback is its own, and its test, switch and removal are in the row's dialog (console-gap L20): what the
+  // page writes under a key and the board's per-vendor controls and workspace switch are excused.
   {
     scene: "console byok",
-    basis: "#816 O14/L20: one provider, a fallback per key, and the per-key actions in the row's own dialog",
-    board: { selector: ".p-byok .qcard.rows" },
-    page: { selector: ".p-byok .qcard.rows" },
+    basis:
+      "a key's line is its last four, provider, state and fallback (provider-keys.tsx), not the board's usage count",
+    ...both(".p-byok .qcard.rows .qrl > span"),
   },
-  // The page's name and description are the console's words, and its action area the console's own: the design gives the
-  // BYOK page neither (console-gap L20). The whole header goes, so the two shots' differing text widths leave no edge.
-  { scene: "console byok", basis: "console-gap L20: the page's own name, description and add action", ...both(".qph") },
+  {
+    scene: "console byok",
+    basis: "#816 O14/L20: no add button or switch per vendor; a key's switch is in its row's dialog",
+    board: { selector: ".p-byok .qcard.rows .qrc > *" },
+  },
+  {
+    scene: "console byok",
+    basis: "#816 O14: whether to prefer one's own key is each key's fallback, not a workspace switch",
+    board: { selector: ".p-byok .wv .qcard.rows + .qcard.rows" },
+    omitted: true,
+  },
+  {
+    scene: "console byok",
+    basis: "console-gap L20: the page's own name, description and add action",
+    ...both(".p-byok .qph h1, .p-byok .qph p, .p-byok .qph .qpa"),
+  },
   // #816 lists what the API cannot answer yet: the overview leaves those panels out, and the board's own account data
   // is not what the page shows, so the board's rendering of them is excused.
   {

@@ -14,7 +14,7 @@ import type { MockState } from "./console-data.ts";
 import { consoleSuite, requestPresetPrompts } from "./console-scenes.ts";
 import type { BoardScene } from "./design/board.ts";
 import { adminDesignScenes } from "./design-admin.ts";
-import { boardKeys } from "./design-console-data.ts";
+import { boardKeys, boardProviderKeys } from "./design-console-data.ts";
 import type { Suite } from "./scene.ts";
 import { siteSuite } from "./site-scenes.ts";
 
@@ -401,6 +401,10 @@ const consoleAccounts: Record<string, NonNullable<DesignScene["account"]>> = {
   keys: async (state, board) => {
     inYuan(state);
     await boardKeys(state as MockState, board as Page, demoTime);
+  },
+  byok: async (state, board) => {
+    inYuan(state);
+    await boardProviderKeys(state as MockState, board as Page);
   },
 };
 
