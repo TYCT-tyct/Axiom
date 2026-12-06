@@ -1,6 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Card, Cluster, DataState, EmptyState } from "@axiom/ui";
+import { AdminCard } from "@axiom/boards/ds";
+import { ActionButton, Cluster, DataState, EmptyState } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -29,7 +30,7 @@ export default function SupplierKeysTab({ detail, credential }: { detail: Suppli
   // Older nodes do not list credentials across suppliers. The detail read still has the keys without the live counts.
   return (
     <>
-      <Card layout="flush" actions={<KeyActions detail={detail} />}>
+      <AdminCard layout="table" actions={<KeyActions detail={detail} />}>
         {notBuilt(list.error) ? (
           <KeyRows supplier={supplier} credential={credential} rows={detail.credentials} />
         ) : (
@@ -39,7 +40,7 @@ export default function SupplierKeysTab({ detail, credential }: { detail: Suppli
             )}
           </DataState>
         )}
-      </Card>
+      </AdminCard>
       {modeOf(supplier) === "relay" ? <Unbound detail={detail} /> : null}
     </>
   );
@@ -79,6 +80,7 @@ function KeyRows({
           suppliers={known}
           lineOf={groupOf}
           across={false}
+          accountLabel={t(modeOf(supplier) === "relay" ? "upstream.detail.tabs.tokens" : "upstream.detail.tabs.keys")}
           onOpen={(row) => show(row.id)}
           current={credential}
         />
@@ -131,7 +133,7 @@ function Unbound({ detail }: { detail: SupplierView }) {
   const manage = can(useSession(), "suppliers.manage") && detail.supplier.status !== "removed";
   const [bind, setBind] = useState<AdminSchemas["UpstreamKey"] | null>(null);
   return (
-    <Card layout="flush" title={t("upstream.unbound")}>
+    <AdminCard layout="table" title={t("upstream.unbound")}>
       <UnboundKeys
         keys={detail.unbound_keys}
         onOpen={manage ? (open) => open.kind === "bind" && setBind(open.key) : undefined}
@@ -144,6 +146,6 @@ function Unbound({ detail }: { detail: SupplierView }) {
           onClose={() => setBind(null)}
         />
       ) : null}
-    </Card>
+    </AdminCard>
   );
 }

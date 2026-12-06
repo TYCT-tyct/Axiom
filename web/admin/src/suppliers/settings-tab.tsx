@@ -73,41 +73,35 @@ function Ways({ detail, button }: { detail: SupplierView; button: Button }) {
   switch (modeOf(supplier)) {
     case "direct":
       return (
-        <>
-          <SettingRow
-            title={t("upstream.settings.keys")}
-            detail={t("upstream.settings.keysNote", {
-              count: detail.credentials.filter((c) => c.status !== "erased").length,
-            })}
-          >
-            {null}
-          </SettingRow>
-        </>
+        <SettingRow
+          title={t("upstream.settings.keys")}
+          detail={t("upstream.settings.keysNote", {
+            count: detail.credentials.filter((c) => c.status !== "erased").length,
+          })}
+        >
+          {null}
+        </SettingRow>
       );
     case "cloud":
       return (
-        <>
-          <SettingRow
-            title={t("upstream.settings.credential")}
-            detail={t("upstream.settings.credentialNote", {
-              account: supplier.cloud_account?.client_email ?? supplier.cloud_account?.project_id ?? supplier.kind,
-              count: regions.length,
-            })}
-          >
-            {button("replace", t("upstream.settings.replace"))}
-          </SettingRow>
-        </>
+        <SettingRow
+          title={t("upstream.settings.credential")}
+          detail={t("upstream.settings.credentialNote", {
+            account: supplier.cloud_account?.client_email ?? supplier.cloud_account?.project_id ?? supplier.kind,
+            count: regions.length,
+          })}
+        >
+          {button("replace", t("upstream.settings.replace"))}
+        </SettingRow>
       );
     default:
       return (
-        <>
-          <SettingRow
-            title={t("upstream.settings.login")}
-            detail={t("upstream.settings.loginNote", { account: supplier.upstream_account })}
-          >
-            {button("login", t("upstream.settings.loginAction"))}
-          </SettingRow>
-        </>
+        <SettingRow
+          title={t("upstream.settings.login")}
+          detail={t("upstream.settings.loginNote", { account: supplier.upstream_account })}
+        >
+          {button("login", t("upstream.settings.loginAction"))}
+        </SettingRow>
       );
   }
 }

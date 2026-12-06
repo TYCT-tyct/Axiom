@@ -1,18 +1,7 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
-import { DataTable } from "@axiom/boards/ds";
-import {
-  ActionButton,
-  Card,
-  DataState,
-  EmptyState,
-  Loading,
-  SegmentedControl,
-  SelectionBar,
-  StatusDot,
-  Text,
-  useSelection,
-} from "@axiom/ui";
+import { AdminCard, AdminSegment, DataTable } from "@axiom/boards/ds";
+import { ActionButton, DataState, EmptyState, Loading, SelectionBar, StatusDot, Text, useSelection } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -90,8 +79,8 @@ export function ModelNames({ detail, rights }: { detail: SupplierView; rights: N
   return (
     <Loading pending={reading}>
       {() => (
-        <Card
-          layout="flush"
+        <AdminCard
+          layout="table"
           title={t("upstream.names.title")}
           actions={
             <Text as="span" size="sm" tone="faint" numeric>
@@ -99,12 +88,12 @@ export function ModelNames({ detail, rights }: { detail: SupplierView; rights: N
             </Text>
           }
         >
-          <SegmentedControl
+          <AdminSegment
             label={t("upstream.names.filter")}
             value={only}
             options={(["all", ...modelStates] as const).map((value) => ({
               value,
-              label: t(`upstream.names.states.${value}`),
+              label: `${t(value === "listedOff" ? "upstream.names.onSale" : `upstream.names.states.${value}`)} ${value === "all" ? rows.length : rows.filter((row) => row.state === value).length}`,
             }))}
             onChange={setOnly}
           />
@@ -116,7 +105,7 @@ export function ModelNames({ detail, rights }: { detail: SupplierView; rights: N
           {picking ? (
             <NamesPicked detail={detail} rows={rows} rights={rights} selection={selection} endpoints={endpoints} />
           ) : null}
-        </Card>
+        </AdminCard>
       )}
     </Loading>
   );
@@ -212,7 +201,7 @@ function nameColumns(
       header: t("upstream.names.col.state"),
       cell: (row) => <StatusDot tone={tones[row.state]}>{t(`upstream.names.states.${row.state}`)}</StatusDot>,
     },
-    { key: "act", header: t("upstream.names.col.act"), cell: act },
+    { key: "act", header: "", cell: act },
   ];
 }
 

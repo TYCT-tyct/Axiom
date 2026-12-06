@@ -63,7 +63,7 @@ export default {
   groups: {
     title: "分组",
     inUse: "{{count}} / {{all}} 个在用",
-    col: { on: "接入", name: "分组", ratio: "倍率", models: "模型", token: "令牌", rate: "成功率", share: "流量" },
+    col: { on: "接入", name: "分组", ratio: "倍率", models: "模型", token: "令牌", rate: "状态", share: "流量" },
     notTaken: "没有接入",
     paused: "已暂停",
     gone: "对方已不再列出",
@@ -154,6 +154,7 @@ export default {
     } satisfies Record<AdminSchemas["SupplierIntakeMode"], string>,
   },
   names: {
+    onSale: "已上架",
     title: "上游的模型",
     count: "一共 {{all}} 个，列了 {{shown}} 个",
     filter: "状态",
@@ -169,7 +170,7 @@ export default {
       outdated: "旧版本",
       withdrawn: "上游已撤下",
     },
-    col: { name: "上游给的名字", model: "模型库里的", state: "状态", act: "操作" },
+    col: { name: "上游的名字", model: "是模型库里的", state: "状态", act: "操作" },
     act: {
       inRoute: "看路由",
       listedOff: "加进路由",
@@ -210,7 +211,7 @@ export default {
     partly: "{{listed}} 个上架了，{{rest}} 个没有：在「模型」里看还缺什么",
   },
   sync: {
-    title: "同步",
+    title: "同步记录",
     lede: {
       relay: "每小时重读一次分组、倍率、模型和余额",
       direct: "接入时读一次模型列表",
