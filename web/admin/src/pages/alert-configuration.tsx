@@ -206,6 +206,7 @@ function Configuration({ view }: { view: Config }) {
           <SettingsCard
             scope="platform"
             title={t("alertConfig.rules")}
+            items={view.rules?.length ?? 0}
             actions={
               <ActionButton size="sm" icon="pencil" onClick={() => setEdit({ kind: "configuration" })}>
                 {t("alertConfig.edit")}
@@ -274,6 +275,7 @@ function ChannelsCard({ view, edit }: { view: Config; edit: (value: Edit) => voi
     <SettingsCard
       scope="platform"
       title={t("alertConfig.channels")}
+      items={view.channels?.length ?? 0}
       actions={
         <ActionButton size="sm" icon="plus" onClick={() => edit({ kind: "add" })}>
           {t("alertConfig.add")}
@@ -299,13 +301,16 @@ function Channels({ channels, edit }: { channels: Channel[]; edit: (value: Edit)
         if (!channel.id) return null;
         const [kind, destination] = kindOf(channel) ?? [undefined, "—"];
         const secret = kind ? kinds[kind].secret : undefined;
+        // The kind is said unless the channel's name already says it (运营群 Webhook), as the design writes it.
+        const kindWord = kind ? t(`alertConfig.kind.${kind}`) : undefined;
+        const named = kindWord !== undefined && channel.id.includes(kindWord);
         return (
           <SettingRow
             key={channel.id}
             title={channel.id}
             detail={
               <>
-                {kind ? `${t(`alertConfig.kind.${kind}`)} ` : null}
+                {kindWord && !named ? `${kindWord} ` : null}
                 <Code>{destination}</Code>
               </>
             }
