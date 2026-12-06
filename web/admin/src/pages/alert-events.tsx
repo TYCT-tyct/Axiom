@@ -1,197 +1,250 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
-import { Dialog } from "@axiom/boards/ds";
+import { can, useSession } from "@axiom/app";
 import {
   ActionButton,
-  Card,
-  DataState,
-  EmptyState,
-  LoadMore,
+  Cluster,
+  DrawerFacts,
+  DrawerSection,
   PageHead,
-  Stack,
-  Table,
-  Td,
+  StatusDot,
   Text,
   useFormat,
   useUrlParams,
 } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import type { TFunction } from "i18next";
+import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAllSuppliers } from "../all-suppliers";
 import { ChangeDialog } from "../change";
+import { alertTitle } from "../dashboard-todo";
+import { type Columns, type Format, ListTable } from "../list-table";
 import en from "../locales/en/alert-events";
+import enDashboard from "../locales/en/dashboard";
 import enMonitor from "../locales/en/monitor";
 import zh from "../locales/zh/alert-events";
+import zhDashboard from "../locales/zh/dashboard";
 import zhMonitor from "../locales/zh/monitor";
-import { MonitorTabs } from "../monitor-tabs";
-import { Code, Facts, Head, Json, PageBody, State, Time } from "../parts";
+import { Freshness, MonitorTabs } from "../monitor-tabs";
+import { Code, Json, PageBody, SubLine, Time } from "../parts";
 import { alertEventsQuery } from "../policy-queries";
+import { RowDrawer } from "../row-drawer";
 
 export const messages = { zh: { alertEvents: zh }, en: { alertEvents: en } };
-export const namespaces = { monitor: { zh: zhMonitor, en: enMonitor } };
+// The alert's sentence is the dashboard's (todo.alerts), so a kind reads the same on both pages.
+export const namespaces = {
+  monitor: { zh: zhMonitor, en: enMonitor },
+  dashboard: { zh: zhDashboard, en: enDashboard },
+};
 
 type Event = AdminSchemas["AlertEvent"];
 type Receipt = AdminSchemas["AlertReceipt"];
+type Filter = "all" | "open" | "resolved";
 
 // The open event is in the address, so the shell's bell opens one (?event=<id>) and Back closes it.
 const selection = { event: "" };
+const filters = ["all", "open", "resolved"] as const satisfies readonly Filter[];
+const isOpen = (event: Event) => event.state !== "resolved";
 
+// The alerts tab of 运维监控 (adPg_ops, alerts): every alert the platform raised, newest first, narrowed on the loaded
+// pages by what it says and by whether it is resolved; a row opens its drawer, with the notifications sent for it and
+// the way to resolve it.
 export default function AlertEvents() {
   const { t } = useTranslation();
   const { t: monitor } = useTranslation("monitor");
+  const format = useFormat();
   const query = useInfiniteQuery(alertEventsQuery);
+  const titled = useTitle();
   const [{ event: selected }, setUrl] = useUrlParams(selection);
-  const setSelected = (id: string | undefined) => setUrl({ event: id }, id ? "push" : "replace");
-  const [resolving, setResolving] = useState<string>();
-  const rows = query.data?.pages.flatMap((page) => page.data ?? []) ?? [];
-  const event = query.isSuccess && selected ? rows.find((row) => row.id === selected) : undefined;
+  const select = async (id: string | undefined, how: "open" | "step" = "open") =>
+    setUrl({ event: id }, id && how === "open" ? "push" : "replace");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [text, setText] = useState("");
+  const loaded = query.data?.pages.flatMap((page) => page.data ?? []) ?? [];
+  const word = text.trim().toLowerCase();
+  const rows = loaded.filter(
+    (event) =>
+      (filter === "all" || (filter === "open") === isOpen(event)) &&
+      [titled(event), event.key, event.kind].some((value) => value?.toLowerCase().includes(word)),
+  );
+  const keys = rows.flatMap((event) => (event.id ? [event.id] : []));
+  const open = query.isSuccess && selected ? loaded.find((event) => event.id === selected) : undefined;
   return (
     <>
       <PageBody>
         <PageHead
           title={monitor("title")}
           actions={
-            <ActionButton asChild size="sm">
-              <Link to="/alert-configuration">{monitor("rules")}</Link>
-            </ActionButton>
+            <Cluster gap={8}>
+              <Freshness readAt={query.dataUpdatedAt} read="alert-events" />
+              <ActionButton asChild>
+                <Link to="/alert-configuration">{monitor("rules")}</Link>
+              </ActionButton>
+            </Cluster>
           }
         />
         <MonitorTabs current="alerts" />
-        <Text tone="muted">{t("alertEvents.description")}</Text>
-        <Card layout="flush">
-          <DataState
-            query={query}
-            isEmpty={() => rows.length === 0}
-            empty={<EmptyState title={t("alertEvents.empty")} />}
-          >
-            {() => <Events rows={rows} select={setSelected} />}
-          </DataState>
-          <LoadMore list={query} />
-        </Card>
-      </PageBody>
-      {resolving ? (
-        <Resolve
-          id={resolving}
-          onClose={() => {
-            setResolving(undefined);
-            setSelected(undefined);
+        <ListTable<Event, Filter>
+          label={t("nav.alertEvents")}
+          unit={t("alertEvents.unit")}
+          search={{ label: t("alertEvents.search"), value: text, onChange: setText }}
+          filter={{
+            label: t("alertEvents.status"),
+            value: filter,
+            options: filters.map((value) => ({ value, label: t(`alertEvents.filters.${value}`) })),
+            onChange: setFilter,
           }}
+          query={query}
+          rows={rows}
+          loaded={loaded.length}
+          rowKey={(event) => event.id ?? ""}
+          selected={selected || undefined}
+          onOpen={(event) => event.id && select(event.id)}
+          narrowed={Boolean(word) || filter !== "all"}
+          empty={{ title: t("alertEvents.empty"), body: t("alertEvents.emptyBody") }}
+          columns={alertColumns(t, format, titled)}
         />
-      ) : event ? (
-        <Details event={event} resolve={setResolving} onClose={() => setSelected(undefined)} />
-      ) : null}
+      </PageBody>
+      {open?.id ? <AlertDrawer event={open} keys={keys} select={select} titled={titled} /> : null}
     </>
   );
 }
 
-const eventTone = { firing: "bad", delivered: "warn", resolved: "good" } as const;
-function Events({ rows, select }: { rows: Event[]; select: (id: string) => void }) {
-  const { t } = useTranslation();
-  return (
-    <Table label={t("nav.alertEvents")}>
-      <Head
-        cols={[
-          [t("alertEvents.kind"), { main: true }],
-          [t("alertEvents.severityLabel"), { from: "sm" }],
-          t("alertEvents.status"),
-          [t("alertEvents.fired"), { from: "sm" }],
-        ]}
-        action
-      />
-      <tbody>
-        {rows.map((row) => {
-          if (!row.id) return null;
-          const id = row.id;
-          const knownSeverity =
-            row.severity === "info" || row.severity === "warning" || row.severity === "critical"
-              ? row.severity
-              : undefined;
-          return (
-            <tr key={id}>
-              <Td main>
-                <Text>{row.kind}</Text>
-                <Code>{row.key}</Code>
-              </Td>
-              <Td from="sm">{knownSeverity ? t(`alertEvents.severity.${knownSeverity}`) : row.severity}</Td>
-              <Td>
-                {row.state ? <State tone={eventTone[row.state]}>{t(`alertEvents.state.${row.state}`)}</State> : "—"}
-              </Td>
-              <Td from="sm">
-                <Time at={row.fired_at} />
-              </Td>
-              <Td actions>
-                <ActionButton size="sm" onClick={() => select(id)}>
-                  {t("alertEvents.details")}
-                </ActionButton>
-              </Td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </Table>
-  );
-}
-
-function Details({ event, resolve, onClose }: { event: Event; resolve: (id: string) => void; onClose: () => void }) {
+// An open alert's drawer, and once it is being resolved, the dialog that resolves it in its place.
+function AlertDrawer({
+  event,
+  keys,
+  select,
+  titled,
+}: {
+  event: Event;
+  keys: readonly string[];
+  select: (id: string | undefined, how?: "open" | "step") => Promise<void>;
+  titled: (event: Event) => string;
+}) {
   const { t } = useTranslation();
   const format = useFormat();
-  const id = event.id;
+  const [resolving, setResolving] = useState(false);
+  const id = event.id ?? "";
+  if (resolving) return <Resolve id={id} onClose={() => void select(undefined)} />;
   return (
-    <Dialog
-      title={t("alertEvents.details")}
-      closeLabel={t("dialog.close", { ns: "common" })}
-      onClose={onClose}
-      primary={
-        id && event.state && event.state !== "resolved"
-          ? { label: t("alertEvents.resolve"), onClick: () => resolve(id) }
-          : { label: t("change.close"), onClick: onClose }
+    <RowDrawer
+      title={titled(event)}
+      subtitle={[event.key, event.fired_at && when(format, event.fired_at)].filter(Boolean).join(t("alertEvents.join"))}
+      keys={keys}
+      selected={id}
+      select={select}
+      footer={
+        isOpen(event) ? (
+          <ActionButton variant="pri" onClick={() => setResolving(true)}>
+            {t("alertEvents.resolve")}
+          </ActionButton>
+        ) : undefined
       }
     >
-      <Stack>
-        <Facts
-          rows={[
-            [t("alertEvents.id"), <Code key="id">{id}</Code>],
-            [t("alertEvents.kind"), event.kind],
-            [t("alertEvents.occurrences"), event.occurrences === undefined ? "—" : format.number(event.occurrences)],
-            [t("alertEvents.fired"), <Time key="fired" at={event.fired_at} />],
-            [t("alertEvents.resolved"), <Time key="resolved" at={event.resolved_at} />],
-          ]}
-        />
-        {event.fields && Object.keys(event.fields).length ? (
-          <Json label={t("alertEvents.fields")} value={event.fields} />
-        ) : null}
-        <Receipts rows={event.receipts ?? []} />
-      </Stack>
-    </Dialog>
+      <Details event={event} />
+    </RowDrawer>
   );
 }
 
-function Receipts({ rows }: { rows: Receipt[] }) {
+// An alert's sentence, naming its upstream account by the name the signal carries or the list of upstream accounts.
+function useTitle() {
+  const { t, i18n } = useTranslation("dashboard");
+  const { suppliers } = useAllSuppliers(can(useSession(), "suppliers.view"));
+  const names = new Map(suppliers.map((one) => [one.id, one.name]));
+  const has = (key: string) => i18n.exists(key, { ns: "dashboard" });
+  return (event: Event) => alertTitle(event, names, { t, has, hour: String, number: String });
+}
+
+// When it fired, as the list says it: the day and the minute.
+const when = (format: Format, at: string) => `${format.day(new Date(at))} ${format.hour(new Date(at))}`;
+
+// How pressing an alert is: red when it is severe and open, yellow when open, grey once resolved.
+const toneOf = (event: Event): ComponentProps<typeof StatusDot>["tone"] =>
+  !isOpen(event) ? "neutral" : event.severity === "critical" ? "bad" : "warn";
+
+// The notifications sent for it, as one line: how many went through, or how many did not; a node that does not list
+// them says nothing about them.
+function sent(t: TFunction, receipts: readonly Receipt[] | undefined) {
+  if (receipts === undefined) return "—";
+  if (!receipts.length) return <Text tone="faint">{t("alertEvents.noReceipts")}</Text>;
+  const failed = receipts.filter((receipt) => receipt.state === "failed").length;
+  if (failed) return <Text tone="warn">{t("alertEvents.failedCount", { count: failed })}</Text>;
+  const delivered = receipts.filter((receipt) => receipt.state === "delivered").length;
+  return delivered === receipts.length
+    ? t("alertEvents.deliveredCount", { count: delivered })
+    : t("alertEvents.sendingCount", { count: receipts.length - delivered });
+}
+
+// The design's columns: the alert and what it is about, when it fired, its notifications, and whether it is resolved.
+function alertColumns(t: TFunction, format: Format, titled: (event: Event) => string): Columns<Event> {
+  return [
+    {
+      key: "alert",
+      header: t("alertEvents.alert"),
+      cell: (event) => (
+        <StatusDot tone={toneOf(event)}>
+          <span>
+            {titled(event)}
+            {event.key ? <SubLine>{event.key}</SubLine> : null}
+          </span>
+        </StatusDot>
+      ),
+    },
+    {
+      key: "fired",
+      header: t("alertEvents.fired"),
+      from: "sm",
+      muted: true,
+      cell: (event) => (event.fired_at ? when(format, event.fired_at) : "—"),
+    },
+    { key: "sent", header: t("alertEvents.sent"), from: "lg", muted: true, cell: (event) => sent(t, event.receipts) },
+    {
+      key: "state",
+      header: t("alertEvents.status"),
+      cell: (event) => t(isOpen(event) ? "alertEvents.open" : "alertEvents.closed"),
+    },
+  ];
+}
+
+const severities = ["info", "warning", "critical"] as const;
+
+function Details({ event }: { event: Event }) {
   const { t } = useTranslation();
+  const format = useFormat();
+  const severity = severities.find((known) => known === event.severity);
   return (
-    <Card title={t("alertEvents.receipts")} layout="flush">
-      {rows.length ? (
-        <Table label={t("alertEvents.receipts")}>
-          <Head cols={[[t("alertEvents.rule"), { main: true }], t("alertEvents.status"), t("alertEvents.receiptAt")]} />
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id ?? `${row.rule_id}/${row.sequence}`}>
-                <Td main>
-                  <Text>{row.rule_id}</Text>
-                  <Code>{row.id}</Code>
-                </Td>
-                <Td>{row.state ? t(`alertEvents.receipt.${row.state}`) : "—"}</Td>
-                <Td>
-                  <Time at={row.delivered_at ?? row.at} />
-                </Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      ) : (
-        <EmptyState title={t("alertEvents.noReceipts")} />
-      )}
-    </Card>
+    <>
+      <DrawerFacts
+        rows={[
+          [t("alertEvents.kind"), <Code key="kind">{event.kind}</Code>],
+          [t("alertEvents.severityLabel"), severity ? t(`alertEvents.severity.${severity}`) : (event.severity ?? "—")],
+          [t("alertEvents.occurrences"), event.occurrences === undefined ? "—" : format.number(event.occurrences)],
+          [t("alertEvents.fired"), <Time key="fired" at={event.fired_at} />],
+          [t("alertEvents.resolved"), <Time key="resolved" at={event.resolved_at} />],
+          [t("alertEvents.id"), <Code key="id">{event.id}</Code>],
+        ]}
+      />
+      {event.fields && Object.keys(event.fields).length ? (
+        <Json label={t("alertEvents.fields")} value={event.fields} />
+      ) : null}
+      <DrawerSection title={t("alertEvents.receipts")}>
+        {event.receipts?.length ? (
+          <DrawerFacts
+            rows={event.receipts.map((receipt) => [
+              receipt.rule_id ?? "—",
+              <span key={receipt.id ?? `${receipt.rule_id}/${receipt.sequence}`}>
+                {receipt.state ? t(`alertEvents.receipt.${receipt.state}`) : "—"}{" "}
+                <Time at={receipt.delivered_at ?? receipt.at} />
+              </span>,
+            ])}
+          />
+        ) : (
+          <Text tone="faint">{t("alertEvents.noReceipts")}</Text>
+        )}
+      </DrawerSection>
+    </>
   );
 }
 

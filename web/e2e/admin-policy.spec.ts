@@ -16,17 +16,18 @@ async function snapshot(page: Page, name: string) {
 
 test("alert events show delivery receipts and resolve with a reason", async ({ page }) => {
   const state = await open(page, "/alert-events");
-  await page
-    .getByRole("button", { name: words("alertEvents.details") })
-    .first()
-    .click();
-  await expect(page.getByText("email-delivery")).toBeVisible();
+  // The row tells its notifications from the receipts: the one sent went through.
+  await expect(
+    page.getByRole("cell", { name: zhText("alertEvents.deliveredCount").replace("{{count}}", "1") }),
+  ).toBeVisible();
+  await page.getByRole("row").nth(1).locator("td").first().getByRole("button").click();
+  await expect(page.getByRole("dialog", { name: /node_unhealthy/ }).getByText("email-delivery")).toBeVisible();
   await snapshot(page, "alert-events");
   await page.getByRole("button", { name: words("alertEvents.resolve"), exact: true }).click();
   await send(page, "incident mitigated");
   await expect(done(page)).toBeVisible();
   await close(page);
-  await expect(page.getByText(words("alertEvents.state.resolved")).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: words("alertEvents.closed"), exact: true })).toBeVisible();
   expect(state.log).toContain(`POST /alerts/events/${uuid(31, 1)}/resolve`);
 });
 
