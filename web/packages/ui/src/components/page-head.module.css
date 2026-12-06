@@ -59,4 +59,9 @@
     flex-wrap: wrap;
     margin: 0;
   }
+
+  /* The page's main button leads a phone's row of actions, as the design puts it, whatever its place beside them above. */
+  .actions [data-phone-first] {
+    order: -1;
+  }
 }

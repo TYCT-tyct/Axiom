@@ -90,6 +90,7 @@ export function RolesTab() {
     <>
       <ListTable<User, Holding>
         label={t("users.tabs.roles")}
+        headToolbar
         title={t("users.roles.holdersTitle")}
         lede={t("users.roles.holdersLede")}
         unit={t("users.unit")}

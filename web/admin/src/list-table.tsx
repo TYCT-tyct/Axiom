@@ -33,6 +33,7 @@ export function ListTable<T, V extends string = string>({
   panel,
   notice,
   foot,
+  headToolbar = false,
 }: {
   label: string;
   // A heading for the card the rows are in, when the page has more than one card.
@@ -58,24 +59,29 @@ export function ListTable<T, V extends string = string>({
   panel?: ReactNode;
   notice?: ReactNode;
   foot?: ReactNode;
+  // The toolbar sits in the card's head, for a page whose design draws the card bare (the platform roles).
+  headToolbar?: boolean;
 }) {
   const { t } = useTranslation();
   // The toolbar and what is under it are one block, so the page's gap does not come between them: the design's toolbar is 12px
   // over its table.
+  const bar = (
+    <TableToolbar<V>
+      label={label}
+      search={search}
+      filter={filter}
+      count={query.status === "success" ? { shown: rows.length, total: loaded } : undefined}
+      unit={unit}
+    >
+      {toolbarEnd}
+    </TableToolbar>
+  );
   return (
     <div>
-      <TableToolbar<V>
-        label={label}
-        search={search}
-        filter={filter}
-        count={query.status === "success" ? { shown: rows.length, total: loaded } : undefined}
-        unit={unit}
-      >
-        {toolbarEnd}
-      </TableToolbar>
+      {headToolbar ? null : bar}
       <Stack gap={12}>
         {panel}
-        <Card layout="flush" title={title} lede={lede} foot={foot}>
+        <Card layout="flush" title={title} lede={lede} foot={foot} actions={headToolbar ? bar : undefined}>
           {notice}
           <DataState
             query={query}

@@ -25,7 +25,9 @@ export default function Subscriptions() {
           current === plans ? (
             <Cluster gap={8}>
               <PlanFilter />
-              <NewPlanButton />
+              <span data-phone-first>
+                <NewPlanButton />
+              </span>
             </Cluster>
           ) : undefined
         }

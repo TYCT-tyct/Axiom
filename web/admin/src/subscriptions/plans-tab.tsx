@@ -57,7 +57,7 @@ export function PlansTab() {
         empty={<EmptyState title={t("subscriptions.empty.title")}>{t("subscriptions.empty.body")}</EmptyState>}
       >
         {(data) => (
-          <Grid columns={3}>
+          <Grid columns="1:1:1">
             {data.data.map((plan) => (
               <PlanCard
                 key={plan.id}
