@@ -1,6 +1,6 @@
-import { ActionButton, Cluster, DataState, EmptyState, Grid, PageHead, SegmentedControl, Stack } from "@axiom/ui";
+import { Cluster, DataState, EmptyState, Grid, PageHead, SegmentedControl, Stack } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { LinesCard } from "../lines-card";
 import enMonitor from "../locales/en/monitor";
@@ -40,37 +40,7 @@ function Controls({ window, readAt }: { window: MonitorWindow; readAt: number })
   );
 }
 
-// A window with no request has nothing to chart, and says so where the numbers and charts would be; the lines (a standby,
-// a paused line, one waiting for its first check), the health score and the balances are still the page's.
-function NoTraffic({ monitor }: { monitor: Monitor }) {
-  const { t } = useTranslation("monitor");
-  return (
-    <>
-      <HealthCard monitor={monitor} />
-      <EmptyState
-        title={t("empty.title")}
-        action={
-          <ActionButton asChild>
-            <Link to="/suppliers" search={{}}>
-              {t("empty.action")}
-            </Link>
-          </ActionButton>
-        }
-      >
-        {t("empty.body")}
-      </EmptyState>
-      <Grid columns="2:1">
-        <LinesCard monitor={monitor} detailed />
-        <BalancesCard />
-      </Grid>
-    </>
-  );
-}
-
 function Overview({ monitor }: { monitor: Monitor }) {
-  if (monitor.calls === 0) {
-    return <NoTraffic monitor={monitor} />;
-  }
   return (
     <>
       <Grid columns="1:1">
@@ -97,7 +67,7 @@ function Overview({ monitor }: { monitor: Monitor }) {
 // 运维监控, the overview tab: the platform's health as a score with the reasons it lost points, the six numbers of the
 // window, the calls, the first token and how long the completed ones took in a row of three charts, then the lines beside
 // why calls failed, the last that did not succeed and what the suppliers have left. The window is the last hour (a point
-// a minute, two minutes on a phone) or day (a point an hour); the whole page is one request of the monitor, and a node that has none says so without an error.
+// a minute, two minutes on a phone) or day (a point an hour); the whole page is one request of the monitor, and a node that has none says so without an error. A window with no request keeps every card, each saying on its own that it has no data.
 export default function MonitorPage() {
   const { t } = useTranslation("monitor");
   const { window } = useSearch({ from: "/app/monitor" });
