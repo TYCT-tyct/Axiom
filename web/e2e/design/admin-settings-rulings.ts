@@ -116,6 +116,40 @@ export const adminSettingsRulings: Ruling[] = [
     { board: { selector: ".adpmore em" }, page: { selector: "#main button[aria-expanded] em" } },
   ),
   rule(
+    "admin settings-limits",
+    "docs/frontend.md:49: a group whose API gives no defaults (每个账户的默认上限) has no 推荐, so its levels stand at 自定义",
+    { board: { selector: ".adpseg" }, page: { selector: "#main [role=radiogroup]" } },
+  ),
+  rule(
+    "admin alert-configuration",
+    "a rule's condition is not a field of AlertRule (api/admin.yaml:9048): the row says its threshold and duration",
+    {
+      board: { selector: ".adcard:first-of-type .adrow .qrl > span:not(.admeta)" },
+      page: { selector: "#main section:first-of-type .qrl > span[class*=detail]" },
+    },
+  ),
+  rule("admin alert-configuration", "a rule has no switch: AlertRule (api/admin.yaml:9048) has no enabled field", {
+    board: { selector: ".adcard:first-of-type .adrow .qrc" },
+  }),
+  rule(
+    "admin alert-configuration",
+    "the product's 编辑规则与渠道 edits the whole configuration, which the board has no place for (a kept feature)",
+    { page: { selector: "#main section:first-of-type [class*=_actions_]" } },
+  ),
+  rule(
+    "admin alert-configuration",
+    "a channel's last delivery is not read: AlertChannel (api/admin.yaml:9060) has no such field",
+    { board: { selector: ".adcard:nth-of-type(2) .admeta" }, omitted: true },
+  ),
+  rule(
+    "admin alert-configuration",
+    "docs/frontend.md:49: 异常花费 has no 推荐, its API gives no defaults; the page also lists its supplier balance lines card",
+    {
+      board: { selector: ".adpseg, .adrail section:first-of-type" },
+      page: { selector: "#main [role=radiogroup], [data-admin] aside section:first-of-type" },
+    },
+  ),
+  rule(
     "admin plugins-web",
     "an engine's costs are decimal text in no currency (SearchEngine.cost_per_search, api/admin.yaml:8452), where the board writes $",
     { board: { selector: ".adrow .admeta" }, page: { selector: "#main .qrl > span[class*=meta]" } },

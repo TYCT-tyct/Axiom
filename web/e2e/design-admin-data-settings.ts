@@ -257,13 +257,15 @@ export function boardAlerts(state: AdminState, ad: BoardData) {
 }
 
 // The board's preset limits (数量上限): how many presets each layer may hold, and the versions each keeps. The platform's
-// default preset is the board's 均衡, by the name of the mocked preset it is.
+// default preset is the board's 均衡, by the name of the mocked preset it is, and the site has none of its own.
 export function boardRouting(state: AdminState, ad: BoardData) {
   const route = (ad.set as unknown as { route: Record<string, number | string> }).route;
   const routing = routingOf(state);
   const held = routing.defaults.get("platform");
   const preset = routing.presets.find((entry) => entry.id === held?.preset_id);
   if (preset) preset.name = String(route.def);
+  // The board's site follows the platform's default (route.siteDef is empty).
+  if (!route.siteDef) routing.defaults.delete(state.siteId);
   routing.limits = {
     ...routing.limits,
     limits: {
