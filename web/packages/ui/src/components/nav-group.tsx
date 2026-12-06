@@ -9,11 +9,14 @@ export function NavGroup({
   label,
   showLabel = true,
   tiles = false,
+  tall = false,
   children,
 }: {
   label: string;
   showLabel?: boolean;
   tiles?: boolean;
+  // The settings sidebar's names stand 28 high where the main one's stand 26.
+  tall?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -21,7 +24,7 @@ export function NavGroup({
     <div
       role="group"
       aria-label={label}
-      className={classes(s.root, tiles && s.tiles)}
+      className={classes(s.root, tiles && s.tiles, tall && s.tall)}
       data-line={showLabel ? undefined : ""}
     >
       <div className={s.label} aria-hidden="true">

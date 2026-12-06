@@ -16,7 +16,7 @@ import {
 import { type LimitField, limitFields, limitsOf, limitText } from "../routing-limits";
 import { SuspendedNotice, usePresetsHold } from "../routing-suspension";
 import { NumberSetting, OptionalView, PageScope, PickSetting, SettingsCard, SwitchSetting } from "../setting-rows";
-import { SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { type SettingDrafts, SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
 
 type Preset = AdminSchemas["RoutingPreset"];
 type Default = AdminSchemas["RoutingDefault"];
@@ -165,13 +165,46 @@ function optionsOf(layer: PresetLayer, view: Default, presets: Preset[], currenc
   return [{ value: "", label: none }, ...lost, ...own.map((preset) => ({ value: preset.id, label: preset.name }))];
 }
 
+// The board's five rows first (the live limit of each layer, then the versions kept), then the numbers it does not draw.
+const first = [
+  "routing.platformActive",
+  "routing.siteActive",
+  "routing.accountActive",
+  "routing.workspaceActive",
+  "routing.kept",
+];
+const shownOrder = [
+  ...first.flatMap((key) => limitFields.filter((field) => field.key === key)),
+  ...limitFields.filter((field) => !first.includes(field.key)),
+];
+
+function LimitRows({ drafts, readOnly }: { drafts: SettingDrafts<Key>; readOnly: boolean }) {
+  const { t } = useTranslation();
+  const unit = (field: LimitField) =>
+    field.key === "routing.globalBytes" ? "MiB" : field.key === "routing.kept" ? t("unit.versions") : t("unit.count");
+  return (
+    <SettingsCard scope="platform" title={t("routingPresets.limits.title")} lede={t("routingPresets.limits.lede")}>
+      {shownOrder.map((field) => (
+        <NumberSetting
+          key={field.key}
+          drafts={drafts}
+          setting={field.key}
+          unit={unit(field)}
+          min={field.min}
+          max={field.max}
+          disabled={readOnly}
+        />
+      ))}
+    </SettingsCard>
+  );
+}
+
 function Rows(views: Views) {
   const { t } = useTranslation();
   const { siteId, currency, manage, platform, site, suspension, limits } = views;
   const drafts = useDefaultsDrafts(views);
   const hold = usePresetsHold();
   const readOnly = !manage;
-  const unit = (field: LimitField) => (field.key === "routing.globalBytes" ? "MiB" : t("unit.count"));
   return (
     <PageScope.Provider value="platform">
       <SuspendedNotice />
@@ -208,21 +241,7 @@ function Rows(views: Views) {
           <SwitchSetting drafts={drafts} setting="routing.paused" disabled={readOnly} />
         </SettingsCard>
       ) : null}
-      {limits ? (
-        <SettingsCard scope="platform" title={t("routingPresets.limits.title")} lede={t("routingPresets.limits.lede")}>
-          {limitFields.map((field) => (
-            <NumberSetting
-              key={field.key}
-              drafts={drafts}
-              setting={field.key}
-              unit={unit(field)}
-              min={field.min}
-              max={field.max}
-              disabled={readOnly}
-            />
-          ))}
-        </SettingsCard>
-      ) : null}
+      {limits ? <LimitRows drafts={drafts} readOnly={readOnly} /> : null}
       <SettingsSubmit drafts={drafts} />
     </PageScope.Provider>
   );

@@ -37,11 +37,11 @@ export const routingSettings = {
   "routing.platformTotal": limitWith("platformTotal"),
   "routing.siteActive": limit("siteActive"),
   "routing.siteTotal": limit("siteTotal"),
-  "routing.accountActive": limitWith("accountActive"),
+  "routing.accountActive": limit("accountActive"),
   "routing.accountTotal": limit("accountTotal"),
   "routing.workspaceActive": limit("workspaceActive"),
   "routing.workspaceTotal": limit("workspaceTotal"),
-  "routing.kept": limit("kept"),
+  "routing.kept": limitWith("kept"),
   "routing.globalPresets": limitWith("globalPresets"),
   "routing.globalBytes": limitWith("globalBytes"),
 } as const satisfies Record<string, SettingEntry>;

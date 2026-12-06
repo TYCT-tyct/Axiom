@@ -24,7 +24,7 @@ type Key =
   | "registration.deny";
 type NumberKey = "registration.bits" | "registration.burst" | "registration.perHour";
 
-const modes: readonly Mode[] = ["open", "invite", "closed"];
+const modes: readonly Mode[] = ["closed", "invite", "open"];
 // The bounds the contract gives each number (api/admin.yaml RegistrationPolicy).
 const bounds: Record<NumberKey, { min: number; max: number }> = {
   "registration.bits": { min: 12, max: 24 },

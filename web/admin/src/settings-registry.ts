@@ -149,14 +149,12 @@ export const settingsRegistry = {
     operation: "updateSiteRegistration",
     plain: true,
     label: "setting.registration.burst",
-    detail: "setting.registration.burstDetail",
   },
   "registration.perHour": {
     page: "registration",
     operation: "updateSiteRegistration",
     plain: true,
     label: "setting.registration.perHour",
-    detail: "setting.registration.perHourDetail",
   },
   "registration.allow": {
     page: "registration",
@@ -268,7 +266,6 @@ export const settingsRegistry = {
     plain: true,
     risk: "money",
     label: "setting.payments.min",
-    detail: "setting.payments.amountDetail",
   },
   "payments.max": {
     page: "payments",
@@ -276,7 +273,6 @@ export const settingsRegistry = {
     plain: true,
     risk: "money",
     label: "setting.payments.max",
-    detail: "setting.payments.amountDetail",
   },
   "payments.buffer": {
     page: "payments",
@@ -303,7 +299,6 @@ export const settingsRegistry = {
     operation: "setMailSettings",
     plain: true,
     label: "setting.mail.port",
-    detail: "setting.mail.portDetail",
   },
   "mail.username": {
     page: "mail",
@@ -316,7 +311,6 @@ export const settingsRegistry = {
     secret: true,
     risk: "access",
     label: "setting.mail.password",
-    detail: "setting.mail.passwordDetail",
   },
   "mail.from": {
     page: "mail",

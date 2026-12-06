@@ -23,7 +23,7 @@ export default {
     title: "开放注册",
     unavailableLabel: "注册",
     unavailable: "暂时看不到：这台服务器还没有注册策略。这里其他内容照常可用。",
-    modes: { open: "开放", invite: "仅限邀请", closed: "关闭" },
+    modes: { open: "所有人", invite: "仅邀请", closed: "关闭" },
     domainPlaceholder: "例如 company.com",
     denyPlaceholder: "例如 tempmail.com",
     openWarn: "放开注册后，建议同时打开人机验证。",

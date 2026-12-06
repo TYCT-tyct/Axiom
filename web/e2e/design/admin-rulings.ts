@@ -37,23 +37,13 @@ const settingsFrame = (scene: string): Ruling[] => [
   {
     scene,
     basis:
-      "the settings sidebar is the shell's drawing (the foundation unit's): its rows sit 1 to 4px off the board's, and its glyphs are the pinned AxApp's, as AxAdmin is not pinned (docs/frontend.md 决策与理由 后台各页按 AxAdmin 画板组合)",
-    board: { selector: "nav[aria-label='设置导航'], .adtb" },
-    page: { selector: "[data-admin] nav[aria-label='设置导航'], [data-admin] nav[data-shell=tabs]" },
+      "the board's sliding selection block stays where the current row was before the omitted 主题 row closed up, so the page's own current row is blanked with it",
+    board: { selector: ".axsel, .adtb" },
+    page: {
+      selector: "[data-admin] nav[aria-label='设置导航'] [aria-current='page'], [data-admin] nav[data-shell=tabs]",
+    },
   },
 ];
-
-const cards = (scene: string, basis: string): Ruling => ({
-  scene,
-  basis,
-  board: { selector: ".adscr .qcard" },
-  page: { selector: "#main section" },
-});
-const rail = (scene: string, basis: string): Ruling => ({
-  scene,
-  basis,
-  page: { selector: "#main aside" },
-});
 
 // A level's segmented control is edged on its thumb in --ctl-line, where the board's thumb is a raised white pill.
 const levelThumb = (scene: string): Ruling => ({
@@ -117,81 +107,29 @@ const inputScenes = [
 export const adminRulings: Ruling[] = [
   ...["admin pricing-policy", "admin alert-events", ...tabScenes].flatMap(adminFrame),
   ...settingsPages.flatMap(settingsFrame),
-  {
-    scene: "admin routing-defaults",
-    basis:
-      "docs/domains/routing.md:32,82: the pause switch refuses calls on keys bound to a preset (503) where the board says they fall back, and the limits record has a live and a total number per layer plus the global budget, where the board draws five",
-    board: { selector: ".adscr .qcard:nth-of-type(n+2)" },
-    page: { selector: "#main section:nth-of-type(n+2)" },
-  },
-  {
-    scene: "admin settings-sign-in",
-    basis:
-      "the third-party providers are the API's (github, google, linuxdo; api/admin.yaml SiteOAuthProvider), the board's are a demo set",
-    board: { selector: ".adscr .qcard:nth-of-type(2)" },
-    page: { selector: "#main section:nth-of-type(2)" },
-  },
-  {
-    scene: "admin plugins-web",
-    basis:
-      "the engines are the mocked API's, and an engine's markup is a ratio (0.2 is 加价 20%, api/admin.yaml SearchEngine) where the board writes 向用户收 N 倍",
-    board: { selector: ".adscr .qcard" },
-    page: { selector: "#main section" },
-  },
-  cards(
-    "admin settings-registration",
-    "the rows' words are the settings registry's, each written for what the backend does (docs/frontend.md:49), and their values are the mocked API's, where the board's are a demo set's",
-  ),
-  cards(
-    "admin settings-payments",
-    "the rows' words are the settings registry's, each written for what the backend does (docs/frontend.md:49), and their values are the mocked API's, where the board's are a demo set's",
-  ),
-  cards(
-    "admin settings-mail",
-    "the rows' words are the settings registry's, each written for what the backend does (docs/frontend.md:49), and their values are the mocked API's, where the board's are a demo set's",
-  ),
-  cards(
-    "admin settings-limits",
-    "the rows' words are the settings registry's, each written for what the backend does (docs/frontend.md:49), and their values are the mocked API's, where the board's are a demo set's",
-  ),
-  cards(
-    "admin plugins-file",
-    "the rows' words are the settings registry's, each written for what the backend does (docs/frontend.md:49), and their values are the mocked API's, where the board's are a demo set's",
-  ),
-  {
-    scene: "admin routing-defaults",
-    basis: "the presets named in the default rows are the mocked API's, where the board's are a demo set",
-    board: { selector: ".adscr .qcard:nth-of-type(1)" },
-    page: { selector: "#main section:nth-of-type(1)" },
-  },
-  cards(
-    "admin settings-agent",
-    "the operations agent's cards are the API's own (docs/frontend.md:49): no running state (stop revokes every credential and cannot be taken back), credentials with their permissions and scope, caps with an autonomous and a hard level, and the price envelope per site; the board draws a start/stop status and one cap level",
-  ),
-  rail(
-    "admin settings-agent",
-    "the side column lists the page's own cards and the mocked audit log's recent changes (docs/frontend.md:49)",
-  ),
-  cards(
-    "admin alert-configuration",
-    "the rules are the API's (kind, threshold, duration, channel, no enabled flag), the channels carry their kind and no last-sent time, and the supplier balance lines are a card the board lacks (api/admin.yaml AlertRule, AlertChannel, LowBalanceThreshold)",
-  ),
-  cards(
-    "admin rate-limits",
-    "the API reads and writes one object's limit by tier, account or key and has no site-wide limit or list (api/admin.yaml:2258), so the page is a lookup with its row, where the board lists the set limits under a site-wide card",
-  ),
-  cards(
-    "admin legal-documents",
-    "LegalDocument has no publisher and the history of every version is kept below the current ones (api/admin.yaml:10553); published_at is shown in the shared time format",
-  ),
-  {
-    scene: "admin settings-registration",
-    basis: "docs/frontend.md:49: the registration codes are a card of their own, which the board lacks",
-    page: { selector: "#main section:nth-of-type(4)" },
-  },
   ...["admin settings-registration", "admin settings-limits", "admin alert-configuration", "admin settings-agent"].map(
     levelThumb,
   ),
+  {
+    scene: "admin routing-defaults",
+    basis:
+      "docs/domains/routing.md:10,71-74: a default binds only the keys made after it and a deeper layer's wins, which the rows' words say where the board says the preset is used when none is chosen",
+    board: { selector: ".adscr .qcard:nth-of-type(1) .qrl" },
+    page: { selector: "#main section:nth-of-type(1) .qrl" },
+  },
+  {
+    scene: "admin routing-defaults",
+    basis:
+      "docs/domains/routing.md:82: suspending refuses calls on keys bound to a preset (503), where the board says requests fall back to the platform default; the row is named for all presets",
+    board: { selector: ".adscr .qcard:nth-of-type(2) .qrl" },
+    page: { selector: "#main section:nth-of-type(2) .qrl" },
+  },
+  {
+    scene: "admin routing-defaults",
+    basis:
+      "docs/domains/routing.md:32: the limits record also holds a total per layer and the global budget, six rows the board does not draw",
+    page: { selector: "#main section:nth-of-type(3) .qrow:nth-child(n+7)" },
+  },
   ...inputScenes.map((scene) => controlEdges(scene, ".adrow .adinp, .adrow .adpick", "#main input, #main select")),
   controlEdges("admin pricing-policy", ".adrow .adinp", "#main input"),
   controlEdges("admin alert-events", ".adsrch, .adseg", "#main search label, #main [role=radiogroup]"),

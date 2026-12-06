@@ -19,6 +19,11 @@
     color var(--d-hover) var(--ease-in-water);
 }
 
+.tall .label {
+  height: 28px;
+  line-height: 28px;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

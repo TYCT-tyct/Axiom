@@ -81,7 +81,7 @@ export default {
   },
   defaults: {
     card: "默认预设",
-    lede: "最里面一层设了的默认优先：工作区、账户、站点、平台",
+    lede: "按账户、工作区、站点、平台的顺序，用第一个设了的",
     title: { platform: "平台：新 key 的默认预设", site: "本站：新 key 的默认预设" },
     label: "默认预设",
     none: { platform: "不设置（新 key 按系统放行预设）", site: "不设置（沿用平台的默认）" },

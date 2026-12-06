@@ -431,15 +431,17 @@ function Sidebar(props: AdminShellProps & { rail: boolean; settingsOpen: boolean
 
 function Groups({
   groups,
+  tall,
   ...rest
 }: {
   groups: readonly ShellGroup[];
+  tall?: boolean;
   link: ShellLink;
   rail: boolean;
   text: AdminShellText;
 }) {
   return groups.map((group) => (
-    <NavGroup key={group.label} label={group.label} showLabel={!rest.rail}>
+    <NavGroup key={group.label} label={group.label} showLabel={!rest.rail} tall={tall}>
       {group.entries.map((entry) => (
         <Entry key={entry.href} entry={entry} {...rest} />
       ))}
@@ -480,7 +482,7 @@ function SettingsNav({
         </span>
         <span className={s.label}>{text.back}</span>
       </Link>
-      <Groups groups={settings.groups} link={Link} rail={rail} text={text} />
+      <Groups groups={settings.groups} link={Link} rail={rail} text={text} tall />
     </>
   );
 }

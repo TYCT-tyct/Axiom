@@ -9,7 +9,7 @@ import s from "./glyph.module.css";
 // sits beside it, or the control that holds it has an aria-label.
 //
 // more, warn and updown have hover motions on the board but no drawing there; they are drawn here on the same grid.
-// ticket through report are the admin board's (admin_icons.json), on the same grid and with the same parts.
+// docs is the admin board's page (the AxApp's book is not used); ticket through report are the admin board's (admin_icons.json), on the same grid and with the same parts.
 //
 // Each part is [data-p, shape, geometry]: a rect as "x y width height rx", a circle as "cx cy r", a path as its d, a
 // group as its parts.
@@ -101,7 +101,12 @@ const icons = {
     ["a2", "c", "13 13.75 2"],
   ],
   docs: [
-    ["a1", "p", "M4 15.5V4.75A2 2 0 0 1 6 2.75h10v11.5H5.25A1.25 1.25 0 0 0 4 15.5zm0 0a1.75 1.75 0 0 0 1.75 1.75H16"],
+    [
+      "a1",
+      "p",
+      "M5 3.5h6.5L15 7v8.25A1.25 1.25 0 0 1 13.75 16.5h-8.5A1.25 1.25 0 0 1 4 15.25V4.75A1.25 1.25 0 0 1 5 3.5z",
+    ],
+    ["a2 cut", "p", "M7 10h6M7 13h4"],
   ],
   status: [["a1 nf", "p", "M2.5 10.25h3l2-4.75 3.5 9 2-4.25h4.5"]],
   collapse: [
