@@ -121,7 +121,7 @@ function TestAll() {
   if (!can(useSession(), "suppliers.manage")) return null;
   return (
     <>
-      <ActionButton icon="status" onClick={() => setOpen(true)}>
+      <ActionButton size="sm" icon="status" onClick={() => setOpen(true)}>
         {t("upstream.keys.testAll")}
       </ActionButton>
       {open ? <TestAllDialog onClose={() => setOpen(false)} /> : null}

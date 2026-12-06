@@ -27,3 +27,11 @@
 .bar:last-child {
   background: var(--adData);
 }
+
+/* The board's .adsh: the heading of a list under the cards. */
+.heading {
+  margin: 24px 0 12px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}

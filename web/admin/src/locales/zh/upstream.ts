@@ -176,7 +176,7 @@ export default {
     unknownSupplier: "一个上游账号",
   },
   keys: {
-    search: "搜索上游账号或线路",
+    search: "搜索 Key、上游账号或线路",
     filter: "方式",
     strip: "上游账号概况",
     accounts: "Key",

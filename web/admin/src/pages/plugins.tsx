@@ -15,7 +15,6 @@ import {
   Stack,
   StatusDot,
   TableToolbar,
-  Text,
   useFormat,
 } from "@axiom/ui";
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -37,6 +36,7 @@ import { type AdminPlugin, adminPlugins, notBuilt, pluginCallMatches } from "../
 import { adminCallsQuery, fileParserSettingsQuery, searchSettingsQuery } from "../queries";
 import { SearchSettings } from "../search-settings";
 import { PluginTotal } from "./plugin-bars";
+import bars from "./plugin-bars.module.css";
 
 type Stat = AdminSchemas["PluginStat"];
 type Call = AdminSchemas["AdminCallSummary"];
@@ -249,9 +249,7 @@ function Recent() {
   if (notBuilt(calls.error)) return null;
   return (
     <>
-      <Text as="h3" medium>
-        {t("plugins.recent")}
-      </Text>
+      <h2 className={bars.heading}>{t("plugins.recent")}</h2>
       <TableToolbar<Result>
         label={t("plugins.recent")}
         search={{ label: t("plugins.searchLabel"), value: text, onChange: setText }}

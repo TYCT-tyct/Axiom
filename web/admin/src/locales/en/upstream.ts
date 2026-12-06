@@ -176,7 +176,7 @@ export default {
     unknownSupplier: "an upstream account",
   },
   keys: {
-    search: "Search upstream accounts or lines",
+    search: "Search keys, upstream accounts or lines",
     filter: "Way",
     strip: "Upstream accounts at a glance",
     accounts: "Keys",
