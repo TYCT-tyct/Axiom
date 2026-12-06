@@ -1,16 +1,7 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, LoadMore, useSession } from "@axiom/app";
-import {
-  ActionButton,
-  Card,
-  Cluster,
-  EmptyState,
-  LinkButton,
-  RowList,
-  SegmentedControl,
-  Text,
-  useFormat,
-} from "@axiom/ui";
+import { AdminSegment } from "@axiom/boards/ds";
+import { ActionButton, EmptyState, LinkButton, useFormat } from "@axiom/ui";
 import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -46,8 +37,8 @@ export default function InboxTab() {
       >
         {() => (
           <>
-            <Cluster justify="between">
-              <SegmentedControl
+            <div className="adtool">
+              <AdminSegment
                 label={t("upstream.inbox.filter")}
                 value={kind}
                 options={(["all", ...categories] as const).map((value) => ({
@@ -56,11 +47,9 @@ export default function InboxTab() {
                 }))}
                 onChange={setKind}
               />
-              <Text as="span" size="sm" tone="faint" numeric>
-                {t("upstream.inbox.count", { count: shown.length })}
-              </Text>
-            </Cluster>
-            <Card layout="rows">
+              <span className="adcnt num">{t("upstream.inbox.count", { count: shown.length })}</span>
+            </div>
+            <section className="qcard rows adcard adibx">
               {shown.length > 0 ? (
                 <Items items={shown} onOpen={setOpen} />
               ) : (
@@ -68,7 +57,7 @@ export default function InboxTab() {
                   {t("upstream.inbox.noneOfKind.body")}
                 </EmptyState>
               )}
-            </Card>
+            </section>
             <LoadMore list={inbox} />
           </>
         )}
@@ -87,32 +76,38 @@ function Items({ items, onOpen: setOpen }: { items: Item[]; onOpen: (open: Open)
   const manage = can(useSession(), "suppliers.manage");
   const details = useDetails(items);
   return (
-    <RowList
-      label={t("upstream.tabs.inbox")}
-      alignTop
-      items={items.map((item) => {
+    <>
+      {items.map((item) => {
         const words = wordsOf(t, format, item, details.get(item.supplier_id));
-        return {
-          key: item.id,
-          tone: toneOf[item.kind],
-          title: words.title,
-          sub: `${words.body}。${words.supplier}，${format.dateTimeMinute(new Date(item.last_seen_at))}`,
-          end: (
-            <Cluster gap={12}>
+        return (
+          <div className="qrow adrow adibr" key={item.id}>
+            <div className="qrl">
+              <b>
+                <span className={`qsd ${toneOf[item.kind] === "bad" ? "fail" : toneOf[item.kind]}`}>
+                  <i />
+                </span>
+                <span>{words.title}</span>
+              </b>
+              <span>{words.body}</span>
+              <span className="admeta">
+                {words.supplier}，{format.dateTimeMinute(new Date(item.last_seen_at))}
+              </span>
+            </div>
+            <div className="qrc">
               <Act
                 item={item}
                 detail={details.get(item.supplier_id)}
                 manage={manage}
                 onMap={(unmatched) => setOpen({ kind: "map", unmatched })}
               />
-              {manage ? (
+              {manage && (
                 <LinkButton onClick={() => setOpen({ kind: "ignore", item })}>{t("upstream.inbox.ignore")}</LinkButton>
-              ) : null}
-            </Cluster>
-          ),
-        };
+              )}
+            </div>
+          </div>
+        );
       })}
-    />
+    </>
   );
 }
 

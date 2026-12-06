@@ -140,7 +140,7 @@ export default {
       low_balance: {
         title: "{{name}} 的余额只够 {{days}} 天",
         body: "还剩 {{balance}}。用完之后它的线路会停，请求换到路由里的下一条",
-        act: "看这个上游账号",
+        act: "看这个账号",
       },
       ratio_changed: {
         title: "{{name}} 的 {{group}} 分组倍率从 {{from}} 变成 {{to}}",
