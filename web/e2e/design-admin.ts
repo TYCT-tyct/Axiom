@@ -31,6 +31,7 @@ import {
 } from "./design-admin-data-settings.ts";
 import {
   boardCatalog,
+  boardPlugins,
   boardPresets,
   boardPrices,
   boardRates,
@@ -124,7 +125,7 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
     "admin/pages/supplier",
     fromBoard((state, ad) => boardUpstreams(state, ad, "harbor")),
   ],
-  ["admin routing-models", "routing", ["routing", { tab: "models" }], "admin/pages/routing"],
+  ["admin routing-models", "routing", ["routing", { tab: "models" }], "admin/pages/routing", fromBoard(both(boardUpstreams, boardPrices))],
   [
     "admin routing-presets",
     "routing-presets",
@@ -154,7 +155,7 @@ const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
     "admin/pages/pricing",
     fromBoard(both(boardRates, boardPrices)),
   ],
-  ["admin plugins", "plugins", ["plugins", { tab: "all" }], "admin/pages/plugins"],
+  ["admin plugins", "plugins", ["plugins", { tab: "all" }], "admin/pages/plugins", fromBoard(boardPlugins)],
   ["admin monitor", "monitor", ["ops", { tab: "live" }], "admin/pages/monitor", fromBoard(boardMonitor)],
   [
     "admin alert-events",

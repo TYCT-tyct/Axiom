@@ -2,10 +2,11 @@ import type { AdminState } from "./admin-data.ts";
 import { useExchangeRates } from "./admin-finance-api.ts";
 import { type Schemas, tierId, uuid } from "./admin-fixtures.ts";
 import { useMonitorLines } from "./admin-monitor-api.ts";
+import { usePluginStats } from "./admin-plugins-api.ts";
 import { useBoardPrices } from "./admin-pricing.ts";
 import { useRoutingPresets, useSourceClasses } from "./admin-routing.ts";
 import { addSupplierTypes } from "./admin-supply.ts";
-import { type BoardData, boardNow } from "./design-admin-data.ts";
+import { type BoardData, boardNow, money } from "./design-admin-data.ts";
 
 // The AxAdmin board's demo data (its script's AD) for the upstream, model, routing, pricing and plugin pages, put into
 // the mocked API one adapter per API shape, as design-admin-data.ts does for the user pages.
@@ -185,7 +186,7 @@ export function boardPrices(state: AdminState, ad: BoardData) {
   });
 }
 
-type BoardGroup = { g: string; r: number };
+type BoardGroup = { g: string; r: number; n: number; was: number; tok?: string };
 type BoardSupplier = {
   id: string;
   name: string;
@@ -198,6 +199,7 @@ type BoardSupplier = {
   bal: string;
   days: number | null;
   st: string;
+  ok: number | null;
   gr?: BoardGroup[];
   ven?: string;
 };
@@ -233,6 +235,13 @@ const modeOf = (supplier: BoardSupplier): Schemas["SupplierMode"] =>
   supplier.way === "cloud" ? "cloud" : supplier.way === "custom" ? "direct" : "relay";
 const supplierStatus = (st: string): Schemas["SupplierStatus"] =>
   st === "paused" ? "paused" : st === "setup" ? "connecting" : "active";
+
+// Where a relay group's key came from, as the board says it: the sync made it (系统建的) or a person pasted it (自己贴的).
+const tokenSource = (supplier: BoardSupplier, line: BoardLine) =>
+  ({ 系统建的: "made", 自己贴的: "pasted" })[supplier.gr?.find((group) => group.g === line.group)?.tok ?? ""] as
+    | "made"
+    | "pasted"
+    | undefined;
 
 // The board's balance as the account's own: "¥8,420.50" is 8420.50 of a unit worth one yuan, "$1,284.20" of one worth a
 // dollar; an account the board does not read a balance of has none.
@@ -272,6 +281,8 @@ export function boardUpstreams(state: AdminState, ad: BoardData, first?: string)
             upstream_ref: group.g,
             name: group.g,
             ratio: String(group.r),
+            model_count: group.n,
+            ...(group.was ? { previous_ratio: String(group.was), ratio_changed_at: boardNow.toISOString() } : {}),
             selected: Boolean(line),
             present: true,
             ...(line ? { codename: group.g, key_state: "ready" as const } : {}),
@@ -313,6 +324,7 @@ export function boardUpstreams(state: AdminState, ad: BoardData, first?: string)
                 group_id: groupId(line),
                 upstream_key_ref: key.ref,
                 status: key.bad ? ("rejected" as const) : ("active" as const),
+                ...(tokenSource(supplier, line) ? { key_source: tokenSource(supplier, line) } : {}),
                 max_concurrency: key.conc,
                 requests_per_minute: key.rpm,
                 created_at: new Date(`2026-${key.at}T09:00:00+08:00`).toISOString(),
@@ -342,17 +354,26 @@ export function boardUpstreams(state: AdminState, ad: BoardData, first?: string)
       }),
     };
   });
+  // The board's accounts that are connecting stay so: the mock settles one on its second read.
+  for (const detail of state.suppliers) {
+    if (detail.supplier.status === "connecting") state.reads.set(detail.supplier.id, Number.NEGATIVE_INFINITY);
+  }
+  // The board's inbox holds nine things to handle.
+  state.pending = state.pending.slice(0, 9);
   useMonitorLines(state, {
     calls: 100_000,
     lines: lines
       .filter((line) => line.share > 0)
       .map((line) => {
         const calls = line.share * 1000;
+        // An account's own success is the board's figure for it; an account with one line has that line's.
+        const alone = lines.filter((other) => other.sup === line.sup && other.share > 0).length === 1;
+        const ok = alone ? (suppliers.find((s) => s.id === line.sup)?.ok ?? line.ok) : line.ok;
         return {
           supplier_id: supplierId(line.sup),
           group_id: groupId(line),
           calls,
-          failures: Math.round(calls * (1 - (line.ok ?? 100) / 100)),
+          failures: Math.round(calls * (1 - (ok ?? 100) / 100)),
         };
       }),
   });
@@ -397,4 +418,41 @@ export function boardPresets(state: AdminState, ad: BoardData) {
     };
   });
   useRoutingPresets(state, presets, uuid(16, rows<BoardPreset>(ad, "presets").findIndex((p) => p.def) + 1));
+}
+
+type BoardPlugin = {
+  req: number;
+  fail: number;
+  avg: number;
+  hours: number[];
+  fee?: number;
+  cost?: number;
+  pages?: number;
+};
+
+// boardPlugins puts the board's plugin figures (插件, 概况) in place of the ones the mock counts from its calls: the
+// board's hours of today are the last hours of the page's day.
+export function boardPlugins(state: AdminState, ad: BoardData) {
+  const plug = ad.plug as unknown as { web: BoardPlugin; file: BoardPlugin };
+  const yuan = (value: number) => money(`¥${value}`);
+  usePluginStats(state, [
+    {
+      plugin: "web",
+      calls: plug.web.req,
+      failures: plug.web.fail,
+      uses: plug.web.req,
+      mean_ms: Math.round(plug.web.avg * 1000),
+      ...(plug.web.fee === undefined ? {} : { revenue: yuan(plug.web.fee) }),
+      ...(plug.web.cost === undefined ? {} : { cost: yuan(plug.web.cost) }),
+      hours: plug.web.hours,
+    },
+    {
+      plugin: "file-parser",
+      calls: plug.file.req,
+      failures: plug.file.fail,
+      uses: plug.file.pages ?? 0,
+      mean_ms: Math.round(plug.file.avg * 1000),
+      hours: plug.file.hours,
+    },
+  ]);
 }

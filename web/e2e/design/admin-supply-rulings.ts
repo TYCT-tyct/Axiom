@@ -200,7 +200,7 @@ const pricing: Ruling[] = [
   rule(
     "admin exchange-rates",
     "历史, which lists every version with its reason, is kept after 最近 10 版; the board's card has no place for it",
-    { board: ".adfxh > span:first-child", page: "#main [class*='_range_'] > span:first-child" },
+    { board: ".adfxh > span:first-child", page: "#main [class*='_figure_'] + [class*='_foot_'] > span:first-child" },
   ),
   rule(
     "admin pricing-rules",
@@ -223,6 +223,42 @@ const upstreams: Ruling[] = [
   ),
   rule("admin suppliers", `${upstreamTbd}: an account's tags`, { board: ".qtw tbody .adtags" }),
   rule(
+    "admin suppliers",
+    "an account's status is its sync's (api/admin.yaml SupplierStatus); the board's 成功率下降 is the monitor's figure, which the success column shows",
+    {
+      board: '.qtw tbody tr:has-text("Harbor") > :nth-child(3)',
+      page: '#main tbody tr:has-text("Harbor") > :nth-child(3)',
+    },
+  ),
+  rule("admin suppliers", `${upstreamTbd}: a standby account's 备用`, {
+    board: '.qtw tbody tr:has-text("AWS Bedrock") > :nth-child(9)',
+    page: '#main tbody tr:has-text("AWS Bedrock") > :nth-child(8)',
+  }),
+  rule(
+    "admin suppliers",
+    `${upstreamTbd}: the month's cost split by way; the figure is the overview's month, which the board sums from its accounts`,
+    { board: ".adkpi > :nth-child(2)", page: "#main section[aria-label] > :nth-child(2)" },
+  ),
+  rule(
+    "admin upstream-keys",
+    "添加 Key needs an upstream account chosen first; the product binds a key from the account's own page, so the head keeps 全部同步 and 添加上游账号 (docs/frontend.md:43)",
+    { board: ".qpa", page: "#main [data-page-head] > div:nth-child(2)" },
+  ),
+  rule(
+    "admin upstream-keys",
+    "a credential has no state for its line's first check (api/admin.yaml CredentialStatus): the board's 等待检测 is an active key's 正常",
+    {
+      board:
+        ".qtw tbody tr:is(:nth-child(5), :nth-child(6), :nth-child(8), :nth-child(9), :nth-child(10)) > :nth-child(6)",
+      page: "#main tbody tr:is(:nth-child(5), :nth-child(6), :nth-child(8), :nth-child(9), :nth-child(10)) > :nth-child(6)",
+    },
+  ),
+  column(
+    "admin upstream-keys",
+    "docs/frontend.md:275: a list writes a time older than an hour as 11-02 09:00, where the board writes the day alone",
+    7,
+  ),
+  rule(
     "admin supplier",
     "the board's 请求设置 tab (header and parameter overrides, proxy) has no operation: Supplier in api/admin.yaml carries none",
     { board: ".adtabs", page: "#main [role=tablist]" },
@@ -232,20 +268,17 @@ const upstreams: Ruling[] = [
 // The pages not compared with the board's data yet keep their earlier rulings.
 const earlier: Ruling[] = [
   ...["admin routing-presets", "admin plugins"].map(edges),
-  rule(
-    "admin routing-models",
-    "a route per model (第一梯队, 加权成本, 成功率) does not exist, routing is by preset (docs/frontend.md 后台路由); the product's rows and figures are the mocked models and their price previews",
-    { board: ".adkpi, .adtc, .adcnt", page: "#main section[aria-label], #main table" },
-  ),
-  rule(
-    "admin routing-presets",
-    "the presets are the mocked API's; the product makes a preset in the layer its button names, where the board asks the layer in a dialog (docs/frontend.md 后台路由)",
-    { board: ".adtool, .adtc, .qpa", page: "#main search, #main table" },
-  ),
+  rule("admin plugins", "the board's icon tile before a plugin's name has no place in a card's head (Card)", {
+    board: ".adplug .qch",
+    page: "#main section[aria-labelledby] .qch",
+  }),
   rule(
     "admin plugins",
-    "the figures are the mocked plugin statistics; the board's icon tile has no place in a card head",
-    { board: ".adplug", page: "#main section[aria-labelledby]" },
+    "a plugin's figures are of the last 24 hours, the product's window, where the board's are today's: the requests, their hours and each row's figure",
+    {
+      board: ".adplug .adplm, .adplug dd",
+      page: "#main section[aria-labelledby] [class*='_row_'], #main section[aria-labelledby] dd",
+    },
   ),
   rule("admin plugins", "when the figures were read is this computer's clock", {
     board: ".adfresh",
@@ -259,6 +292,41 @@ const earlier: Ruling[] = [
 ];
 
 const routing: Ruling[] = [
+  rule(
+    "admin routing-models",
+    "docs/frontend.md:47: a route's 第一梯队 has no operation, so the figures are the listed models, thin margins and single lines",
+    { board: ".adkpi", page: "#main section[aria-label]" },
+  ),
+  omitted("admin routing-models", "docs/frontend.md:47: a route's 第一梯队 has no operation", 3),
+  rule("admin routing-models", modelBasis, { board: ".qtw tbody .admdl", page: "#main tbody [class*='_model_']" }),
+  column(
+    "admin routing-models",
+    "docs/frontend.md:47: the cheapest line's cost comes from the price preview; a route's weighted cost has no operation",
+    4,
+    3,
+  ),
+  column("admin routing-models", priceFormat, 5, 4),
+  column(
+    "admin routing-models",
+    "docs/frontend.md:47: the first tier's success has no operation; the column is the line that is now cheapest",
+    7,
+    6,
+  ),
+  rule(
+    "admin routing-presets",
+    "docs/frontend.md:47: a preset is made in the layer its button names, at the toolbar's end, where the board has one 新建预设 in the head",
+    { board: ".qpa", page: '#main search button:has-text("新建")' },
+  ),
+  column(
+    "admin routing-presets",
+    "a line is named by its account's name (api/admin.yaml Supplier has no short name), where the board writes North/default; the rules beyond the order are summed up as RulesSummary says them",
+    3,
+  ),
+  column(
+    "admin routing-presets",
+    "RoutingPreset.keys counts the keys bound to a preset (api/admin.yaml), where the board counts accounts",
+    5,
+  ),
   rule(
     "admin routing-sources",
     "docs/frontend.md:189: a name's Chinese outside the admin's own words is not in its subset",
