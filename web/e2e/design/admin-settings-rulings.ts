@@ -83,18 +83,8 @@ const rule = (scene: string, basis: string, where: Omit<Ruling, "scene" | "basis
   ...where,
 });
 
-// A phone's field writes its value at 16px, mono or not (number-field.module.css, text-box.module.css), so Safari does
-// not zoom the page when the field takes focus; the phone board keeps 14px and 12px. The board's phone alone has .ad-p.
-const phoneFieldText = (scene: string): Ruling => ({
-  scene,
-  basis: "a phone's field text is 16px so focusing it does not zoom the page (number-field.module.css)",
-  board: { selector: ".ad-p .adrow .adinp input, head" },
-  wide: "the values are compared at 1440 and 820, where both sides write them at the same size",
-});
-
 export const adminSettingsRulings: Ruling[] = [
   ...fieldScenes.map(fieldEdges),
-  ...fieldScenes.map(phoneFieldText),
   ...railScenes.map(recent),
   ...presetScenes.flatMap(presetWords),
   rule(
