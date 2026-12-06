@@ -83,6 +83,12 @@
   margin: 6px 0 0;
 }
 
+/* An author or an id may be one long word: it wraps instead of widening the page. */
+.meta > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .actions {
   display: flex;
   flex: none;
@@ -261,6 +267,14 @@
   font-weight: 500;
   color: var(--t1);
   white-space: nowrap;
+}
+
+/* The bar is one line: a long name or id shrinks to an ellipsis instead of widening the page. */
+.slim b,
+.slim code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .slim code {
