@@ -1,22 +1,27 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import { readBoard } from "../packages/boards/source.ts";
 import { adminSuite } from "./admin-scenes.ts";
 import { adminUrl } from "./apps.ts";
-import { type BoardView, boardOutlines, diffOutlines, type Outline, pageOutline } from "./design/structure.ts";
+import { boardOutlines, diffOutlines, type Outline, pageOutline } from "./design/structure.ts";
 import { kept } from "./design/structure-kept.ts";
 import { adminPages } from "./design-admin.ts";
+import { pageHeading } from "./page-heading.ts";
+import type { Scene } from "./scene.ts";
 
 // The admin against the AxAdmin board by structure (docs/frontend.md「截图对比」): the headings, tabs, columns, options,
 // buttons, section titles and field labels, whatever the data. The board runs in node, so no browser draws it; the page is
-// opened with the normal admin mocks. AXIOM_DESIGN_OUT, when set, gets structure.json: every outline and difference.
-//   AXIOM_DESIGN_OUT=/tmp/design pnpm --dir web e2e design-structure.spec
+// opened with the normal admin mocks. Every view of the board is compared or listed in design/structure-kept.ts as
+// not-compared, and the last test fails on one that is neither. AXIOM_DESIGN_OUT, when set, gets structure.json, written
+// fresh by each run: the commit, the board's hashes, and for every view whether it was compared and what differed. Run
+// with one worker: the last test collects what the others wrote.
+//   AXIOM_DESIGN_OUT=/tmp/design pnpm --dir web e2e design-structure.spec --workers=1
 
-const board = join(import.meta.dirname, "../packages/boards/inputs/AxAdmin.dc.html");
-test.skip(
-  !existsSync(board.replace(/\.dc\.html$/, ".logic.html")),
-  "the pinned AxAdmin board is not in the repository",
-);
+const inputs = join(import.meta.dirname, "../packages/boards/inputs");
+const board = readBoard(join(inputs, "AxAdmin.dc.html"));
 
 // The apps ask the API for their version to notice a deployment; the mocks answer AXIOM_VERSION. Read the stamp from the
 // build, so no page shows the "Axiom has been updated" banner (as design.spec.ts does).
@@ -27,60 +32,156 @@ if (!process.env.AXIOM_VERSION) {
   if (!stamp) throw new Error("the admin build carries no version stamp: run just web-embed first");
   process.env.AXIOM_VERSION = stamp;
 }
+// Set in the process that lists the tests, before it starts the workers that inherit it: the id of this run.
+process.env.AXIOM_STRUCTURE_RUN ??= String(Date.now());
 
 test.use({ timezoneId: "Asia/Shanghai", viewport: { width: 1440, height: 900 } });
 
 const views = boardOutlines(board);
-const viewName = (route: string, tab?: string) => (tab ? `${route}:${tab}` : route);
-const byName = new Map(views.map((view) => [viewName(view.route, view.tab), view]));
+const byName = new Map(views.map((view) => [view.view, view]));
 
-// A mapped page names its board view by adGo's route and tab. A sign-in page is a prop of the board, not a view, and a
-// page of one record (adGo "supplier:harbor") is a view the board's page function reaches only with an id.
-const pages = adminPages.map(([name, scene, go]) => ({
-  name,
-  scene,
-  view: Array.isArray(go) ? viewName(go[0], go[1]?.tab) : undefined,
-}));
-const mapped = pages.flatMap((page) => (page.view && byName.has(page.view) ? [{ ...page, view: page.view }] : []));
-const mappedViews = new Set(mapped.map((page) => page.view));
-const unmapped = {
-  boardViews: [...byName.keys()].filter((name) => !mappedViews.has(name)),
-  productScenes: pages.filter((page) => !mapped.some((m) => m.name === page.name)).map((page) => page.name),
-};
+// A page of the product opened by its address, where no scene of the suite reaches it.
+const at = (path: string): Scene => ({
+  name: path,
+  signedIn: true,
+  open: async (page: Page) => {
+    await page.goto(adminUrl(path));
+    await pageHeading(page);
+  },
+});
+const scene = (name: string) => adminSuite.scenes.find((s) => s.name === name) ?? at(name);
 
-const out = process.env.AXIOM_DESIGN_OUT && join(process.env.AXIOM_DESIGN_OUT, "structure.json");
-// Tests run one after another in one worker and a failed test restarts the worker, so the file carries the result on.
-function record(view: string, entry: { board: Outline; page: Outline; differences: string[] }) {
-  if (!out) return;
-  mkdirSync(join(out, ".."), { recursive: true });
-  const all = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : { views: {} };
-  all.views[view] = entry;
-  all.unmapped = unmapped;
-  writeFileSync(out, `${JSON.stringify(all, null, 2)}\n`);
+// The product page of each board view. The first part is design-admin.ts's table (adGo's route and tab, or the board's
+// `page` prop for a sign-in screen); the rest are the views that table had no board scene for.
+const authViews: Record<string, string> = { 登录: "login", 两步验证: "mfa" };
+const compared = new Map<string, { scene: Scene; page: string }>();
+for (const [page, name, go] of adminPages) {
+  const view = Array.isArray(go) ? [go[0], go[1]?.tab].filter(Boolean).join(":") : authViews[go.page];
+  if (view) compared.set(view, { scene: scene(name), page });
+}
+const more: [string, string][] = [
+  ["overview", "home"],
+  ["approvals", "approvals"],
+  ["s-site", "settings"],
+  ["s-session", "settings-sessions"],
+  ["s-gateway", "settings-gateway"],
+  ["users:tiers", "users/tiers"],
+  ["money:orders", "orders"],
+  ["money:cash", "orders/cash"],
+  ["me", "me"],
+  ["subs:subs", "subscriptions"],
+  ["redeem", "redeem-codes"],
+  ["egress", "suppliers/egress-proxies"],
+  ["suppliers:inbox", "upstream-inbox"],
+  ["ann", "announcements"],
+  ["enrol", "enroll"],
+  ["supplier:harbor:models", "supplier-models"],
+  ["supplier:harbor:keys", "supplier-keys"],
+  ["supplier:harbor:bill", "supplier-sync"],
+  ["supplier:harbor:set", "supplier-settings"],
+];
+for (const [view, name] of more) compared.set(view, { scene: scene(name), page: name });
+
+const notCompared = new Map(kept.filter((entry) => entry.kind === "not-compared").map((entry) => [entry.view, entry]));
+
+const out = process.env.AXIOM_DESIGN_OUT;
+const results = out && join(out, `.structure-${process.env.AXIOM_STRUCTURE_RUN}`);
+type Result =
+  | { status: "started" }
+  | { status: "failed-to-run"; error: string }
+  | { status: "compared"; page: string; board: Outline; actual: Outline; differences: string[] };
+const resultFile = (view: string) => results && join(results, `${view.replaceAll(":", "_")}.json`);
+function record(view: string, result: Result) {
+  const file = resultFile(view);
+  if (!file) return;
+  mkdirSync(results as string, { recursive: true });
+  writeFileSync(file, JSON.stringify(result));
 }
 
-for (const { name, scene, view } of mapped) {
-  test(`${name} (${view})`, async ({ page }) => {
-    const reference = byName.get(view) as BoardView;
-    const suite = adminSuite;
-    const found = suite.scenes.find((s) => s.name === scene);
-    if (!found) throw new Error(`the admin has no scene ${scene}`);
-    await page.addInitScript(() => localStorage.setItem("axiom.language", "zh"));
-    await suite.prepare(page, found);
-    await found.open(page);
-    await page.waitForLoadState("networkidle");
-    const actual = await pageOutline(page);
+for (const [view, { scene: shown, page: name }] of compared) {
+  test(`${view} (${name})`, async ({ page }) => {
+    const reference = byName.get(view);
+    if (!reference) throw new Error(`the board has no view ${view}`);
+    // A run killed by the timeout leaves this marker and no result.
+    record(view, { status: "started" });
+    let actual: Outline;
+    try {
+      await page.addInitScript(() => localStorage.setItem("axiom.language", "zh"));
+      await adminSuite.prepare(page, shown);
+      await shown.open(page);
+      await page.waitForLoadState("networkidle");
+      actual = await pageOutline(page);
+    } catch (error) {
+      record(view, {
+        status: "failed-to-run",
+        error: String(error instanceof Error ? error.message : error).split("\n")[0] as string,
+      });
+      throw error;
+    }
     const differences = diffOutlines(
       reference.outline,
       actual,
-      kept.filter((entry) => entry.view === view),
+      kept.filter((entry) => entry.view === view && entry.kind !== "not-compared"),
     );
-    record(view, { board: reference.outline, page: actual, differences });
+    record(view, { status: "compared", page: name, board: reference.outline, actual, differences });
     expect(differences, `${name} differs from the board's ${view}`).toEqual([]);
   });
 }
 
-test("every kept entry names a view of the board", () => {
-  const stale = kept.filter((entry) => !byName.has(entry.view)).map((entry) => `${entry.view}: ${entry.item}`);
-  expect(stale).toEqual([]);
+// What is neither compared nor listed, and what is listed without needing to be, fails here, after the rest.
+test("every view of the board is compared or listed as not compared", () => {
+  const unaccounted = views.map((v) => v.view).filter((view) => !compared.has(view) && !notCompared.has(view));
+  const missing = [...compared.keys()].filter((view) => !byName.has(view));
+  const stale = [...notCompared.keys()].filter((view) => !byName.has(view) || compared.has(view));
+  const unknown = kept.filter((entry) => !byName.has(entry.view)).map((entry) => entry.view);
+  expect({ unaccounted, missing, stale, unknown }).toEqual({ unaccounted: [], missing: [], stale: [], unknown: [] });
+});
+
+const sha = (file: string) =>
+  createHash("sha256")
+    .update(readFileSync(join(inputs, file)))
+    .digest("hex");
+
+test("write structure.json", () => {
+  test.skip(!out || !results, "set AXIOM_DESIGN_OUT to write structure.json");
+  const dir = results as string;
+  const read = (view: string) => {
+    const file = resultFile(view);
+    return file && existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Result) : undefined;
+  };
+  // One status per view; only a compared view has differences and a count.
+  const entries = views.map(({ view, outline }) => {
+    const result = read(view);
+    const note = notCompared.get(view);
+    if (note) return [view, { status: "not-compared", board: outline, basis: note.basis }] as const;
+    if (!result) return [view, { status: "not-run", board: outline }] as const;
+    if (result.status === "started") {
+      return [view, { status: "failed-to-run", error: "interrupted: timeout or crash", board: outline }] as const;
+    }
+    if (result.status === "failed-to-run") return [view, { ...result, board: outline }] as const;
+    return [view, { ...result, count: result.differences.length }] as const;
+  });
+  const status = (name: string) => entries.filter(([, entry]) => entry.status === name);
+  const comparedViews = entries.flatMap(([, entry]) => (entry.status === "compared" ? [entry] : []));
+  const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { encoding: "utf8" }).trim();
+  const report = {
+    commit: dirty ? `${head}+dirty` : head,
+    board: Object.fromEntries(["head", "logic", "template"].map((part) => [part, sha(`AxAdmin.${part}.html`)])),
+    totals: {
+      views: entries.length,
+      compared: comparedViews.length,
+      identical: comparedViews.filter((entry) => entry.count === 0).length,
+      withDifferences: comparedViews.filter((entry) => entry.count > 0).length,
+      differences: comparedViews.reduce((sum, entry) => sum + entry.count, 0),
+      failedToRun: status("failed-to-run").length,
+      notRun: status("not-run").length,
+      notCompared: status("not-compared").length,
+    },
+    views: Object.fromEntries(entries),
+  };
+  mkdirSync(out as string, { recursive: true });
+  writeFileSync(join(out as string, "structure.json"), `${JSON.stringify(report, null, 2)}\n`);
+  rmSync(dir, { recursive: true, force: true });
+  expect(readdirSync(out as string)).toContain("structure.json");
 });

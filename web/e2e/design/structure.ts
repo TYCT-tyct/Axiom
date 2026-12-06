@@ -1,14 +1,10 @@
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { JSDOM } from "jsdom";
-import { readBoard } from "../../packages/boards/source.ts";
+import { adminBoard, tabsOf } from "../../scripts/boards/admin-board.ts";
+import { JSDOM } from "../../scripts/boards/template.ts";
 import type { Kept } from "./structure-kept.ts";
 
 // A screen's structure: the words that make it the screen it is, with no data in them (docs/frontend.md「截图对比」).
-// The board's own page functions run in node, so no browser renders a board; the product side reads the same fields from
+// The board's own page functions run in node (scripts/boards/admin-board.ts), so no browser renders a board; the product side reads the same fields from
 // the page in the browser. Equal after whitespace normalisation is the only match.
 export type Outline = {
   title: string[];
@@ -71,66 +67,41 @@ export async function pageOutline(page: Page): Promise<Outline> {
   return outlineOf(new JSDOM(html).window.document, "page");
 }
 
-export type BoardView = { route: string; tab?: string; outline: Outline };
+// A board view is named by its route and tab ("pricing:policy"), or by its route alone when the page has no tabs. The
+// pages of one record carry its id ("supplier:harbor", then "supplier:harbor:models"), and a sign-in screen is the route the
+// board gives it: login, mfa, enrol.
+export type BoardView = { view: string; outline: Outline };
 
-// The routes that take an id, which the board's page function needs as part of the route.
-const needsId = new Set(["supplier", "rmodel"]);
+const authScreens = [
+  ["login", "登录"],
+  ["mfa", "两步验证"],
+  ["enrol", "绑定验证器"],
+] as const;
 
-// Playwright starts a new worker after each failed test, and each would run the board's 55 views again (seconds on a busy
-// machine). The result depends on the board and on this file alone, so it is kept in a file named by their hash.
-export function boardOutlines(file: string): BoardView[] {
-  const html = readBoard(file);
-  const key = createHash("sha1")
-    .update(html)
-    .update(readFileSync(import.meta.filename))
-    .digest("hex")
-    .slice(0, 16);
-  const cache = join(tmpdir(), `axiom-board-outlines-${key}.json`);
-  if (existsSync(cache)) return JSON.parse(readFileSync(cache, "utf8"));
-  const views = runBoard(html, file);
-  writeFileSync(cache, JSON.stringify(views));
-  return views;
-}
+// The page itself, without the shell the board draws around it; a sign-in screen has no main.
+const contentOf = (root: Element) => root.querySelector("main") ?? root.querySelector(".adauth") ?? root;
 
-function runBoard(html: string, file: string): BoardView[] {
-  const script = html.match(/data-dc-script[^>]*>([\s\S]*?)<\/script>/)?.[1];
-  if (!script) throw new Error(`${file} is not a board: no data-dc-script`);
-  const frame = new JSDOM(`<div class="fr"><div class="adv"></div></div>`).window;
-  const media = () => ({ matches: false, addEventListener() {} });
-  class DCLogic {
-    props: unknown;
-    state: Record<string, unknown> = {};
-    constructor(props: unknown) {
-      this.props = props;
-    }
-    setState(state: object) {
-      Object.assign(this.state, state);
-    }
-  }
-  const Component = new Function("DCLogic", "window", "document", "matchMedia", `${script}\nreturn Component;`)(
-    DCLogic,
-    frame,
-    frame.document,
-    media,
-  );
-  const props = { theme: "浅色", page: "仪表盘", view: "正常", role: "管理员", submission: "正常", testResult: "通过" };
-  const board = new Component({ ...props, auth: "已设置验证器" });
-  board.ppEsc ??= (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
-  board.adRef(frame.document.querySelector(".adv"));
-  const routes = Object.getOwnPropertyNames(board)
-    .filter((key) => key.startsWith("adPg_"))
-    .map((key) => key.slice(5).replaceAll("_", "-"))
-    .filter((route) => !needsId.has(route));
+// Every view of the board, drawn by its own page functions at the width the admin is compared at.
+export function boardOutlines(html: string): BoardView[] {
+  const board = adminBoard(html);
   const views: BoardView[] = [];
-  for (const route of routes) {
-    board.ad.route = route;
-    for (const [tab] of board.adTabDef[route] ?? [[undefined]]) {
-      if (tab) board.ad.tab[route] = tab;
-      const page = board.adPage();
-      const html = `<main>${board.adHead(page)}${page.tabs ? board.adTabs(page) : ""}${page.body}</main>`;
-      views.push({ route, tab, outline: outlineOf(new JSDOM(html).window.document, "board") });
-    }
+  const draw = (view: string, route: string, tab?: string, props?: Record<string, string>) => {
+    board.show(1440, route, tab, props);
+    views.push({ view, outline: outlineOf(contentOf(board.root), "board") });
+  };
+  for (const route of board.routes) {
+    for (const tab of tabsOf(board, route)) draw(tab ? `${route}:${tab}` : route, route, tab);
   }
+  // The two pages that take an id (the board's own sample), the record's tabs after the one it opens on.
+  const supplier = "supplier:harbor";
+  draw(supplier, supplier);
+  const tabs = [...board.root.querySelectorAll("main .adtabs [data-tab]")].map(
+    (tab) => tab.getAttribute("data-tab") ?? "",
+  );
+  for (const tab of tabs.slice(1)) draw(`${supplier}:${tab}`, supplier, tab);
+  const model = board.component.ad as unknown as { d: { models: { id: string }[] } };
+  draw("rmodel", `rmodel:${model.d.models[0]?.id}`);
+  for (const [route, page] of authScreens) draw(route, route, undefined, { page });
   return views;
 }
 
