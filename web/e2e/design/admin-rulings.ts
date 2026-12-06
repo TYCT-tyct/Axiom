@@ -33,7 +33,7 @@ const settingsFrame = (scene: string): Ruling[] => [
     basis:
       "a phone's bar under its entries is the device's safe area (env(safe-area-inset-bottom)), where the board draws an iPhone's 30px",
     // Only a phone has the bar; elsewhere the selector falls back to the document's head, which has no box.
-    board: { selector: ".adtb, head" },
+    board: { selector: ".otabs, head" },
     page: { selector: "[data-admin] nav[data-shell=tabs], head" },
   },
 ];
