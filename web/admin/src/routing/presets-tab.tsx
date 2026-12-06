@@ -9,7 +9,7 @@ import {
   EmptyState,
   LinkButton,
   Reminder,
-  SegmentedControl,
+  TableToolbar,
   Text,
 } from "@axiom/ui";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
@@ -17,11 +17,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Lines, useLines } from "../lines";
-import { Code } from "../parts";
+import { Code, SubLine } from "../parts";
 import { PresetDialog } from "../preset-dialogs";
 import { accountQuery, layerDefaultQuery, layerPresetsQuery, type PresetLayer } from "../queries";
 import { SuspendedNotice, usePresetsHold } from "../routing-suspension";
 import { orderOf } from "./line-order";
+import s from "./order-chips.module.css";
 import { PresetDrawer } from "./preset-drawer";
 import { PresetKeys } from "./preset-keys";
 
@@ -60,6 +61,26 @@ export function PresetsTab({ selected }: { selected: string | undefined }) {
   );
 }
 
+// The two layers' presets as one list. The table is of both: it waits for both, and fails with either.
+function bothLayers(
+  platform: UseQueryResult<AdminSchemas["RoutingPresetList"]>,
+  site: UseQueryResult<AdminSchemas["RoutingPresetList"]>,
+  siteLayer: PresetLayer,
+) {
+  const rows: Row[] = [
+    ...(platform.data?.data ?? []).map((preset) => ({ preset, layer: { scope: "platform" } as PresetLayer })),
+    ...(site.data?.data ?? []).map((preset) => ({ preset, layer: siteLayer })),
+  ];
+  const both = {
+    status: platform.isError || site.isError ? "error" : platform.isSuccess && site.isSuccess ? "success" : "pending",
+    data: rows,
+    error: platform.error ?? site.error,
+    errorUpdatedAt: Math.max(platform.errorUpdatedAt, site.errorUpdatedAt),
+    refetch: () => Promise.all([platform.refetch(), site.refetch()]),
+  } as const;
+  return { rows, both };
+}
+
 function Presets({
   platform,
   siteId,
@@ -81,19 +102,11 @@ function Presets({
   const siteDefault = useQuery(layerDefaultQuery(siteLayer)).data?.preset_id;
   const [scope, setScope] = useState<Scope>("all");
   const [creating, setCreating] = useState<PresetLayer>();
-  const rows: Row[] = [
-    ...(platform.data?.data ?? []).map((preset) => ({ preset, layer: { scope: "platform" } as PresetLayer })),
-    ...(site.data?.data ?? []).map((preset) => ({ preset, layer: siteLayer })),
-  ];
-  const shown = rows.filter((row) => scope === "all" || row.layer.scope === scope);
-  // The table is of both layers: it waits for both, and fails with either.
-  const both = {
-    status: platform.isError || site.isError ? "error" : platform.isSuccess && site.isSuccess ? "success" : "pending",
-    data: rows,
-    error: platform.error ?? site.error,
-    errorUpdatedAt: Math.max(platform.errorUpdatedAt, site.errorUpdatedAt),
-    refetch: () => Promise.all([platform.refetch(), site.refetch()]),
-  } as const;
+  const [typed, setTyped] = useState("");
+  const { rows, both } = bothLayers(platform, site, siteLayer);
+  const matches = (row: Row) =>
+    [row.preset.name, row.preset.slug].some((word) => word.toLowerCase().includes(typed.trim().toLowerCase()));
+  const shown = rows.filter((row) => (scope === "all" || row.layer.scope === scope) && matches(row));
   const open = (id: string | undefined, replace = false) =>
     void navigate({ to: "/routing", search: { tab: "presets", preset: id }, replace });
   const index = shown.findIndex((row) => row.preset.id === selected);
@@ -104,6 +117,9 @@ function Presets({
       <Toolbar
         scope={scope}
         onScope={setScope}
+        typed={typed}
+        onType={setTyped}
+        count={both.status === "success" ? { shown: shown.length, total: rows.length } : undefined}
         onCreate={manage ? (layer) => setCreating(layer === "platform" ? { scope: "platform" } : siteLayer) : undefined}
       />
       <Card layout="flush">
@@ -134,54 +150,76 @@ function Presets({
   );
 }
 
-// What the preset says of where requests go: its line order, when it has one, else what its rules keep.
+// What the preset says of where requests go: its line order as the board draws it (a chip for each line, an arrow
+// between), when it has one, else what its rules keep.
 function Order({ row, lines }: { row: Row; lines: Lines }) {
+  const { t } = useTranslation();
   const order = orderOf(row.preset.rules);
   if (order.length === 0) {
     return <RulesSummary summary={row.preset.summary} />;
   }
   return (
     <>
-      <Text as="span">{order.map((code) => lines.byCodename.get(code)?.name ?? code).join(" → ")}</Text>
+      <span className={s.order}>
+        {order.map((code, at) => (
+          <span key={code} className={s.step}>
+            {at > 0 ? <span aria-hidden="true">{t("routingPresets.arrow")}</span> : null}
+            <span className={s.chip}>{lines.byCodename.get(code)?.name ?? code}</span>
+          </span>
+        ))}
+      </span>
       <RulesSummary summary={row.preset.summary} />
     </>
   );
 }
 
+// The row above the table (adtool): the search, the layer, how many of the presets it lists, and the two ways to make one
+// (the board has one 新建预设 and asks the layer in its dialog; here the layer is what the button says).
 function Toolbar({
   scope,
   onScope,
+  typed,
+  onType,
+  count,
   onCreate,
 }: {
   scope: Scope;
   onScope: (scope: Scope) => void;
+  typed: string;
+  onType: (typed: string) => void;
+  count: { shown: number; total: number } | undefined;
   onCreate: ((layer: "platform" | "site") => void) | undefined;
 }) {
   const { t } = useTranslation();
   const hold = usePresetsHold();
   return (
-    <Cluster justify="between">
-      <SegmentedControl
-        label={t("routingPresets.scope.label")}
-        value={scope}
-        options={[
+    <TableToolbar<Scope>
+      label={t("routingPresets.title")}
+      search={{ label: t("routingPresets.search"), value: typed, onChange: onType }}
+      filter={{
+        label: t("routingPresets.scope.label"),
+        value: scope,
+        options: [
           { value: "all", label: t("routingPresets.scope.all") },
           { value: "platform", label: t("routingPresets.scope.platform") },
           { value: "site", label: t("routingPresets.scope.site") },
-        ]}
-        onChange={onScope}
-      />
+        ],
+        onChange: onScope,
+      }}
+      count={count}
+      unit={t("routingPresets.unit")}
+    >
       {onCreate ? (
-        <Cluster>
+        <>
           <ActionButton icon="plus" onClick={() => onCreate("platform")} {...hold}>
             {t("routingPresets.createTitle.platform")}
           </ActionButton>
           <ActionButton variant="pri" icon="plus" onClick={() => onCreate("site")} {...hold}>
             {t("routingPresets.createTitle.site")}
           </ActionButton>
-        </Cluster>
+        </>
       ) : null}
-    </Cluster>
+    </TableToolbar>
   );
 }
 
@@ -190,24 +228,24 @@ function Toolbar({
 function PresetName({ row, isDefault, onOpen }: { row: Row; isDefault: boolean; onOpen: () => void }) {
   const { t } = useTranslation();
   return (
-    <Cluster gap={8}>
-      <LinkButton label={t("routingPresets.open", { name: row.preset.name })} onClick={onOpen}>
-        {row.preset.name}
-      </LinkButton>
-      <Code>{row.preset.slug}</Code>
-      {row.preset.id === systemPreset ? (
-        <Text as="span" size="sm" tone="faint">
-          {t("routingPresets.system")}
-        </Text>
-      ) : null}
-      {isDefault ? <Reminder kind={row.layer.scope === "platform" ? "platformDefault" : "default"} /> : null}
-      {row.preset.disabled ? <Reminder kind="disabled" /> : null}
-      {row.preset.currency ? (
-        <Text as="span" size="sm" tone="faint">
-          {row.preset.currency}
-        </Text>
-      ) : null}
-    </Cluster>
+    <>
+      <Cluster gap={8}>
+        <LinkButton label={t("routingPresets.open", { name: row.preset.name })} onClick={onOpen}>
+          {row.preset.name}
+        </LinkButton>
+        {row.preset.id === systemPreset ? (
+          <Text as="span" size="sm" tone="faint">
+            {t("routingPresets.system")}
+          </Text>
+        ) : null}
+        {isDefault ? <Reminder kind={row.layer.scope === "platform" ? "platformDefault" : "default"} /> : null}
+        {row.preset.disabled ? <Reminder kind="disabled" /> : null}
+      </Cluster>
+      <SubLine>
+        <Code>{row.preset.slug}</Code>
+        {row.preset.currency ? `　${row.preset.currency}` : ""}
+      </SubLine>
+    </>
   );
 }
 

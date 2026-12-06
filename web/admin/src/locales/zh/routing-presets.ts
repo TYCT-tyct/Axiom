@@ -1,6 +1,9 @@
 export default {
   title: "路由",
   tabs: { label: "路由的分页", models: "按模型", presets: "预设", defaults: "默认与上限", sources: "来源类别" },
+  arrow: "→",
+  search: "搜索预设",
+  unit: "条",
   scope: { label: "范围", all: "全部", platform: "平台", site: "当前站点" },
   open: "打开 {{name}}",
   version: "第 {{version}} 版",

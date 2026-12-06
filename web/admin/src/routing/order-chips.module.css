@@ -1,0 +1,21 @@
+/* The board's .adln chips and the arrows between them: a preset's line order in one row of a table. */
+.order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--t2);
+}
+
+.chip {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--hover);
+  color: var(--t1);
+}
