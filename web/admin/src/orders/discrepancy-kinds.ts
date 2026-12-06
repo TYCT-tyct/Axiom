@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 
 // The kinds of payment difference the payments module records (internal/payments: credit.go, dispute.go, reconcile.go,
 // refund_send.go), by their code. A kind a newer node writes that these words do not name is shown as its code.
-export const discrepancyKinds = [
+const discrepancyKinds = [
   "unmatched_payment",
   "confirmation_mismatch",
   "invalid_payment",
