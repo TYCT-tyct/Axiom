@@ -94,16 +94,7 @@ export function boardSubscriptions(state: AdminState, ad: BoardData) {
   }
 }
 
-type BoardOrder = {
-  id: string;
-  acct: string;
-  amt: string;
-  via: string;
-  mer: string;
-  st: string;
-  at: string;
-  credit: string;
-};
+type BoardOrder = Record<"id" | "acct" | "amt" | "via" | "mer" | "st" | "at" | "credit", string>;
 const orderStates: Record<string, Schemas["PaymentOrderState"]> = {
   已支付: "paid",
   已退款: "refunded",
@@ -111,12 +102,18 @@ const orderStates: Record<string, Schemas["PaymentOrderState"]> = {
   已关闭: "expired",
 };
 
+const orderId = (id: string) => `ord_${id.slice(1).padStart(26, "0")}` as Schemas["OrderId"];
+const minorUnits = (credits: Schemas["Money"]): Schemas["PayAmount"] => ({
+  amount: String(BigInt(credits.amount) / 10_000_000n),
+  currency: credits.currency,
+});
+
 export function boardOrders(state: AdminState, ad: BoardData) {
   state.orders = (ad.orders as unknown as BoardOrder[]).map((row) => {
     const credits = money(row.amt);
-    const total = { amount: String(BigInt(credits.amount) / 10_000_000n), currency: credits.currency };
+    const total = minorUnits(credits);
     return {
-      id: `ord_${pad(Number(row.id.slice(1)))}` as Schemas["OrderId"],
+      id: orderId(row.id),
       account_id: boardAccount(row.acct),
       merchant_name: row.mer,
       method: row.via,
@@ -130,7 +127,7 @@ export function boardOrders(state: AdminState, ad: BoardData) {
 }
 
 type BoardBatch = { id: string; acct: string; amt: string; src: string };
-type BoardRefund = { acct: string; amt: string; why: string; at: string; st: string };
+type BoardRefund = Record<"id" | "order" | "by" | "acct" | "amt" | "why" | "at" | "st", string> & { who?: string };
 type BoardDispute = { acct: string; kind: string; at: string; st: string; detail: string };
 
 // The board's numbers (b0931, o1048) as the contract's IDs: a UUID, or a TypeID of its own prefix, ending in the digits.
@@ -158,14 +155,17 @@ const refundStates: Record<string, Partial<Schemas["PaymentRefund"]>> = {
 
 // boardRefunds puts the board's refunds (订单, 退款) in place of the mocked ones.
 export function boardRefunds(state: AdminState, ad: BoardData) {
-  const [base] = state.refunds;
-  if (!base) throw new Error("the mocked payments have no refund to copy");
-  state.refunds = (ad.refunds as unknown as (BoardRefund & { id: string })[]).map((refund) => ({
-    ...base,
+  const people = new Map(ad.users.map((user, i) => [user.n, userId(i + 1)]));
+  state.refunds = (ad.refunds as unknown as BoardRefund[]).map((refund) => ({
     ...refundStates[refund.st],
     id: boardUuid(14, refund.id),
+    order_id: orderId(refund.order),
     account_id: boardAccount(refund.acct),
     credits: money(refund.amt),
+    amount: minorUnits(money(refund.amt)),
+    requested_by: people.get(refund.by),
+    approved_by: refund.st === "已退款" && refund.who ? people.get(refund.who) : undefined,
+    via: "channel",
     reason: refund.why,
     created_at: at(refund.at),
   }));
@@ -185,7 +185,7 @@ export function boardDiscrepancies(state: AdminState, ad: BoardData) {
       id: boardUuid(33, row.id),
       site_id: state.siteId,
       account_id: boardAccount(row.acct),
-      order_id: `ord_${pad(Number(row.order.replace(/\D/g, "")))}` as Schemas["OrderId"],
+      order_id: orderId(row.order),
       kind: disputeKinds[row.id] ?? "amount_mismatch",
       state: disputeStates[row.st],
       created_at: at(row.at),
@@ -243,17 +243,7 @@ export function boardAlerts(state: AdminState, ad: BoardData) {
   );
 }
 
-type BoardCodes = {
-  id: string;
-  n: string;
-  amt: string;
-  count: number;
-  used: number;
-  exp: string;
-  at: string;
-  by: string;
-  st: string;
-};
+type BoardCodes = Record<"id" | "n" | "amt" | "exp" | "at" | "by" | "st", string> & { count: number; used: number };
 
 // The API lists one row per code. Expand the quantities printed on the board without adding a batch field to the API.
 export function boardCodes(state: AdminState, ad: BoardData) {
