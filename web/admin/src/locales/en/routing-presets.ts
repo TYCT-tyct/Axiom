@@ -57,6 +57,9 @@ export default {
   keys: {
     system: "Every unbound key",
     unknown: "Not given by the node",
+    none: "None",
+    count_one: "{{count}} key",
+    count_other: "{{count}} keys",
   },
   disable: "Disable",
   newPreset: "New preset",

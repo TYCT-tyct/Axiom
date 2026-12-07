@@ -1,6 +1,6 @@
 import { type AdminSchemas, adminApi, unwrap } from "@axiom/api";
 import { accountKey, can, useSession } from "@axiom/app";
-import { AdminCard, DataTable } from "@axiom/boards/ds";
+import { AdminCard, DataTable, TableToolbar } from "@axiom/boards/ds";
 import {
   Cluster,
   DataState,
@@ -50,20 +50,29 @@ export default function ByModelTab() {
   const { views, ready } = useViews(rows, lines);
   const [expanded, setExpanded] = useState<string>();
   const [opened, setOpened] = useState<Opened | null>(null);
+  const [typed, setTyped] = useState("");
+  const word = typed.trim().toLowerCase();
+  const shown = rows.filter((row) => row.slug.toLowerCase().includes(word));
   return (
     <>
-      {rows.length > 0 ? <Strip rows={rows} lines={lines} views={ready ? views : undefined} /> : null}
+      {rows.length > 0 ? (
+        <>
+          <Strip rows={rows} lines={lines} views={ready ? views : undefined} />
+          <Search
+            typed={typed}
+            onType={setTyped}
+            shown={models.hasNextPage ? undefined : shown.length}
+            total={rows.length}
+          />
+        </>
+      ) : null}
       <AdminCard layout="table" foot={t("upstream.byModel.foot")}>
-        <DataState
-          query={models}
-          isEmpty={() => rows.length === 0}
-          empty={<EmptyState title={t("upstream.byModel.empty.title")}>{t("upstream.byModel.empty.body")}</EmptyState>}
-        >
+        <DataState query={models} isEmpty={() => shown.length === 0} empty={<Empty none={rows.length === 0} />}>
           {() => (
             <>
               <DataTable
                 label={t("routingPresets.tabs.models")}
-                rows={rows}
+                rows={shown}
                 rowKey={(row) => row.id}
                 onOpen={(row) => setExpanded((was) => (was === row.id ? undefined : row.id))}
                 expanded={expanded}
@@ -89,6 +98,39 @@ export default function ByModelTab() {
         {opened ? <Opened opened={opened} onClose={() => setOpened(null)} /> : null}
       </AdminCard>
     </>
+  );
+}
+
+// The search over the models loaded, by slug, with how many of them it leaves; the count waits for the last page.
+function Search({
+  typed,
+  onType,
+  shown,
+  total,
+}: {
+  typed: string;
+  onType: (typed: string) => void;
+  shown: number | undefined;
+  total: number;
+}) {
+  const { t } = useTranslation();
+  return (
+    <TableToolbar
+      label={t("upstream.byModel.search")}
+      search={{ label: t("upstream.byModel.search"), value: typed, onChange: onType }}
+      count={shown === undefined ? undefined : { shown, total }}
+      unit={t("upstream.byModel.strip.unit")}
+    />
+  );
+}
+
+// No model on sale at all, or none the search leaves.
+function Empty({ none }: { none: boolean }) {
+  const { t } = useTranslation();
+  return none ? (
+    <EmptyState title={t("upstream.byModel.empty.title")}>{t("upstream.byModel.empty.body")}</EmptyState>
+  ) : (
+    <EmptyState title={t("upstream.byModel.noMatch")} />
   );
 }
 
