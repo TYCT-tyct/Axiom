@@ -71,6 +71,7 @@ export default {
       rate: "State",
       share: "Traffic",
     },
+    shareBar: "Share of all requests through {{name}}",
     notTaken: "Not taken in",
     paused: "Stopped",
     gone: "No longer listed upstream",

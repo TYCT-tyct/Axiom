@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { AdminCard } from "@axiom/boards/ds";
+import { AdminCard, TableToolbar } from "@axiom/boards/ds";
 import { ActionButton, Cluster, DataState, EmptyState } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -10,7 +10,7 @@ import { notBuilt } from "../monitor-queries";
 import type { SupplierView } from "../queries";
 import { TestAllDialog } from "./credential-dialogs";
 import { CredentialDrawer } from "./credential-drawer";
-import { CredentialTable, useSuppliers } from "./credentials";
+import { CredentialTable, matching, useSuppliers } from "./credentials";
 import { BindKeyDialog } from "./dialogs";
 import { UnboundKeys } from "./lists";
 import { stepsOf } from "./parts";
@@ -25,18 +25,39 @@ type Open = "add" | "replace" | "test" | { bind: AdminSchemas["UpstreamKey"] };
 // and for a relay the keys it lists that Axiom has not bound. A relay takes a pasted token for a group, a direct API
 // more keys, a cloud platform a new credential.
 export default function SupplierKeysTab({ detail, credential }: { detail: SupplierView; credential?: string }) {
+  const { t } = useTranslation();
   const { supplier } = detail;
   const list = useInfiniteQuery(credentialsListQuery({ supplier_id: supplier.id }));
+  const [typed, setTyped] = useState("");
   // Older nodes do not list credentials across suppliers. The detail read still has the keys without the live counts.
+  const fallback = notBuilt(list.error);
+  const rows = fallback ? detail.credentials : list.data?.pages.flatMap((page) => page.data);
+  // The count is the list's only when every page is in.
+  const whole = rows !== undefined && (fallback || !list.hasNextPage);
+  const { suppliers, lineOf } = useSuppliers();
+  const shown = rows && matching(rows, typed, new Map(suppliers).set(supplier.id, supplier), lineOf);
   return (
     <>
-      <AdminCard layout="table" actions={<KeyActions detail={detail} />}>
-        {notBuilt(list.error) ? (
-          <KeyRows supplier={supplier} credential={credential} rows={detail.credentials} />
+      <TableToolbar
+        label={t("upstream.keys.search")}
+        search={{ label: t("upstream.keys.search"), value: typed, onChange: setTyped }}
+        count={whole && shown ? { shown: shown.length, total: rows.length } : undefined}
+        unit={t("upstream.rows")}
+      >
+        <KeyActions detail={detail} />
+      </TableToolbar>
+      <AdminCard layout="table">
+        {fallback ? (
+          <KeyRows supplier={supplier} credential={credential} rows={detail.credentials} typed={typed} />
         ) : (
           <DataState query={list}>
             {(data) => (
-              <KeyRows supplier={supplier} credential={credential} rows={data.pages.flatMap((page) => page.data)} />
+              <KeyRows
+                supplier={supplier}
+                credential={credential}
+                rows={data.pages.flatMap((page) => page.data)}
+                typed={typed}
+              />
             )}
           </DataState>
         )}
@@ -49,16 +70,19 @@ export default function SupplierKeysTab({ detail, credential }: { detail: Suppli
 function KeyRows({
   supplier,
   credential,
-  rows,
+  rows: all,
+  typed,
 }: {
   supplier: AdminSchemas["Supplier"];
   credential?: string;
   rows: Credential[];
+  typed: string;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { suppliers, lineOf, groupOf } = useSuppliers();
   const known = new Map(suppliers).set(supplier.id, supplier);
+  const rows = matching(all, typed, known, lineOf);
   const show = (id: string | undefined, replace = false) =>
     void navigate({
       to: "/suppliers/$supplierId",
@@ -71,8 +95,8 @@ function KeyRows({
   return (
     <>
       {rows.length === 0 ? (
-        <EmptyState compact title={t("upstream.keys.empty.title")}>
-          {t("upstream.keys.empty.body")}
+        <EmptyState compact title={t(all.length === 0 ? "upstream.keys.empty.title" : "upstream.keys.noMatch.title")}>
+          {t(all.length === 0 ? "upstream.keys.empty.body" : "upstream.keys.noMatch.body")}
         </EmptyState>
       ) : (
         <CredentialTable
@@ -90,7 +114,7 @@ function KeyRows({
           credential={opened}
           supplier={supplier}
           line={lineOf(opened)}
-          all={rows}
+          all={all}
           steps={stepsOf(t, index, rows, (id) => show(id, true))}
           onClose={() => show(undefined)}
         />

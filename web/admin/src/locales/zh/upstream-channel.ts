@@ -64,6 +64,7 @@ export default {
     title: "分区和分组",
     inUse: "{{count}} / {{all}} 个在用",
     col: { on: "接入", name: "分组", ratio: "倍率", models: "模型", token: "令牌", rate: "状态", share: "流量" },
+    shareBar: "{{name}} 占全部请求的比例",
     notTaken: "没有接入",
     paused: "已暂停",
     gone: "对方已不再列出",

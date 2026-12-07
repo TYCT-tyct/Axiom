@@ -1,7 +1,18 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
 import { AdminCard, DataTable } from "@axiom/boards/ds";
-import { ActionButton, EmptyState, LinkButton, Note, Reminder, Switch, Text, useFormat, useSelection } from "@axiom/ui";
+import {
+  ActionButton,
+  EmptyState,
+  LinkButton,
+  Note,
+  PaceBar,
+  Reminder,
+  Switch,
+  Text,
+  useFormat,
+  useSelection,
+} from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -116,6 +127,20 @@ function GroupDialogs({ detail, open, onClose }: { detail: SupplierView; open: O
   }
 }
 
+// A group's share of the traffic, as a short bar and the figure; a group not taken in has none.
+function Share({ group, share }: { group: Group; share: number | undefined }) {
+  const { t } = useTranslation();
+  if (!group.selected || share === undefined) return "—";
+  return (
+    <>
+      <PaceBar label={t("upstream.groups.shareBar", { name: group.name })} value={share} max={1} width={48} />
+      <Text as="span" size="sm" tone="muted" numeric>
+        {percentOf(share)}
+      </Text>
+    </>
+  );
+}
+
 type Columns = {
   t: TFunction<"admin">;
   format: ReturnType<typeof useFormat>;
@@ -136,7 +161,7 @@ function groupColumns({ t, format, traffic, credentials, manage, toggle, paste }
           header: t("upstream.groups.col.share"),
           align: "end" as const,
           from: "md" as const,
-          cell: (group: Group) => (group.selected ? percentOf(traffic.ofGroup(group.id).share) : "—"),
+          cell: (group: Group) => <Share group={group} share={traffic.ofGroup(group.id).share} />,
         },
       ]
     : [];
