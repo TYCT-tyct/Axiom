@@ -62,6 +62,8 @@ const cardClasses = {
   flush: "qcard flush adcard",
   preset: "qcard rows adcard adpre",
   table: "qcard flush adtc",
+  plan: "qcard adplan",
+  planOff: "qcard adplan off",
 };
 
 export function AdminCard({
@@ -97,7 +99,12 @@ export function AdminCard({
         </div>
       )}
       {children}
-      {foot && <footer className="adtfoot">{foot}</footer>}
+      {foot &&
+        (layout === "plan" || layout === "planOff" ? (
+          <div className="adplf">{foot}</div>
+        ) : (
+          <footer className="adtfoot">{foot}</footer>
+        ))}
     </section>
   );
 }

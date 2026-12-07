@@ -16,6 +16,7 @@ export { CheckboxField, FileField, SelectField, SuggestionField } from "./ds-adm
 export { FilterForm } from "./ds-admin-filter.tsx";
 export { CodeBlock, TestProgress } from "./ds-admin-output.tsx";
 export { AdminCard, DrawerFacts, DrawerSection, Facts, PageBody, PageTabs } from "./ds-admin-page.tsx";
+export { PlanPrice, ShareBar } from "./ds-admin-plan.tsx";
 export { PresetGroup, PresetRecommended } from "./ds-admin-preset.tsx";
 export { AdminSegment, SettingRow, SettingsFrame } from "./ds-admin-settings.tsx";
 export { CellTitle, DataTable } from "./ds-admin-table.tsx";
