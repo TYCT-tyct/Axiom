@@ -11,7 +11,8 @@ export default {
     about: "关于",
     id: "站点编号",
     idDetail: "联系支持或接入运营 agent 时会用到",
-    copyId: "复制站点编号",
+    version: "版本",
+    copyId: "复制",
   },
   signIn: {
     domain: "域名和通行密钥",

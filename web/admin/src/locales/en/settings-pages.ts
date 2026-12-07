@@ -13,7 +13,8 @@ export default {
     about: "About",
     id: "Site ID",
     idDetail: "Needed when you contact support or connect an operations agent",
-    copyId: "Copy the site ID",
+    version: "Version",
+    copyId: "Copy",
   },
   signIn: {
     domain: "Domain and passkeys",

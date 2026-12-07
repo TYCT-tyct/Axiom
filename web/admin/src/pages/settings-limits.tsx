@@ -29,7 +29,7 @@ type Key = keyof typeof keyLimits | "limits.newKeyDaily" | "limits.maxWorkspaces
 export default function KeyAndWorkspaceLimits() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.keysAndWorkspaces")} scope="site">
+    <SiteContentPage route="s-limits" title={t("shell.nav.keysAndWorkspaces")} scope="site">
       {(siteId, currency) => <Views siteId={siteId} currency={currency} />}
     </SiteContentPage>
   );

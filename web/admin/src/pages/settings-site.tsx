@@ -4,6 +4,7 @@ import { SettingRow } from "@axiom/boards/ds";
 import { CopyButton, DataState, Mono } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { buildVersion } from "../brand";
 import { modelPricesChangeUnconfirmed } from "../model-prices";
 import { adminActionSettingsQuery, siteBrandQuery, siteSettingsQuery, systemSettingsQuery } from "../queries";
 import { ChoiceSetting, OptionalView, SettingsCard, SwitchSetting, TextSetting } from "../setting-rows";
@@ -33,7 +34,7 @@ const billings: readonly Billing[] = ["subscription_first", "wallet_first", "sub
 export default function SiteSettingsPage() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.site")} scope="site">
+    <SiteContentPage route="s-site" title={t("shell.nav.site")} scope="site">
       {(siteId) => <Views siteId={siteId} />}
     </SiteContentPage>
   );
@@ -212,13 +213,26 @@ function Rows(props: RowsProps) {
           />
         ))}
       </SettingsCard>
-      <SettingsCard scope="site" title={t("settings.pages.site.about")}>
-        <SettingRow title={t("settings.pages.site.id")} detail={t("settings.pages.site.idDetail")}>
-          <Mono>{siteId}</Mono>
-          <CopyButton text={siteId} label={t("settings.pages.site.copyId")} />
-        </SettingRow>
-      </SettingsCard>
+      <SiteAbout siteId={siteId} />
     </SettingsLayout>
+  );
+}
+
+function SiteAbout({ siteId }: { siteId: SiteId }) {
+  const { t } = useTranslation();
+  const version = buildVersion();
+  return (
+    <SettingsCard scope="site" title={t("settings.pages.site.about")}>
+      {version ? (
+        <SettingRow title={t("settings.pages.site.version")}>
+          <Mono>{version}</Mono>
+        </SettingRow>
+      ) : null}
+      <SettingRow title={t("settings.pages.site.id")} detail={t("settings.pages.site.idDetail")}>
+        <Mono>{siteId}</Mono>
+        <CopyButton text={siteId} label={t("settings.pages.site.copyId")} />
+      </SettingRow>
+    </SettingsCard>
   );
 }
 
