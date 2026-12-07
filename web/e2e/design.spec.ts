@@ -104,11 +104,13 @@ const boardsHash = (() => {
   return hash.digest("hex").slice(0, 12);
 })();
 
-// record adds a comparison to summary.json, with when it ran, on what code and why it failed. The tests of this file
-// run one after another in one worker, and a failed test restarts the worker, so the file, not memory, carries the
-// summary from one to the next.
+// record adds a comparison to summary.json, with when it ran, on what code and why it failed. A failed test restarts its
+// worker, so the file, not memory, carries the summary from one test to the next; with several workers
+// (--fully-parallel), each keeps a file of its own (summary-<n>.json), so none overwrites another's.
 function record(key: string, comparison: Comparison & { blocked: string[] }) {
-  const file = join(dirname(dirname(comparison.board)), "summary.json");
+  const worker = process.env.TEST_PARALLEL_INDEX;
+  const name = worker && worker !== "0" ? `summary-${worker}.json` : "summary.json";
+  const file = join(dirname(dirname(comparison.board)), name);
   const summary = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   summary[key] = { ...comparison, at: new Date().toISOString(), code: compared, boards: boardsHash };
   writeFileSync(file, `${JSON.stringify(summary, null, 2)}\n`);
