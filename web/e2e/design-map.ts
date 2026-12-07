@@ -16,6 +16,7 @@ import type { BoardScene } from "./design/board.ts";
 import { adminDesignScenes } from "./design-admin.ts";
 import {
   boardBalance,
+  boardCalls,
   boardFailover,
   boardKeys,
   boardNotifications,
@@ -406,6 +407,7 @@ function lastMonthIn(state: unknown) {
 // What a console page's scene puts into the mocked API before the page opens: the board's own demo data where an adapter
 // reads it (design-console-data.ts), and otherwise the scene's account in yuan.
 const consoleAccounts: Record<string, NonNullable<DesignScene["account"]>> = {
+  calls: (state, board) => boardCalls(state as MockState, board as Page, demoTime),
   overview: lastMonthIn,
   keys: async (state, board) => {
     await boardKeys(state as MockState, board as Page, demoTime);

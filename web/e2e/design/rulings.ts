@@ -285,22 +285,10 @@ export const rulings: Ruling[] = [
       ".uscmp, .usm b, .usm em, .usch svg rect, .usch .usgl, .usch .usyl > span, .usch .usxl > span, .ust thead, .ust tbody, .ust tfoot, .ustk .usbar, .ustk .usrw > span:nth-of-type(2), .ustk .usrw em, .ustk p, .usd .usrw",
     ),
   },
-  { scene: "console calls", basis: "#816: no live mode on calls", board: { selector: ".p-logs .lglive" } },
   {
     scene: "console calls",
-    basis: "§5.4: Chinese at 500 is drawn at 400 until the coverage crawl",
-    ...both(".qph h1"),
-  },
-  {
-    scene: "console calls",
-    basis: "#816 O24: no slow-than-5s quick filter",
-    board: { selector: '.p-logs [data-a="lst"][data-i="3"]' },
-  },
-  {
-    scene: "console calls",
-    basis: "#816 / C2: view switcher, export action, API filters, aggregates and API rows replace board demo data",
-    board: { selector: ".p-logs .wv.w2" },
-    page: { selector: ".p-logs .qpa, .p-logs .lgv, .p-logs .qcard" },
+    basis: "docs/frontend.md「调用」: the API identifies the client app, while the board names a line",
+    ...both(".p-logs .lgh > :nth-child(5), .p-logs .lgr > :nth-child(5)"),
   },
   // docs/frontend.md「页面清单」路由预设: the failover switch and timeouts are the board's, set from its own choice
   // (design-console-data.ts); the sort cards are 待定, disabled and without figures; the failure chain and the line table

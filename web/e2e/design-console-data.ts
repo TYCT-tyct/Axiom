@@ -135,6 +135,37 @@ export async function boardProfile(state: MockState, board: Page) {
   state.user.email = await board.locator('.p-profile .qin[data-k="mail"]').inputValue();
 }
 
+// The board opens its log on today's requests. Read even the columns hidden at this
+// width, so narrowing the viewport changes presentation only.
+export async function boardCalls(state: MockState, board: Page, now: Date) {
+  const cells = await board
+    .locator(".p-logs .wv.w2 .lgr")
+    .evaluateAll((rows) => rows.map((row) => Array.from(row.children, (cell) => cell.textContent.trim())));
+  if (!cells.length) throw new Error("the personal board log has no calls");
+  const names = [...new Set(cells.map((row) => row[3]))];
+  state.keys = names.map((name, i) => aKey(i + 1, { name }));
+  const examples = state.calls;
+  state.calls = cells.map(([time, status, model, key, , first, elapsed, tokens, cost], i) => {
+    const example = examples[i % examples.length]!;
+    const [input, output] = (tokens ?? "").replaceAll(",", "").split(" / ").map(Number);
+    return {
+      ...example,
+      at: new Date(`${now.toISOString().slice(0, 10)}T${time}+08:00`).toISOString(),
+      model: model!,
+      key_id: state.keys[names.indexOf(key)]!.id,
+      client_app: "",
+      usage: { input: input!, output: output! },
+      error_kind: status === "失败" ? "upstream_timeout" : "",
+      attempt_count: status === "换过线路" ? 2 : 1,
+      first_token_ms: Math.round((Number.parseFloat(first ?? "") || 0) * 1000),
+      latency_ms: Math.round(Number.parseFloat(elapsed ?? "") * 1000),
+      cache_hit: false,
+      free: false,
+      price: yuan(cost ?? ""),
+    };
+  });
+}
+
 // boardFailover turns failover on with the board's chosen first-token timeout (路由: 失败了怎么办).
 export async function boardFailover(state: MockState, board: Page) {
   const chosen = await board.locator(".p-route .qcard.rows .qseg > button.on").filter({ visible: true }).textContent();
