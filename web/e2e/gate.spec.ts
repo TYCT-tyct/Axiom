@@ -115,21 +115,14 @@ for (const suite of suites) {
           expect(
             result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
           ).toEqual([]);
+          // Pages write a moment short ("11-23 13:41", "8 分钟前") and keep the full one (seconds, zone) for the title,
+          // the drawer and a single record's page (docs/frontend.md「列表里的时间」). Checked once per scene, on this
+          // page already open, rather than opening it again.
+          if (scheme === "light" && language === "zh" && suite !== siteSuite && !recordPages.has(name)) {
+            expect(await fullMoments(page), "full moments on the page").toEqual([]);
+          }
         });
       }
-    }
-
-    if (suite !== siteSuite && !recordPages.has(name)) {
-      // Pages write a moment short ("11-23 13:41", "8 分钟前") and keep the full one (seconds, zone) for the title, the
-      // drawer and a single record's page (docs/frontend.md「列表里的时间」).
-      test(`${name} writes no full moment on the page`, async ({ page }) => {
-        await setup(page, "light", "zh");
-        await suite.prepare(page, scene);
-        await page.setViewportSize({ width: 1280, height: 800 });
-        await scene.open(page);
-        await settle(page);
-        expect(await fullMoments(page)).toEqual([]);
-      });
     }
 
     if (suite.brands.includes(scene.name)) {
