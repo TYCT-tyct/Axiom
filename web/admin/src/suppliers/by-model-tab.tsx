@@ -210,6 +210,7 @@ function columns(headers: Headers, lines: Lines, views: Map<string, ModelView>) 
       key: "cost",
       header: headers.cost,
       align: "end" as const,
+      from: "lg" as const,
       cell: (row: Model) => <PerMillion schedule={views.get(row.id)?.cheapest?.cost} />,
     },
     {

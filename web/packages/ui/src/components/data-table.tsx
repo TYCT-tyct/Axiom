@@ -18,6 +18,9 @@ type Column<Row> = {
   width?: number;
   // The width from which the column shows (the admin's adtx and phx: a phone keeps the two or three that matter).
   from?: "sm" | "md" | "lg" | "xl" | "2xl";
+  // On a phone the value goes under the one of the nearest column before it that a phone shows, in that cell, and its own
+  // column shows from sm (the board's stacked cells: a supplier's balance under its status).
+  under?: boolean;
   // The number a numeric column sorts by; a column with one gets a sort button. A row without a number sorts last
   // from high to low and first from low to high.
   sort?: (row: Row) => number | null | undefined;
@@ -47,17 +50,21 @@ function sorted<Row>(rows: readonly Row[], column: Column<Row> | undefined, sort
   });
 }
 
-// A cell of a row. The first of a row that opens holds a button, which is how a keyboard opens it.
+// A cell of a row. The first of a row that opens holds a button, which is how a keyboard opens it. below are the columns
+// stacked under it on a phone, side by side in one line (an announcement's status, and its actions at the end): a stacked
+// value is drawn twice, in its own column and in the stack (data-stacked), and each shows only at its widths.
 function Cell<Row>({
   column,
   row,
   open,
   expanded,
+  below,
 }: {
   column: Column<Row>;
   row: Row;
   open?: () => void;
   expanded?: boolean;
+  below?: readonly Column<Row>[];
 }) {
   const content = column.cell(row);
   return (
@@ -69,7 +76,31 @@ function Cell<Row>({
       ) : (
         content
       )}
+      {below ? (
+        <div className={s.under} data-stacked="">
+          {below.map((under) => (
+            <div key={under.key}>{under.cell(row)}</div>
+          ))}
+        </div>
+      ) : null}
     </Td>
+  );
+}
+
+// The columns as the table draws them: a stacked one (under) shown from sm, and each column a phone shows with the
+// stacked ones it holds there (below). One with no column before it to go under keeps its own.
+function stacking<Row>(columns: readonly Column<Row>[]): (Column<Row> & { below?: Column<Row>[] })[] {
+  const below = new Map<string, Column<Row>[]>();
+  const stacked = new Set<string>();
+  let host: string | undefined;
+  for (const column of columns) {
+    if (column.under && host) {
+      below.set(host, [...(below.get(host) ?? []), column]);
+      stacked.add(column.key);
+    } else if (!column.from) host = column.key;
+  }
+  return columns.map((column) =>
+    stacked.has(column.key) ? { ...column, from: column.from ?? "sm" } : { ...column, below: below.get(column.key) },
   );
 }
 
@@ -218,7 +249,7 @@ function HeadRow<Row>({
     <thead>
       <tr>
         {tick ? <TickCell header>{tick}</TickCell> : null}
-        {columns.map((column) => (
+        {stacking(columns).map((column) => (
           <Th
             key={column.key}
             align={column.align === "end" ? "end" : undefined}
@@ -283,13 +314,14 @@ function BodyRow<Item>({
             />
           </TickCell>
         ) : null}
-        {columns.map((column, at) => (
+        {stacking(columns).map((column, at) => (
           <Cell
             key={column.key}
             column={column}
             row={row}
             open={onOpen && at === 0 ? () => onOpen(row) : undefined}
             expanded={detail ? open : undefined}
+            below={column.below}
           />
         ))}
       </Tr>

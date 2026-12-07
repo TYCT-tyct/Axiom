@@ -114,11 +114,13 @@ export function cashColumns(t: TFunction): Columns<Movement> {
     {
       key: "source",
       header: t("orders.cash.col.source"),
+      from: "sm",
       cell: (movement) => movement.offline_channel ?? "—",
     },
     {
       key: "at",
       header: t("orders.cash.col.at"),
+      from: "lg",
       muted: true,
       cell: (movement) => <ListTime at={movement.at} />,
       sort: (movement) => (movement.at ? Date.parse(movement.at) : null),

@@ -24,7 +24,7 @@ import { useDuration } from "../durations";
 import { useEveryPage } from "../every-page";
 import en from "../locales/en/announcements";
 import zh from "../locales/zh/announcements";
-import { Code, SubLine } from "../parts";
+import { Code } from "../parts";
 import { notBuilt } from "../plugins";
 import { SiteContentPage } from "../site-content-page";
 
@@ -137,7 +137,9 @@ function AnnouncementTable({ rows, onEdit }: { rows: Item[]; onEdit: (edit: Edit
           cell: (row) => (
             <>
               {row.title}
-              <SubLine>{row.body}</SubLine>
+              <Text as="div" size="sm" tone="faint" lines={2}>
+                {row.body}
+              </Text>
             </>
           ),
         },
@@ -154,11 +156,13 @@ function AnnouncementTable({ rows, onEdit }: { rows: Item[]; onEdit: (edit: Edit
         {
           key: "state",
           header: t("announcements.state.label"),
+          under: true,
           cell: (row) => <StatusDot tone={tones[row.state]}>{t(`announcements.state.${row.state}`)}</StatusDot>,
         },
         {
           key: "actions",
           header: "",
+          under: true,
           cell: (row) => {
             const end = ending(row);
             return (

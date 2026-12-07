@@ -30,15 +30,17 @@ export function OrdersStrip({ siteId }: { siteId: AdminSchemas["SiteId"] }) {
     items.push({
       key: "cash",
       label: t("orders.strip.cash"),
+      // A no-break space after the dot: when the amounts do not fit on one line, the next one starts its own line with it.
       value: month.data.cash?.length
         ? month.data.cash.map((amount, at) => (
             <Fragment key={amount.currency}>
-              {at > 0 ? " · " : null}
+              {at > 0 ? " ·\u00a0" : null}
               <MoneyText money={amount} />
             </Fragment>
           ))
         : format.number(0),
       note: t("orders.strip.cashNote"),
+      long: (month.data.cash?.length ?? 0) > 1,
     });
   }
   const frozen = count(refunds);

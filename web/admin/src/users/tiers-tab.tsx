@@ -1,7 +1,7 @@
 import { type AdminSchemas, adminApi, unwrapChange, unwrapEmptyChange } from "@axiom/api";
 import { can, useErrors, useSession } from "@axiom/app";
 import { DataTable } from "@axiom/boards/ds";
-import { ActionButton, Card, Cluster, DataState, EmptyState, Field, Reminder, Text } from "@axiom/ui";
+import { ActionButton, Card, Cluster, DataState, EmptyState, Field, Menu, Reminder, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -49,6 +49,7 @@ export function TiersTab() {
                 {
                   key: "markup",
                   width: 200,
+                  under: true,
                   header: t("users.tiers.markup"),
                   cell: (tier) => <Markup rules={rules.data?.data} tier={tier} />,
                 },
@@ -68,30 +69,47 @@ export function TiersTab() {
   );
 }
 
-// TierActions are what can be done to one tier: the default tier is never retired, and a retired one never becomes the
-// default.
+// TierActions are what can be done to one tier: the board's two buttons, renaming and the price, and the less used rest in
+// a menu after them, so the row keeps the board's width (on a phone the price goes under the name for the same reason).
+// The default tier is never retired, and a retired one never becomes the default.
 function TierActions({ tier, markup, open }: { tier: Tier; markup: boolean; open: (dialog: Dialog) => void }) {
   const { t } = useTranslation();
   const manage = can(useSession(), "sites.manage");
-  const actions: { kind: Dialog["kind"]; label: string; shown: boolean }[] = [
+  const actions: { kind: Dialog["kind"]; label: string; shown: boolean; menu?: true }[] = [
     { kind: "rename", label: t("users.tiers.rename"), shown: manage },
-    { kind: "default", label: t("users.tiers.makeDefault"), shown: manage && !tier.default && !tier.disabled },
+    { kind: "markup", label: t("users.tiers.setMarkup"), shown: markup },
+    {
+      kind: "default",
+      label: t("users.tiers.makeDefault"),
+      shown: manage && !tier.default && !tier.disabled,
+      menu: true,
+    },
     {
       kind: "state",
       label: tier.disabled ? t("users.tiers.enable") : t("users.tiers.disable"),
       shown: manage && !tier.default,
+      menu: true,
     },
-    { kind: "markup", label: t("users.tiers.setMarkup"), shown: markup },
   ];
+  const buttons = actions.filter((action) => action.shown && !action.menu);
+  const more = actions.filter((action) => action.shown && action.menu);
   return (
     <Cluster gap={8}>
-      {actions
-        .filter((action) => action.shown)
-        .map((action) => (
-          <ActionButton key={action.kind} onClick={() => open({ kind: action.kind, tier })}>
-            {action.label}
-          </ActionButton>
-        ))}
+      {buttons.map((item) => (
+        <ActionButton key={item.kind} size="sm" onClick={() => open({ kind: item.kind, tier })}>
+          {item.label}
+        </ActionButton>
+      ))}
+      {more.length ? (
+        <Menu
+          label={t("shell.more")}
+          align="end"
+          trigger={(props) => (
+            <ActionButton {...props} size="sm" variant="gho" icon="more" aria-label={t("shell.more")} />
+          )}
+          items={more.map((item) => ({ label: item.label, onSelect: () => open({ kind: item.kind, tier }) }))}
+        />
+      ) : null}
     </Cluster>
   );
 }

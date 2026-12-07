@@ -260,6 +260,7 @@ function channelColumns(
       key: "balance",
       header: t("upstream.channels.col.balance"),
       align: "end",
+      under: true,
       cell: (row) => <NativeBalance supplier={row} />,
     },
     {
