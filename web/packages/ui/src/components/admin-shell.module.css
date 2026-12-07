@@ -108,6 +108,11 @@
   .main [class~="adtool"] > [role="status"] + button {
     display: inline-flex;
   }
+  /* The board draws a list's create button in the page head, over the toolbar: on a phone a toolbar's primary button
+     goes first, on a row of its own above the box, and the filter keeps the row under the box. */
+  .main [class~="adtool"] > [class~="pri"] {
+    order: -1;
+  }
   /* The phone bar repeats the heading visually, while the page heading stays reachable by screen readers. A title
      block that holds nothing but the heading goes with it (the board's .adph .qpht:not(:has(…))), so its 24px line and
      the head's gap do not push the page's actions and rows down. */
@@ -174,25 +179,10 @@
   margin-bottom: 0;
 }
 
-/* On a phone the head keeps the toolbar to one 36px row, the box beside the filter, and closes up under it, so the
-   tabs and the rows start as near the design's as a toolbar the design does not draw allows. */
-@media (max-width: 599px) {
-  .main [data-page-head]:has([data-head-toolbar]) {
-    gap: 0;
-    margin-bottom: 8px;
-  }
-
-  .main [data-head-toolbar] > * {
-    flex-wrap: nowrap;
-  }
-
-  .main [data-head-toolbar] > * > label {
-    flex: 1;
-    min-width: 0;
-    height: 36px;
-  }
-
-  .main [data-head-toolbar] > * > :not(label) {
-    flex: none;
+/* On a phone the head's toolbar takes the head's width, so the board's phone toolbar (.adtool) lays it out: the box on a
+   row of its own, the filter and the count under it. */
+@container ov (max-width: 599.98px) {
+  .main [data-head-toolbar] {
+    flex-basis: 100%;
   }
 }
