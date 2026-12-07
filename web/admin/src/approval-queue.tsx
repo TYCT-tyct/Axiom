@@ -168,21 +168,12 @@ function Queue({
       {groups.map((group) => {
         const kind = t(`approvals.risk.${(group[0] as Approval).risk}`);
         return (
-          <Card
-            key={kindOf(group[0] as Approval)}
-            title={t("approvals.board.queue.batch", { kind })}
-            lede={t("approvals.board.queue.batchHint")}
-            layout="table"
-          >
+          <Card key={kindOf(group[0] as Approval)} lede={t("approvals.board.queue.batchHint")} layout="table">
             {table(group, kind, true)}
           </Card>
         );
       })}
-      {rest.length > 0 ? (
-        <Card title={groups.length > 0 ? t("approvals.board.queue.single") : undefined} layout="table">
-          {table(rest, t("approvals.board.queue.label"), false)}
-        </Card>
-      ) : null}
+      {rest.length > 0 ? <Card layout="table">{table(rest, t("approvals.board.queue.label"), false)}</Card> : null}
     </Stack>
   );
 }

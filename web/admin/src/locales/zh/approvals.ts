@@ -20,7 +20,7 @@ export default {
     waitingAtLeast_other: "待审批 至少 {{count}}",
     waitingUnknown: "待审批",
     agentState: {
-      active: "运营 agent，最近一次请求 {{at}}",
+      active: "运营 agent 运行中，最近一次请求",
       neverUsed: "运营 agent，还没有发过请求",
       none: "运营 agent 没有可用的凭证",
       failed: "运营 agent 的状态读不到",
@@ -29,9 +29,7 @@ export default {
     queue: {
       label: "待审批的提案",
       detailLabel: "提案详情",
-      batch: "可以一起批准：{{kind}}",
       batchHint: "低风险的同类提案可以勾上，一起批准。",
-      single: "要一条一条批",
     },
     level: { low: "低风险", medium: "中风险", high: "高风险" },
     levelAfter: "· {{level}}",

@@ -6,6 +6,7 @@ import { approvalsOf } from "./admin-operations.ts";
 import { useAlertEvents } from "./admin-policies-api.ts";
 import { subscriptionsOf } from "./admin-subscriptions-api.ts";
 import { at, type BoardData, boardAccount, boardNow, boardUsers, money } from "./design-admin-data.ts";
+import { boardAgent } from "./design-admin-data-settings.ts";
 import { userId } from "./mock-auth.ts";
 
 // The board's demo data for the admin's list pages (design/admin-lists-rulings.ts), one adapter per API shape, as
@@ -512,6 +513,7 @@ type BoardProposal = {
 // The board's compensations increase the wallet (its balance diff); they are credit grants, not payment refunds.
 // The operations API does not expose a proposed routing preset or a proposed endpoint toggle.
 export function boardApprovals(state: AdminState, ad: BoardData) {
+  boardAgent(state, ad);
   const approvals = approvalsOf(state);
   const accounts = ad.accts as unknown as { id: string; n: string }[];
   const caps = (ad.caps as unknown as { cat: string; single: string; day: string; usedDay: string }[]).find(
@@ -552,7 +554,7 @@ export function boardApprovals(state: AdminState, ad: BoardData) {
         target: { kind: "account", id: boardAccount(account.id) },
         state: proposal.st === "已拒绝" ? ("rejected" as const) : ("pending" as const),
         operation_state: proposal.st === "已拒绝" ? ("rejected" as const) : ("pending_approval" as const),
-        params: { amount },
+        params: amount,
         summary: { account: account.n, account_id: boardAccount(account.id), ...amount, cap },
       },
     ];

@@ -21,7 +21,7 @@ export default {
     waitingAtLeast_other: "Waiting at least {{count}}",
     waitingUnknown: "Waiting",
     agentState: {
-      active: "Operations agent, last request {{at}}",
+      active: "Operations agent running, last request",
       neverUsed: "Operations agent, no request yet",
       none: "The operations agent has no credential it can use",
       failed: "The operations agent's state could not be read",
@@ -30,9 +30,7 @@ export default {
     queue: {
       label: "Proposals waiting",
       detailLabel: "Proposal",
-      batch: "Can be approved together: {{kind}}",
       batchHint: "Low-risk proposals of one kind can be ticked and approved together.",
-      single: "To decide one by one",
     },
     level: { low: "Low risk", medium: "Medium risk", high: "High risk" },
     levelAfter: "· {{level}}",
