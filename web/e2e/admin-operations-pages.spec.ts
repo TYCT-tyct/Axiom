@@ -52,20 +52,19 @@ test.describe("the dashboard", () => {
     );
   });
 
-  test("moves between today, 7 days and the month in the address, and reads the figures again", async ({ page }) => {
-    await open(page, "");
+  test("opens on the month, moves between the ranges in the address, and reads the figures again", async ({ page }) => {
     const requests: string[] = [];
     page.on("request", (request) => {
       if (request.url().includes("/reports/overview")) requests.push(new URL(request.url()).search);
     });
-    await page.getByText(zhText("dashboard:range.month"), { exact: true }).click();
-    await expect(page).toHaveURL(/range=month/);
-    await expect.poll(() => requests.length).toBeGreaterThan(0);
-    // The month's window starts on the 1st, a UTC day boundary; the 7 days start six days before today.
-    expect(requests.some((search) => /since=\d{4}-\d{2}-01T00%3A00%3A00\.000Z/.test(search))).toBe(true);
+    await open(page, "");
+    // The board's default: the month's window starts on the 1st, a UTC day boundary.
+    await expect.poll(() => requests.some((search) => /since=\d{4}-\d{2}-01T00%3A00%3A00\.000Z/.test(search))).toBe(true);
     await page.getByText(zhText("dashboard:range.7d"), { exact: true }).click();
     await expect(page).toHaveURL(/range=7d/);
     await expect(page.getByText(zhText("dashboard:compare.7d")).first()).toBeVisible();
+    await page.getByText(zhText("dashboard:range.today"), { exact: true }).click();
+    await expect(page).toHaveURL(/range=today/);
   });
 
   test("lists what needs doing, most pressing first, five at a time", async ({ page }) => {

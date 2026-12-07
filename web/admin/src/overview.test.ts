@@ -18,8 +18,8 @@ it.each([
   { case: "month", value: "month", want: "month" },
   { case: "the old day link lands on today", value: "24h", want: "today" },
   { case: "the old 30 days link lands on the month", value: "30d", want: "month" },
-  { case: "an unknown range falls back to today", value: "90d", want: "today" },
-  { case: "nothing yet", value: undefined, want: "today" },
+  { case: "an unknown range falls back to the month", value: "90d", want: "month" },
+  { case: "nothing yet", value: undefined, want: "month" },
 ])("$case", ({ value, want }) => {
   expect(overviewRange(value)).toBe(want);
 });
