@@ -1,4 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
+import { useFormat } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import type { Columns } from "../list-table";
 import { ListTime, ShortId, State, SubLine } from "../parts";
@@ -6,6 +7,11 @@ import { CreditedAmount, PaidAmount } from "./order-amounts";
 import { orderTone } from "./states";
 
 type Order = AdminSchemas["PaymentOrder"];
+
+function QuotedAmount({ order }: { order: Order }) {
+  const format = useFormat();
+  return order.total ? format.pay(order.total) : "—";
+}
 
 // The orders tab's columns: the order and its channel, the account, what the channel took and what was credited (the money
 // rules of order-amounts.ts), when, and where it stands.
@@ -26,6 +32,12 @@ export function ordersColumns(t: TFunction): Columns<Order> {
       from: "sm",
       header: t("orders.col.account"),
       cell: (order) => <ShortId id={order.account_id} />,
+    },
+    {
+      key: "quote",
+      header: t("orders.cash.col.amount"),
+      align: "end",
+      cell: (order) => <QuotedAmount order={order} />,
     },
     { key: "paid", header: t("orders.col.total"), align: "end", cell: (order) => <PaidAmount order={order} /> },
     { key: "method", header: t("orders.col.method"), cell: (order) => order.method || "—" },

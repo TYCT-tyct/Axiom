@@ -95,9 +95,10 @@ export function cashColumns(t: TFunction, format: Format): Columns<Movement> {
   return [
     { key: "id", header: t("orders.cash.col.id"), cell: (movement) => <ShortId id={movement.id} /> },
     {
-      key: "account",
-      header: t("orders.cash.col.account"),
-      cell: (movement) => <ShortId id={movement.account_id} />,
+      key: "order",
+      header: t("orders.col.order"),
+      cell: (movement) =>
+        movement.order_id ? <OrderLink id={movement.order_id}>{shortId(movement.order_id)}</OrderLink> : "—",
     },
     {
       key: "amount",
@@ -113,14 +114,7 @@ export function cashColumns(t: TFunction, format: Format): Columns<Movement> {
     {
       key: "source",
       header: t("orders.cash.col.source"),
-      cell: (movement) =>
-        movement.offline_channel ? (
-          t("orders.cash.offline", { channel: movement.offline_channel })
-        ) : movement.order_id ? (
-          <OrderLink id={movement.order_id}>{t("orders.cash.online", { order: shortId(movement.order_id) })}</OrderLink>
-        ) : (
-          "—"
-        ),
+      cell: (movement) => movement.offline_channel ?? "—",
     },
     {
       key: "at",

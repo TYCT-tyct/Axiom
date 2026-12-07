@@ -37,6 +37,7 @@ export default {
   filters: {
     state: "Order state",
     stateAny: "Any state",
+    more: "Other states",
   },
   state: {
     pending: "Waiting for payment",
@@ -154,13 +155,13 @@ export default {
     unit: "rows",
     search: "Search a movement, an order or an account",
     filter: "Filter by kind",
-    filters: { all: "All", "money-in": "In", "money-out": "Refunds and chargebacks" },
+    filters: { all: "All", "money-in": "In", "money-out": "Refunds" },
     title: "Cash movements",
     description:
       "The ledger's cash in and out for the dashboard's window, by transaction time: a refund of an older order and an offline top-up both appear where the dashboard counted them.",
     emptyTitle: "No cash in this window",
     emptyBody: "A paid top-up or a refund appears here at the time the ledger recorded it.",
-    col: { id: "Movement", at: "Time", kind: "Kind", account: "Account", amount: "Cash", source: "Source" },
+    col: { id: "Movement", at: "Time", kind: "Kind", account: "Account", amount: "Amount", source: "Method" },
     kind: { credit: "Top-up", refund: "Refund", chargeback: "Chargeback", chargeback_reverse: "Chargeback reversed" },
     online: "Order {{order}}",
     offline: "Offline: {{channel}}",

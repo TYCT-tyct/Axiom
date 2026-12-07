@@ -14,11 +14,11 @@ test.describe("orders and refunds", () => {
     await open(page, "/orders");
     const orders = page.getByRole("table", { name: zhText("orders.tabs.orders") });
     await expect(orders.getByRole("row")).toHaveCount(51);
-    await page.getByLabel(zhText("orders.filters.state")).selectOption("pending");
+    await page.getByRole("radio", { name: zhText("orders.state.pending"), exact: true }).click();
     await expect.poll(() => new URL(page.url()).searchParams.get("state")).toBe("pending");
     // Twelve of the sixty usual orders wait for payment.
     await expect(orders.getByRole("row")).toHaveCount(13);
-    await page.getByLabel(zhText("orders.filters.state")).selectOption("all");
+    await page.getByRole("radio", { name: zhText("orders.cash.filters.all"), exact: true }).click();
     await expect(orders.getByRole("row")).toHaveCount(51);
   });
 
