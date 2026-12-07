@@ -72,6 +72,11 @@ function RulePreview({ replaces, existing }: { replaces?: PricingRule; existing?
   );
 }
 
+function Saved({ enabled }: Pick<PricingRule, "enabled">) {
+  const { t } = useTranslation();
+  return <p>{t("pricing.rule.saved", { state: t(enabled ? "pricing.on" : "pricing.off") })}</p>;
+}
+
 function updateRule(live: PricingRule, input: Rule, { key, reason }: Context) {
   return unwrapChange(
     adminApi.PUT("/api/admin/v1/pricing/rules/{rule_id}", {
@@ -112,7 +117,7 @@ export function RuleDialog({ rule: live, onClose }: { rule?: PricingRule; onClos
               }),
             )
       }
-      done={(saved) => <p>{t("pricing.rule.saved", { state: saved.enabled ? t("pricing.on") : t("pricing.off") })}</p>}
+      done={(saved) => <Saved enabled={saved.enabled} />}
       onClose={onClose}
     />
   );
@@ -133,9 +138,13 @@ export function RuleEnabledDialog({ rule, onClose }: { rule: PricingRule; onClos
       danger={!next}
       read={() => next}
       send={(enabled, context) =>
-        updateRule(rule, { enabled, target: rule.target, audience: rule.audience, method: rule.method, constraints: {} }, context)
+        updateRule(
+          rule,
+          { enabled, target: rule.target, audience: rule.audience, method: rule.method, constraints: {} },
+          context,
+        )
       }
-      done={(saved) => <p>{t("pricing.rule.saved", { state: saved.enabled ? t("pricing.on") : t("pricing.off") })}</p>}
+      done={(saved) => <Saved enabled={saved.enabled} />}
       onClose={onClose}
     />
   );
