@@ -53,6 +53,7 @@ export const initial = {
   shell,
   drawerSteps: { previous: "Previous", next: "Next" },
   signIn: {
+    enroll: "Set up an authenticator",
     title: "Sign in to the admin",
     description: "The admin and the user console have separate sign-ins.",
     submit: "Continue",

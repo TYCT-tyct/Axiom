@@ -52,6 +52,7 @@ export const initial = {
   shell,
   drawerSteps: { previous: "上一条", next: "下一条" },
   signIn: {
+    enroll: "绑定验证器",
     title: "登录管理后台",
     description: "管理后台和用户控制台分开登录。",
     submit: "继续",

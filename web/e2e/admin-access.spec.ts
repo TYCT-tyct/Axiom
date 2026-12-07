@@ -157,9 +157,9 @@ test.describe("signing in", () => {
     const state = await mockAdmin(page);
     await page.goto("/models");
     await signIn(page, knownEmail);
-    await expect(h1(page, "先开启两步验证")).toBeVisible();
+    await expect(h1(page, "绑定验证器")).toBeVisible();
     await page.goto("/users");
-    await expect(h1(page, "先开启两步验证")).toBeVisible();
+    await expect(h1(page, "绑定验证器")).toBeVisible();
     expect(state.log.filter((line) => line.startsWith("GET /users"))).toEqual([]);
 
     await page.getByRole("button", { name: "开启两步验证" }).click();

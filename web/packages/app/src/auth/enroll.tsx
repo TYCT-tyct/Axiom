@@ -9,22 +9,22 @@ import { AuthFrame, type Brand, OtherAccount } from "./frame";
 // EnrollPage is where a surface that requires two-step verification sends a user who has none: the password was right,
 // but nothing here opens until a factor is set up. Setting it up replaces the session with one that has passed it, and
 // the gate then moves the user on.
-export function EnrollPage({ brand }: { brand?: Brand }) {
+export function EnrollPage({ brand, title }: { brand?: Brand; title?: string }) {
   return (
     <Gate stage="enroll">
-      <EnrollForm brand={brand} />
+      <EnrollForm brand={brand} title={title} />
     </Gate>
   );
 }
 
-function EnrollForm({ brand }: { brand?: Brand }) {
+function EnrollForm({ brand, title }: { brand?: Brand; title?: string }) {
   const { t } = useTranslation("common");
   const errors = useErrors();
   const begin = useBeginTotp();
   const [open, setOpen] = useState(false);
   return (
     <AuthFrame
-      title={t("auth.enroll.title")}
+      title={title ?? t("auth.enroll.title")}
       description={t("auth.enroll.description")}
       brand={brand}
       footer={<OtherAccount />}
