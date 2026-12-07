@@ -9,19 +9,23 @@ import shellZh from "../packages/boards/src/AxApp/regions/Shell.zh.ts";
 import { en as consoleAuthEn, zh as consoleAuthZh } from "../packages/login/src/locales/auth.ts";
 import uiEn from "../packages/ui/src/locales/en.ts";
 import uiZh from "../packages/ui/src/locales/zh.ts";
-import { withLastMonth } from "./console-calls-data.ts";
 import type { MockState } from "./console-data.ts";
 import { consoleSuite, requestPresetPrompts } from "./console-scenes.ts";
 import type { BoardScene } from "./design/board.ts";
 import { adminDesignScenes } from "./design-admin.ts";
 import {
+  boardBalance,
+  boardCalls,
   boardFailover,
   boardKeys,
   boardNotifications,
   boardProfile,
   boardProviderKeys,
+  boardRoutingPresets,
+  boardRunway,
   boardSessions,
 } from "./design-console-data.ts";
+import { boardUsage } from "./design-console-usage.ts";
 import type { Suite } from "./scene.ts";
 import { siteSuite } from "./site-scenes.ts";
 
@@ -42,7 +46,7 @@ export type DesignScene = {
   rulingsOf?: string;
   // What the scene's mocked API state is changed to, before the page opens, so it holds the board's demo terms; the board's
   // page, already open, is there to read its own demo data from.
-  account?: (state: unknown, board?: Page) => void | Promise<void>;
+  account?: (state: unknown, board?: Page, page?: Page) => void | Promise<void>;
   // The clock of both sides when the board's demo data is dated around another day than demoTime.
   time?: Date;
   prepareComparison?: (board: Page, page: Page, language: "zh" | "en") => Promise<void>;
@@ -295,6 +299,7 @@ const presetScenes: DesignScene[] = (["zh", "en"] as const).map((language) => ({
   name: language === "en" ? "console request-presets en" : "console request-presets",
   suite: consoleSuite,
   scene: "request-presets",
+  account: consoleAccount("request-presets"),
   fonts: "console/pages/request-presets",
   boards: consoleBoards("presets"),
   schemes: consoleSchemes,
@@ -394,42 +399,62 @@ function inYuan(value: unknown) {
   }
 }
 
-// The overview board compares the month's spend with the same days of last month (「比 9 月同期 +23%」): the scene's
-// account spent as much last month, less the board's 23%.
-function lastMonthIn(state: unknown) {
-  withLastMonth(state as MockState, 23);
-  inYuan(state);
-}
+const usageAccount: NonNullable<DesignScene["account"]> = (state, board) =>
+  boardUsage(state as MockState, board as Page, demoTime);
 
 // What a console page's scene puts into the mocked API before the page opens: the board's own demo data where an adapter
 // reads it (design-console-data.ts), and otherwise the scene's account in yuan.
 const consoleAccounts: Record<string, NonNullable<DesignScene["account"]>> = {
-  overview: lastMonthIn,
+  bill: (state, board) => boardRunway(state as MockState, board as Page, demoTime),
+  calls: (state, board) => boardCalls(state as MockState, board as Page, demoTime),
+  overview: usageAccount,
+  usage: usageAccount,
   keys: async (state, board) => {
-    inYuan(state);
     await boardKeys(state as MockState, board as Page, demoTime);
   },
+  preferences: async (_state, board, page) => {
+    const rows = (board as Page).locator(".p-prefs .qrow");
+    const theme = await rows
+      .first()
+      .locator("button")
+      .evaluateAll((buttons) => ["system", "light", "dark"][buttons.findIndex((b) => b.classList.contains("on"))]);
+    const icons = await rows
+      .nth(3)
+      .locator("button")
+      .evaluate((b) => b.classList.contains("on"));
+    await page?.addInitScript(
+      ({ theme, icons }) => {
+        if (theme) localStorage.setItem("axiom.theme", theme);
+        localStorage.setItem("axiom.console.pathIcons", icons ? "on" : "off");
+      },
+      { theme, icons },
+    );
+  },
   notifications: async (state, board) => {
-    inYuan(state);
     await boardNotifications(state as MockState, board as Page);
   },
   security: async (state, board) => {
-    inYuan(state);
     await boardSessions(state as MockState, board as Page, demoTime);
   },
   settings: async (state, board) => {
-    inYuan(state);
     await boardProfile(state as MockState, board as Page);
   },
   byok: async (state, board) => {
-    inYuan(state);
     await boardProviderKeys(state as MockState, board as Page);
   },
   route: async (state, board) => {
-    inYuan(state);
     await boardFailover(state as MockState, board as Page);
+    await boardRoutingPresets(state as MockState, board as Page);
   },
 };
+
+function consoleAccount(name: string): NonNullable<DesignScene["account"]> {
+  return async (state, board, page) => {
+    await consoleAccounts[name]?.(state, board, page);
+    inYuan(state);
+    if (board) await boardBalance(state as MockState, board);
+  };
+}
 
 // The console's pages, each in both languages: [name, the e2e scene, the board's page]. The English scene is the
 // Chinese board put into English (above) against the page in English, with the Chinese scene's rulings.
@@ -465,7 +490,7 @@ const consolePages: DesignScene[] = [
       // both sides in grayscale, as the page's layers and the board's do not get the same subpixel text (the phone's
       // mark); Chinese also unhinted and in the console's faces, as the request presets' scene is
       textRasterization: language === "zh" ? ("unhinted" as const) : ("grayscale" as const),
-      account: consoleAccounts[name as string] ?? inYuan,
+      account: consoleAccount(name as string),
       prepareComparison: language === "en" ? prepareConsoleEnglish : consoleFaces,
     })),
 );
@@ -498,6 +523,7 @@ export const designScenes: DesignScene[] = [
   // board, the wide board's markup with its sidebar folded.
   {
     name: "console shell",
+    account: consoleAccount("shell"),
     suite: consoleSuite,
     scene: "overview",
     fonts: "console",

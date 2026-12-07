@@ -66,7 +66,7 @@ async function readyPage(page: Page, design: DesignScene, staged: Stage, languag
   if (language) await page.addInitScript((value) => localStorage.setItem("axiom.language", value), language);
   await stage(page, staged);
   const state = await design.suite.prepare(page, scene);
-  await design.account?.(state, board);
+  await design.account?.(state, board, page);
   await scene.open(page);
   // The shell reserves a stable scrollbar gutter (ui/css/base.css) that the boards, which scroll inside their frame,
   // never have: 15px of the page would be compared with the board's content. Set through the CSSOM, which the policy allows.

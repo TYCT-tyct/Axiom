@@ -286,6 +286,7 @@ function FilterSegRow(p: FilterSourceProps & { customPicked: boolean; onPickPres
           if (picked) p.onPickPreset(picked);
         }}
       />
+      <ChipRow {...p} />
       <SegControl
         ariaLabel={p.t("callsBoard.filter.status")}
         activeIndex={statusIndex(p.filters)}
@@ -299,7 +300,6 @@ function FilterSegRow(p: FilterSourceProps & { customPicked: boolean; onPickPres
         rows={phone ? 2 : 1}
         onPick={(i) => p.onApply({ ...p.filters, preset: p.preset, ...statusPatch(i) })}
       />
-      <ChipRow {...p} />
     </div>
   );
 }

@@ -451,7 +451,6 @@ function CallsPageContent({
         }}
         onDismiss={q.exported.dismiss}
       />
-      <ExportScopeNote t={t} filters={q.filters} />
       <CallsFilterBar
         t={t}
         filters={q.filters}
@@ -464,6 +463,7 @@ function CallsPageContent({
         workspaces={q.workspaces.data?.data ?? []}
         onApply={(next) => setSearch({ ...next, group_by: q.group_by, tab: q.tab, call: undefined })}
       />
+      <ExportScopeNote t={t} filters={q.filters} />
       <CallsResults
         t={t}
         locale={locale}

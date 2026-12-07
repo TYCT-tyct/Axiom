@@ -74,6 +74,13 @@ export function initialGlyph(name: string, email: string): { glyph: string; titl
 type ProfileRows = Parameters<typeof DesktopProfile>[0]["rows"]["rows0"];
 type SessionCardRows = Parameters<typeof DesktopSecurity>[0]["rows"]["sessions0"];
 
+function profileInput(field: "name" | "email", label: string, value: string, hint: string | null): ProfileRows[number] {
+  const row = { key: field === "name" ? field : `email:${value}`, f0: "qrow", f1: "qrl", f2: label };
+  return hint
+    ? { ...row, kind: "2", f3: hint, f4: "qrc", f5: "qin", f6: field, f7: value, f8: label }
+    : { ...row, kind: "1", f3: "qrc", f4: "qin", f5: field, f6: value, f7: label };
+}
+
 export function buildProfileRows(opts: {
   t: TFunction;
   name: string;
@@ -84,9 +91,7 @@ export function buildProfileRows(opts: {
   formatDate: (date: Date) => string;
 }): ProfileRows {
   const { glyph, title } = initialGlyph(opts.name, opts.email);
-  const nameHint = opts.nameAvailable
-    ? (opts.nameFeedback ?? opts.t("settings.profile.nameHint"))
-    : opts.t("settings.profile.nameUnavailable");
+  const nameHint = opts.nameAvailable ? opts.nameFeedback : opts.t("settings.profile.nameUnavailable");
   return [
     {
       key: "avatar",
@@ -100,32 +105,8 @@ export function buildProfileRows(opts: {
       f6: title,
       f7: glyph,
     },
-    {
-      key: "name",
-      kind: "2",
-      f0: "qrow",
-      f1: "qrl",
-      f2: opts.t("settings.profile.name"),
-      f3: nameHint,
-      f4: "qrc",
-      f5: "qin",
-      f6: "name",
-      f7: opts.name,
-      f8: opts.t("settings.profile.name"),
-    },
-    {
-      key: `email:${opts.email}`,
-      kind: "2",
-      f0: "qrow",
-      f1: "qrl",
-      f2: opts.t("settings.profile.email"),
-      f3: opts.t("settings.profile.emailHint"),
-      f4: "qrc",
-      f5: "qin",
-      f6: "email",
-      f7: opts.email,
-      f8: opts.t("settings.profile.email"),
-    },
+    profileInput("name", opts.t("settings.profile.name"), opts.name, nameHint),
+    profileInput("email", opts.t("settings.profile.email"), opts.email, opts.t("settings.profile.emailHint")),
     ...(opts.registeredAt
       ? [
           {
@@ -158,7 +139,7 @@ export function buildProfileActionRows(opts: {
       kind: "1",
       f0: "qses",
       f1: opts.t("settings.profile.nameSaveAction"),
-      f2: opts.nameFeedback ?? opts.t("settings.profile.actionsNameHint"),
+      f2: opts.nameFeedback ?? opts.t("settings.profile.nameHint"),
       f3: "button",
       f4: "btn sec sm ",
       f5: opts.t("settings.save"),

@@ -154,9 +154,6 @@ function NotificationsBoard({
   const form = useNotificationForm(preferences);
   const NotifyRegion = wide ? DesktopNotify : PhoneNotify;
   const { keys: switchKeys, rows: switchRows } = buildNotificationSwitches(t, form.settings);
-  const rowStyle = wide
-    ? "grid-template-columns: minmax(0, 1fr) 64px 96px;"
-    : "grid-template-columns: minmax(0, 1fr) 52px 72px;";
 
   return (
     <>
@@ -175,7 +172,6 @@ function NotificationsBoard({
         })}
         values={{
           pageStyle: boardPageStyle(wide, { first: true }),
-          rowStyle,
           toggleDisabled: form.save.isPending,
           onToggle: (event) => {
             if (form.save.isPending) return;
