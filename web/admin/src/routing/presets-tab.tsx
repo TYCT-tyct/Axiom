@@ -71,6 +71,22 @@ function bothLayers(
   return { rows, both };
 }
 
+function filterPresets(rows: Row[], scope: Scope, typed: string) {
+  const matches = (row: Row) =>
+    [row.preset.name, row.preset.slug].some((word) => word.toLowerCase().includes(typed.trim().toLowerCase()));
+  return rows.filter((row) => (scope === "all" || row.layer.scope === scope) && matches(row));
+}
+
+function useSitePresets(platform: UseQueryResult<AdminSchemas["RoutingPresetList"]>, siteId: AdminSchemas["SiteId"]) {
+  const siteLayer: PresetLayer = { scope: "site", siteId };
+  const site = useQuery(layerPresetsQuery(siteLayer));
+  const platformDefault = useQuery(layerDefaultQuery({ scope: "platform" })).data?.preset_id;
+  const siteDefault = useQuery(layerDefaultQuery(siteLayer)).data?.preset_id;
+  const { rows, both } = bothLayers(platform, site, siteLayer);
+  const defaultOf = (row: Row) => (row.layer.scope === "site" ? siteDefault : platformDefault) === row.preset.id;
+  return { siteLayer, rows, both, defaultOf };
+}
+
 function Presets({
   platform,
   siteId,
@@ -86,22 +102,15 @@ function Presets({
   const navigate = useNavigate();
   const manage = can(useSession(), "sites.manage");
   const lines = useLines();
-  const siteLayer: PresetLayer = { scope: "site", siteId };
-  const site = useQuery(layerPresetsQuery(siteLayer));
-  const platformDefault = useQuery(layerDefaultQuery({ scope: "platform" })).data?.preset_id;
-  const siteDefault = useQuery(layerDefaultQuery(siteLayer)).data?.preset_id;
+  const { siteLayer, rows, both, defaultOf } = useSitePresets(platform, siteId);
   const [scope, setScope] = useState<Scope>("all");
   const [creating, setCreating] = useState<PresetLayer>();
   const [typed, setTyped] = useState("");
-  const { rows, both } = bothLayers(platform, site, siteLayer);
-  const matches = (row: Row) =>
-    [row.preset.name, row.preset.slug].some((word) => word.toLowerCase().includes(typed.trim().toLowerCase()));
-  const shown = rows.filter((row) => (scope === "all" || row.layer.scope === scope) && matches(row));
+  const shown = filterPresets(rows, scope, typed);
   const open = (id: string | undefined, replace = false) =>
     void navigate({ to: "/routing", search: { tab: "presets", preset: id }, replace });
   const index = shown.findIndex((row) => row.preset.id === selected);
   const chosen = shown[index];
-  const defaultOf = (row: Row) => (row.layer.scope === "platform" ? platformDefault : siteDefault) === row.preset.id;
   return (
     <>
       <Toolbar

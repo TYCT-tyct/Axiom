@@ -62,6 +62,24 @@ export function useExplain() {
 
 export type PresetInput = { slug: string; name: string; currency?: string; rules: AdminSchemas["RoutingRules"] };
 
+function LayerChoice({
+  scope,
+  onChange,
+}: {
+  scope: PresetLayer["scope"];
+  onChange: (scope: PresetLayer["scope"]) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <AdminSegment
+      label={t("routingPresets.scope.label")}
+      value={scope}
+      options={(["platform", "site"] as const).map((value) => ({ value, label: t(`routingPresets.scope.${value}`) }))}
+      onChange={onChange}
+    />
+  );
+}
+
 // PresetDialog makes a preset of the layer, or changes one at the revision it was opened with: a change made elsewhere
 // meanwhile is refused, and the dialog fills again from the preset as it is now. The rules are edited in place, so they
 // live here, beside the form the change reads its name from.
@@ -86,10 +104,8 @@ export function PresetDialog({
   const [invalid, setInvalid] = useState<Invalid | null>(null);
   const [code, setCode] = useState(read?.currency ?? currency ?? "");
   // A rule the server says keeps no endpoint the layer's keys can see is marked as the rules change, and refuses a save.
-  const unmatched = useRulesCheck(draft, (rules) => checkRules(layer, rules, code.trim()), [
-    layerName(layer),
-    code.trim(),
-  ]);
+  const trimmed = code.trim();
+  const unmatched = useRulesCheck(draft, (rules) => checkRules(layer, rules, trimmed), [layerName(layer), trimmed]);
   const refill = () => {
     reload();
     setDraft(draftOf(preset?.rules));
@@ -121,17 +137,7 @@ export function PresetDialog({
       explain={explain}
       fields={(error) => (
         <>
-          {chooseLayer && (
-            <AdminSegment
-              label={t("routingPresets.scope.label")}
-              value={layer.scope}
-              options={(["platform", "site"] as const).map((value) => ({
-                value,
-                label: t(`routingPresets.scope.${value}`),
-              }))}
-              onChange={chooseLayer}
-            />
-          )}
+          {chooseLayer && <LayerChoice scope={layer.scope} onChange={chooseLayer} />}
           <Names preset={read} error={error} />
           {layer.scope === "platform" ? <CurrencyField preset={read} code={code} onCode={setCode} /> : null}
           <RulesEditor
