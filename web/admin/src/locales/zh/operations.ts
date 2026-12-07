@@ -146,6 +146,8 @@ export default {
       invalid: "请检查各字段取值是否在允许范围内。",
     },
     stop: {
+      active: "运营 agent 正在运行",
+      none: "运营 agent 已停止",
       title: "紧急停止运营 agent",
       description: "立即撤销全部生效中的运营凭证，并取消所有待审批提案；停止后需重新签发凭证才能恢复运行。",
       open: "紧急停止",

@@ -153,6 +153,8 @@ export default {
       invalid: "Check that each field is within its allowed range.",
     },
     stop: {
+      active: "Operations agent is running",
+      none: "Operations agent is stopped",
       title: "Emergency stop operations agent",
       description:
         "Immediately revoke every live operations credential and cancel all pending proposals. Issue fresh credentials to resume.",

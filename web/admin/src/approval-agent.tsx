@@ -2,8 +2,8 @@ import { ActionButton, Loading, placeholderText, StatusDot, useFormat } from "@a
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { agentStatus } from "./agent-status";
 import { useNow } from "./approval-parts";
-import { agentStatus } from "./approvals";
 import { operationsCredentialsQuery } from "./operations-queries";
 
 // The operations agent's state, at the right of the approvals' segments (the design's 审批 head): what its credentials say,
