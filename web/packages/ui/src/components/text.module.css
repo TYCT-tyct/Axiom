@@ -60,8 +60,10 @@
   white-space: pre-wrap;
 }
 
+/* Two lines are a wrapping text's, also in a cell that keeps its text on one line (the admin's .adt td). */
 .lines2 {
   display: -webkit-box;
+  white-space: normal;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

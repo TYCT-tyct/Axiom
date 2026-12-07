@@ -29,7 +29,6 @@ export function ordersColumns(t: TFunction): Columns<Order> {
     },
     {
       key: "account",
-      from: "sm",
       header: t("orders.col.account"),
       cell: (order) => <ShortId id={order.account_id} />,
     },
@@ -39,8 +38,14 @@ export function ordersColumns(t: TFunction): Columns<Order> {
       align: "end",
       cell: (order) => <QuotedAmount order={order} />,
     },
-    { key: "paid", header: t("orders.col.total"), align: "end", cell: (order) => <PaidAmount order={order} /> },
-    { key: "method", header: t("orders.col.method"), cell: (order) => order.method || "—" },
+    {
+      key: "paid",
+      from: "sm",
+      header: t("orders.col.total"),
+      align: "end",
+      cell: (order) => <PaidAmount order={order} />,
+    },
+    { key: "method", from: "sm", header: t("orders.col.method"), cell: (order) => order.method || "—" },
     {
       key: "credited",
       from: "lg",
