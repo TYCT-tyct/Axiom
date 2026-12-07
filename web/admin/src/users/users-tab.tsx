@@ -109,7 +109,7 @@ function UserStatus({ user }: { user: User }) {
   if (user.deactivated_at) {
     return (
       <StatusDot tone="neutral">
-        {t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}
+        {t("users.deactivated", { date: format.shortDateTime(new Date(user.deactivated_at)) })}
       </StatusDot>
     );
   }

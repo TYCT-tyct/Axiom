@@ -265,7 +265,7 @@ function ShownNow({ shown, more, partial, now }: { shown: Item; more: number; pa
             t("announcements.preview.autoWithdraw"),
             <>
               {t("announcements.preview.until", {
-                at: format.dateTime(new Date(shown.ends_at)),
+                at: format.shortDateTime(new Date(shown.ends_at)),
                 left: duration(Math.ceil(Math.max(0, Date.parse(shown.ends_at) - now) / 60_000) * 60),
               })}
               {more > 0

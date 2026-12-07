@@ -171,7 +171,7 @@ function RecentBody({ recent }: { recent: Recent }) {
           detail={
             <>
               <Actor kind={entry.actor_kind} />
-              {entry.at ? `, ${format.dateTime(new Date(entry.at))}` : ""}
+              {entry.at ? `, ${format.shortDateTime(new Date(entry.at))}` : ""}
             </>
           }
         />
