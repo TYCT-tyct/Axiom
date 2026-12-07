@@ -131,7 +131,7 @@ export { ScrollArea } from "./components/scroll-area";
 export { SecretField } from "./components/secret-field";
 export { SegmentedControl } from "./components/segmented-control";
 export { SelectBox } from "./components/select-box";
-export { type Selection, SelectionBar, useSelection } from "./components/selection";
+export { SelectBox as PickBox, type Selection, SelectionBar, useSelection } from "./components/selection";
 export { useSelectionBlock, watchSelection } from "./components/selection-block";
 export { SettingRow } from "./components/setting-row";
 export {

@@ -20,8 +20,8 @@ test.describe("operations approvals", () => {
     page,
   }) => {
     const state = await open(page, "/approvals");
-    const queue = page.getByRole("table", { name: zhText("approvals.board.queue.label") });
-    await expect(queue.getByRole("row")).toHaveCount(5);
+    const queue = page.getByRole("list", { name: zhText("approvals.board.queue.label") });
+    await expect(queue.getByRole("listitem")).toHaveCount(5);
     // The first proposal is open beside the queue, with everything a decision needs: who and what, why (the agent's words
     // and the server's grounds), what it changes, and how far the day's limit is.
     const gift = page.getByRole("region", { name: /Northwind/ });
@@ -58,7 +58,7 @@ test.describe("operations approvals", () => {
 
   test("deciding the open proposal says what was done and takes it out of the queue", async ({ page }) => {
     const state = await open(page, "/approvals");
-    const queue = page.getByRole("table", { name: zhText("approvals.board.queue.label") });
+    const queue = page.getByRole("list", { name: zhText("approvals.board.queue.label") });
     const gift = page.getByRole("region", { name: /Northwind/ });
     await gift.getByRole("button", { name: zhText("approvals.approve") }).click();
     await dialog(page).getByLabel(words("change.reasonRequired")).fill("checked the incident and the account");
@@ -67,7 +67,7 @@ test.describe("operations approvals", () => {
     await expect(gift).toHaveCount(0);
     expect(approvalsOf(state)[0]?.state).toBe("approved");
     expect(approvalsOf(state)[0]?.decision_reason).toBe("checked the incident and the account");
-    await expect(queue.getByRole("row")).toHaveCount(4);
+    await expect(queue.getByRole("listitem")).toHaveCount(4);
 
     // The next one is open now; rejecting it leaves the queue again.
     const topUp = page.getByRole("region", { name: /Relay One/ });
@@ -83,8 +83,8 @@ test.describe("operations approvals", () => {
     const first = approvalsOf(state)[0];
     if (first) first.expires_at = new Date(Date.now() - 60_000).toISOString();
     await page.goto("/approvals");
-    const queue = page.getByRole("table", { name: zhText("approvals.board.queue.label") });
-    await expect(queue.getByRole("row")).toHaveCount(4);
+    const queue = page.getByRole("list", { name: zhText("approvals.board.queue.label") });
+    await expect(queue.getByRole("listitem")).toHaveCount(4);
     await expect(page.getByRole("region", { name: /Northwind/ })).toHaveCount(0);
   });
 
@@ -106,9 +106,9 @@ test.describe("operations approvals", () => {
       return route.fallback();
     });
     await page.goto("/approvals");
-    const group = page.getByRole("table", { name: zhText("approvals.risk.gift") });
-    await expect(group.getByRole("row")).toHaveCount(3);
-    await group.getByRole("checkbox").first().click();
+    const queue = page.getByRole("list", { name: zhText("approvals.board.queue.label") });
+    await expect(queue.getByRole("checkbox")).toHaveCount(2);
+    for (const box of await queue.getByRole("checkbox").all()) await box.click();
     await page.getByRole("button", { name: zhText("approvals.board.bulk.action") }).click();
     await expect(dialog(page)).toContainText("Fabrikam");
     await expect(dialog(page)).toContainText("Northwind");

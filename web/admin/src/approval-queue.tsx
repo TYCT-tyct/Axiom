@@ -1,14 +1,14 @@
 import type { AdminSchemas } from "@axiom/api";
 import { LoadMore } from "@axiom/app";
-import { AdminCard as Card, DataTable } from "@axiom/boards/ds";
-import { DataState, EmptyState, Grid, type Selection, Stack, Text, useFormat, useSelection } from "@axiom/ui";
+import { ApprovalCard, ApprovalQueue, ApprovalSplit } from "@axiom/boards/ds";
+import { DataState, EmptyState, PickBox, type Selection, useFormat, useSelection } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { BulkApprove } from "./approval-bulk";
 import { type Decision, DecisionDialog } from "./approval-decision";
-import { KindLevel, OpenProposal, proposalTitle } from "./approval-detail";
-import { Minute, useNow } from "./approval-parts";
+import { OpenProposal, proposalTitle } from "./approval-detail";
+import { useNow } from "./approval-parts";
 import { decidable, kindOf, levelOf, minutesLeft } from "./approvals";
 import { approvalsQuery } from "./queries";
 
@@ -30,42 +30,6 @@ function useDesktop() {
   );
 }
 
-// The columns of a queue's table: the proposal leads (it holds text only, as the row's own button), then its class and
-// risk in small words, when it was asked, and how long it has left.
-function useColumns(now: number) {
-  const { t } = useTranslation();
-  const format = useFormat();
-  return [
-    {
-      key: "proposal",
-      header: t("approvals.board.col.proposal"),
-      cell: (approval: Approval) => (
-        <Text as="span" medium>
-          {proposalTitle(t, format, approval)}
-        </Text>
-      ),
-    },
-    {
-      key: "kind",
-      header: t("approvals.board.col.kind"),
-      cell: (approval: Approval) => <KindLevel approval={approval} />,
-    },
-    {
-      key: "asked",
-      header: t("approvals.board.col.asked"),
-      muted: true,
-      from: "md" as const,
-      cell: (approval: Approval) => <Minute at={approval.requested_at} />,
-    },
-    {
-      key: "expires",
-      header: t("approvals.board.col.expires"),
-      muted: true,
-      cell: (approval: Approval) => t("approvals.expiresIn", { count: minutesLeft(approval, now) }),
-    },
-  ];
-}
-
 // The proposals that can be approved together: low risk, of one kind, at least two of them (one alone is just decided).
 // The rest are decided one by one.
 function partition(rows: readonly Approval[]) {
@@ -78,8 +42,8 @@ function partition(rows: readonly Approval[]) {
   return { groups, rest: rows.filter((one) => !together.has(one)) };
 }
 
-// The queue of what waits (the design's 审批, left): a table of the proposals that can be approved together for each kind,
-// ticked, then one of those that are decided one by one. On a wide window the open proposal is beside it, the first until
+// The queue of what waits (the design's 审批, left): a card for each proposal, the ones that can be approved together
+// first with a tick, then those that are decided one by one. On a wide window the open proposal is beside it, the first until
 // another is opened; on a tablet or phone it opens in a drawer. A decision folds into the list once the server has taken it.
 export function Waiting() {
   const { t } = useTranslation();
@@ -107,13 +71,10 @@ export function Waiting() {
           const queue = (
             <Queue groups={groups} rest={rest} now={now} shown={shown} selection={selection} onOpen={setOpenId} />
           );
-          return desktop && shown ? (
-            <Grid columns="2:1">
-              {queue}
-              <OpenProposal approval={shown} now={now} onDecide={decide(shown)} />
-            </Grid>
-          ) : (
-            queue
+          return (
+            <ApprovalSplit queue={queue}>
+              {desktop && shown ? <OpenProposal approval={shown} now={now} onDecide={decide(shown)} /> : null}
+            </ApprovalSplit>
           );
         }}
       </DataState>
@@ -150,30 +111,43 @@ function Queue({
   onOpen: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const { t: common } = useTranslation("common");
   const format = useFormat();
-  const columns = useColumns(now);
-  const table = (rows: Approval[], label: string, tick: boolean) => (
-    <DataTable
-      label={label}
-      rows={rows}
-      rowKey={(approval) => approval.id}
-      columns={columns}
-      selected={shown?.id}
-      onOpen={(approval) => onOpen(approval.id)}
-      select={tick ? { selection, label: (approval) => proposalTitle(t, format, approval) } : undefined}
-    />
-  );
+  const together = new Set(groups.flat());
   return (
-    <Stack gap={16}>
-      {groups.map((group) => {
-        const kind = t(`approvals.risk.${(group[0] as Approval).risk}`);
+    <ApprovalQueue
+      label={t("approvals.board.queue.label")}
+      hint={groups.length > 0 ? t("approvals.board.queue.batchHint") : undefined}
+    >
+      {[...groups.flat(), ...rest].map((approval) => {
+        const level = levelOf(approval);
+        const title = proposalTitle(t, format, approval);
         return (
-          <Card key={kindOf(group[0] as Approval)} lede={t("approvals.board.queue.batchHint")} layout="table">
-            {table(group, kind, true)}
-          </Card>
+          <ApprovalCard
+            key={approval.id}
+            tick={
+              together.has(approval) ? (
+                <PickBox
+                  checked={selection.keys.has(approval.id)}
+                  label={common("selection.pick", { name: title })}
+                  onChange={() => selection.toggle(approval.id)}
+                />
+              ) : undefined
+            }
+            open={shown?.id === approval.id}
+            picked={selection.keys.has(approval.id)}
+            kind={t(`approvals.risk.${approval.risk}`)}
+            level={t(`approvals.board.level.${level}`)}
+            tone={level}
+            title={title}
+            meta={t("approvals.board.queue.meta", {
+              asked: format.shortDateTime(new Date(approval.requested_at)),
+              left: t("approvals.expiresIn", { count: minutesLeft(approval, now) }),
+            })}
+            onOpen={() => onOpen(approval.id)}
+          />
         );
       })}
-      {rest.length > 0 ? <Card layout="table">{table(rest, t("approvals.board.queue.label"), false)}</Card> : null}
-    </Stack>
+    </ApprovalQueue>
   );
 }

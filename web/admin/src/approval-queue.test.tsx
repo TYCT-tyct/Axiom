@@ -138,12 +138,11 @@ it("ticks only the low-risk proposals of a kind that has at least two, and not t
     approval("solo", { risk: "routine", tool: "model_set_status" }),
   ];
   const root = await open();
-  // The tick of the table's head and one for each of the two proposals of the one kind.
-  expect(ticks(root)).toHaveLength(3);
-  const tables = root.querySelectorAll("table");
-  expect(tables).toHaveLength(2);
-  expect(tables[0]?.querySelectorAll("[role=checkbox]")).toHaveLength(3);
-  expect(tables[1]?.querySelectorAll("[role=checkbox]")).toHaveLength(0);
+  // A card for each proposal, the two of the one kind first and ticked, the others with no tick.
+  const cards = [...root.querySelectorAll("[role=listitem]")];
+  expect(cards).toHaveLength(6);
+  expect(ticks(root)).toHaveLength(2);
+  expect(cards.map((card) => card.querySelectorAll("[role=checkbox]").length)).toEqual([1, 1, 0, 0, 0, 0]);
 });
 
 it("approves the ticked proposals one by one, each with its own key, and names the one the server refused", async () => {
@@ -164,7 +163,7 @@ it("approves the ticked proposals one by one, each with its own key, and names t
     ),
   );
   const root = await open();
-  const [, one, two] = ticks(root);
+  const [one, two] = ticks(root);
   await press(one as HTMLElement);
   await press(two as HTMLElement);
   await press(button(document.body, "Approve together"));
@@ -204,7 +203,7 @@ it("counts what was approved from the answers, and tells two grants of one amoun
     }),
   );
   const root = await open();
-  await press(ticks(root)[0] as HTMLElement);
+  for (const box of ticks(root)) await press(box);
   await press(button(document.body, "Approve together"));
   const dialog = document.querySelector("dialog[open]") as HTMLDialogElement;
   expect(dialog.textContent).toContain("(ID aaaa1111)");
@@ -232,7 +231,7 @@ it("tells a run that a lost session stopped: what was done, who was refused, wha
     ),
   );
   const root = await open();
-  await press(ticks(root)[0] as HTMLElement);
+  for (const box of ticks(root)) await press(box);
   await press(button(document.body, "Approve together"));
   const dialog = document.querySelector("dialog[open]") as HTMLDialogElement;
   await press(dialog.querySelector("button[type=submit]") as HTMLElement);
@@ -264,10 +263,10 @@ it("refuses to approve together what is ticked across two kinds, and says why", 
   ];
   const root = await open();
   const boxes = ticks(root);
-  // Tables are listed in the order of their first proposal: the grants, then the routine changes.
-  expect(boxes).toHaveLength(6);
-  await press(boxes[1] as HTMLElement);
-  await press(boxes[4] as HTMLElement);
+  // Cards are listed in the order of their first proposal: the grants, then the routine changes.
+  expect(boxes).toHaveLength(4);
+  await press(boxes[0] as HTMLElement);
+  await press(boxes[2] as HTMLElement);
   const together = button(document.body, "Approve together");
   // The reason is in the button's tip (approvals.board.bulk.mixed); nothing is sent for the part that is one kind.
   expect(together.disabled).toBe(true);
@@ -287,6 +286,8 @@ it("shows the first proposal beside the queue on a wide window, and a drawer for
   wide.matches = false;
   const narrowRoot = await open();
   expect(narrowRoot.textContent).not.toContain("reason of b");
-  await press(button(narrowRoot, "Account b"));
+  await press(
+    [...narrowRoot.querySelectorAll("button")].find((one) => one.textContent?.includes("Account b")) as HTMLElement,
+  );
   expect(document.querySelector("dialog[open]")?.textContent).toContain("reason of b");
 });
