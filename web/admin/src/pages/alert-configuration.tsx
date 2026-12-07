@@ -96,7 +96,7 @@ export default function AlertConfiguration() {
   const query = useQuery(alertConfigurationQuery);
   if (query.data === undefined || query.data.rev === undefined) {
     return (
-      <PageBody title={t("shell.nav.alertRules")} scope={reach}>
+      <PageBody route="s-alerts" title={t("shell.nav.alertRules")} scope={reach}>
         <DataState
           query={query}
           isEmpty={(view) => view.rev === undefined}
@@ -191,6 +191,7 @@ function Configuration({ view }: { view: Config }) {
   return (
     <PageScope.Provider value="platform">
       <PageBody
+        route="s-alerts"
         title={t("shell.nav.alertRules")}
         scope={reach}
         actions={

@@ -23,6 +23,7 @@ export default function AgentSettings() {
   const { t } = useTranslation();
   return (
     <SiteContentPage
+      route="s-agent"
       title={t("shell.nav.agent")}
       scope="platform"
       permission="operations.manage"
