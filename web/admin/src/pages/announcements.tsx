@@ -9,6 +9,7 @@ import {
   Dialog,
   EmptyState,
   Field,
+  LinkButton,
   StatusDot,
   Text,
   TextArea,
@@ -156,9 +157,9 @@ function AnnouncementTable({ rows, onEdit }: { rows: Item[]; onEdit: (edit: Edit
                     {t(end === "withdraw" ? "announcements.withdrawNow" : "announcements.cancel")}
                   </ActionButton>
                 ) : null}
-                <ActionButton size="sm" onClick={() => onEdit({ kind: "publish", copy: row })}>
+                <LinkButton onClick={() => onEdit({ kind: "publish", copy: row })}>
                   {t("announcements.copy")}
-                </ActionButton>
+                </LinkButton>
               </Cluster>
             );
           },
@@ -194,17 +195,14 @@ function Preview({
   );
   return (
     <Card
-      title={t("announcements.preview.title")}
-      lede={t("announcements.preview.lede")}
+      lede={`${t("announcements.preview.title")} · ${t("announcements.preview.lede")}`}
       actions={
         shown ? (
           <Cluster>
             <ActionButton size="sm" onClick={() => onEdit({ kind: "withdraw", row: shown })}>
               {t("announcements.withdrawNow")}
             </ActionButton>
-            <ActionButton size="sm" onClick={() => onEdit({ kind: "publish", copy: shown })}>
-              {t("announcements.copy")}
-            </ActionButton>
+            <LinkButton onClick={() => onEdit({ kind: "publish", copy: shown })}>{t("announcements.copy")}</LinkButton>
           </Cluster>
         ) : undefined
       }
