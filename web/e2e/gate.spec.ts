@@ -39,6 +39,35 @@ const layouts = [
 ];
 const axeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
+// A moment with its seconds or its zone is full: it belongs to a title, a drawer, a dialog, a receipt or an export. A
+// page that is one record's own page (the console's call) writes it in full as a drawer does.
+const fullMoment = /\d{1,2}:\d{2}:\d{2}|\d{1,2}:\d{2}\s*(?:GMT|UTC)/;
+const recordPages = new Set(["console call"]);
+
+// The texts of the page that hold a full moment, outside what a record's own view writes in full: a dialog or a drawer's
+// detail pane (data-detail), and text only a screen reader gets (a chart's table, clipped away).
+const fullMoments = (page: Page) =>
+  page.evaluate((source) => {
+    const pattern = new RegExp(source);
+    const inRecordView = (el: Element) => el.closest('dialog, [role="dialog"], [data-detail]') !== null;
+    const onScreen = (el: Element) => {
+      for (let up: Element | null = el; up; up = up.parentElement) {
+        // A table ignores a width of 1px, so the clip is what hides it.
+        if (getComputedStyle(up).clipPath !== "none") return false;
+      }
+      return el.checkVisibility();
+    };
+    const walker = document.createTreeWalker(document.querySelector("main") ?? document.body, NodeFilter.SHOW_TEXT);
+    const found: string[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const holder = node.parentElement;
+      if (holder && pattern.test(node.textContent ?? "") && !inRecordView(holder) && onScreen(holder)) {
+        found.push(node.textContent?.trim() ?? "");
+      }
+    }
+    return found;
+  }, fullMoment.source);
+
 // axe's time grows with the DOM. A table repeats one row component, and the usual fixtures cycle every row state within
 // 11 rows (a disabled user, a free or failed call), so 12 rows cover every state the table can show. Scanning the whole
 // 50-row admin calls list cost 4.5 s idle and 15 s under a 2x CPU load, and timed out at 30 s in CI (#624). The overflow
@@ -88,6 +117,19 @@ for (const suite of suites) {
           ).toEqual([]);
         });
       }
+    }
+
+    if (suite !== siteSuite && !recordPages.has(name)) {
+      // Pages write a moment short ("11-23 13:41", "8 分钟前") and keep the full one (seconds, zone) for the title, the
+      // drawer and a single record's page (docs/frontend.md「列表里的时间」).
+      test(`${name} writes no full moment on the page`, async ({ page }) => {
+        await setup(page, "light", "zh");
+        await suite.prepare(page, scene);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await scene.open(page);
+        await settle(page);
+        expect(await fullMoments(page)).toEqual([]);
+      });
     }
 
     if (suite.brands.includes(scene.name)) {
