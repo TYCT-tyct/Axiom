@@ -22,6 +22,7 @@ export type UsageLanguage = "zh" | "en";
 export type Formatters = {
   number: (value: number | bigint) => string;
   money: (value: { amount: string; currency: string }) => string;
+  average: (value: { amount: string; currency: string }) => string;
   day: (value: Date) => string;
   dayFull: (value: Date) => string;
   hour: (value: Date) => string;

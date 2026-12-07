@@ -81,7 +81,10 @@ type DesktopProps = Parameters<typeof DesktopOverview>[0];
 type ModelRow = DesktopProps["rows"]["models0"][number];
 type Aggregate = Schemas["CallAggregate"];
 type Call = Schemas["Call"];
-type Format = Pick<ReturnType<typeof useFormat>, "money" | "number" | "hour" | "monthLabel" | "monthName" | "dateTime">;
+type Format = Pick<
+  ReturnType<typeof useFormat>,
+  "money" | "rounded" | "average" | "number" | "hour" | "monthLabel" | "monthName" | "dateTime"
+>;
 type Totals = { calls: bigint; amount: bigint };
 
 export function sumTotals(rows: Aggregate[] | undefined, currency: string | undefined): Totals | undefined {
@@ -165,7 +168,9 @@ function requestsOf(totals: Totals | undefined, currency: string | undefined, fo
     return { requestTotal: "—", requestAverage: HELD };
   }
   const average =
-    totals.calls > 0n && currency ? format.money({ amount: (totals.amount / totals.calls).toString(), currency }) : "";
+    totals.calls > 0n && currency
+      ? format.average({ amount: (totals.amount / totals.calls).toString(), currency })
+      : "";
   return {
     requestTotal: format.number(totals.calls),
     requestAverage: average ? t("overview.averagePerCall", { amount: average }) : "—",
@@ -382,7 +387,7 @@ function useBoardQueries(period: MonthWindow) {
 }
 
 const forecastAmount = (forecast: { projected: bigint }, currency: string, format: Format) =>
-  format.money({ amount: forecast.projected.toString(), currency });
+  format.rounded({ amount: forecast.projected.toString(), currency });
 
 type Results = ReturnType<typeof useBoardQueries>;
 type Context = {

@@ -34,6 +34,18 @@ describe("rounded money and compact counts", () => {
     expect(formatters("en").rounded(money)).toBe(en);
   });
 
+  // An average keeps two significant digits below a tenth and cents above, so a cheap call's cost does not read ¥0.00.
+  it.each([
+    { zh: "US$0.092", en: "$0.092", amount: "91974865" },
+    { zh: "US$0.00031", en: "$0.00031", amount: "312000" },
+    { zh: "US$241.48", en: "$241.48", amount: "241483913038" },
+    { zh: "US$0.50", en: "$0.50", amount: "500000000" },
+  ])("writes the average $amount in both languages", ({ zh, en, amount }) => {
+    const money = { amount, currency: "USD" };
+    expect(formatters("zh").average(money)).toBe(zh);
+    expect(formatters("en").average(money)).toBe(en);
+  });
+
   it.each([
     { value: 345_600_000, zh: "3.5亿", en: "345.6M" },
     { value: 12_000, zh: "1.2万", en: "12K" },

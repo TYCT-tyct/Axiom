@@ -185,6 +185,7 @@ function moneyFormats(locale: string) {
   const payDigits = new Map<string, number>();
   const payFormats = new Map<string, Intl.NumberFormat>();
   const roundedFormats = new Map<string, Intl.NumberFormat>();
+  const averageFormats = new Map<string, Intl.NumberFormat>();
   return {
     // A price in the currency a payment method is paid in, in that currency's minor units (cents, fen, or none): the
     // payment contract's PayAmount, not the site's billionths. The fraction digits are the currency's own.
@@ -233,6 +234,24 @@ function moneyFormats(locale: string) {
           maximumFractionDigits: 2,
         });
         roundedFormats.set(currency, format);
+      }
+      return format.format(decimalOf(amount) as `${number}`);
+    },
+    // An average amount, such as the spend per call: cents, except that an amount under a tenth keeps two significant
+    // digits, so an average of ¥0.00031 is not shown as ¥0.00 ("¥0.092", "¥0.00031", "¥241.48").
+    average: ({ amount, currency }: Money) => {
+      let format = averageFormats.get(currency);
+      if (!format) {
+        format = new Intl.NumberFormat(locale, {
+          style: "currency",
+          currency,
+          minimumSignificantDigits: 2,
+          maximumSignificantDigits: 2,
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+          roundingPriority: "morePrecision",
+        });
+        averageFormats.set(currency, format);
       }
       return format.format(decimalOf(amount) as `${number}`);
     },

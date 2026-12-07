@@ -375,7 +375,7 @@ function runwayParts(
     };
   const [first, second] = found.marks;
   const mark = (at?: number) => (at === undefined ? "display: none" : `left: ${at * 100}%`);
-  const average = format.money({
+  const average = format.average({
     amount: String(BigInt(spend.amount ?? "0") / BigInt(historyDays)),
     currency: spend.currency ?? "",
   });
