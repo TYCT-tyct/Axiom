@@ -2,6 +2,7 @@ import type { AdminState } from "./admin-data.ts";
 import { useDiscrepancies } from "./admin-finance-api.ts";
 import { pad, type Schemas, uuid } from "./admin-fixtures.ts";
 import { useMonitor } from "./admin-monitor-api.ts";
+import { approvalsOf } from "./admin-operations.ts";
 import { useAlertEvents } from "./admin-policies-api.ts";
 import { subscriptionsOf } from "./admin-subscriptions-api.ts";
 import { at, type BoardData, boardAccount, boardNow, boardUsers, money } from "./design-admin-data.ts";
@@ -51,6 +52,81 @@ export function boardPlanCards(state: AdminState, ad: BoardData) {
       ),
     ],
   ]);
+}
+
+type BoardSubscription = { id: string; acct: string; plan: string; quota: number; used: number; until: string };
+
+export function boardSubscriptions(state: AdminState, ad: BoardData) {
+  boardPlanCards(state, ad);
+  const store = subscriptionsOf(state);
+  store.subscriptions.clear();
+  for (const row of ad.subs as unknown as BoardSubscription[]) {
+    const plan = store.plans.find((one) => one.name === row.plan);
+    if (!plan) throw new Error(`the board has no plan named ${row.plan}`);
+    const ends = Date.parse(at(row.until));
+    const starts = ends - plan.term_seconds * 1000;
+    const window = plan.window_seconds * 1000;
+    const index = Math.floor((Math.min(boardNow.getTime(), ends - 1) - starts) / window);
+    const instant = (ms: number) => new Date(ms).toISOString();
+    const account = boardAccount(row.acct);
+    const quota = money(String(row.quota)).amount;
+    const used = money(String(row.used)).amount;
+    const sub: Schemas["Subscription"] = {
+      id: uuid(22, Number(row.id.slice(1))),
+      account_id: account,
+      plan_id: plan.id,
+      plan_name: plan.name,
+      state: ends > boardNow.getTime() ? "active" : "expired",
+      starts_at: instant(starts),
+      created_at: instant(starts),
+      ends_at: instant(ends),
+      current_window: {
+        seq: index + 1,
+        starts_at: instant(starts + index * window),
+        ends_at: instant(starts + (index + 1) * window),
+        quota,
+        used,
+        reserved: "0",
+        remaining: String(BigInt(quota) - BigInt(used)),
+      },
+    };
+    store.subscriptions.set(account, [...(store.subscriptions.get(account) ?? []), sub]);
+  }
+}
+
+type BoardOrder = {
+  id: string;
+  acct: string;
+  amt: string;
+  via: string;
+  mer: string;
+  st: string;
+  at: string;
+  credit: string;
+};
+const orderStates: Record<string, Schemas["PaymentOrderState"]> = {
+  已支付: "paid",
+  已退款: "refunded",
+  待支付: "pending",
+  已关闭: "expired",
+};
+
+export function boardOrders(state: AdminState, ad: BoardData) {
+  state.orders = (ad.orders as unknown as BoardOrder[]).map((row) => {
+    const credits = money(row.amt);
+    const total = { amount: String(BigInt(credits.amount) / 10_000_000n), currency: credits.currency };
+    return {
+      id: `ord_${pad(Number(row.id.slice(1)))}` as Schemas["OrderId"],
+      account_id: boardAccount(row.acct),
+      merchant_name: row.mer,
+      method: row.via,
+      state: orderStates[row.st],
+      created_at: at(row.at),
+      credits,
+      total,
+      ...(row.credit === "—" ? {} : { credited: money(row.credit), paid_total: total }),
+    };
+  });
 }
 
 type BoardBatch = { id: string; acct: string; amt: string; src: string };
@@ -118,7 +194,16 @@ export function boardDiscrepancies(state: AdminState, ad: BoardData) {
   );
 }
 
-type BoardAlert = { id: string; sev: string; obj: string; at: string; st: string; sent: [string, string, string][] };
+type BoardAlert = {
+  id: string;
+  sev: string;
+  rule: string;
+  val: string;
+  obj: string;
+  at: string;
+  st: string;
+  sent: [string, string, string][];
+};
 
 // The kind of each of the board's alerts whose sentence (dashboard todo.alerts) says what the board's title says, and
 // the supplier it names. The board's reading (当时的值) and rule are not in an AlertEvent.
@@ -144,16 +229,51 @@ export function boardAlerts(state: AdminState, ad: BoardData) {
         state: alert.st === "已解决" ? "resolved" : "delivered",
         fired_at: at(alert.at),
         occurrences: 1,
-        fields: supplier ? { supplier } : ({} as Record<string, string>),
-        receipts: alert.sent.map(([rule, sent], n) => ({
+        fields: { value: alert.val, ...(supplier ? { supplier } : {}) },
+        receipts: alert.sent.map(([, sent], n) => ({
           id: uuid(41, Number(alert.id.replace(/\D/g, "")) * 10 + n),
-          rule_id: rule,
+          rule_id: alert.rule,
           sequence: n,
           state: sent === "已送达" ? "delivered" : "failed",
           at: at(alert.at),
         })),
       };
       return event;
+    }),
+  );
+}
+
+type BoardCodes = {
+  id: string;
+  n: string;
+  amt: string;
+  count: number;
+  used: number;
+  exp: string;
+  at: string;
+  by: string;
+  st: string;
+};
+
+// The API lists one row per code. Expand the quantities printed on the board without adding a batch field to the API.
+export function boardCodes(state: AdminState, ad: BoardData) {
+  const [base] = state.redeemCodes;
+  if (!base) throw new Error("the mocked payments have no redemption code to copy");
+  state.redeemCodes = (ad.redeem as unknown as BoardCodes[]).flatMap((batch) =>
+    Array.from({ length: batch.count }, (_, i) => {
+      const n = Number(batch.id.slice(2)) * 100 + i;
+      const creator = ad.users.findIndex((person) => person.n === batch.by);
+      return {
+        id: `rdm_${pad(n)}` as Schemas["RedeemCodeId"],
+        hint: pad(n, 4),
+        note: batch.n,
+        amount: money(batch.amt),
+        expires_at: at(batch.exp),
+        created_at: at(`2026-${batch.at}`),
+        created_by: creator < 0 ? base.created_by : userId(creator + 1),
+        state:
+          i < batch.used ? ("used" as const) : batch.st === "已停用" ? ("disabled" as const) : ("enabled" as const),
+      };
     }),
   );
 }
@@ -386,4 +506,66 @@ export function boardMonitor(state: AdminState, ad: BoardData) {
     })),
     lines: monitorLines(state, ad, ops),
   });
+}
+
+type BoardProposal = {
+  id: string;
+  kind: string;
+  title: string;
+  why?: string;
+  amount?: number;
+  at: string;
+  exp: string;
+  st: string;
+};
+
+// The board's compensations increase the wallet (its balance diff); they are credit grants, not payment refunds.
+// The operations API does not expose a proposed routing preset or a proposed endpoint toggle.
+export function boardApprovals(state: AdminState, ad: BoardData) {
+  const approvals = approvalsOf(state);
+  const accounts = ad.accts as unknown as { id: string; n: string }[];
+  const caps = (ad.caps as unknown as { cat: string; single: string; day: string; usedDay: string }[]).find(
+    (row) => row.cat === "额度发放",
+  );
+  if (!caps) throw new Error("the board has no credit grant policy");
+  const proposals = (ad.approvals as unknown as BoardProposal[]).flatMap<Schemas["OperationsApproval"]>((proposal) => {
+    const n = Number(proposal.id.slice(2));
+    const base = approvals.find((one) => one.tool === (proposal.kind === "定价" ? "price_publish" : "credit_grant"));
+    if (!base || !["额度", "定价"].includes(proposal.kind)) return [];
+    const row = {
+      ...base,
+      id: uuid(17, n),
+      operation_id: uuid(18, n),
+      agent_reason: proposal.why ?? "",
+      requested_at: at(proposal.at),
+      expires_at: at(proposal.exp),
+      decidable: proposal.st === "待审批" && Date.parse(at(proposal.exp)) > boardNow.getTime(),
+    };
+    if (proposal.kind === "定价") {
+      const model = proposal.title.split(" ")[1];
+      return [{ ...row, summary: { name: model, currency: "CNY" } }];
+    }
+    const owner = ad.users.find((user) => proposal.title.includes(user.n));
+    const account = accounts.find((one) => one.id === owner?.acct || proposal.title.includes(one.n));
+    const face = proposal.amount ?? Number(proposal.title.match(/[\d,]+(?= 额度)/)?.[0]?.replaceAll(",", ""));
+    if (!account || !Number.isFinite(face)) return [];
+    const amount = money(String(face));
+    const cap = {
+      ...amount,
+      single_max: money(caps.single).amount,
+      daily_max: money(caps.day).amount,
+      daily_used: money(caps.usedDay).amount,
+    };
+    return [
+      {
+        ...row,
+        target: { kind: "account", id: boardAccount(account.id) },
+        state: proposal.st === "已拒绝" ? ("rejected" as const) : ("pending" as const),
+        operation_state: proposal.st === "已拒绝" ? ("rejected" as const) : ("pending_approval" as const),
+        params: { amount },
+        summary: { account: account.n, account_id: boardAccount(account.id), ...amount, cap },
+      },
+    ];
+  });
+  approvals.splice(0, approvals.length, ...proposals);
 }
