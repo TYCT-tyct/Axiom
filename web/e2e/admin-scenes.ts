@@ -298,13 +298,20 @@ const scenes: Scene[] = [
   scene(
     "routing-preset-create",
     (p) => routingPage(p, false),
-    (p) => press(p, "routingPresets.createTitle.platform"),
+    // One 新建预设 button; the dialog chooses the scope, as the board's does.
+    (p) => press(p, "routingPresets.newPreset"),
   ),
   routingPreset("routing-preset"),
   routingPreset("routing-preset-edit", "routingPresets.order.rules"),
   routingRows("routing-default", false, async (p) => {
-    // Both fixtures have a saved site default. Inherit from the platform to create a draft in either.
-    await p.getByLabel(words("setting.routing.siteDefault")).selectOption("");
+    // Both fixtures have a saved site default. Inherit from the platform to create a draft in either: the row's picker
+    // is a menu button named by the preset it shows.
+    await p
+      .locator("[class~='qrow']")
+      .filter({ hasText: new RegExp(words("setting.routing.siteDefault").source.slice(2, -2)) })
+      .locator("[aria-haspopup='menu']")
+      .click();
+    await p.getByRole("menuitemradio", { name: words("routingPresets.defaults.none.site") }).click();
   }),
   routingPreset("routing-preset-disable", "routingPresets.disable"),
   routingRows("routing-limits", false, (p) => p.getByLabel(words("setting.routing.kept")).fill("60")),
@@ -345,7 +352,19 @@ const scenes: Scene[] = [
   ),
   dialog("supplier-connect", "suppliers", "upstream.add"),
   connectDetails,
-  dialog("supplier-unit", supplier(2, "settings"), "suppliers.unit.open"),
+  // The unit's button reads 确认单位 until the unit is set (the usual set's second supplier) and 重新确认 after (the
+  // worst set's).
+  scene(
+    "supplier-unit",
+    (p) => goto(p, supplier(2, "settings")),
+    (p) =>
+      p
+        .getByRole("button", {
+          name: new RegExp(`${words("suppliers.unit.open").source}|${words("upstream.settings.unitAgain").source}`),
+        })
+        .first()
+        .click(),
+  ),
   dialog("supplier-login", supplier(1, "settings"), "suppliers.login.open"),
   dialog("supplier-remove", supplier(4, "settings"), "suppliers.remove.open"),
   dialog("supplier-pause", supplier(2), "upstream.detail.pause"),
