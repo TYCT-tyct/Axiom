@@ -81,7 +81,7 @@ function Body({ sub, now }: { sub: Subscription; now: number }) {
             </TextLink>,
           ],
           [t("subscriptions.col.started"), format.dateTime(new Date(sub.starts_at))],
-          [t("subscriptions.col.ends"), <Ends key="ends" sub={sub} now={now} />],
+          [t("subscriptions.col.ends"), <Ends key="ends" sub={sub} now={now} full />],
           [t("subscriptions.drawer.window"), t("subscriptions.drawer.windowSeq", { seq: window.seq })],
           [t("subscriptions.drawer.remaining"), money(window.remaining)],
           [t("subscriptions.drawer.reserved"), money(window.reserved)],

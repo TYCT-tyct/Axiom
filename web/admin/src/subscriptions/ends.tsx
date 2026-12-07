@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Text, useFormat } from "@axiom/ui";
+import { ListTime, Text, useFormat } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 
 type Subscription = AdminSchemas["Subscription"];
@@ -15,8 +15,9 @@ export const usedShare = (sub: Subscription) => {
   return quota === 0n ? 0 : Number((BigInt(sub.current_window.used) * 10_000n) / quota) / 10_000;
 };
 
-// When a subscription ends, and for an active one how long is left; within 7 days the words are the warning colour.
-export function Ends({ sub, now }: { sub: Subscription; now: number }) {
+// When a subscription ends, and for an active one how long is left; within 7 days the words are the warning colour. A
+// list writes the moment as its times are written, a drawer in full.
+export function Ends({ sub, now, full }: { sub: Subscription; now: number; full?: boolean }) {
   const { t } = useTranslation();
   const format = useFormat();
   const left = daysLeft(sub.ends_at, now);
@@ -24,7 +25,7 @@ export function Ends({ sub, now }: { sub: Subscription; now: number }) {
   return (
     <>
       <Text as="div" numeric>
-        {format.dayFull(new Date(sub.ends_at))}
+        {full ? format.dateTime(new Date(sub.ends_at)) : <ListTime at={sub.ends_at} />}
       </Text>
       {running ? (
         <Text as="div" size="sm" tone={left <= 7 ? "warn" : "faint"}>
