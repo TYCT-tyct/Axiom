@@ -102,7 +102,7 @@ export default {
     },
     col: {
       model: "模型",
-      lines: "在用的线路",
+      lines: "线路",
       cost: "最低成本",
       sale: "售价",
       margin: "毛利",
@@ -136,6 +136,7 @@ export default {
       title: "没有要处理的",
       body: "价格变了、出现新模型、Key 失效、余额不够、成本对不上的时候，会列在这里。",
     },
+    removeInvalid: "删除失效的",
     item: {
       low_balance: {
         title: "{{name}} 的余额只够 {{days}} 天",
@@ -148,6 +149,7 @@ export default {
         act: "去定价",
       },
       cost_mismatch: {
+        above: "{{name}} 实际扣的比算出来的多 {{percent}}",
         title: "{{name}} 实际扣的和算出来的差 {{percent}}",
         body: "{{date}} 按倍率该扣 {{estimated}}，实际扣了 {{charged}}。可能是对方改了价，也可能是多扣了",
         act: "看对账",
@@ -163,7 +165,7 @@ export default {
         act: "去上架",
       },
       key_invalid: {
-        title: "{{name}} 的一把 Key 已经失效",
+        title: "{{count}} 把 Key 已经失效",
         body: "上游拒绝了 {{key}}。线路已经不再用它",
         act: "看这把 Key",
       },

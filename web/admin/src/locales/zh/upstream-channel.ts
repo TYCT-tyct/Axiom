@@ -61,7 +61,7 @@ export default {
     cost: { title: "确认成本", note: "按厂商公开的价目表计成本" },
   },
   groups: {
-    title: "分组",
+    title: "分区和分组",
     inUse: "{{count}} / {{all}} 个在用",
     col: { on: "接入", name: "分组", ratio: "倍率", models: "模型", token: "令牌", rate: "状态", share: "流量" },
     notTaken: "没有接入",
@@ -170,7 +170,7 @@ export default {
       outdated: "旧版本",
       withdrawn: "上游已撤下",
     },
-    col: { name: "上游的名字", model: "是模型库里的", state: "状态", act: "操作" },
+    col: { cost: "成本，每百万 token", name: "上游的名字", model: "是模型库里的", state: "状态", act: "操作" },
     act: {
       inRoute: "看路由",
       listedOff: "加进路由",
@@ -244,6 +244,8 @@ export default {
     } satisfies Record<AdminSchemas["SyncEventKind"], string>,
     events: "{{count}} 处变化",
     reconcile: "成本对账",
+    noChange: "没有变化",
+    noRecords: "这段时间没有扣费记录。",
     reconcileLede: "按倍率算出来该扣的，和对方实际扣的，每天比一次",
     reconcileRow: "算出来 {{estimated}}，实际扣了 {{charged}}",
     above: "多 {{percent}}",
@@ -252,6 +254,7 @@ export default {
     noEstimate: "没有算出来的",
   },
   settings: {
+    mapping: "模型改名",
     connection: "连接",
     origin: "站点地址",
     money: "钱",

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { uuid } from "./admin-data.ts";
+import { siteId } from "./admin-fixtures.ts";
 import { close, dialog, done, open, reviewButton, send } from "./admin-page.ts";
 import { apps } from "./apps.ts";
 import { words, zhText } from "./words.ts";
@@ -89,27 +90,33 @@ test("a platform preset's line order is changed in its drawer, and only a change
   ]);
 });
 
-test("a new platform preset that limits a price names its currency, and one that does not names none", async ({
-  page,
-}) => {
+test("new presets default to platform and submit to the chosen scope with its price currency", async ({ page }) => {
   await open(page, "/routing?tab=presets");
   const sent = writes(page);
-  for (const [slug, price] of [
-    ["cheap-eur", "2.5"],
-    ["any", ""],
+  for (const [slug, price, scope] of [
+    ["cheap-eur", "2.5", "platform"],
+    ["any", "", "platform"],
+    ["site-preset", "", "site"],
   ] as const) {
-    await press(page, "routingPresets.createTitle.platform").click();
+    if (scope === "site") await page.getByRole("radio", { name: words("routingPresets.scope.site") }).click();
+    await press(page, "routingPresets.newPreset").click();
+    await expect(dialog(page).getByRole("radio", { name: words("routingPresets.scope.platform") })).toBeChecked();
+    if (scope === "site")
+      await dialog(page)
+        .getByRole("radio", { name: words("routingPresets.scope.site") })
+        .click();
     await dialog(page).getByLabel(words("routingPresets.form.slug")).fill(slug);
     await dialog(page).getByLabel(words("routingPresets.form.name")).fill(slug);
-    await dialog(page).getByLabel(words("routingPresets.form.currency")).fill("eur");
+    if (scope === "platform") await dialog(page).getByLabel(words("routingPresets.form.currency")).fill("eur");
     await dialog(page).getByLabel(words("presetRules.prices.prompt")).first().fill(price);
     await send(page);
     await expect(done(page)).toBeVisible();
     await close(page);
   }
-  expect(sent.map(({ body }) => [body.slug, body.currency, body.rules])).toEqual([
-    ["cheap-eur", "EUR", { default: { max_price: { prompt: "2.5" } } }],
-    ["any", undefined, { default: {} }],
+  expect(sent.map(({ path, body }) => [path, body.slug, body.currency, body.rules])).toEqual([
+    ["/api/admin/v1/routing-presets", "cheap-eur", "EUR", { default: { max_price: { prompt: "2.5" } } }],
+    ["/api/admin/v1/routing-presets", "any", undefined, { default: {} }],
+    [`/api/admin/v1/sites/${siteId}/routing-presets`, "site-preset", undefined, { default: {} }],
   ]);
 });
 

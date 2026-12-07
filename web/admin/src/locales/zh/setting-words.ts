@@ -119,7 +119,7 @@ export default {
       platformDefaultDetail: "账户和工作区没有设默认时，新 key 按它绑定预设。只影响之后创建的 key，已建好的不变",
       siteDefault: "这个站点的默认预设",
       siteDefaultDetail: "设置后优先于平台默认。只影响之后创建的 key",
-      paused: "暂停所有路由预设",
+      paused: "暂停所有自定义预设",
       pausedDetail:
         "预设本身出事故时用：5 秒内绑定了预设的 key 调用都被拒绝（503），没有预设的 key 照常。恢复前预设、默认值和 key 的预设都不能改",
       platformActive: "平台最多多少个预设",

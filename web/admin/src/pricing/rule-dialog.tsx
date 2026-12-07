@@ -4,7 +4,7 @@ import { ActionButton, Card, InlineError, Stack } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChangeDialog, isProblem, type Problem, useSnapshot } from "../change";
+import { ChangeDialog, type Context, isProblem, type Problem, useSnapshot } from "../change";
 import { useInvalid } from "../models/price-fields";
 import { listedModelsQuery } from "../queries";
 import { type PreviewRequest, PreviewResult } from "./preview";
@@ -72,6 +72,20 @@ function RulePreview({ replaces, existing }: { replaces?: PricingRule; existing?
   );
 }
 
+function Saved({ enabled }: Pick<PricingRule, "enabled">) {
+  const { t } = useTranslation();
+  return <p>{t("pricing.rule.saved", { state: t(enabled ? "pricing.on" : "pricing.off") })}</p>;
+}
+
+function updateRule(live: PricingRule, input: Rule, { key, reason }: Context) {
+  return unwrapChange(
+    adminApi.PUT("/api/admin/v1/pricing/rules/{rule_id}", {
+      params: { path: { rule_id: live.id }, header: { "Idempotency-Key": key } },
+      body: { rev: live.rev, rule: input, reason },
+    }),
+  );
+}
+
 // A rule says what it prices, for whom, how, and within what limits. Two rules with the same target and audience cannot
 // both exist, so a rule is changed rather than added twice; it is never deleted, only turned off, so the history stays.
 export function RuleDialog({ rule: live, onClose }: { rule?: PricingRule; onClose: () => void }) {
@@ -95,12 +109,7 @@ export function RuleDialog({ rule: live, onClose }: { rule?: PricingRule; onClos
       read={read}
       send={(input, { reason, key }) =>
         rule
-          ? unwrapChange(
-              adminApi.PUT("/api/admin/v1/pricing/rules/{rule_id}", {
-                params: { path: { rule_id: rule.id }, header: { "Idempotency-Key": key } },
-                body: { rev: rule.rev, rule: input, reason },
-              }),
-            )
+          ? updateRule(rule, input, { reason, key })
           : unwrapChange(
               adminApi.POST("/api/admin/v1/pricing/rules", {
                 params: { header: { "Idempotency-Key": key } },
@@ -108,7 +117,7 @@ export function RuleDialog({ rule: live, onClose }: { rule?: PricingRule; onClos
               }),
             )
       }
-      done={(saved) => <p>{t("pricing.rule.saved", { state: saved.enabled ? t("pricing.on") : t("pricing.off") })}</p>}
+      done={(saved) => <Saved enabled={saved.enabled} />}
       onClose={onClose}
     />
   );
@@ -128,19 +137,14 @@ export function RuleEnabledDialog({ rule, onClose }: { rule: PricingRule; onClos
       action={t(`pricing.rule.${mode}.action`)}
       danger={!next}
       read={() => next}
-      send={(enabled, { reason, key }) =>
-        unwrapChange(
-          adminApi.PUT("/api/admin/v1/pricing/rules/{rule_id}", {
-            params: { path: { rule_id: rule.id }, header: { "Idempotency-Key": key } },
-            body: {
-              rev: rule.rev,
-              rule: { enabled, target: rule.target, audience: rule.audience, method: rule.method, constraints: {} },
-              reason,
-            },
-          }),
+      send={(enabled, context) =>
+        updateRule(
+          rule,
+          { enabled, target: rule.target, audience: rule.audience, method: rule.method, constraints: {} },
+          context,
         )
       }
-      done={(saved) => <p>{t("pricing.rule.saved", { state: saved.enabled ? t("pricing.on") : t("pricing.off") })}</p>}
+      done={(saved) => <Saved enabled={saved.enabled} />}
       onClose={onClose}
     />
   );

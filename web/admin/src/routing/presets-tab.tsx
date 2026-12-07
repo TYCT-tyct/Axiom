@@ -71,6 +71,22 @@ function bothLayers(
   return { rows, both };
 }
 
+function filterPresets(rows: Row[], scope: Scope, typed: string) {
+  const matches = (row: Row) =>
+    [row.preset.name, row.preset.slug].some((word) => word.toLowerCase().includes(typed.trim().toLowerCase()));
+  return rows.filter((row) => (scope === "all" || row.layer.scope === scope) && matches(row));
+}
+
+function useSitePresets(platform: UseQueryResult<AdminSchemas["RoutingPresetList"]>, siteId: AdminSchemas["SiteId"]) {
+  const siteLayer: PresetLayer = { scope: "site", siteId };
+  const site = useQuery(layerPresetsQuery(siteLayer));
+  const platformDefault = useQuery(layerDefaultQuery({ scope: "platform" })).data?.preset_id;
+  const siteDefault = useQuery(layerDefaultQuery(siteLayer)).data?.preset_id;
+  const { rows, both } = bothLayers(platform, site, siteLayer);
+  const defaultOf = (row: Row) => (row.layer.scope === "site" ? siteDefault : platformDefault) === row.preset.id;
+  return { siteLayer, rows, both, defaultOf };
+}
+
 function Presets({
   platform,
   siteId,
@@ -86,22 +102,15 @@ function Presets({
   const navigate = useNavigate();
   const manage = can(useSession(), "sites.manage");
   const lines = useLines();
-  const siteLayer: PresetLayer = { scope: "site", siteId };
-  const site = useQuery(layerPresetsQuery(siteLayer));
-  const platformDefault = useQuery(layerDefaultQuery({ scope: "platform" })).data?.preset_id;
-  const siteDefault = useQuery(layerDefaultQuery(siteLayer)).data?.preset_id;
+  const { siteLayer, rows, both, defaultOf } = useSitePresets(platform, siteId);
   const [scope, setScope] = useState<Scope>("all");
   const [creating, setCreating] = useState<PresetLayer>();
   const [typed, setTyped] = useState("");
-  const { rows, both } = bothLayers(platform, site, siteLayer);
-  const matches = (row: Row) =>
-    [row.preset.name, row.preset.slug].some((word) => word.toLowerCase().includes(typed.trim().toLowerCase()));
-  const shown = rows.filter((row) => (scope === "all" || row.layer.scope === scope) && matches(row));
+  const shown = filterPresets(rows, scope, typed);
   const open = (id: string | undefined, replace = false) =>
     void navigate({ to: "/routing", search: { tab: "presets", preset: id }, replace });
   const index = shown.findIndex((row) => row.preset.id === selected);
   const chosen = shown[index];
-  const defaultOf = (row: Row) => (row.layer.scope === "platform" ? platformDefault : siteDefault) === row.preset.id;
   return (
     <>
       <Toolbar
@@ -110,7 +119,7 @@ function Presets({
         typed={typed}
         onType={setTyped}
         count={both.status === "success" ? { shown: shown.length, total: rows.length } : undefined}
-        onCreate={manage ? (layer) => setCreating(layer === "platform" ? { scope: "platform" } : siteLayer) : undefined}
+        onCreate={manage ? () => setCreating({ scope: "platform" }) : undefined}
       />
       <AdminCard layout="table">
         <DataState
@@ -121,7 +130,14 @@ function Presets({
           {() => <PresetsTable rows={shown} lines={lines} defaultOf={defaultOf} onOpen={(id) => open(id)} />}
         </DataState>
       </AdminCard>
-      {creating ? <PresetDialog layer={creating} currency={currency} onClose={() => setCreating(undefined)} /> : null}
+      {creating ? (
+        <PresetDialog
+          layer={creating}
+          chooseLayer={(scope) => setCreating(scope === "platform" ? { scope } : siteLayer)}
+          currency={currency}
+          onClose={() => setCreating(undefined)}
+        />
+      ) : null}
       {chosen ? (
         <PresetDrawer
           preset={chosen.preset}
@@ -163,8 +179,6 @@ function Order({ row, lines }: { row: Row; lines: Lines }) {
   );
 }
 
-// The row above the table (adtool): the search, the layer, how many of the presets it lists, and the two ways to make one
-// (the board has one 新建预设 and asks the layer in its dialog; here the layer is what the button says).
 function Toolbar({
   scope,
   onScope,
@@ -178,7 +192,7 @@ function Toolbar({
   typed: string;
   onType: (typed: string) => void;
   count: { shown: number; total: number } | undefined;
-  onCreate: ((layer: "platform" | "site") => void) | undefined;
+  onCreate: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   const hold = usePresetsHold();
@@ -200,14 +214,9 @@ function Toolbar({
       unit={t("routingPresets.unit")}
     >
       {onCreate ? (
-        <>
-          <ActionButton icon="plus" onClick={() => onCreate("platform")} {...hold}>
-            {t("routingPresets.createTitle.platform")}
-          </ActionButton>
-          <ActionButton variant="pri" icon="plus" onClick={() => onCreate("site")} {...hold}>
-            {t("routingPresets.createTitle.site")}
-          </ActionButton>
-        </>
+        <ActionButton variant="pri" icon="plus" onClick={onCreate} {...hold}>
+          {t("routingPresets.newPreset")}
+        </ActionButton>
       ) : null}
     </TableToolbar>
   );

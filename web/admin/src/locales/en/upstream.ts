@@ -136,6 +136,7 @@ export default {
       title: "Nothing to do",
       body: "A changed price, a new model, a refused key, a short balance or a cost that does not match is listed here.",
     },
+    removeInvalid: "Remove invalid key",
     item: {
       low_balance: {
         title: "{{name}} has {{days}} days of balance left",
@@ -148,6 +149,7 @@ export default {
         act: "Go to pricing",
       },
       cost_mismatch: {
+        above: "{{name}} charged {{percent}} more than estimated",
         title: "{{name}} charged {{percent}} off the estimate",
         body: "On {{date}} the ratios put it at {{estimated}} and it charged {{charged}}. Its prices may have changed, or it overcharged",
         act: "See the reconciliation",
@@ -163,7 +165,7 @@ export default {
         act: "List it",
       },
       key_invalid: {
-        title: "A key of {{name}} no longer works",
+        title: "{{count}} key no longer works",
         body: "The upstream refused {{key}}. The line has stopped using it",
         act: "See the key",
       },

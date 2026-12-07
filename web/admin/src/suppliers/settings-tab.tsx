@@ -1,10 +1,22 @@
 import { can, useSession } from "@axiom/app";
-import { AdminCard, SettingRow } from "@axiom/boards/ds";
-import { ActionButton, useFormat } from "@axiom/ui";
+import { AdminCard, SettingRow, SettingsFrame } from "@axiom/boards/ds";
+import {
+  ActionButton,
+  DataState,
+  lightCard,
+  RailEntry,
+  RailLink,
+  RailNote,
+  RailSection,
+  RailTocItem,
+  useFormat,
+} from "@axiom/ui";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Time } from "../parts";
-import type { SupplierView } from "../queries";
+import { adminAuditQuery, type SupplierView } from "../queries";
 import { RemoveDialog, ReplaceLoginDialog, UnitValueDialog } from "./dialogs";
 import { NativeBalance, SupplierState, UnitValue } from "./parts";
 import { ReplaceCloudDialog } from "./supplier-dialogs";
@@ -29,8 +41,8 @@ export default function SettingsTab({ detail }: { detail: SupplierView }) {
     ) : null;
   const close = () => setOpen(null);
   return (
-    <>
-      <AdminCard title={t("upstream.settings.connection")}>
+    <SettingsFrame railLabel={t("rail.label")} rail={<AccountRail supplierId={supplier.id} />}>
+      <AdminCard id="supplier-connection" title={t("upstream.settings.connection")}>
         <SettingRow
           title={t("suppliers.detail.kind")}
           detail={[supplier.kind, supplier.generation, supplier.detected_version].filter(Boolean).join(" · ")}
@@ -42,8 +54,15 @@ export default function SettingsTab({ detail }: { detail: SupplierView }) {
           {null}
         </SettingRow>
       </AdminCard>
+      <AdminCard id="supplier-models" title={t("upstream.detail.tabs.models")}>
+        <SettingRow title={t("upstream.settings.mapping")}>
+          <Link to="/suppliers/$supplierId" params={{ supplierId: supplier.id }} search={{ tab: "models" }}>
+            {t("upstream.names.title")}
+          </Link>
+        </SettingRow>
+      </AdminCard>
       <Money detail={detail} button={button} />
-      <AdminCard title={t("upstream.settings.account")}>
+      <AdminCard id="supplier-account" title={t("upstream.settings.account")}>
         <SettingRow title={t("upstream.settings.name")} detail={supplier.name}>
           {null}
         </SettingRow>
@@ -60,6 +79,62 @@ export default function SettingsTab({ detail }: { detail: SupplierView }) {
       {open === "unit" ? <UnitValueDialog supplier={supplier} onClose={close} /> : null}
       {open === "replace" ? <ReplaceCloudDialog supplier={supplier} onClose={close} /> : null}
       {open === "remove" ? <RemoveDialog supplier={supplier} onClose={close} /> : null}
+    </SettingsFrame>
+  );
+}
+
+function AccountRail({ supplierId }: { supplierId: string }) {
+  const { t } = useTranslation();
+  const allowed = can(useSession(), "audit.view");
+  const filters = { target_kind: "supplier", target_id: supplierId };
+  const audit = useInfiniteQuery({ ...adminAuditQuery(filters), enabled: allowed });
+  const cards = [
+    ["connection", t("upstream.settings.connection")],
+    ["models", t("upstream.detail.tabs.models")],
+    ["money", t("upstream.settings.money")],
+    ["account", t("upstream.settings.account")],
+  ] as const;
+  return (
+    <>
+      <RailSection title={t("rail.page")} toc>
+        {cards.map(([id, title]) => (
+          <RailTocItem key={id} title={title} note="" changed={false} onClick={() => lightCard(`supplier-${id}`)} />
+        ))}
+      </RailSection>
+      <RailSection title={t("rail.pending")}>
+        <RailNote>{t("rail.none")}</RailNote>
+      </RailSection>
+      <RailSection title={t("rail.recent")}>
+        {allowed ? (
+          <>
+            <DataState query={audit}>
+              {(result) => {
+                const entries = result.pages[0]?.data ?? [];
+                return entries.length ? (
+                  entries
+                    .slice(0, 3)
+                    .map((entry) => (
+                      <RailEntry
+                        key={entry.id}
+                        title={entry.reason || entry.action || "—"}
+                        detail={<Time at={entry.at} />}
+                      />
+                    ))
+                ) : (
+                  <RailNote>{t("rail.none")}</RailNote>
+                );
+              }}
+            </DataState>
+            <RailLink>
+              <Link to="/audit" search={filters}>
+                {t("rail.allChanges")}
+              </Link>
+            </RailLink>
+          </>
+        ) : (
+          <RailNote>{t("rail.forbidden")}</RailNote>
+        )}
+      </RailSection>
     </>
   );
 }
@@ -111,7 +186,7 @@ function Money({ detail: { supplier }, button }: { detail: SupplierView; button:
   const format = useFormat();
   const mode = modeOf(supplier);
   return (
-    <AdminCard title={t("upstream.settings.money")}>
+    <AdminCard id="supplier-money" title={t("upstream.settings.money")}>
       {mode === "relay" ? (
         <>
           <SettingRow

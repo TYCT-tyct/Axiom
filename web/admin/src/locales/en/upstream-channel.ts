@@ -60,7 +60,7 @@ export default {
     cost: { title: "Confirm the cost", note: "Costs follow the provider's published price list" },
   },
   groups: {
-    title: "Groups",
+    title: "Zones and groups",
     inUse: "{{count}} / {{all}} in use",
     col: {
       on: "On",
@@ -173,7 +173,13 @@ export default {
       withdrawn: "Withdrawn upstream",
       outdated: "Old version",
     },
-    col: { name: "Upstream's name", model: "Catalog model", state: "State", act: "Action" },
+    col: {
+      cost: "Cost per million tokens",
+      name: "Upstream's name",
+      model: "Catalog model",
+      state: "State",
+      act: "Action",
+    },
     act: {
       inRoute: "See routing",
       listedOff: "Add to routing",
@@ -248,6 +254,8 @@ export default {
     },
     events: "{{count}} changes",
     reconcile: "Cost reconciliation",
+    noChange: "No changes",
+    noRecords: "No recorded charges in this period.",
     reconcileLede: "What the ratios say it should charge, against what it charged, day by day",
     reconcileRow: "Estimated {{estimated}}, charged {{charged}}",
     above: "{{percent}} over",
@@ -256,6 +264,7 @@ export default {
     noEstimate: "Nothing estimated",
   },
   settings: {
+    mapping: "Model name mapping",
     connection: "Connection",
     origin: "Site address",
     money: "Money",

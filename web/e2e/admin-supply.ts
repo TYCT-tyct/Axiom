@@ -385,6 +385,8 @@ function mapModel({ body, params, state }: Ctx<"/api/admin/v1/suppliers/{supplie
 
 // 上游's queue, as far as the mock has it: each name waiting to be mapped is an unknown_model item, with an ID that
 // stays the item's while the queue changes around it; an ignored one is hidden until the state is made again.
+export const supplyNotices = new WeakMap<AdminState, Schemas["SupplierInboxItem"][]>();
+export const syncHistory = new WeakMap<Schemas["SupplierDetail"], Schemas["SupplierSyncRun"][]>();
 const ignored = new WeakMap<AdminState, Set<string>>();
 const itemId = (row: Schemas["PendingMapping"]) =>
   uuid(
@@ -394,17 +396,16 @@ const itemId = (row: Schemas["PendingMapping"]) =>
 
 function inboxOf(state: AdminState): Schemas["SupplierInboxItem"][] {
   const hidden = ignored.get(state) ?? new Set<string>();
-  return state.pending
-    .map((row) => ({
-      id: itemId(row),
-      kind: "unknown_model" as const,
-      supplier_id: row.supplier_id,
-      group_id: row.group_id,
-      upstream_name: row.upstream_name,
-      first_seen_at: "2026-11-20T08:00:00Z",
-      last_seen_at: "2026-11-25T08:00:00Z",
-    }))
-    .filter((item) => !hidden.has(item.id));
+  const unknown = state.pending.map((row) => ({
+    id: itemId(row),
+    kind: "unknown_model" as const,
+    supplier_id: row.supplier_id,
+    group_id: row.group_id,
+    upstream_name: row.upstream_name,
+    first_seen_at: "2026-11-20T08:00:00Z",
+    last_seen_at: "2026-11-25T08:00:00Z",
+  }));
+  return [...(supplyNotices.get(state) ?? []), ...unknown].filter((item) => !hidden.has(item.id));
 }
 
 function listInbox({ query, state }: Ctx<"/api/admin/v1/supplier-inbox", "get">) {
@@ -413,8 +414,9 @@ function listInbox({ query, state }: Ctx<"/api/admin/v1/supplier-inbox", "get">)
 }
 
 function inboxSummary({ state }: Ctx<"/api/admin/v1/supplier-inbox/summary", "get">) {
-  const total = inboxOf(state).length;
-  const none = {
+  const items = inboxOf(state);
+  const kinds = {
+    unknown_model: 0,
     low_balance: 0,
     ratio_changed: 0,
     cost_mismatch: 0,
@@ -422,7 +424,8 @@ function inboxSummary({ state }: Ctx<"/api/admin/v1/supplier-inbox/summary", "ge
     unlisted_model_called: 0,
     key_invalid: 0,
   };
-  return ok({ total, kinds: { ...none, unknown_model: total } });
+  for (const item of items) kinds[item.kind]++;
+  return ok({ total: items.length, kinds });
 }
 
 function ignoreItem({ params, state }: Ctx<"/api/admin/v1/supplier-inbox/{item_id}/ignore", "post">) {
@@ -435,6 +438,19 @@ function ignoreItem({ params, state }: Ctx<"/api/admin/v1/supplier-inbox/{item_i
 }
 
 export const supplyHandlers: Handler<AdminState>[] = [
+  route("get", `${base}/egress-proxies`, reads("suppliers.view"), () => ok({ data: [] })),
+  route("get", `${base}/suppliers/{supplier_id}/sync-runs`, reads("suppliers.view"), ({ state, params, query }) => {
+    const detail = find(state, params.supplier_id);
+    if (!detail) return fail(404, "not_found");
+    const page = paged(syncHistory.get(detail) ?? [], query);
+    return page ? ok(page) : fail(400, "invalid_request");
+  }),
+  route("get", `${base}/suppliers/{supplier_id}/reconciliation`, reads("suppliers.view"), ({ state, params }) => {
+    const supplier = find(state, params.supplier_id)?.supplier;
+    return supplier
+      ? ok({ supplier_id: supplier.id, native_unit: supplier.native_unit, days: [] })
+      : fail(404, "not_found");
+  }),
   route("get", `${base}/supplier-inbox`, reads("suppliers.view"), listInbox),
   route("get", `${base}/supplier-inbox/summary`, reads("suppliers.view"), inboxSummary),
   route("post", `${base}/supplier-inbox/{item_id}/ignore`, changes("suppliers.manage"), ignoreItem),

@@ -56,23 +56,14 @@ const at = (path: string): Scene => ({
 });
 const scene = (name: string) => adminSuite.scenes.find((s) => s.name === name) ?? at(name);
 
-// The product page of each board view. The first part is design-admin.ts's table (adGo's route and tab, or the board's
-// `page` prop for a sign-in screen); the rest are the views that table had no board scene for.
+// The product page of each board view, from design-admin.ts's table (adGo's route and tab, or the board's `page` prop for
+// a sign-in screen), which the screenshot comparison shares.
 const authViews: Record<string, string> = { 登录: "login", 两步验证: "mfa", 绑定验证器: "enrol" };
 const compared = new Map<string, { scene: Scene; page: string; terms?: Terms }>();
 for (const [page, name, go, , terms] of adminPages) {
   const view = Array.isArray(go) ? [go[0], go[1]?.tab].filter(Boolean).join(":") : authViews[go.page];
   if (view) compared.set(view, { scene: scene(name), page, terms });
 }
-const more: [string, string, Terms?][] = [
-  ["egress", "suppliers/egress-proxies"],
-  ["suppliers:inbox", "upstream-inbox"],
-  ["supplier:harbor:models", "supplier-models"],
-  ["supplier:harbor:keys", "supplier-keys"],
-  ["supplier:harbor:bill", "supplier-sync"],
-  ["supplier:harbor:set", "supplier-settings"],
-];
-for (const [view, name, terms] of more) compared.set(view, { scene: scene(name), page: name, terms });
 
 const notCompared = new Map(kept.filter((entry) => entry.kind === "not-compared").map((entry) => [entry.view, entry]));
 

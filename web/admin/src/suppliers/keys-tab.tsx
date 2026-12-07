@@ -1,7 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, LoadMore, useSession } from "@axiom/app";
 import { AdminCard } from "@axiom/boards/ds";
-import { ActionButton, EmptyState, Loading, MetricStrip, Text, useFormat } from "@axiom/ui";
+import { ActionButton, EmptyState, LinkButton, Loading, MetricStrip, Text, useFormat } from "@axiom/ui";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -154,9 +154,7 @@ function Foot({ rows }: { rows: readonly Credential[] }) {
         {rejected.length > 0 ? t("upstream.keys.deadFoot", { count: rejected.length }) : t("upstream.keys.foot")}
       </Text>
       {manage && rejected.length > 0 ? (
-        <ActionButton variant="gho" size="sm" onClick={() => setOpen(true)}>
-          {t("upstream.keys.purge")}
-        </ActionButton>
+        <LinkButton onClick={() => setOpen(true)}>{t("upstream.keys.purge")}</LinkButton>
       ) : null}
       {open ? <PurgeDialog rejected={rejected} onClose={() => setOpen(false)} /> : null}
     </>

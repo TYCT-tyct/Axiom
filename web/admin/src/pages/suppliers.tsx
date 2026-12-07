@@ -42,16 +42,18 @@ export default function Upstream() {
       label={t("upstream.tabs.label")}
       tabs={tabs}
       actions={
-        <>
-          <SyncAll />
-          <NewButton permission="suppliers.manage" label={t("upstream.add")}>
-            {(close) => (
-              <Suspense fallback={null}>
-                <AddUpstream onClose={close} />
-              </Suspense>
-            )}
-          </NewButton>
-        </>
+        tab !== "inbox" && (
+          <>
+            <SyncAll />
+            <NewButton permission="suppliers.manage" label={t("upstream.add")}>
+              {(close) => (
+                <Suspense fallback={null}>
+                  <AddUpstream onClose={close} />
+                </Suspense>
+              )}
+            </NewButton>
+          </>
+        )
       }
     >
       <Lazily>

@@ -1,22 +1,34 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
 import { AdminCard, AdminSegment, DataTable } from "@axiom/boards/ds";
-import { ActionButton, DataState, EmptyState, Loading, SelectionBar, StatusDot, Text, useSelection } from "@axiom/ui";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  ActionButton,
+  DataState,
+  EmptyState,
+  Loading,
+  SelectionBar,
+  StatusDot,
+  Text,
+  TextLink,
+  useSelection,
+} from "@axiom/ui";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { PhoneGroupName } from "../../../packages/boards/src/ds-admin-supply";
 import { explainStopped, type Plan, planOf, runPlan } from "../bulk-run";
 import { ChangeDialog } from "../change";
 import { useEveryPage } from "../every-page";
+import { Price } from "../models/schedule-price";
 import { Code } from "../parts";
 import type { SupplierView } from "../queries";
 import { say } from "../toasts";
 import { EndpointEnabledDialog } from "./dialogs";
 import { FamilyDialog } from "./intake-dialogs";
 import { MapDialog, type Unmatched } from "./map-dialog";
-import { supplierModelsQuery } from "./queries";
+import { endpointCostQuery, supplierModelsQuery } from "./queries";
 import { accountNames, type ModelState, modelStates, nameKey } from "./supplier-account";
 import { modeOf } from "./upstream";
 
@@ -149,7 +161,7 @@ function NameTable({ detail, rows, rights, selection, endpoints }: NamesProps) {
         select={
           rights.suppliers || rights.catalog ? { selection, label: (row) => labelOf(row, relay, groupName) } : undefined
         }
-        columns={nameColumns(t, relay, groupName, act)}
+        columns={nameColumns(t, relay, groupName, act, supplier.id)}
       />
       {open?.kind === "route" ? (
         <EndpointEnabledDialog
@@ -172,13 +184,29 @@ function NameTable({ detail, rows, rights, selection, endpoints }: NamesProps) {
   );
 }
 
-// The names table's columns: the upstream's name with its group under it on a relay (two groups may list one name, and
-// a phone shows no more columns), the catalog's model it is (none until it is matched), its state and its button.
+// A conditional rate cannot stand for an unconditional input or output price.
+function EndpointPrice({ supplierId, endpointId }: { supplierId: string; endpointId: string }) {
+  const { data } = useQuery(endpointCostQuery(supplierId, endpointId));
+  if (data?.cost_state !== "known") return "—";
+  const rates: AdminSchemas["Rates"] = {};
+  for (const line of data.lines) {
+    if (
+      (line.item === "input" || line.item === "output") &&
+      line.unit === "token" &&
+      line.above === undefined &&
+      (!line.service_tier || line.service_tier === "standard")
+    )
+      rates[line.item] = line.price;
+  }
+  return <Price compact schedule={{ v: 1, currency: data.settlement_currency, rates }} />;
+}
+
 function nameColumns(
   t: T,
   relay: boolean,
   groupName: (id: string) => string,
   act: (row: Row) => ReactNode,
+  supplierId: string,
 ): ComponentProps<typeof DataTable<Row>>["columns"] {
   return [
     {
@@ -187,15 +215,28 @@ function nameColumns(
       cell: (row) => (
         <>
           <Code>{row.upstream_name}</Code>
-          {relay ? (
-            <Text size="sm" tone="muted">
-              {groupName(row.group_id)}
-            </Text>
-          ) : null}
+          {relay && <PhoneGroupName>{groupName(row.group_id)}</PhoneGroupName>}
         </>
       ),
     },
     { key: "model", header: t("upstream.names.col.model"), from: "md", cell: (row) => row.model_slug ?? "—" },
+    ...(relay
+      ? [
+          {
+            key: "group",
+            header: t("upstream.groups.col.name"),
+            from: "sm" as const,
+            cell: (row: Row) => groupName(row.group_id),
+          },
+        ]
+      : []),
+    {
+      key: "cost",
+      header: t("upstream.names.col.cost"),
+      from: "lg",
+      align: "end",
+      cell: (row) => (row.endpoint_id ? <EndpointPrice supplierId={supplierId} endpointId={row.endpoint_id} /> : "—"),
+    },
     {
       key: "state",
       header: t("upstream.names.col.state"),
@@ -257,9 +298,9 @@ function mapMove(row: Row, { supplierId, groupName }: Context): Move {
 function actionOf(t: T, row: Row, context: Context, open: (open: Open) => void) {
   if (row.state === "inRoute") {
     return (
-      <ActionButton size="sm" variant="gho" asChild>
+      <TextLink>
         <Link to="/routing">{t("upstream.names.act.inRoute")}</Link>
-      </ActionButton>
+      </TextLink>
     );
   }
   const move = moveOf(row, context);
