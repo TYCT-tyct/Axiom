@@ -21,6 +21,7 @@ import {
   boardNotifications,
   boardProfile,
   boardProviderKeys,
+  boardRoutingPresets,
   boardSessions,
 } from "./design-console-data.ts";
 import type { Suite } from "./scene.ts";
@@ -423,6 +424,7 @@ const consoleAccounts: Record<string, NonNullable<DesignScene["account"]>> = {
   },
   route: async (state, board) => {
     await boardFailover(state as MockState, board as Page);
+    await boardRoutingPresets(state as MockState, board as Page);
   },
 };
 

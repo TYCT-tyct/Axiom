@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { aKey, type MockState, type Schemas } from "./console-data.ts";
+import { aKey, aPreset, type MockState, type Schemas } from "./console-data.ts";
 import { loading } from "./design/stage.ts";
 
 // The AxApp boards' own demo data, read from the open board, and one adapter per API shape that turns the board's rows
@@ -139,6 +139,40 @@ export async function boardProfile(state: MockState, board: Page) {
 export async function boardFailover(state: MockState, board: Page) {
   const chosen = await board.locator(".p-route .qcard.rows .qseg > button.on").filter({ visible: true }).textContent();
   state.failover = { fallbacks: true, timeout_seconds: Number(chosen?.match(/\d+/)?.[0]), version: 1 };
+}
+
+// Read the personal list before translating the board. The rule summaries describe the
+// server's sort and overrides. IDs are local to the fixture and join the default to its row.
+export async function boardRoutingPresets(state: MockState, board: Page) {
+  const rows = await board.locator(".p-route .wv.w2 tbody tr").evaluateAll((rows) =>
+    rows.map((tr) => ({
+      name: tr.querySelector("b")!.textContent,
+      detail: tr.querySelector(".mut")!.textContent,
+      cells: Array.from((tr as HTMLTableRowElement).cells, (cell) => cell.textContent),
+    })),
+  );
+  state.presets = rows.map(({ name, detail, cells }, i) => {
+    const [slug] = detail.split(" · ");
+    const summary = cells[2] ?? "";
+    return aPreset(i + 1, {
+      name,
+      slug,
+      scope: cells[1] === "平台" ? "platform" : "account",
+      keys: Number(cells[3]),
+      version: Number(cells[4]),
+      rules: {
+        default: {
+          sort: summary.startsWith("延迟") ? "latency" : summary.startsWith("价格") ? "price" : "balanced",
+          verified_only: summary.includes("已验证"),
+        },
+        rules: Array.from({ length: Number(summary.match(/另有 (\d+) 条/)?.[1] ?? 0) }, (_, n) => ({
+          model: `vendor/model-${n + 1}`,
+        })),
+      },
+    });
+  });
+  const selected = state.presets[rows.findIndex((row) => row.detail.includes("新 key 默认"))];
+  state.routingDefault = { version: 0, new_keys_preset_id: selected?.id };
 }
 
 // boardProviderKeys puts the board's vendors (自带 Key, the personal space's list) in place of the mocked provider keys, a

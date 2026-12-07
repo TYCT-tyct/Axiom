@@ -328,27 +328,14 @@ export const rulings: Ruling[] = [
   },
   {
     scene: "console route",
-    basis: "frontend.md「路由预设」: the board's failure chain has no data and is left out",
-    board: { selector: ".p-route .rtc" },
-    omitted: true,
+    basis: "docs/frontend.md「路由预设」: the API summary also names the allowed sources for the verified preset",
+    ...both(".p-route .wv.w2 tbody tr:last-child td:nth-child(3)"),
+    columns: true,
   },
   {
     scene: "console route",
-    basis:
-      "#816: the board's line table has no API; the page lists routing presets, whose columns and cells are the account's",
-    board: { selector: ".p-route .qtbl" },
-    page: { selector: ".p-route .qtbl" },
-  },
-  {
-    scene: "console route",
-    basis: "the page's own name, description and its list's title and hint say what the console lists",
-    board: { selector: ".qph .qptl h1, .qph p, .qcard.flush .qch" },
-    page: { selector: ".qph .qptl h1, .qph p, .qcard.flush .qch" },
-  },
-  {
-    scene: "console route",
-    basis: "console-gap L2: the design draws nowhere to make a preset, so the page's action area is its own",
-    page: { selector: ".qph .qpa" },
+    basis: "docs/frontend.md「路由预设」: the title and description identify the key's routing preset",
+    ...both(".p-route .qph h1, .p-route .qph p"),
   },
   // The rows are keys named after the board's vendors (design-console-data.ts). The API takes one provider (#816 O14),
   // a key's fallback is its own, and its test, switch and removal are in the row's dialog (console-gap L20): what the

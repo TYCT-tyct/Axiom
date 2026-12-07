@@ -3,7 +3,7 @@
 import type { Messages } from "@axiom/ui";
 
 export const zh = {
-  description: "预设决定 key 能走哪些端点、按什么顺序选。Claude Code 这类工具不能在请求里加参数，只能靠 key 上的预设。",
+  description: "请求没有指定线路时，按 key 的路由预设选。",
   create: "新建预设",
   createTitle: "新建路由预设",
   editTitle: "修改路由预设",
@@ -87,8 +87,7 @@ export const zh = {
 };
 
 export const en: Messages<typeof zh> = {
-  description:
-    "A preset decides which endpoints a key may use and in what order. Tools like Claude Code can’t add request parameters, so the preset on the key is how they choose.",
+  description: "When a request leaves the route open, its key’s preset chooses the endpoints and their order.",
   create: "New preset",
   createTitle: "New routing preset",
   editTitle: "Edit routing preset",
