@@ -2,7 +2,7 @@
 import type { Messages } from "@axiom/ui";
 
 export const zh = {
-  description: "决定邮件、webhook 和站内信何时提醒：邮件列同时控制 webhook，站内列只控制站内信。",
+  description: "邮件列同时控制 webhook，站内列只控制站内信。",
   title: "提醒",
   channelHeader: "邮件",
   inAppHeader: "站内",
@@ -54,8 +54,7 @@ export const zh = {
 };
 
 export const en: Messages<typeof zh> = {
-  description:
-    "When Axiom alerts you by email, webhook and in the inbox: the email switch controls both email and webhook; the in-app switch controls only the inbox.",
+  description: "Email switches also control webhooks. In-app switches control inbox messages.",
   title: "Alerts",
   channelHeader: "Email",
   inAppHeader: "In-app",

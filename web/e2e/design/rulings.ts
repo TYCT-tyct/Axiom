@@ -197,11 +197,6 @@ export const rulings: Ruling[] = [
   },
   {
     scene: "console notifications",
-    basis: "the inbox opens from the bar's bell (L23), not from a button in the page's header",
-    board: { selector: ".p-notify .qph .qpa > *" },
-  },
-  {
-    scene: "console notifications",
     basis:
       "the threshold and webhook, the message language and an explicit save are cards of their own (frontend.md「写入策略」), where the board draws one 发送方式 card",
     board: { selector: ".p-notify .qcard.rows:last-of-type" },
