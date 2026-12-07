@@ -63,6 +63,7 @@ export default function AlertEvents() {
   return (
     <>
       <PageBody
+        route="ops"
         title={monitor("title")}
         actions={
           <Cluster gap={8}>

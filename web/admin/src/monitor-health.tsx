@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "./all-suppliers";
 import { type Cause, type Deduction, type Health, healthOf } from "./health";
 import { lineKey, useLineNames } from "./lines";
-import s from "./monitor-health.module.css";
 import { useAllCredentials } from "./monitor-queries";
 import { alertEventsQuery } from "./policy-queries";
 
@@ -116,11 +115,7 @@ export function HealthCard({ monitor }: { monitor: Monitor }) {
         ]}
         centre={format.number(health.score)}
         centreLabel={t(`health.${verdict}`)}
-        aside={
-          <div className={s.reasons}>
-            <RowList label={t("health.deductions")} empty={t("health.none")} items={rows} />
-          </div>
-        }
+        aside={<RowList label={t("health.deductions")} empty={t("health.none")} items={rows} />}
       />
     </Card>
   );

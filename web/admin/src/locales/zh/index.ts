@@ -63,7 +63,7 @@ export const initial = {
     targets: {
       month: "目标月份",
       monthHint: "按 UTC 自然月选择；页面上的时间按你的时区（{{zone}}）显示。",
-      edit: "设置目标",
+      edit: "修改目标",
       title: "{{month}}的目标",
       intro:
         "设置这个月的目标。留空的项会清除该目标；仪表盘的「本月目标」把收入、付费账户、毛利率和留存率与这个月到现在的实际数字对照。",

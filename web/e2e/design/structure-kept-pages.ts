@@ -373,4 +373,58 @@ export const keptPages: Kept[] = [
     "缺少小节标题「全部公告」",
     "缺少字段「自动撤下」",
   ),
+  ...excuse(
+    "overview",
+    "kept",
+    "lines-card.tsx exposes this cross-page action as a router link with an href, including native link navigation.",
+    "缺少按钮「运维监控」",
+  ),
+  ...excuse(
+    "overview",
+    "doc",
+    "docs/frontend.md「决策与理由」 requires the accessible data table accompanying each chart. Its series and time headings are present for screen readers.",
+    ...extra("列", "时间", "上游成本", "毛利", "输出", "输入", "缓存命中"),
+  ),
+  ...excuse(
+    "overview",
+    "kept",
+    "lines-card.tsx supports sorting these columns. The product header labels are inside sort buttons, which wordsOf excludes from the outline.",
+    ...missing("列", "成功率", "首字"),
+  ),
+  ...excuse(
+    "ops:live",
+    "kept",
+    "lines-card.tsx and monitor-cards.tsx use real router links for routing presets and filtered calls, retaining their URLs.",
+    ...missing("按钮", "路由预设", "全部使用记录"),
+  ),
+  ...excuse(
+    "ops:live",
+    "doc",
+    "docs/frontend.md「决策与理由」 requires the accessible data table accompanying each chart. Its series and time headings are present for screen readers.",
+    ...extra("列", "时间", "成功", "95% 的请求在这以内", "中位数"),
+  ),
+  ...excuse(
+    "ops:live",
+    "kept",
+    "lines-card.tsx supports sorting these columns. The product header labels are inside sort buttons, which wordsOf excludes from the outline.",
+    ...missing("列", "请求", "成功率", "首字"),
+  ),
+  ...excuse(
+    "ops:live",
+    "doc",
+    "docs/frontend.md「决策与理由」 keeps the accessible chart data tables, whose headings precede the sortable lines table.",
+    "列顺序不同：看板 线路｜请求｜失败｜成功率｜首字｜并发，页面 时间｜失败｜成功｜95% 的请求在这以内｜中位数｜线路｜并发",
+  ),
+  ...excuse(
+    "ops:alerts",
+    "api-missing",
+    "AlertEvent has neither the measured value at firing nor the triggering rule. docs/frontend.md「后台告警」 lists the supported columns.",
+    ...missing("列", "当时的值", "规则"),
+  ),
+  ...excuse(
+    "ops:alerts",
+    "kept",
+    "pages/alert-events.tsx exposes this cross-page action as a router link with an href, including native link navigation.",
+    "缺少按钮「告警规则」",
+  ),
 ];
