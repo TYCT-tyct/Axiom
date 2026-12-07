@@ -98,7 +98,7 @@ function boardPolicy(state: unknown) {
 
 // What a scene changes in the mocked state: terms of its own, or the board's demo data put in by an adapter
 // (design-admin-data.ts), in which case both sides run at the board's own "now".
-type Terms = ((state: unknown) => void) | { board: (state: AdminState, ad: BoardData) => void };
+export type Terms = ((state: unknown) => void) | { board: (state: AdminState, ad: BoardData) => void };
 const fromBoard = (board: (state: AdminState, ad: BoardData) => void): Terms => ({ board });
 // A pricing tab carries the sale tab's count, so its scene holds the board's prices too.
 const both =
