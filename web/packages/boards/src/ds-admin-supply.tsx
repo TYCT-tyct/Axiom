@@ -5,6 +5,16 @@ export function CardGrid({ children }: { children: ReactNode }) {
   return <div className="adg adg11">{children}</div>;
 }
 
+// The relay group stays with the name when the phone hides the group column.
+export function PhoneGroupName({ children }: { children: string }) {
+  return (
+    <span className="adponly">
+      <br />
+      {children}
+    </span>
+  );
+}
+
 export function SectionHeading({ children }: { children: ReactNode }) {
   return <h2 className="adsh">{children}</h2>;
 }
