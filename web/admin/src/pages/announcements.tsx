@@ -3,7 +3,6 @@ import { LoadMore, toInstant, useErrors } from "@axiom/app";
 import { AdminCard as Card, DataTable, DrawerFacts } from "@axiom/boards/ds";
 import {
   ActionButton,
-  Announcement,
   Cluster,
   DataState,
   Dialog,
@@ -240,9 +239,14 @@ function ShownNow({ shown, more, partial, now }: { shown: Item; more: number; pa
   const duration = useDuration();
   return (
     <>
-      <Announcement title={shown.title}>
-        <Text tone="muted">{shown.body}</Text>
-      </Announcement>
+      <article aria-label={shown.title}>
+        <Text medium breaks>
+          {shown.title}
+        </Text>
+        <Text tone="muted" breaks>
+          {shown.body}
+        </Text>
+      </article>
       <DrawerFacts
         rows={[
           [
