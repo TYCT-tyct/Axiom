@@ -91,6 +91,18 @@ const kinds: Record<Kind, (movement: Movement) => boolean> = {
   "money-out": (movement) => movement.kind !== undefined && movement.kind !== "credit",
 };
 
+// A movement's amount with the way it moved the cash: the ledger's amount is signed, money in has a plus and the good colour.
+function Signed({ amount, format }: { amount: Movement["amount"]; format: Format }) {
+  if (!amount) return "—";
+  const incoming = !amount.amount.startsWith("-");
+  return (
+    <Text as="span" medium numeric tone={incoming ? "ok" : "default"}>
+      {incoming ? "+" : ""}
+      {format.money(amount)}
+    </Text>
+  );
+}
+
 export function cashColumns(t: TFunction, format: Format): Columns<Movement> {
   return [
     { key: "id", header: t("orders.cash.col.id"), cell: (movement) => <ShortId id={movement.id} /> },
@@ -104,7 +116,7 @@ export function cashColumns(t: TFunction, format: Format): Columns<Movement> {
       key: "amount",
       header: t("orders.cash.col.amount"),
       align: "end",
-      cell: (movement) => (movement.amount ? format.money(movement.amount) : "—"),
+      cell: (movement) => <Signed amount={movement.amount} format={format} />,
     },
     {
       key: "kind",
@@ -135,7 +147,6 @@ export function CashMovements({ siteId, since, until }: LedgerListProps) {
   const query = useInfiniteQuery(cashMovementsQuery(siteId, useListWindow(since, until)));
   return (
     <LedgerTable<Movement, Kind>
-      description={t("orders.cash.description")}
       label={t("orders.cash.title")}
       unit={t("orders.cash.unit")}
       searchLabel={t("orders.cash.search")}
