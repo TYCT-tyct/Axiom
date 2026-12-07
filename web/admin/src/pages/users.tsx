@@ -11,7 +11,7 @@ import zhUsers from "../locales/zh/users";
 import { RouteTabs } from "../row-drawer";
 import { AccountsTab } from "../users/accounts-tab";
 import { RolesTab } from "../users/roles-tab";
-import { TiersTab } from "../users/tiers-tab";
+import { NewTierButton, TiersTab } from "../users/tiers-tab";
 import { UsersTab } from "../users/users-tab";
 
 const tabs = {
@@ -34,6 +34,8 @@ export default function Users() {
     <PageBody
       route="users"
       title={t("shell.nav.users")}
+      lede={path === "/users/tiers" ? t("users.tiers.lede") : undefined}
+      actions={path === "/users/tiers" ? <NewTierButton /> : undefined}
       tabs={
         <RouteTabs
           label={t("users.tabs.label")}

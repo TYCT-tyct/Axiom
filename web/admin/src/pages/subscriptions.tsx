@@ -35,7 +35,7 @@ export default function Subscriptions() {
             </span>
           </Cluster>
         ) : can(session, "credits.grant") && can(session, "users.view") ? (
-          <ActionButton variant="pri" onClick={() => setGrant(true)}>
+          <ActionButton variant="pri" icon="plus" onClick={() => setGrant(true)}>
             {t("subscriptions.account.grant")}
           </ActionButton>
         ) : undefined

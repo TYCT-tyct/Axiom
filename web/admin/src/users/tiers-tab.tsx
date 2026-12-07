@@ -14,6 +14,16 @@ type Tier = AdminSchemas["TierRef"];
 type Rule = AdminSchemas["PricingRule"];
 type Dialog = { kind: "rename" | "state" | "default" | "markup"; tier: Tier };
 
+// The button over the page that makes a tier (the design's 新建等级), for a session that may change sites.
+export function NewTierButton() {
+  const { t } = useTranslation();
+  return (
+    <NewButton permission="sites.manage" label={t("users.tiers.create")}>
+      {(close) => <NameDialog onClose={close} />}
+    </NewButton>
+  );
+}
+
 // The tiers tab: the main site's tiers, which one new accounts join, which are retired, and what each pays above the
 // price for all accounts (docs/domains/accounts.md「等级」). A tier's markup is a pricing rule for it, so editing it needs
 // the pricing permission as the pricing page does, and the rules are read to show it.
@@ -26,12 +36,6 @@ export function TiersTab() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   return (
     <>
-      <Cluster justify="between">
-        <Text tone="muted">{t("users.tiers.lede")}</Text>
-        <NewButton permission="sites.manage" label={t("users.tiers.create")}>
-          {(close) => <NameDialog onClose={close} />}
-        </NewButton>
-      </Cluster>
       <Card layout="flush">
         <DataState
           query={tiers}
