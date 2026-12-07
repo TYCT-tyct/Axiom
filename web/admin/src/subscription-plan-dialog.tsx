@@ -122,6 +122,43 @@ export function SubscriptionPlanDialog({
   );
 }
 
+// Put a plan on sale or take it off: the plan as read, sent back whole with its revision and only `active` turned, as
+// the plan's card switch asks (the board's 在售).
+export function PlanSaleDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+  const { t } = useTranslation();
+  const next = !plan.active;
+  const mode = next ? "resumeSale" : "stopSale";
+  return (
+    <ChangeDialog
+      operation={`subscription-plan:${plan.id}:${next ? "sell" : "stop"}`}
+      title={t(`subscriptions.plan.${mode}.title`, { name: plan.name })}
+      intro={<p>{t(`subscriptions.plan.${mode}.body`)}</p>}
+      action={t(`subscriptions.plan.${mode}.action`)}
+      danger={!next}
+      read={() => next}
+      send={(active, { reason, key }) =>
+        unwrapChange(
+          adminApi.PUT("/api/admin/v1/subscription-plans/{plan_id}", {
+            params: { path: { plan_id: plan.id }, header: { "Idempotency-Key": key } },
+            body: {
+              name: plan.name,
+              price: plan.price,
+              quota: plan.quota,
+              window_seconds: plan.window_seconds,
+              term_seconds: plan.term_seconds,
+              active,
+              rev: plan.rev,
+              reason,
+            },
+          }),
+        )
+      }
+      done={(saved) => <Text>{t("subscriptions.plan.updated", { name: saved.name, rev: saved.rev })}</Text>}
+      onClose={onClose}
+    />
+  );
+}
+
 function PlanFields({ plan, currency, error }: { plan?: Plan; currency: string; error: unknown }) {
   const { t } = useTranslation();
   const errors = useErrors();

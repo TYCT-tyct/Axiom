@@ -9,6 +9,7 @@ import {
   Grid,
   PaceBar,
   SegmentedControl,
+  Switch,
   Text,
   useFormat,
 } from "@axiom/ui";
@@ -19,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import { useDuration } from "../durations";
 import { NewButton, State } from "../parts";
 import { accountQuery } from "../queries";
-import { SubscriptionPlanDialog } from "../subscription-plan-dialog";
+import { PlanSaleDialog, SubscriptionPlanDialog } from "../subscription-plan-dialog";
 import { subscriptionPlansQuery, subscriptionSummaryQuery } from "../subscription-queries";
 
 type Plan = AdminSchemas["SubscriptionPlan"];
@@ -38,7 +39,9 @@ export function PlansTab() {
   const owner = useQuery(accountQuery(session.account));
   const manage = can(session, "pricing.manage");
   const [editing, setEditing] = useState<string>();
+  const [selling, setSelling] = useState<string>();
   const current = plans.data?.data.find((plan) => plan.id === editing);
+  const sold = plans.data?.data.find((plan) => plan.id === selling);
   const currency = owner.data?.balance.balance.currency ?? current?.price.currency ?? "USD";
   const shares = new Map((summary.data?.plans ?? []).map((plan) => [plan.plan_id, plan]));
   if (plans.error instanceof ApiError && plans.error.status === 404) {
@@ -63,12 +66,14 @@ export function PlansTab() {
                 plan={plan}
                 share={shares.get(plan.id) ?? (summary.data ? { plan_id: plan.id, active: 0, share_bp: 0 } : undefined)}
                 onEdit={manage ? () => setEditing(plan.id) : undefined}
+                onSale={manage ? () => setSelling(plan.id) : undefined}
               />
             ))}
           </Grid>
         )}
       </DataState>
       <PlanDialog current={current} currency={currency} onClose={() => setEditing(undefined)} />
+      {sold ? <PlanSaleDialog key={sold.id} plan={sold} onClose={() => setSelling(undefined)} /> : null}
     </>
   );
 }
@@ -139,10 +144,12 @@ function PlanCard({
   plan,
   share,
   onEdit,
+  onSale,
 }: {
   plan: Plan;
   share: AdminSchemas["SubscriptionPlanShare"] | undefined;
   onEdit: (() => void) | undefined;
+  onSale: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -162,10 +169,15 @@ function PlanCard({
       }
       title={plan.name}
       lede={t("subscriptions.plan.lasts", { span: term })}
+      // Whoever can change the plan turns its sale on and off here, as the board's card does; anyone else reads its state.
       actions={
-        <State tone={plan.active ? "good" : "neutral"}>
-          {plan.active ? t("subscriptions.active") : t("subscriptions.inactive")}
-        </State>
+        onSale ? (
+          <Switch label={t("subscriptions.plan.onSale", { name: plan.name })} checked={plan.active} onChange={onSale} />
+        ) : (
+          <State tone={plan.active ? "good" : "neutral"}>
+            {plan.active ? t("subscriptions.active") : t("subscriptions.inactive")}
+          </State>
+        )
       }
     >
       <Figure value={format.money(plan.price)} />

@@ -98,6 +98,17 @@ export default {
     termHint: "Total length, at least one window and at most 400 windows, e.g. 2592000 for 30 days.",
     termInvalid: "Enter a whole number of seconds at least one window long and at most 400 windows.",
     activeLabel: "Active (available for new grants)",
+    onSale: "{{name}} on sale",
+    stopSale: {
+      title: "Stop selling {{name}}",
+      body: "The plan can no longer be granted. Subscriptions already granted run to their end.",
+      action: "Stop selling",
+    },
+    resumeSale: {
+      title: "Sell {{name}} again",
+      body: "The plan can be granted again.",
+      action: "Sell again",
+    },
   },
   account: {
     manage: "See usage and refunds in Subscriptions",
