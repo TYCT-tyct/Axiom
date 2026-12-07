@@ -77,13 +77,17 @@ const more: [string, string, Terms?][] = [
   ["subs:subs", "subscriptions"],
   ["redeem", "redeem-codes"],
   ["egress", "suppliers/egress-proxies"],
-  ["suppliers:inbox", "upstream-inbox"],
+  ["suppliers:inbox", "upstream-inbox", compared.get("suppliers:list")?.terms],
   ["ann", "announcements"],
   ["enrol", "enroll"],
-  ["supplier:harbor:models", "supplier-models"],
-  ["supplier:harbor:keys", "supplier-keys"],
-  ["supplier:harbor:bill", "supplier-sync"],
-  ["supplier:harbor:set", "supplier-settings"],
+  ...(
+    [
+      ["supplier:harbor:models", "supplier-models"],
+      ["supplier:harbor:keys", "supplier-keys"],
+      ["supplier:harbor:bill", "supplier-sync"],
+      ["supplier:harbor:set", "supplier-settings"],
+    ] as const
+  ).map(([view, name]): [string, string, Terms?] => [view, name, compared.get("supplier:harbor")?.terms]),
 ];
 for (const [view, name, terms] of more) compared.set(view, { scene: scene(name), page: name, terms });
 

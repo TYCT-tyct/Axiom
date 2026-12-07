@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { SegmentToolbar } from "../../../packages/boards/src/ds-admin-supply";
 import { ChangeDialog } from "../change";
 import { type SupplierView, supplierQuery } from "../queries";
+import { PurgeDialog } from "./credential-dialogs";
 import { basisPoints, type Category, categories, categoryOf, mismatch, toneOf } from "./inbox";
 import { MapDialog, type Unmatched } from "./map-dialog";
 import { BuiltState } from "./parts";
@@ -120,6 +121,7 @@ function wordsOf(t: T, format: Format, item: Item, detail: SupplierView | undefi
   const decimal = (value: string | undefined) => (value === undefined ? "—" : format.decimal(value));
   const bp = mismatch(item.estimated_native, item.charged_native);
   const values = {
+    count: 1,
     name,
     group: group?.name ?? item.group_id?.slice(0, 8) ?? "",
     days: item.balance_days ?? 0,
@@ -136,11 +138,18 @@ function wordsOf(t: T, format: Format, item: Item, detail: SupplierView | undefi
     accounts: format.number(item.accounts ?? 0),
     key: credential ? credentialName(credential) : "",
   };
+  const titleKey = costTitle(item.kind, bp);
   return {
-    title: t(`upstream.inbox.item.${item.kind}.title`, values),
+    title: t(titleKey, values),
     body: t(`upstream.inbox.item.${item.kind}.body`, values),
     supplier: name,
   };
+}
+
+function costTitle(kind: Item["kind"], bp: number | undefined) {
+  return kind === "cost_mismatch" && (bp ?? 0) > 0
+    ? "upstream.inbox.item.cost_mismatch.above"
+    : (`upstream.inbox.item.${kind}.title` as const);
 }
 
 // The one thing that deals with an item: where it is decided, or, for a name no model matches, the mapping itself.
@@ -182,12 +191,20 @@ function Act({
       ) : null;
     case "ratio_changed":
       return go(<Link to="/pricing">{label}</Link>);
-    case "key_invalid":
-      return go(
-        <Link to="/suppliers" search={{ tab: "keys", credential: item.credential_id }}>
-          {label}
-        </Link>,
+    case "key_invalid": {
+      const rejected = detail?.credentials.find(
+        (credential) => credential.id === item.credential_id && credential.status === "rejected",
       );
+      return manage && rejected ? (
+        <RemoveInvalid credential={rejected} />
+      ) : (
+        go(
+          <Link to="/suppliers" search={{ tab: "keys", credential: item.credential_id }}>
+            {label}
+          </Link>,
+        )
+      );
+    }
     default:
       return go(
         <Link to="/suppliers/$supplierId" params={{ supplierId }} search={{ tab: tabOf[item.kind] }}>
@@ -195,6 +212,19 @@ function Act({
         </Link>,
       );
   }
+}
+
+function RemoveInvalid({ credential }: { credential: AdminSchemas["SupplierCredential"] }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ActionButton size="sm" onClick={() => setOpen(true)}>
+        {t("upstream.inbox.removeInvalid")}
+      </ActionButton>
+      {open && <PurgeDialog rejected={[credential]} onClose={() => setOpen(false)} />}
+    </>
+  );
 }
 
 const tabOf = {

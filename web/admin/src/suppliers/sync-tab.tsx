@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { LoadMore } from "@axiom/app";
-import { AdminCard } from "@axiom/boards/ds";
+import { AdminCard, SettingRow } from "@axiom/boards/ds";
 import { RowList, Text, useFormat } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
@@ -54,21 +54,15 @@ function Runs({ detail }: { detail: SupplierView }) {
       <BuiltState query={runs}>
         {() => (
           <>
-            <RowList
-              label={t("upstream.sync.title")}
-              empty={t("upstream.sync.none")}
-              alignTop
-              items={rows.map((run) => ({
-                key: run.version,
-                title: t("upstream.sync.events", { count: run.events.length }),
-                sub: describe(t, run),
-                end: (
-                  <Text as="span" size="sm" tone="faint" numeric>
-                    <ListTime at={run.at} />
-                  </Text>
-                ),
-              }))}
-            />
+            {rows.length ? (
+              rows.map((run) => (
+                <SettingRow key={run.version} title={describe(t, run) || t("upstream.sync.noChange")}>
+                  <ListTime at={run.at} />
+                </SettingRow>
+              ))
+            ) : (
+              <Text tone="muted">{t("upstream.sync.none")}</Text>
+            )}
             <LoadMore list={runs} />
           </>
         )}
@@ -96,21 +90,20 @@ function Reconciliation({ supplierId }: { supplierId: string }) {
   const report = useQuery(reconciliationQuery(supplierId));
   return (
     <BuiltState query={report}>
-      {({ days, native_unit: unit }) =>
-        days.length > 0 ? (
-          <AdminCard layout="rows" title={t("upstream.sync.reconcile")} lede={t("upstream.sync.reconcileLede")}>
-            <RowList
-              label={t("upstream.sync.reconcile")}
-              items={days.map((day) => ({
-                key: day.date,
-                title: day.date,
-                sub: <Amounts day={day} unit={unit} />,
-                end: <Difference day={day} />,
-              }))}
-            />
-          </AdminCard>
-        ) : null
-      }
+      {({ days, native_unit: unit }) => (
+        <AdminCard layout="rows" title={t("upstream.sync.reconcile")} lede={t("upstream.sync.reconcileLede")}>
+          <RowList
+            label={t("upstream.sync.reconcile")}
+            empty={t("upstream.sync.noRecords")}
+            items={days.map((day) => ({
+              key: day.date,
+              title: day.date,
+              sub: <Amounts day={day} unit={unit} />,
+              end: <Difference day={day} />,
+            }))}
+          />
+        </AdminCard>
+      )}
     </BuiltState>
   );
 }
