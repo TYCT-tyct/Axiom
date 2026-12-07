@@ -80,12 +80,12 @@ test.describe("orders and refunds", () => {
       return orders.getByRole("row").filter({ has: page.getByTitle(id) });
     };
     const paidRow = rowOf(paid.id);
-    await expect(paidRow.getByText("US$8.00")).toBeVisible();
-    await expect(paidRow.getByText("US$10.00")).toBeVisible();
-    await expect(paidRow.getByText("US$0.24")).toBeVisible();
+    await expect(paidRow.getByText("$8.00")).toBeVisible();
+    await expect(paidRow.getByText("$10.00")).toBeVisible();
+    await expect(paidRow.getByText("$0.24")).toBeVisible();
     const unpaidRow = rowOf(unpaid.id);
     await expect(unpaidRow.getByText(zhText("orders.notPaid"))).toBeVisible();
-    await expect(unpaidRow.getByText("US$10.00")).toBeVisible();
+    await expect(unpaidRow.getByText("$10.00")).toBeVisible();
     const missingRow = rowOf(missing.id);
     await expect(missingRow.getByText(zhText("orders.creditedUnavailable"))).toBeVisible();
     await expect(missingRow.getByText(zhText("orders.notCredited"))).toHaveCount(0);
@@ -102,7 +102,7 @@ test.describe("orders and refunds", () => {
     await expect(dialog(page).getByText(zhText("orders.refund.review"))).toBeVisible();
     await expect(dialog(page).getByText(refund.account_id ?? "")).toBeVisible();
     await expect(dialog(page).getByText(refund.reason ?? "")).toBeVisible();
-    await expect(dialog(page).getByText("US$5.00").first()).toBeVisible();
+    await expect(dialog(page).getByText("$5.00").first()).toBeVisible();
     await expect(dialog(page).getByText(refund.requested_by ?? "")).toBeVisible();
   });
 

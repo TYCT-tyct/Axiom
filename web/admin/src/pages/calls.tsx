@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { Field, MetricStrip, Notice, StatusDot, type StripItem, TextLink, useFormat } from "@axiom/ui";
+import { Field, MetricStrip, MoneyText, Notice, StatusDot, type StripItem, TextLink, useFormat } from "@axiom/ui";
 import { type InfiniteData, type UseInfiniteQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -300,7 +300,7 @@ function Strip() {
     items.push({
       key: "revenue",
       label: t("calls.strip.revenue"),
-      value: format.money(data.revenue),
+      value: <MoneyText money={data.revenue} />,
       note: t("calls.strip.revenueNote"),
     });
   }
@@ -405,7 +405,6 @@ function PluginRuns({ call }: { call: Call }) {
 
 function useCallsColumns(): Columns<Call> {
   const { t } = useTranslation();
-  const format = useFormat();
   const { at, id, account, model } = useCallColumns();
   // The design's columns, where the plugins stand in the line's place and how long a call took in the first token's: the
   // summary has neither a line nor a first token (AdminCallSummary). The account shows from a tablet, as the design's.
@@ -420,7 +419,7 @@ function useCallsColumns(): Columns<Call> {
       header: t("calls.col.price"),
       align: "end",
       from: "sm",
-      cell: (call) => (call.price ? format.money(call.price) : "—"),
+      cell: (call) => (call.price ? <MoneyText money={call.price} /> : "—"),
     },
     {
       key: "result",

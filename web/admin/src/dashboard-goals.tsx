@@ -42,8 +42,8 @@ function goalsOf(overview: Overview, set: Targets, format: Format, window: Windo
       key: "revenue",
       done: units(overview.revenue) ?? 0,
       goal: units(set.revenue) ?? 0,
-      value: format.rounded(overview.revenue),
-      target: format.rounded(set.revenue),
+      value: format.money(overview.revenue),
+      target: format.money(set.revenue),
       paced: true,
     });
   }

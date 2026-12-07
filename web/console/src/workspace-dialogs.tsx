@@ -264,9 +264,9 @@ function Usage({ budget }: { budget: Schemas["WorkspaceBudget"] }) {
   if (!budget.limit) {
     return <Text tone="muted">{t("workspaces.budget.none")}</Text>;
   }
-  const money = (value: Schemas["Money"] | undefined) => (value ? format.money(value) : "—");
+  const money = (value: Schemas["Money"] | undefined) => (value ? format.exact(value) : "—");
   const lines = [
-    t("workspaces.budget.used", { used: money(budget.used), limit: format.money(budget.limit) }),
+    t("workspaces.budget.used", { used: money(budget.used), limit: format.exact(budget.limit) }),
     t("workspaces.budget.left", { left: money(budget.limit_remaining) }),
     budget.resets_at
       ? t("workspaces.budget.resets", { time: format.dateTime(new Date(budget.resets_at)) })

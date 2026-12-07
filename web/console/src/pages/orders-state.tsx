@@ -1,6 +1,6 @@
 import type { Schemas } from "@axiom/api";
 import { useErrors } from "@axiom/app";
-import { Button, Cluster, FormError, Stack, Tag, useFormat } from "@axiom/ui";
+import { Button, Cluster, FormError, MoneyText, Stack, Tag, useFormat } from "@axiom/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useOrderActions } from "../order-actions";
@@ -75,7 +75,9 @@ export function RefundList({ refunds }: { refunds: Order["refunds"] }) {
         <Cluster key={refund.id} gap={8}>
           <RefundStateBadge state={refund.state} />
           <span>{format.pay(refund.amount)}</span>
-          <span>{format.money(refund.credits)}</span>
+          <span>
+            <MoneyText money={refund.credits} />
+          </span>
         </Cluster>
       ))}
     </Stack>

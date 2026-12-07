@@ -35,7 +35,7 @@ export function ReceiptBody({ order, site, actions }: { order: Schemas["Order"];
         <strong>{format.pay(state.paid)}</strong>
       </SettingRow>
       <SettingRow title={t("receipt.credited")}>
-        <strong>{format.money(state.credited)}</strong>
+        <strong>{format.exact(state.credited)}</strong>
       </SettingRow>
       <SettingRow title={t("receipt.refunds")}>
         {refunds.length === 0 ? (
@@ -47,7 +47,7 @@ export function ReceiptBody({ order, site, actions }: { order: Schemas["Order"];
                 <span>
                   {t("receipt.refundLine", {
                     amount: format.pay(refund.amount),
-                    credits: format.money(refund.credits),
+                    credits: format.exact(refund.credits),
                   })}
                 </span>
                 <span>{format.dateTime(new Date(refund.finished_at ?? refund.created_at))}</span>

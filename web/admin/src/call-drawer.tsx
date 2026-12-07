@@ -66,8 +66,8 @@ function Traced({ call, data }: { call: Summary; data: AdminSchemas["AdminCallTr
       <DrawerSection title={t("calls.drawer.fee")}>
         <DrawerFacts
           rows={[
-            [t("calls.drawer.charged"), call.price ? format.money(call.price) : missing],
-            [t("calls.drawer.paid"), data.cost ? format.money(data.cost) : missing],
+            [t("calls.drawer.charged"), call.price ? format.exact(call.price) : missing],
+            [t("calls.drawer.paid"), data.cost ? format.exact(data.cost) : missing],
           ]}
         />
       </DrawerSection>
@@ -132,7 +132,7 @@ function PluginRuns({ call }: { call: Summary }) {
           {[
             run.engine,
             run.ms === undefined ? undefined : t("calls.ms", { ms: format.number(run.ms) }),
-            run.price ? format.money(run.price) : undefined,
+            run.price ? format.exact(run.price) : undefined,
           ]
             .filter(Boolean)
             .join(t("calls.join"))}

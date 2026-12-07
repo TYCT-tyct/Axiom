@@ -1,4 +1,4 @@
-import { CopyButton, classes, Sparkline, useFormat } from "@axiom/ui";
+import { CopyButton, classes, MoneyText, Sparkline } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Entry, firstOf } from "./catalog";
@@ -69,7 +69,6 @@ function Row({
 }) {
   const { t } = useTranslation();
   const format = useModelFormat();
-  const money = useFormat();
   const [open, setOpen] = useState(false);
   const weeks = weeksOf(entry);
   return (
@@ -103,7 +102,7 @@ function Row({
         </span>
         {member ? (
           <span className={classes(s.right, !entry.spend && s.muted)}>
-            {entry.spend ? money.rounded(entry.spend) : "—"}
+            {entry.spend ? <MoneyText money={entry.spend} /> : "—"}
           </span>
         ) : null}
         {tick ? (

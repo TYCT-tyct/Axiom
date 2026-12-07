@@ -83,7 +83,7 @@ function useFeeTotalText(c: ReturnType<typeof useStepOneController>) {
   const errors = useErrors();
   if (c.attempt.state === "unknown") {
     return t("topup.retrySummary", {
-      credits: format.money(c.attempt.request.credits),
+      credits: format.exact(c.attempt.request.credits),
       method: c.attempt.request.method,
     });
   }
@@ -145,7 +145,7 @@ function useStepOneTexts(
   const creditsForPreview = c.attempt.state === "unknown" ? c.attempt.request.credits.amount : c.activeCredits;
   const runway = useTopUpRunway(availableBalance, creditsForPreview);
   const projected = projectedBalanceAfter(currentBalance, creditsForPreview);
-  const preview1Value = !currentBalance ? t("orders.unavailable") : projected ? format.money(projected) : "—";
+  const preview1Value = !currentBalance ? t("orders.unavailable") : projected ? format.exact(projected) : "—";
   const submitLabel = c.isUnknown
     ? t("topup.retry")
     : c.selected
@@ -275,7 +275,7 @@ function StepOneModal(props: {
       <BillPayRegion
         t={billPayT}
         rows={{
-          quick0: buildQuickRows(c.presets, c.amountText, props.currency, format.money),
+          quick0: buildQuickRows(c.presets, c.amountText, props.currency, format.exact),
           methods0: buildMethodRows(c.methods, c.selected?.method ?? null, format.pay, (fee) =>
             t("orders.fee", { fee }),
           ),

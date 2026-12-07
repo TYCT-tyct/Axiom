@@ -1,8 +1,8 @@
 import type { AdminSchemas } from "@axiom/api";
-import { MetricStrip, type StripItem, useFormat } from "@axiom/ui";
+import { MetricStrip, MoneyText, type StripItem, useFormat } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { discrepanciesQuery } from "../finance-queries";
 import { overviewQuery, paymentRefundsQuery } from "../queries";
@@ -31,7 +31,12 @@ export function OrdersStrip({ siteId }: { siteId: AdminSchemas["SiteId"] }) {
       key: "cash",
       label: t("orders.strip.cash"),
       value: month.data.cash?.length
-        ? month.data.cash.map((amount) => format.money(amount)).join(" · ")
+        ? month.data.cash.map((amount, at) => (
+            <Fragment key={amount.currency}>
+              {at > 0 ? " · " : null}
+              <MoneyText money={amount} />
+            </Fragment>
+          ))
         : format.number(0),
       note: t("orders.strip.cashNote"),
     });

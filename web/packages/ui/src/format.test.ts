@@ -6,46 +6,49 @@ import { describe, expect, it, vi } from "vitest";
 import { formatters, moneyInput, parseMoney, scaleAmount, setViewerTimeZone, useFormat } from "./format";
 
 describe("money", () => {
-  // Amounts are billionths of a unit; none may pass through a floating point number.
+  // Amounts are billionths of a unit; none may pass through a floating point number. `exact` never rounds.
   it.each([
-    { zh: "US$1.50", en: "$1.50", amount: "1500000000" },
-    { zh: "US$0.00", en: "$0.00", amount: "0" },
-    { zh: "US$0.000000001", en: "$0.000000001", amount: "1" },
-    { zh: "US$0.000031", en: "$0.000031", amount: "31000" },
-    { zh: "-US$2.25", en: "-$2.25", amount: "-2250000000" },
-    { zh: "US$9,223,372,036.854775807", en: "$9,223,372,036.854775807", amount: "9223372036854775807" },
-    { zh: "US$10,000,000,000.00", en: "$10,000,000,000.00", amount: "10000000000000000000" },
-  ])("formats $amount exactly in both languages", ({ zh, en, amount }) => {
+    { zh: "$1.50", en: "$1.50", amount: "1500000000" },
+    { zh: "$0.00", en: "$0.00", amount: "0" },
+    { zh: "$0.000000001", en: "$0.000000001", amount: "1" },
+    { zh: "$0.000031", en: "$0.000031", amount: "31000" },
+    { zh: "-$2.25", en: "-$2.25", amount: "-2250000000" },
+    { zh: "$9,223,372,036.854775807", en: "$9,223,372,036.854775807", amount: "9223372036854775807" },
+    { zh: "$10,000,000,000.00", en: "$10,000,000,000.00", amount: "10000000000000000000" },
+  ])("writes $amount exactly in both languages", ({ zh, en, amount }) => {
     const money = { amount, currency: "USD" };
-    expect(formatters("zh").money(money)).toBe(zh);
-    expect(formatters("en").money(money)).toBe(en);
+    expect(formatters("zh").exact(money)).toBe(zh);
+    expect(formatters("en").exact(money)).toBe(en);
+  });
+
+  // A page shows cents from the digits, never rounding at the 9th place, and keeps two significant digits below a tenth
+  // so a cheap call's cost does not read $0.00.
+  it.each([
+    { amount: "12345678901234", want: "$12,345.68" },
+    { amount: "1005000000", want: "$1.01" },
+    { amount: "0", want: "$0.00" },
+    { amount: "-2250000000", want: "-$2.25" },
+    { amount: "91974865", want: "$0.092" },
+    { amount: "312000", want: "$0.00031" },
+    { amount: "31000", want: "$0.000031" },
+    { amount: "241483913038", want: "$241.48" },
+    { amount: "500000000", want: "$0.50" },
+  ])("shows $amount as $want in both languages", ({ amount, want }) => {
+    const money = { amount, currency: "USD" };
+    expect(formatters("zh").money(money)).toBe(want);
+    expect(formatters("en").money(money)).toBe(want);
+  });
+
+  // The narrow symbol is the board's: ¥ for yuan in English, where the language's own reads CN¥.
+  it.each(["zh", "en"] as const)("writes yuan as ¥ in %s", (language) => {
+    const money = { amount: "8034285714", currency: "CNY" };
+    expect(formatters(language).money(money)).toBe("¥8.03");
+    expect(formatters(language).exact(money)).toBe("¥8.034285714");
+    expect(formatters(language).pay({ amount: "1030", currency: "CNY" })).toBe("¥10.30");
   });
 });
 
-describe("rounded money and compact counts", () => {
-  // A figure that is read rounds to two decimals from the digits, so a rounding at the 9th place never leaks in.
-  it.each([
-    { zh: "US$12,345.68", en: "$12,345.68", amount: "12345678901234" },
-    { zh: "US$0.00", en: "$0.00", amount: "1" },
-    { zh: "US$1.01", en: "$1.01", amount: "1005000000" },
-  ])("rounds $amount to cents in both languages", ({ zh, en, amount }) => {
-    const money = { amount, currency: "USD" };
-    expect(formatters("zh").rounded(money)).toBe(zh);
-    expect(formatters("en").rounded(money)).toBe(en);
-  });
-
-  // An average keeps two significant digits below a tenth and cents above, so a cheap call's cost does not read ¥0.00.
-  it.each([
-    { zh: "US$0.092", en: "$0.092", amount: "91974865" },
-    { zh: "US$0.00031", en: "$0.00031", amount: "312000" },
-    { zh: "US$241.48", en: "$241.48", amount: "241483913038" },
-    { zh: "US$0.50", en: "$0.50", amount: "500000000" },
-  ])("writes the average $amount in both languages", ({ zh, en, amount }) => {
-    const money = { amount, currency: "USD" };
-    expect(formatters("zh").average(money)).toBe(zh);
-    expect(formatters("en").average(money)).toBe(en);
-  });
-
+describe("compact counts", () => {
   it.each([
     { value: 345_600_000, zh: "3.5亿", en: "345.6M" },
     { value: 12_000, zh: "1.2万", en: "12K" },
@@ -105,7 +108,7 @@ describe("pay", () => {
     expect(formatters("en").pay({ amount, currency })).toBe(en);
   });
   it("formats in the page's language", () => {
-    expect(formatters("zh").pay({ amount: "1030", currency: "USD" })).toBe("US$10.30");
+    expect(formatters("zh").pay({ amount: "1030", currency: "USD" })).toBe("$10.30");
   });
 });
 

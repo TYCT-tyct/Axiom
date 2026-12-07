@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { CellTitle } from "@axiom/boards/ds";
-import { Text } from "@axiom/ui";
+import { MoneyText, Text } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import type { Columns, Format } from "../list-table";
 import { ListTime, ShortId, State, SubLine } from "../parts";
@@ -38,7 +38,7 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
       align: "end",
       cell: (refund) => (
         <>
-          <CellTitle>{refund.credits ? format.money(refund.credits) : "—"}</CellTitle>
+          <CellTitle>{refund.credits ? <MoneyText money={refund.credits} /> : "—"}</CellTitle>
           {refund.amount ? <SubLine>{format.pay(refund.amount)}</SubLine> : null}
         </>
       ),

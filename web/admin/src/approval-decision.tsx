@@ -37,7 +37,7 @@ export function DecisionDialog({
       intro={
         <>
           <p>{t(approve ? "approvals.approveIntro" : "approvals.rejectIntro")}</p>
-          {approve && amount ? <p>{t("approvals.approveMoney", { amount: format.money(amount) })}</p> : null}
+          {approve && amount ? <p>{t("approvals.approveMoney", { amount: format.exact(amount) })}</p> : null}
         </>
       }
       action={t(approve ? "approvals.approveAction" : "approvals.rejectAction")}

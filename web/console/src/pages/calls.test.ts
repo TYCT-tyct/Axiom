@@ -62,6 +62,7 @@ const baseCall: Schemas["Call"] = {
 
 const fmtBundle = {
   money: fmtMoney,
+  exact: fmtMoney,
   number: (n: number | bigint) => String(n),
   dateTime: (d: Date) => d.toISOString(),
 };

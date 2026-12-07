@@ -26,7 +26,7 @@ function useMetaLine(entry: Entry, member: boolean) {
   items.push(t("modelList.card.input", { price: format.price(entry.input, entry.free) }));
   if (entry.output) items.push(t("modelList.card.output", { price: format.price(entry.output, entry.free) }));
   if (entry.type === "text") items.push(t("modelList.card.first", { time: format.seconds(first?.ms) }));
-  if (member && entry.spend) items.push(t("modelList.card.mine", { amount: money.rounded(entry.spend) }));
+  if (member && entry.spend) items.push(t("modelList.card.mine", { amount: money.money(entry.spend) }));
   return items;
 }
 

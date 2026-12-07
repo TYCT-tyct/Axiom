@@ -157,7 +157,7 @@ function Limits({
 export function CapTable({ cap, over }: { cap: CapLimits; over: Set<CapLimit> }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const money = format.money;
+  const money = format.exact;
   const flag = (limit: CapLimit) => (over.has(limit) ? t("approvals.cap.over") : undefined);
   return (
     <Limits

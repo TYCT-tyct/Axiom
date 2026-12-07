@@ -7,8 +7,10 @@ import { diffOf, limitLine } from "./approval-diff";
 const t = ((key: string, options?: Record<string, unknown>) =>
   options ? `${key} ${JSON.stringify(options)}` : key) as unknown as TFunction;
 // Money as its currency and amount, a date as its ISO text: what the rows hold, not how a language writes it.
+const money = ({ amount, currency }: { amount: string; currency: string }) => `${currency} ${amount}`;
 const format = {
-  money: ({ amount, currency }: { amount: string; currency: string }) => `${currency} ${amount}`,
+  money,
+  exact: money,
   decimal: (text: string) => text,
   dateTimeMinute: (at: Date) => at.toISOString(),
 } as unknown as ReturnType<typeof useFormat>;

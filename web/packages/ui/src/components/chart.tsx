@@ -80,7 +80,7 @@ function useChartWords(unit: Unit, step: Step, timeZone?: string, gaps = false) 
     amount,
     // What a value reads as: exact for an amount, the scale's own digits for a number, a dash for a gap in a line.
     value: (input: Value | undefined) =>
-      typeof input === "object" ? format.money(input) : input === undefined && gaps ? "—" : amount(clean(input)),
+      typeof input === "object" ? format.exact(input) : input === undefined && gaps ? "—" : amount(clean(input)),
     slot: (at: Date) => (step === "hour" ? format.dateTimeMinute(at) : format.dayFull(at)),
     tick: (at: Date) => (step === "hour" ? format.hour(at) : format.day(at)),
   };

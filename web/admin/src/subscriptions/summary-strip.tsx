@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { Delta, MetricStrip, type StripItem, useFormat } from "@axiom/ui";
+import { Delta, MetricStrip, MoneyText, type StripItem, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { subscriptionPlansQuery, subscriptionSummaryQuery } from "../subscription-queries";
@@ -44,7 +44,7 @@ export function SummaryStrip() {
     {
       key: "revenue",
       label: t("subscriptions.strip.revenue"),
-      value: format.money(data.revenue),
+      value: <MoneyText money={data.revenue} />,
       note: (
         <>
           {t("subscriptions.strip.beforeRefunds")}
@@ -60,7 +60,7 @@ export function SummaryStrip() {
     {
       key: "previous",
       label: t("subscriptions.strip.previous"),
-      value: format.money(data.previous_revenue),
+      value: <MoneyText money={data.previous_revenue} />,
       note: t("subscriptions.strip.beforeRefunds"),
     },
     {

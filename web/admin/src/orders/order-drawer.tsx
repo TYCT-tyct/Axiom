@@ -56,7 +56,7 @@ export function OrderDrawer({
             : []),
           ...(order.id ? [[t("orders.drawer.id"), <Id key="id" value={order.id} />] as const] : []),
           ...(order.trade_no ? [[t("orders.drawer.tradeNo"), <Id key="trade" value={order.trade_no} />] as const] : []),
-          [t("orders.col.credits"), <CreditedAmount key="credited" order={order} />],
+          [t("orders.col.credits"), <CreditedAmount key="credited" order={order} full />],
         ]}
       />
       <OrderRefunds order={order} />

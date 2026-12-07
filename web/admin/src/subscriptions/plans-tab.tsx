@@ -180,14 +180,14 @@ function PlanCard({
         )
       }
     >
-      <Figure value={format.money(plan.price)} />
+      <Figure value={format.exact(plan.price)} />
       <DrawerFacts
         rows={[
           [
             plan.window_seconds === day
               ? t("subscriptions.plan.quotaDaily")
               : t("subscriptions.plan.quotaEvery", { span: duration(plan.window_seconds) }),
-            format.money({ amount: plan.quota, currency: plan.price.currency }),
+            format.exact({ amount: plan.quota, currency: plan.price.currency }),
           ],
           ...(share
             ? [

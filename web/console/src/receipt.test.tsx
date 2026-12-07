@@ -62,7 +62,7 @@ describe("a receipt", () => {
     expect(html).toContain(order.id);
     expect(html).toContain("alipay");
     expect(html).toContain("73.73");
-    expect(html).toContain("CN¥");
+    expect(html).toContain("¥");
     expect(html).toContain("10.00");
     // A time in the reader's zone: the exact zone is the browser's, the instant is the order's.
     expect(html).toContain("2026");

@@ -226,7 +226,7 @@ test.describe("API keys", () => {
     await page.getByRole("button", { name: "新建 Key" }).click();
     const dialog = page.getByRole("dialog", { name: "新建 Key" });
     await dialog.getByLabel("名称").fill("Metered");
-    await dialog.getByText("US$100", { exact: true }).click();
+    await dialog.getByText("$100", { exact: true }).click();
     await dialog.getByRole("button", { name: /^更多限制/ }).click();
     await dialog.getByLabel("重置周期").selectOption("monthly");
     await expect(dialog.getByText("每月额度", { exact: true })).toBeVisible();
@@ -418,16 +418,16 @@ test.describe("API keys", () => {
 });
 
 test.describe("balance", () => {
-  test("the overview and the balance page show the figures exactly", async ({ page }) => {
+  test("the overview and the balance page show the figures to the cent", async ({ page }) => {
     const state = await mockConsole(page);
     signedInAs(state);
     await page.goto("/console/");
-    await expect(page.locator("#main").getByText("US$11.75")).toBeVisible();
-    await expect(page.getByText("US$3.141592653")).toBeVisible();
+    await expect(page.locator("#main").getByText("$11.75")).toBeVisible();
+    await expect(page.getByText("$3.14")).toBeVisible();
     await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "账单与充值" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "账单与充值" })).toBeVisible();
-    await expect(page.getByText("US$12.00", { exact: true })).toBeVisible();
-    await expect(page.getByText("US$0.25", { exact: true })).toBeVisible();
+    await expect(page.getByText("$12.00", { exact: true })).toBeVisible();
+    await expect(page.getByText("$0.25", { exact: true })).toBeVisible();
   });
 });
 
