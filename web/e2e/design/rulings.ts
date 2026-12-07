@@ -140,7 +140,8 @@ export const rulings: Ruling[] = [
   ...accountShell("console settings"),
   {
     scene: "console settings",
-    basis: "docs/frontend.md「设置」: profile hints explain saving a name, verifying the email and the deactivation terms",
+    basis:
+      "docs/frontend.md「设置」: profile hints explain saving a name, verifying the email and the deactivation terms",
     ...both(".p-profile .qph p, .p-profile .qrl > span, .pg-profile .qses:first-of-type > div > span"),
   },
   ...accountShell("console preferences"),
@@ -175,15 +176,9 @@ export const rulings: Ruling[] = [
   // The switches are the board's (design-console-data.ts).
   {
     scene: "console notifications",
-    basis: "the page's description says the email column also drives the webhook and the in-app one only the inbox",
-    ...both(".p-notify .qph p"),
-  },
-  {
-    scene: "console notifications",
     basis:
-      "the threshold and webhook, the message language and an explicit save are cards of their own (frontend.md「写入策略」), where the board draws one 发送方式 card",
-    board: { selector: ".p-notify .qcard.rows:last-of-type" },
-    page: { selector: ".p-notify ~ .qpg" },
+      "docs/frontend.md「通知」: the email column also controls webhook delivery and the in-app one controls the inbox",
+    ...both(".p-notify .qph p"),
   },
   // The board's key list has nothing to narrow it by (L8), so the page keeps the filters it had behind a button beside
   // the actions, in buttons of the console's own.
@@ -234,8 +229,9 @@ export const rulings: Ruling[] = [
   },
   {
     scene: "console bill",
-    basis: "L15: the account balance and batch rows replace the board's demo figures and statement rows",
-    ...both(".p-bill .qcard.hero .qhl > b.qbig.xl, .p-bill .qcard.flush .qtbl tbody td"),
+    basis:
+      "docs/frontend.md「钱」: the balance tab lists credit batches with expiry dates where the board lists statement entries",
+    ...both(".p-bill .qcard.flush .qtbl tbody td"),
   },
   {
     scene: "console bill",
@@ -263,27 +259,18 @@ export const rulings: Ruling[] = [
   },
   {
     scene: "console usage",
-    basis: "#816 O23: month-end forecast and budget have no basis",
-    board: { selector: ".usfc" },
-    omitted: true,
+    basis: "docs/frontend.md「用量」: comparison dates are UTC, and the forecast uses completed days",
+    ...both(".uscmp, .usfc"),
   },
   {
     scene: "console usage",
-    basis: "#816 O23: today/future dashed projection bars have no basis",
-    board: { selector: ".usfut" },
-  },
-  {
-    scene: "console usage",
-    basis: "G1: the usage page adds hour/day/week granularity and workspace grouping controls",
+    basis: "docs/frontend.md「用量」: the API also offers granularity and workspace grouping",
     ...both(".usc .qch .usct:nth-child(2)"),
   },
   {
     scene: "console usage",
-    basis:
-      "G1: live API comparison text, KPI values, series bars, table rows and movers replace board demo numbers; the table's columns are as wide as its rows make them",
-    ...both(
-      ".uscmp, .usm b, .usm em, .usch svg rect, .usch .usgl, .usch .usyl > span, .usch .usxl > span, .ust thead, .ust tbody, .ust tfoot, .ustk .usbar, .ustk .usrw > span:nth-of-type(2), .ustk .usrw em, .ustk p, .usd .usrw",
-    ),
+    basis: "docs/frontend.md「用量」: the page includes success rate and has no per-request cache savings",
+    ...both(".usm em, .ustk p"),
   },
   {
     scene: "console calls",
@@ -335,66 +322,24 @@ export const rulings: Ruling[] = [
     basis: "console-gap L20: the page's own name, description and add action",
     ...both(".p-byok .qph h1, .p-byok .qph p, .p-byok .qph .qpa"),
   },
-  // #816 lists what the API cannot answer yet: the overview leaves those panels out, and the board's own account data
-  // is not what the page shows, so the board's rendering of them is excused.
   {
     scene: "console overview",
-    basis: "#816 O23: the live state bar needs hourly counts and attempts the API does not aggregate",
-    board: { selector: ".qlivec" },
-    omitted: true,
+    basis: "docs/frontend.md「概览」: live counts and the first-token median depend on recorded call outcomes",
+    ...both(".qlivec .qlvbars, .qkpis .qkpi:nth-child(3) > b, .qkpis .qkpi:nth-child(3) > em"),
   },
   {
     scene: "console overview",
-    basis: "#816 O23: the year heatmap needs more than 31 days, which the API does not aggregate",
-    board: { selector: ".qyr" },
-    omitted: true,
+    basis: "docs/frontend.md「概览」: the fourth KPI shows available balance until budgets ship",
+    ...both(".qkpis .qkpi:nth-child(4)"),
   },
   {
     scene: "console overview",
-    basis: "#816 O23: month-end and run-out forecasts have no basis",
-    board: { selector: ".qch2 .fut" },
-  },
-  {
-    scene: "console overview",
-    basis: "#816 O23: the chart's legend names the month-end forecast, which has no basis",
-    board: { selector: ".qleg" },
-    omitted: true,
-  },
-  {
-    scene: "console overview",
-    basis: "G1: the daily bars are the account's spend by model, not the board's demo month",
-    ...both(".qch2 svg rect"),
-  },
-  {
-    scene: "console overview",
-    basis: "G1: the request count, average and model shares are the account's, not the board's demo figures",
-    ...both(".qkpis .qkpi:nth-child(2) > b, .qkpis .qkpi:nth-child(2) > em, .qkpis .qkpi:first-child > b, .ovms"),
-  },
-  {
-    scene: "console overview",
-    basis: "docs/frontend.md「页面清单」概览: the recent list is the account's last five errors, not its last requests",
+    basis: "docs/frontend.md「概览」: the recent list shows the account's last five errors",
     ...both(".qg2b .qch h2, .qg2b .qrq:not(.qrqh)"),
   },
   {
     scene: "console overview",
-    basis: "#816 G1: the median first token needs an aggregation the API does not offer; the page shows the balance",
-    board: { selector: ".qkpis .qkpi:nth-child(3)" },
-    page: { selector: ".qkpis .qkpi:nth-child(3)" },
-  },
-  {
-    scene: "console overview",
-    basis: "#816 G1: the budget card and its forecast have no endpoint here; the page shows the account's keys",
-    board: { selector: ".qkpis .qkpi:nth-child(4)" },
-    page: { selector: ".qkpis .qkpi:nth-child(4)" },
-  },
-  {
-    scene: "console overview",
-    basis: "G1: the board writes ¥ in its spend axis; the page's money is in the account's currency",
-    board: { selector: ".qyax, .qgl" },
-  },
-  {
-    scene: "console overview",
-    basis: "L23: the console shows site announcements, which the overview board does not draw",
+    basis: "docs/frontend.md「概览」: site announcements follow the overview",
     page: { selector: ".qcard:has(> details[data-announcements])" },
   },
   {

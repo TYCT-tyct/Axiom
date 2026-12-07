@@ -9,7 +9,6 @@ import shellZh from "../packages/boards/src/AxApp/regions/Shell.zh.ts";
 import { en as consoleAuthEn, zh as consoleAuthZh } from "../packages/login/src/locales/auth.ts";
 import uiEn from "../packages/ui/src/locales/en.ts";
 import uiZh from "../packages/ui/src/locales/zh.ts";
-import { withLastMonth } from "./console-calls-data.ts";
 import type { MockState } from "./console-data.ts";
 import { consoleSuite, requestPresetPrompts } from "./console-scenes.ts";
 import type { BoardScene } from "./design/board.ts";
@@ -25,6 +24,7 @@ import {
   boardRoutingPresets,
   boardSessions,
 } from "./design-console-data.ts";
+import { boardUsage } from "./design-console-usage.ts";
 import type { Suite } from "./scene.ts";
 import { siteSuite } from "./site-scenes.ts";
 
@@ -398,17 +398,15 @@ function inYuan(value: unknown) {
   }
 }
 
-// The overview board compares the month's spend with the same days of last month (「比 9 月同期 +23%」): the scene's
-// account spent as much last month, less the board's 23%.
-function lastMonthIn(state: unknown) {
-  withLastMonth(state as MockState, 23);
-}
+const usageAccount: NonNullable<DesignScene["account"]> = (state, board) =>
+  boardUsage(state as MockState, board as Page, demoTime);
 
 // What a console page's scene puts into the mocked API before the page opens: the board's own demo data where an adapter
 // reads it (design-console-data.ts), and otherwise the scene's account in yuan.
 const consoleAccounts: Record<string, NonNullable<DesignScene["account"]>> = {
   calls: (state, board) => boardCalls(state as MockState, board as Page, demoTime),
-  overview: lastMonthIn,
+  overview: usageAccount,
+  usage: usageAccount,
   keys: async (state, board) => {
     await boardKeys(state as MockState, board as Page, demoTime);
   },
