@@ -141,7 +141,7 @@
 
 /* The admin board draws the cell that opens its row in the cell's own colour (.adt), muted in a muted column or a
    dimmed row: the whole row is what is pressed. */
-:global([data-admin]) .opener {
+.opener:where([data-admin] *) {
   color: inherit;
 }
 
@@ -291,4 +291,10 @@
 .sectionAction {
   flex: none;
   margin-left: auto;
+}
+
+/* Its row is the board's 52 with no padding above or below (.qtbl td), where a wrapping cell keeps its 8
+   (table.module.css): the 46 of the two lines, 47 with a tag in the name's line, fit in it. */
+.box td:has([data-named]) {
+  padding-block: 0;
 }

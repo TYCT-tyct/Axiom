@@ -1,30 +1,16 @@
 import { can, readForm, useSession } from "@axiom/app";
 import { CodeBlock } from "@axiom/boards/ds";
-import {
-  ActionButton,
-  Avatar,
-  Card,
-  Cluster,
-  Grid,
-  Mono,
-  Select,
-  Stack,
-  StatusDot,
-  Text,
-  Th,
-  useFormat,
-} from "@axiom/ui";
+import { ActionButton, Card, Cluster, Grid, Mono, Select, Stack, StatusDot, Text, Th, useFormat } from "@axiom/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatJSON } from "./lossless";
-import named from "./named.module.css";
 import { shortId } from "./orders/states";
 
 export { toInstant, toLocalInput } from "@axiom/app";
 export { Facts, PageBody } from "@axiom/boards/ds";
 // Under the names the admin's pages use: a row of the things a page offers (Actions), what is known about one thing
 // (Facts), and an identifier or name the system gives (Code).
-export { Cluster as Actions, ModelMark, Mono as Code } from "@axiom/ui";
+export { Cluster as Actions, ModelMark, Mono as Code, Named } from "@axiom/ui";
 
 // SubLine is a cell's second line: when, through which merchant, the quote beside an amount, a provider's reference.
 export function SubLine({ children }: { children: ReactNode }) {
@@ -32,33 +18,6 @@ export function SubLine({ children }: { children: ReactNode }) {
     <Text as="div" size="sm" tone="faint">
       {children}
     </Text>
-  );
-}
-
-// Named is a list's first cell for a person or an account: its avatar, the name with the tags that mark it, and a second
-// line under it (an email, a kind). lead takes the avatar's place for a row that is not someone: an alert's dot, or nothing for a source class.
-export function Named({
-  name,
-  tags,
-  sub,
-  lead = <Avatar name={name} size="sm" />,
-}: {
-  name: string;
-  tags?: ReactNode;
-  sub?: ReactNode;
-  lead?: ReactNode;
-}) {
-  return (
-    <span className={named.named}>
-      {lead}
-      <span className={named.lines}>
-        <span className={named.name}>
-          {name}
-          {tags}
-        </span>
-        {sub ? <span className={named.sub}>{sub}</span> : null}
-      </span>
-    </span>
   );
 }
 

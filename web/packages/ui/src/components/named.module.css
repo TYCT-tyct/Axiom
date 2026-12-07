@@ -6,12 +6,6 @@
   gap: 10px;
 }
 
-/* Its row is the board's 52 with no padding above or below (.qtbl td), where a wrapping cell keeps its 8
-   (table.module.css): the 46 of the two lines, 47 with a tag in the name's line, fit in it. */
-td:has(.named) {
-  padding-block: 0;
-}
-
 .named > [aria-hidden] {
   width: 24px;
   height: 24px;

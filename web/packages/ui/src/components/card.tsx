@@ -60,7 +60,7 @@ function CardHead({
   scope?: { label: string; tip: string };
 }) {
   return (
-    <div className={board.qch}>
+    <div className={classes(board.qch, s.head)}>
       <div>
         {title ? <h2 id={headingId}>{title}</h2> : null}
         {lede ? <p>{lede}</p> : null}

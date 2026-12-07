@@ -35,3 +35,7 @@ export function Metric({
     </div>
   );
 }
+
+export function MetricBar({ height, title }: { height: number; title: string }) {
+  return <i className={s.bar} style={{ "--height": `${height}%` } as Record<string, string>} title={title} />;
+}

@@ -41,3 +41,12 @@
   display: inline-flex;
   min-width: 0;
 }
+
+/* Who made a change on one line, as the design's row of the log: the kind in words, then the ID. */
+.actor {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 160px;
+  white-space: nowrap;
+}

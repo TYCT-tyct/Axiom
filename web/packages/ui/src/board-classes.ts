@@ -155,4 +155,15 @@ export const adminBoard = {
 
 // The console's inbox bell on its bar (.qbell .qbdg .qinbox): only the console draws it, so only AxApp/regions.css must
 // carry these (checked by test); the admin's bell is its board's own.
-export const consoleBoard = { qbell: "qbell", qbdg: "qbdg", qinbox: "qinbox" } as const;
+export const consoleBoard = {
+  nkf: "nkf",
+  nkl: "nkl",
+  nkerr: "nkerr",
+  nkhint: "nkhint",
+  nkmore: "nkmore",
+  nkmh: "nkmh",
+  nkmb: "nkmb",
+  qbell: "qbell",
+  qbdg: "qbdg",
+  qinbox: "qinbox",
+} as const;

@@ -1,4 +1,4 @@
-import { useFormat } from "@axiom/ui";
+import { MetricBar, useFormat } from "@axiom/ui";
 import type { ReactNode } from "react";
 import { HourlyMetric } from "../../../packages/boards/src/ds-admin-supply";
 
@@ -21,9 +21,9 @@ export function PluginTotal({
   return (
     <HourlyMetric title={requests} value={format.number(total)} label={label}>
       {hours.map((hour) => (
-        <i
+        <MetricBar
           key={hour.at.getTime()}
-          style={{ height: `${Math.max(6, (hour.calls / busiest) * 100)}%` }}
+          height={Math.max(6, (hour.calls / busiest) * 100)}
           title={`${format.hour(hour.at)}　${format.number(hour.calls)}`}
         />
       ))}

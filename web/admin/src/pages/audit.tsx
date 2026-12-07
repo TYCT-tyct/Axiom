@@ -18,7 +18,6 @@ import zhEvents from "../locales/zh/audit-events";
 import { usePanelSteps } from "../panel-steps";
 import { ListTime, PageBody } from "../parts";
 import { adminAuditQuery } from "../queries";
-import s from "./audit.module.css";
 
 // The page's words, and the words for the actions, are loaded with it: they would otherwise weigh on the first screen.
 export const messages = {
@@ -115,12 +114,7 @@ function Actor({ entry }: { entry: Entry }) {
   const { t } = useTranslation();
   if (!entry.actor_id) return "—";
   const kind = entry.actor_kind;
-  return (
-    <span className={s.actor}>
-      {kind && named(kind) ? t(`audit.actorKind.${kind}`) : kind}
-      <IdText value={entry.actor_id} />
-    </span>
-  );
+  return <IdText value={entry.actor_id} label={kind && named(kind) ? t(`audit.actorKind.${kind}`) : (kind ?? "")} />;
 }
 
 function useColumns(): Columns<Entry> {

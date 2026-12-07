@@ -1,6 +1,6 @@
 import type { Schemas } from "@axiom/api";
 import { readForm, useErrors } from "@axiom/app";
-import { SegmentedControl, Stack, TextField } from "@axiom/ui";
+import { DialogField, DialogFold, SegmentedControl, Stack, TextField } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -51,8 +51,11 @@ function CreateLimit({
   const hint = allowanceHint(t, choice, unit, unavailable, period);
   const fixed = choice === "own" || choice === "default" ? "" : choice;
   return (
-    <div className="nkf">
-      <span className="nkl">{t(`keys.form.allowance.${choice === "default" ? "never" : period}`)}</span>
+    <DialogField
+      label={t(`keys.form.allowance.${choice === "default" ? "never" : period}`)}
+      hint={bad ?? hint}
+      invalid={Boolean(bad)}
+    >
       <SegmentedControl
         label={t("keys.form.allowance.never")}
         value={choice}
@@ -78,8 +81,7 @@ function CreateLimit({
       ) : (
         <input type="hidden" name="spend_limit" value={fixed} />
       )}
-      <div className={bad ? "nkerr" : "nkhint"}>{bad ?? hint}</div>
-    </div>
+    </DialogField>
   );
 }
 
@@ -109,16 +111,16 @@ function More({ forceOpen, children }: { forceOpen: boolean; children: ReactNode
     if (form) setSummary(summaryOf(form, t));
   };
   return (
-    <div className="nkmore" onInput={update} onChange={update}>
-      <button type="button" className="nkmh" aria-expanded={shown} onClick={() => setOpen(!shown)}>
-        <b>{t("keys.form.more")}</b>
-        <span>{summary ?? t("keys.form.moreSummary")}</span>
-        <em>{shown ? t("keys.form.collapse") : t("keys.form.expand")}</em>
-      </button>
-      <div className="nkmb" hidden={!shown} style={{ padding: "0 16px 16px" }}>
-        <Stack>{children}</Stack>
-      </div>
-    </div>
+    <DialogFold
+      open={shown}
+      onToggle={() => setOpen(!shown)}
+      onEdit={update}
+      title={t("keys.form.more")}
+      summary={summary ?? t("keys.form.moreSummary")}
+      action={shown ? t("keys.form.collapse") : t("keys.form.expand")}
+    >
+      <Stack>{children}</Stack>
+    </DialogFold>
   );
 }
 

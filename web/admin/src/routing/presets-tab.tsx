@@ -1,7 +1,7 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, RulesSummary, systemPreset, useSession } from "@axiom/app";
 import { AdminCard, DataTable, TableToolbar } from "@axiom/boards/ds";
-import { ActionButton, DataState, EmptyState, Reminder, Text } from "@axiom/ui";
+import { ActionButton, DataState, EmptyState, OrderChips, Reminder, Text } from "@axiom/ui";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -12,7 +12,6 @@ import { PresetDialog } from "../preset-dialogs";
 import { accountQuery, layerDefaultQuery, layerPresetsQuery, type PresetLayer } from "../queries";
 import { SuspendedNotice, usePresetsHold } from "../routing-suspension";
 import { orderOf } from "./line-order";
-import s from "./order-chips.module.css";
 import { PresetDrawer } from "./preset-drawer";
 import { PresetKeys } from "./preset-keys";
 
@@ -166,14 +165,10 @@ function Order({ row, lines }: { row: Row; lines: Lines }) {
   }
   return (
     <>
-      <span className={s.order}>
-        {order.map((code, at) => (
-          <span key={code} className={s.step}>
-            {at > 0 ? <span aria-hidden="true">{t("routingPresets.arrow")}</span> : null}
-            <span className={s.chip}>{lines.byCodename.get(code)?.name ?? code}</span>
-          </span>
-        ))}
-      </span>
+      <OrderChips
+        items={order.map((code) => ({ code, name: lines.byCodename.get(code)?.name ?? code }))}
+        arrow={t("routingPresets.arrow")}
+      />
       <RulesSummary summary={row.preset.summary} />
     </>
   );

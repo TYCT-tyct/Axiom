@@ -35,7 +35,7 @@
 
 /* An edited row's name, and in the admin every row's (.adrow .qrl b), holds its mark, a tag or a reset beside the words. */
 .title,
-:global([data-admin]) .root > :first-child > b {
+.root:where([data-admin] *) > :first-child > b {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -117,8 +117,8 @@
 
 @media (max-width: 599px) {
   /* A phone's small buttons in an admin row are 36px, a thumb's height (.ad-p .adrow .qrc .btn.sm). */
-  :global([data-admin]) .root > :last-child > :global(.btn.sm),
-  :global([data-admin]) .root > :last-child > * > :global(.btn.sm) {
+  .root:where([data-admin] *) > :last-child > [data-button-size="sm"],
+  .root:where([data-admin] *) > :last-child > * > [data-button-size="sm"] {
     height: 36px;
   }
 

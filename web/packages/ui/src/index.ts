@@ -48,6 +48,7 @@ export { CopyButton } from "./components/copy-button";
 export { DataTable } from "./components/data-table";
 export { Delta } from "./components/delta";
 export { Dialog, type PanelSteps, SidePanel } from "./components/dialog";
+export { DialogField, DialogFold } from "./components/dialog-field";
 export { type DiffRow, DiffRows } from "./components/diff-rows";
 export { Disclosure } from "./components/disclosure";
 export { DiscoverRow, DiscoverTop } from "./components/discover-board";
@@ -80,7 +81,7 @@ export { ListDetail } from "./components/list-detail";
 export { LoadMore } from "./components/load-more";
 export { Logo } from "./components/logo";
 export { Menu } from "./components/menu";
-export { Metric } from "./components/metric";
+export { Metric, MetricBar } from "./components/metric";
 export { MetricStrip, type StripItem } from "./components/metric-strip";
 export { ModelMark } from "./components/model-mark";
 export {
@@ -106,11 +107,13 @@ export {
   Uptime,
 } from "./components/models-board";
 export { Mono } from "./components/mono";
+export { Named } from "./components/named";
 export { NavFold, NavIcon, NavMenus, NavPanel, NavRows, useNavMenu } from "./components/nav-menus";
 export { Note } from "./components/note";
 export { Notice } from "./components/notice";
 export { NoticeActions, NoticeList, NoticeNote, NoticeRow } from "./components/notice-row";
 export { NumberField } from "./components/number-field";
+export { OrderChips } from "./components/order-chips";
 export { PaceBar } from "./components/pace-bar";
 export { PageFrame } from "./components/page-frame";
 export { PageHead } from "./components/page-head";

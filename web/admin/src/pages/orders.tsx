@@ -18,7 +18,6 @@ import { RefundsTab } from "../orders/refunds-tab";
 import { usePaymentsWaiting } from "../pending";
 import { accountQuery } from "../queries";
 import { RouteTabs } from "../row-drawer";
-import s from "./orders.module.css";
 
 const paths = {
   "/orders": "orders",
@@ -49,7 +48,7 @@ export default function Orders() {
     <PageBody
       route="money"
       title={t("shell.nav.orders")}
-      actions={headed ? <div ref={setSlot} className={s.slot} /> : undefined}
+      toolbarRef={headed ? setSlot : undefined}
       tabs={
         <RouteTabs
           label={t("orders.tabs.label")}

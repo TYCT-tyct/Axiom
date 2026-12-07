@@ -1,5 +1,5 @@
 import { PageTabs as LinkedTabs, type PageTab, Tooltip, usePageTitle } from "@axiom/ui";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, type Ref, useId } from "react";
 
 type Heading = {
   title: string;
@@ -11,17 +11,20 @@ type Heading = {
 
 export function PageBody({
   route,
+  toolbarRef,
   tabs,
   children,
   ...heading
-}: Heading & { route?: string; tabs?: ReactNode; children?: ReactNode }) {
+}: Heading & { route?: string; toolbarRef?: Ref<HTMLDivElement>; tabs?: ReactNode; children?: ReactNode }) {
   usePageTitle(heading.title);
   return (
     <section className="qpg adpg" data-route={route}>
       <div
         className="qph adph"
         data-page-head=""
-        data-title-only={(!heading.lede && !heading.tag && !heading.scope && !heading.actions) || undefined}
+        data-title-only={
+          (!heading.lede && !heading.tag && !heading.scope && !heading.actions && !toolbarRef) || undefined
+        }
       >
         <div className="qpht">
           <div className="qptl">
@@ -35,7 +38,10 @@ export function PageBody({
           </div>
           {heading.lede && <p>{heading.lede}</p>}
         </div>
-        <div className="qpa">{heading.actions}</div>
+        <div className="qpa">
+          {heading.actions}
+          {toolbarRef && <div ref={toolbarRef} data-head-toolbar="" />}
+        </div>
       </div>
       {tabs}
       <div className="adbody">{children}</div>
