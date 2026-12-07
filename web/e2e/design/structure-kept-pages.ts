@@ -155,12 +155,6 @@ export const keptPages: Kept[] = [
     "缺少按钮「授予角色」",
   ),
   ...excuse(
-    "users:tiers",
-    "kept",
-    "users/tiers-tab.tsx allows a non-default enabled tier to become the default or to be retired.",
-    ...extra("按钮", "设为默认", "停用"),
-  ),
-  ...excuse(
     "money:orders",
     "kept",
     "orders/order-amounts.tsx distinguishes paid and quoted amounts.",
