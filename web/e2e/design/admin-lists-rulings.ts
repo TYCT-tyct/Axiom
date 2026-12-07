@@ -400,4 +400,17 @@ const monitor: Ruling[] = [
   }),
 ];
 
-export const adminListsRulings: Ruling[] = [...roles, ...plans, ...orders, ...alerts, ...audit, ...calls, ...monitor];
+export const adminListsRulings: Ruling[] = [
+  rule(
+    "admin approvals",
+    "api-missing: OperationsCredential reports validity and last_used_at. No API reports whether the operations agent is running or stopped.",
+    { board: ".adagb .qsd", page: "main a[href$='/settings/agent'] time" },
+  ),
+  ...roles,
+  ...plans,
+  ...orders,
+  ...alerts,
+  ...audit,
+  ...calls,
+  ...monitor,
+];

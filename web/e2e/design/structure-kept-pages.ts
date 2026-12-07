@@ -237,6 +237,19 @@ export const keptPages: Kept[] = [
   ),
   ...excuse(
     "approvals",
+    "api-missing",
+    "OperationsApproval and the credit-grant summary carry neither a proposal title nor an incident date. The heading uses the account and proposed amount.",
+    "缺少小节标题「退回周牧 #-# 的重复扣费 ¥#」",
+    "多出小节标题「周牧 · ¥#」",
+  ),
+  ...excuse(
+    "enrol",
+    "doc",
+    "api/admin.yaml TotpConfirmRequest requires the user's password again to bind the new authenticator.",
+    "多出字段「密码」",
+  ),
+  ...excuse(
+    "approvals",
     "doc",
     "docs/frontend.md「后台运营」 requires a selectable table for groups of low-risk proposals that can be approved together.",
     ...extra("列", "提案", "类型", "提出", "到期"),

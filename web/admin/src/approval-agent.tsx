@@ -5,7 +5,19 @@ import { useTranslation } from "react-i18next";
 import { agentStatus } from "./agent-status";
 import { useNow } from "./approval-parts";
 import { operationsCredentialsQuery } from "./operations-queries";
-import { ListTime } from "./parts";
+import { useListTime } from "./parts";
+
+function LastRequest({ at }: { at: string }) {
+  const { t } = useTranslation();
+  const { text, title } = useListTime(at);
+  return (
+    <StatusDot>
+      <time dateTime={at} title={title}>
+        {t("approvals.board.agentState.active", { at: text })}
+      </time>
+    </StatusDot>
+  );
+}
 
 // The operations agent's state, at the right of the approvals' segments (the design's 审批 head): what its credentials say,
 // and a press leads to its settings. It says nothing it does not know: while the credentials are read it is a
@@ -32,9 +44,7 @@ export function AgentState() {
               return <StatusDot tone="neutral">{t("approvals.board.agentState.none")}</StatusDot>;
             }
             return status.last ? (
-              <StatusDot>
-                {t("approvals.board.agentState.active")} <ListTime at={status.last} />
-              </StatusDot>
+              <LastRequest at={status.last} />
             ) : (
               <StatusDot tone="neutral">{t("approvals.board.agentState.neverUsed")}</StatusDot>
             );

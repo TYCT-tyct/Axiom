@@ -65,7 +65,7 @@ it.each([
   [
     "with one used",
     { data: [credential({ last_used_at: "2026-12-04T09:58:00Z" })] },
-    "Operations agent running, last request 2 min ago",
+    "Operations agent, last request 2 min ago",
   ],
   ["with more credentials than were read", { data: [credential()], next: "c2" }, "Operations agent credentials"],
 ])("says %#", async (_, answer, want) => {

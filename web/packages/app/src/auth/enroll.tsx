@@ -1,9 +1,9 @@
-import { Button, FormError, Icon } from "@axiom/ui";
-import { useState } from "react";
+import { Button, FormError } from "@axiom/ui";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useErrors } from "../errors";
 import { Gate } from "../session";
-import { TotpSetupDialog, useBeginTotp } from "../totp-dialogs";
+import { TotpSetup, useBeginTotp } from "../totp-dialogs";
 import { AuthFrame, type Brand, OtherAccount } from "./frame";
 
 // EnrollPage is where a surface that requires two-step verification sends a user who has none: the password was right,
@@ -21,7 +21,13 @@ function EnrollForm({ brand, title }: { brand?: Brand; title?: string }) {
   const { t } = useTranslation("common");
   const errors = useErrors();
   const begin = useBeginTotp();
-  const [open, setOpen] = useState(false);
+  const { mutate } = begin;
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    mutate();
+  }, [mutate]);
   return (
     <AuthFrame
       title={title ?? t("auth.enroll.title")}
@@ -29,17 +35,18 @@ function EnrollForm({ brand, title }: { brand?: Brand; title?: string }) {
       brand={brand}
       footer={<OtherAccount />}
     >
-      {begin.isError ? <FormError>{errors.message(begin.error)}</FormError> : null}
-      <Button
-        variant="primary"
-        size="md"
-        disabled={begin.isPending}
-        onClick={() => begin.mutate(undefined, { onSuccess: () => setOpen(true) })}
-      >
-        <Icon name="shield" />
-        {t("auth.enroll.start")}
-      </Button>
-      {open && begin.data ? <TotpSetupDialog setup={begin.data} onClose={() => setOpen(false)} /> : null}
+      {begin.isError ? (
+        <>
+          <FormError>{errors.message(begin.error)}</FormError>
+          <Button size="md" onClick={() => mutate()}>
+            {t("state.retry")}
+          </Button>
+        </>
+      ) : begin.data ? (
+        <TotpSetup setup={begin.data} />
+      ) : (
+        <p role="status">{t("state.loading")}</p>
+      )}
     </AuthFrame>
   );
 }

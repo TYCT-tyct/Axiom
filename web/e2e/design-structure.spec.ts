@@ -58,28 +58,15 @@ const scene = (name: string) => adminSuite.scenes.find((s) => s.name === name) ?
 
 // The product page of each board view. The first part is design-admin.ts's table (adGo's route and tab, or the board's
 // `page` prop for a sign-in screen); the rest are the views that table had no board scene for.
-const authViews: Record<string, string> = { 登录: "login", 两步验证: "mfa" };
+const authViews: Record<string, string> = { 登录: "login", 两步验证: "mfa", 绑定验证器: "enrol" };
 const compared = new Map<string, { scene: Scene; page: string; terms?: Terms }>();
 for (const [page, name, go, , terms] of adminPages) {
   const view = Array.isArray(go) ? [go[0], go[1]?.tab].filter(Boolean).join(":") : authViews[go.page];
   if (view) compared.set(view, { scene: scene(name), page, terms });
 }
 const more: [string, string, Terms?][] = [
-  ["overview", "home"],
-  ["approvals", "approvals", { board: (await import("./design-admin-data-lists.ts")).boardApprovals }],
-  ["s-site", "settings", { board: (await import("./design-admin-data-settings.ts")).boardSite }],
-  ["s-session", "settings/sessions"],
-  ["s-gateway", "settings/gateway", { board: (await import("./design-admin-data-settings.ts")).boardGateway }],
-  ["users:tiers", "users/tiers", { board: (await import("./design-admin-data.ts")).boardAccounts }],
-  ["money:orders", "orders", { board: (await import("./design-admin-data-lists.ts")).boardOrders }],
-  ["money:cash", "orders/cash", { board: (await import("./design-admin-data-settings.ts")).boardCash }],
-  ["me", "me", { board: (await import("./design-admin-data-settings.ts")).boardMe }],
-  ["subs:subs", "subscriptions", { board: (await import("./design-admin-data-lists.ts")).boardSubscriptions }],
-  ["redeem", "redeem-codes", { board: (await import("./design-admin-data-lists.ts")).boardCodes }],
   ["egress", "suppliers/egress-proxies"],
   ["suppliers:inbox", "upstream-inbox"],
-  ["ann", "announcements", { board: (await import("./design-admin-data-settings.ts")).boardAnnouncements }],
-  ["enrol", "enroll"],
   ["supplier:harbor:models", "supplier-models"],
   ["supplier:harbor:keys", "supplier-keys"],
   ["supplier:harbor:bill", "supplier-sync"],
@@ -114,7 +101,7 @@ for (const [view, { scene: shown, page: name, terms }] of compared) {
     try {
       want = await boardOutline(page, reference.html);
       await page.addInitScript(() => localStorage.setItem("axiom.language", "zh"));
-      if (terms && "board" in terms) await page.clock.setFixedTime(boardNow);
+      if (terms && "board" in terms) await page.clock.setSystemTime(boardNow);
       const state = await adminSuite.prepare(page, shown);
       if (terms) "board" in terms ? terms.board(state as AdminState, demo) : terms(state);
       await shown.open(page);

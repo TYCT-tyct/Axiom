@@ -136,7 +136,8 @@ export default {
     enroll: {
       title: "先开启两步验证",
       description: "这里的操作都需要两步验证。用验证器 App 设置一次，之后登录时输入它的验证码。",
-      start: "开启两步验证",
+      code: "验证器上显示的 6 位数字",
+      bind: "绑定",
     },
   },
   security: {

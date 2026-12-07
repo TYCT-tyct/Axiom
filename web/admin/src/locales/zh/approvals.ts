@@ -20,7 +20,7 @@ export default {
     waitingAtLeast_other: "待审批 至少 {{count}}",
     waitingUnknown: "待审批",
     agentState: {
-      active: "运营 agent 运行中，最近一次请求",
+      active: "运营 agent，最近一次请求 {{at}}",
       neverUsed: "运营 agent，还没有发过请求",
       none: "运营 agent 没有可用的凭证",
       failed: "运营 agent 的状态读不到",

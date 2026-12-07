@@ -21,7 +21,7 @@ export default {
     waitingAtLeast_other: "Waiting at least {{count}}",
     waitingUnknown: "Waiting",
     agentState: {
-      active: "Operations agent running, last request",
+      active: "Operations agent, last request {{at}}",
       neverUsed: "Operations agent, no request yet",
       none: "The operations agent has no credential it can use",
       failed: "The operations agent's state could not be read",
