@@ -276,29 +276,36 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
       const region = ruling[side];
       return region && "canvas" in region ? [region.canvas] : [];
     });
-  // Both sides unblanked, beside the comparison's shots, for people to look at side by side (the gallery): taken first, so
-  // a ruling that no longer matches still fails the scene but never costs its pictures.
+  // Both sides unblanked, beside the comparison's shots, for people to look at side by side (the gallery). A shot pauses
+  // frames and freezes motion, so the rulings are measured first; the shots are taken in `finally`, so a ruling that no
+  // longer matches still fails the scene but never costs its pictures.
   const shots = dirname(info.snapshotPath(key, "board.png"));
   mkdirSync(shots, { recursive: true });
-  writeFileSync(join(shots, "board-raw.png"), await shot(board, [], canvases("board")));
-  writeFileSync(join(shots, "page-raw.png"), await shot(page, [], canvases("page")));
-  for (const ruling of scene.filter((ruling) => ruling.columns)) await alignColumns(board, page, ruling);
-  for (const ruling of scene) {
-    const sides = [await rects(board, ruling, "board"), await rects(page, ruling, "page")] as const;
-    blanks.push(...sides[0], ...sides[1]);
-    const boxes = [...sides[0], ...sides[1], ...(await canvasRects(board, ruling, "board"))];
-    boxes.push(...(await canvasRects(page, ruling, "page")));
-    excused.push(...boxes);
-    if (!ruling.wide) blanked.push(...sides[0], ...sides[1]);
-    const share = covered(boxes, width, height);
-    if (share > maxRulingShare && !ruling.wide) {
-      overCap.push(`${(share * 100).toFixed(1)}% ${ruling.basis}`);
-      faults.push(
-        `ruling "${ruling.basis}" excuses ${(share * 100).toFixed(1)}% of the viewport, over the ${maxRulingShare * 100}% one ruling may: narrow it, give the mock the board's data, or say where the region is compared instead (wide)`,
-      );
+  try {
+    await measure();
+  } finally {
+    writeFileSync(join(shots, "board-raw.png"), await shot(board, [], canvases("board")));
+    writeFileSync(join(shots, "page-raw.png"), await shot(page, [], canvases("page")));
+  }
+  async function measure() {
+    for (const ruling of scene.filter((ruling) => ruling.columns)) await alignColumns(board, page, ruling);
+    for (const ruling of scene) {
+      const sides = [await rects(board, ruling, "board"), await rects(page, ruling, "page")] as const;
+      blanks.push(...sides[0], ...sides[1]);
+      const boxes = [...sides[0], ...sides[1], ...(await canvasRects(board, ruling, "board"))];
+      boxes.push(...(await canvasRects(page, ruling, "page")));
+      excused.push(...boxes);
+      if (!ruling.wide) blanked.push(...sides[0], ...sides[1]);
+      const share = covered(boxes, width, height);
+      if (share > maxRulingShare && !ruling.wide) {
+        overCap.push(`${(share * 100).toFixed(1)}% ${ruling.basis}`);
+        faults.push(
+          `ruling "${ruling.basis}" excuses ${(share * 100).toFixed(1)}% of the viewport, over the ${maxRulingShare * 100}% one ruling may: narrow it, give the mock the board's data, or say where the region is compared instead (wide)`,
+        );
+      }
+      const away = ruling.glyphs && moved(ruling, sides, width, height);
+      if (away) faults.push(away);
     }
-    const away = ruling.glyphs && moved(ruling, sides, width, height);
-    if (away) faults.push(away);
   }
   const reference = await shot(board, blanks, canvases("board"));
   const actual = await shot(page, blanks, canvases("page"));
