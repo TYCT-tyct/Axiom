@@ -32,6 +32,7 @@ export default function Users() {
   const Current = tabs[path] ?? UsersTab;
   return (
     <PageBody
+      route="users"
       title={t("shell.nav.users")}
       tabs={
         <RouteTabs

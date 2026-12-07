@@ -189,4 +189,41 @@ export const keptPages: Kept[] = [
     "pages/alert-configuration.tsx exposes this cross-page action as a router link with an href, including native link navigation.",
     "缺少按钮「查看告警」",
   ),
+  ...excuse(
+    "users:users",
+    "doc",
+    "docs/frontend.md「后台外壳」 appends cursor pages on demand.",
+    "多出按钮「加载更多」",
+  ),
+  ...excuse(
+    "users:accts",
+    "doc",
+    "docs/frontend.md「后台外壳」 appends cursor pages on demand.",
+    "多出按钮「加载更多」",
+  ),
+  ...excuse(
+    "users:grants",
+    "doc",
+    "docs/frontend.md「后台外壳」 appends cursor pages on demand.",
+    "多出按钮「加载更多」",
+  ),
+  ...excuse(
+    "users:grants",
+    "board-error",
+    "docs/frontend.md「后台用户/支付」 follows the built-in grants. The viewer role cannot read the audit log.",
+    "缺少列「只读审计」",
+    "多出列「只读」",
+  ),
+  ...excuse(
+    "users:grants",
+    "doc",
+    "docs/frontend.md「后台用户/支付」 reserves new grants for the CLI. Operators can restore and revoke existing grants in the drawer.",
+    "缺少按钮「授予角色」",
+  ),
+  ...excuse(
+    "users:tiers",
+    "kept",
+    "users/tiers-tab.tsx allows a non-default enabled tier to become the default or to be retired.",
+    ...extra("按钮", "设为默认", "停用"),
+  ),
 ];

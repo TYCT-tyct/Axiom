@@ -1,6 +1,6 @@
-import { Card, Table, Tick } from "@axiom/ui";
+import { AdminCard as Card, DataTable } from "@axiom/boards/ds";
+import { Tick } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
-import s from "./role-matrix.module.css";
 
 // What each built-in platform role may do, as the baseline migration of the accounts module gives them
 // (internal/accounts/migrations/00049_baseline.sql, the rows of accounts.roles): the permission names each role holds.
@@ -54,31 +54,21 @@ export const holds = (role: Role, needs: readonly string[]) =>
 export function RoleMatrix() {
   const { t } = useTranslation();
   return (
-    <Card title={t("users.roles.matrixTitle")} layout="flush">
-      <Table label={t("users.roles.matrixTitle")}>
-        <thead>
-          <tr>
-            <th />
-            {columns.map((role) => (
-              <th key={role} className={s.role}>
-                {t(`users.roles.names.${role}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {capabilities.map((capability) => (
-            <tr key={capability.key}>
-              <td className={s.capability}>{t(`users.roles.can.${capability.key}`)}</td>
-              {columns.map((role) => (
-                <td key={role} className={s.role}>
-                  {holds(role, capability.needs) ? <Tick label={t("users.roles.yes")} /> : null}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </Table>
+    <Card title={t("users.roles.matrixTitle")} layout="table">
+      <DataTable<(typeof capabilities)[number]>
+        label={t("users.roles.matrixTitle")}
+        rows={capabilities}
+        rowKey={(capability) => capability.key}
+        columns={[
+          { key: "capability", header: "", cell: (capability) => t(`users.roles.can.${capability.key}`) },
+          ...columns.map((role) => ({
+            key: role,
+            header: t(`users.roles.names.${role}`),
+            cell: (capability: (typeof capabilities)[number]) =>
+              holds(role, capability.needs) ? <Tick label={t("users.roles.yes")} /> : null,
+          })),
+        ]}
+      />
     </Card>
   );
 }
