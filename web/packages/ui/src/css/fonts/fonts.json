@@ -88,9 +88,9 @@
         {
           "file": "axiom-cjk-400.2a493759.woff2",
           "pages": ["site/home"],
-          "bytes": 16020,
-          "sha256": "cdc93f8b5138eeb135c0b2b2961b5880d48e3c0b99ce284ceec1e4f19b8217d1",
-          "chars": "万且么之云交什代令估例假健元免具兼准几凭列办厂参口叫各向吗含听周响哪喂围国图大奇官宜家少尽屏布幅康张往快怎性情想感懂扣拦拿挑损据掉提敏整架样楚止浮涨清游源演潜热片率白百票种笔筛类累组终给编考耗背花范表规详说谁谢身转较辑钱锁音高鱼鲨鲸"
+          "bytes": 15220,
+          "sha256": "12f3820458445aac87d28ccd54ca91546a3c2ae982f0d3721a1d4650ca681602",
+          "chars": "万且么之云交什代令估例假健元免具兼准几凭列办厂参口叫各向吗含听周响哪喂围国图大奇官宜家少尽屏布幅康张往快怎性情想懂扣拦拿挑据掉提整架样楚止浮涨清游源演潜热片率白百票种笔筛类累组终给编考耗背花范表规详说谁谢身转辑钱锁音高鱼鲨鲸"
         },
         {
           "file": "axiom-cjk-400.1db2ecd4.woff2",
@@ -180,6 +180,7 @@
         "console/pages/orders",
         "console/pages/overview",
         "console/pages/plugins",
+        "console/pages/preferences",
         "console/pages/provider-keys",
         "console/pages/receipt",
         "console/pages/redeem",
@@ -196,7 +197,7 @@
       "absent": "",
       "files": [
         {
-          "file": "axiom-cjk-console-400.71286f9a.woff2",
+          "file": "axiom-cjk-console-400.c6298bc2.woff2",
           "pages": [
             "console/pages/balance",
             "console/pages/call",
@@ -210,6 +211,7 @@
             "console/pages/orders",
             "console/pages/overview",
             "console/pages/plugins",
+            "console/pages/preferences",
             "console/pages/provider-keys",
             "console/pages/receipt",
             "console/pages/redeem",
@@ -221,90 +223,103 @@
             "console/pages/usage",
             "console/pages/workspaces"
           ],
-          "bytes": 63140,
-          "sha256": "7f9d8c8327580f36e3c105a4251f918b591a62b8ad26d8964a081f0ecbf46c99",
-          "chars": "、。「」一三上下不与两个中串为主么之也了事二于五些产人什今仍从他付代以们件价任份优会似位低体何余作你使例供侧便保信修候值偏做停像允充先免兑入全公共关其具内册再写冲决况准减出分切列则刚创删别到制刷刻前功加务动助包化匹区升单印即厂原去发取受变口另只可台右号合同名后向否吧含启告员周命和品响哪售商器四回因团图在地址均型域填境处备复外多够大天太失头套好如始子字存它安完定实客容密对导将小少尚尝就展工左己已币带帮常平年并序应底废度建开异式弱当录影待得必志态怎总恢息情意成我或户所手才打扣执扫找把护报拒择持指按换据掉排接控描提插搜摘撤操支收改放政效数整文料断新方无日旧早时明昨是显暂更最月有服期未末本机权束条来构林果查标栏校格档检概榜模次款止正步段每比水求汇没泄法注活流浅测浏消深清源点照版状独率环现理生用由申留疑登的目直看知码确示私种秒称移稍空突窗立站端符第等答策筛简算管箱类系索繁约级线组细经绑结给络绝统续维编网置者耗联能自航色节花英获行表被要见观览角解言计订认让议记许设证评诉试话询该语误请读调负责败账费资走起超足跟路跳转载较辑输达过近返还这进远连退送适选通速邀那邮部都配醒里重量金钥链销错键长闭问间阅队附际限除随隐需露面页项顺须预频题额餐首马验高默（），：；？"
+          "bytes": 62812,
+          "sha256": "5198ad02c3beb3366e8fb8a21f84e218f6d3643e3fb460a4cd9f798cccc936f3",
+          "chars": "、。「」一三上下不与两个中串为主么之也了事二于五些产人什仅今仍从他付代以们件价任份优会似位低体何余作你使例供侧便保信修候值偏做停允充先免兑入全公共关其具内册再写冲决准减出分切列则刚创删别到制刷刻前剩功加务动助包匹区升单印即厂原去及发取受变口另只可台号各合同名后向否吧含启告员周命和品响哪售商器四回因团图在地址均型域填处备复外多够大天太失头套好如始子字存它安完定宜实客容密对导将小少尚尝就展工己已币带帮常平年并序应底废度建开异式弱当录影待得必志态总恢息意成我或户所手才打扣执扫找把护报拒择持指按换据掉排接控描提插搜摘撤操支收改放政效数整文料断新方无日旧早时明昨是显暂更最月有服期未末本机权束条来构林果查标栏校格档检概榜模次款正步段每比水求汇没泄法注活流浅测浏消深清源点照片版状率现理生用由申留疑登的目直相看真着知码确示私种秒称移稍空突窗立站端符第等策简算管箱类精系索繁级线组细经绑结给络绝统维编网置者耗联能自致航色节花英获行表被要见观览角解言计订认让议记许设证评诉试话询该语误请读调负责败账货费资赠走起超足跟路跳转载较辑输达过近返还这进远连退送适选通速邀那邮部都配醒里重量金钥钱链销错键长闭问间阅队附限除随隐需露面页项顺须预频题额餐首马验高默（），：；？"
         },
         {
-          "file": "axiom-cjk-console-400.e775ffa4.woff2",
+          "file": "axiom-cjk-console-400.0c41e94e.woff2",
           "pages": [
             "console/pages/balance",
-            "console/pages/models",
-            "console/pages/notifications",
+            "console/pages/keys",
+            "console/pages/management-keys",
             "console/pages/orders",
-            "console/pages/provider-keys",
+            "console/pages/plugins",
             "console/pages/routing-presets",
-            "console/pages/security",
-            "console/pages/settings",
-            "console/pages/statement",
             "console/pages/workspaces"
           ],
-          "bytes": 4640,
-          "sha256": "18a0cdb177867b17d6c0bb7260eb5afcb21d78f3799466efd5118dd0a05a0a27",
-          "chars": "净剩及各增封州径抹杭某样框海然片相着累终继翻致视钱"
+          "bytes": 3752,
+          "sha256": "1f72ffb790a706ba686b11928740b1d1f1e9c70e981c3f14a26bc8ac50c8c526",
+          "chars": "严亿吊善境妥宽形普框沿独环白答约缀署脚身钟际"
         },
         {
-          "file": "axiom-cjk-console-400.30c307db.woff2",
+          "file": "axiom-cjk-console-400.083316dc.woff2",
           "pages": [
             "console/pages/balance",
-            "console/pages/notifications",
             "console/pages/orders",
             "console/pages/receipt",
             "console/pages/redeem",
+            "console/pages/routing-presets",
             "console/pages/statement"
           ],
-          "bytes": 6524,
-          "sha256": "cd371ddcb41199985dedd7101f377eb541ab489b6a64ce2951e917d4bafafb94",
-          "chars": "九买交仓但依冻司固宝审尾幂库微批故核桐永渠王珂破票税笔访谁财货购赠跌途道钮阈陈障雨非"
+          "bytes": 5624,
+          "sha256": "2b225011efa1fc73a04c5229027ca1520889fc6cb30c4546879edf47d372471a",
+          "chars": "九买交但依冻司固增宝审尾幂微批核桐永渠王珂票税笔累继续谁财购途道钮陈雨"
         },
         {
-          "file": "axiom-cjk-console-400.e2ebac00.woff2",
+          "file": "axiom-cjk-console-400.7c243dc4.woff2",
           "pages": [
             "console/pages/call",
             "console/pages/calls",
+            "console/pages/keys",
             "console/pages/models",
-            "console/pages/notifications",
+            "console/pages/overview",
             "console/pages/provider-keys",
             "console/pages/request-presets",
             "console/pages/routing-presets",
             "console/pages/security",
             "console/pages/usage"
           ],
-          "bytes": 5548,
-          "sha256": "40436c5cc058b0cf3011e84c50fef9f4fe084f7fc4eab0f011675dfa3e52e140",
-          "chars": "万义仅六划占参围官宜属张快性拆替此母添游百真短稳精缓缩至范衡规识详跃"
+          "bytes": 4908,
+          "sha256": "8ad15949246e72308a36b9ccb7a01b1da04a73cad8d4e489d7bcab2a3305a0ed",
+          "chars": "万义六况划化占参右属左张快怎性情替止此母添游百筛缓至衡规识详跃"
         },
         {
-          "file": "axiom-cjk-console-400.5487ad13.woff2",
-          "pages": ["console/pages/call", "console/pages/calls", "console/pages/security", "console/pages/settings"],
-          "bytes": 5756,
-          "sha256": "35b0fee024779e8e6947eb5cad646ce5ef9a1c0a2b9c4f5bd47c3d984d5f82c6",
-          "chars": "　予估凑击判十吗家屉屏弃归忽慢截抽枚欠气滤焦电界略矮程紧纹脑舍舒菜藏释顶"
-        },
-        {
-          "file": "axiom-cjk-console-400.84277280.woff2",
+          "file": "axiom-cjk-console-400.823175d9.woff2",
           "pages": [
-            "console/pages/keys",
-            "console/pages/management-keys",
-            "console/pages/routing-presets",
-            "console/pages/workspaces"
-          ],
-          "bytes": 8076,
-          "sha256": "2dbdd92691b3de325dfe229829c058258b614b36c6951e357a01e558a070d10c",
-          "chars": "严久亿伪几副办勾匙卡吊吐吞善块妥宽层延形括挑普沿滑灰牌珀琥白盾粉紫红练绩绿缀署脚营落蓝训说质身运迟钟锁青靠颜"
-        },
-        {
-          "file": "axiom-cjk-console-400.309d2366.woff2",
-          "pages": [
-            "console/pages/models",
-            "console/pages/observe",
-            "console/pages/plugins",
+            "console/pages/call",
+            "console/pages/calls",
             "console/pages/request-presets",
             "console/pages/usage"
           ],
-          "bytes": 6156,
-          "sha256": "cda0fa76827c46d93e388002198c7d371aa393b6d041325373c3c889608df274",
-          "chars": "储八力匿历句史基布引弹扩推擎晚析柱横润温物画监盖省础离纲补警词象跑车边隔静音骤齐"
+          "bytes": 5764,
+          "sha256": "2bfe232b394aed4af6503317be658755b6d84852f99debbcb5f0f2dba01ada5f",
+          "chars": "　估八判十历句史围官家屉归忽慢截扩抽拆晚柱横气润滤物略省短程纲缩舍范补车边释齐"
+        },
+        {
+          "file": "axiom-cjk-console-400.38ff10bd.woff2",
+          "pages": [
+            "console/pages/models",
+            "console/pages/observe",
+            "console/pages/preferences",
+            "console/pages/provider-keys",
+            "console/pages/request-presets",
+            "console/pages/settings"
+          ],
+          "bytes": 5504,
+          "sha256": "f10a67882e0d538e012456bd9200ffa6d74f17a6fb0425bed4bfbe270b0b117a",
+          "chars": "予储凑力匿国基封布弃引弹径抹推擎析某欠温监础稳紧舒菜警词象静音顶骤"
+        },
+        {
+          "file": "axiom-cjk-console-400.52230d5f.woff2",
+          "pages": [
+            "console/pages/notifications",
+            "console/pages/plugins",
+            "console/pages/preferences",
+            "console/pages/security",
+            "console/pages/settings",
+            "console/pages/statement"
+          ],
+          "bytes": 5084,
+          "sha256": "718a948a48b10c10138a365f39779c279914023b2a15ea501226262a611341b4",
+          "chars": "仓像净击吗州库杭枚样海焦然电画盖破离纹终翻脑视跌跑阈隔非"
+        },
+        {
+          "file": "axiom-cjk-console-400.21be0bbd.woff2",
+          "pages": ["console/pages/routing-presets", "console/pages/workspaces"],
+          "bytes": 6104,
+          "sha256": "09f562b6da347690396a98498db60f2275fc9f86f9bfbf1fe7f9b8d687201ff2",
+          "chars": "久伪几副办勾匙卡吐吞块层延括挑滑灰牌珀琥盾粉紫红练绩绿营落蓝训说质运迟锁青颜"
         }
       ]
     },
@@ -399,28 +414,33 @@
             "admin/pages/users",
             "admin/palette-host"
           ],
-          "bytes": 50340,
-          "sha256": "aec6afef179313a3b5eebcf4be29896c9d3c1d3e370c5af9ba2650ecd3926d1c",
-          "chars": "、。「」一三上下不与两个中串为主么之也了予事二于些交人什仍从他付代以仪们件价任份会位何作你使例便保修值做停允充先兑入全公关其内册再写冲决出分切则刚删别到制刷刻前剩功加务动助区单印原发取受口另只可台号合同名后吧启告员和品商器回因圈在型域填处备复外多太失套如字存它完定审容密对导尝就展工差己已带帮常平年并应废度建开异式弱当录待律得志态恢意成我或户手打扫批找把护报择持按换授掉排接控描提插搜操支收改放政效数文断新方无日旧时明是显暂更最月有服期未本机权条来析果查校格框档检模次款正步每水求汇没法注流浅浏消深清游源点版牌状率现班理生用由申略登的监盘目直看码示私秒称移稍突立站符第等策筛管箱类系索繁级经绑结给络统继续维编网置者联能自航色节获菜营行表被要见观规览角解言警订认让记许设证词试话该语误说请读谁调象负责败账资走起超跟路跳转载输边达过运返还这进连退选通邀邮部都配里重量金钟钥链销错键长闭问间阅附限除随隐需面页项预频题额餐首马验默（），：；"
+          "bytes": 50460,
+          "sha256": "6974cc2020511897f053b01897d2c8794d0aed668fd965abc54ba0de4b21c518",
+          "chars": "　、。「」一三上下不与两个中串为主么之也了予事二于些交人什仍从他付代以仪们件价任份会位何作你使例便保修值做停允充先兑入全公关其内册再写冲决出分切则刚删别到制刷刻前剩功加务动助区单印原发取受口另只可台号合同名后吧启告员和品商器回因圈在型域填处备复外多太失套如字存它完定审容密对导尝就展工差己已带帮常平年并应废度建开异式弱当录待律得志态恢意成我或户手打扫批找把护报择持按换授掉排接控描提插搜操支收改放政效数文断新方无日旧时明是显暂更最月有服期未本机权条来析果查校格框档检模次款正步每水求汇没法注流浅浏消深清游源点版牌状率现班理生用由申略登的监盘目直看码示私秒称移稍突立站符第等策筛管箱类系索繁级经绑结给络统继续维编网置者联能自航色节获菜营行表被要见观规览角解言警订认让记许设证词试话该语误说请读谁调象负责败账资走起超跟路跳身转载输边达过运返还这进连退选通邀邮部都配里重量金钟钥链销错键长闭问间阅附限除随隐需面页项预频题额餐首马验默（），：；"
         },
         {
-          "file": "axiom-cjk-admin-400.d1e1bc73.woff2",
+          "file": "axiom-cjk-admin-400.c840560d.woff2",
           "pages": [
             "admin/auth/mfa",
+            "admin/egress/page",
+            "admin/pages/announcements",
             "admin/pages/approval",
             "admin/pages/approvals",
+            "admin/pages/calls",
             "admin/pages/models",
             "admin/pages/pricing",
             "admin/pages/rate-limits",
             "admin/pages/routing",
+            "admin/pages/settings-agent",
+            "admin/pages/settings-site",
             "admin/pages/subscriptions",
             "admin/pages/supplier",
             "admin/pages/suppliers",
             "admin/pages/users"
           ],
-          "bytes": 6148,
-          "sha256": "0fec92f30ec130a1d230975533f14ec182ad206a2160897f7fdb0d4ff8e2cf8b",
-          "chars": "万乘亿今但具化十参及叫图声家层属张弹形快折搬摘族架某涉片独础稿缺群考而草赠跑速遍音"
+          "bytes": 8556,
+          "sha256": "2dfa3fbaf30009ba284db9e4cc3924570e82de26a77c694709b0e6ca51f24d84",
+          "chars": "万乘今但依元具冒划勾化匹十协厂及叫各命国图声子官家层属延张弹形快急总折括搬摘族架某片独真础稿精紧缺群而草赠足跑适逗速遍隧音"
         },
         {
           "file": "axiom-cjk-admin-400.1bb0a09a.woff2",
@@ -456,77 +476,89 @@
             "admin/pages/users",
             "admin/palette-host"
           ],
-          "bytes": 25448,
-          "sha256": "dd205fb6d6d61c40d8525c30bcee940a482da2f28ab202942b13196f638320f1",
-          "chars": "且东丢严久义书令优低住余供信倍候偏六共冻准几凭列创判利办勾包匹占即厂去变句各向否含命响哪售团围固地址均增大天头好始子安实宽封小少尚币布序底弃弄强归影微必怎性总息情所才扣执承担拒拦指据探推撤故整早替束松标样核案楚止此段母比毛沿泄波测涨添渠满然照留白百盖相真着知短确离种空窗端笔答签算纹线组绝缓翻脚至致花范荐落补西覆触计识诉询详质费越足跌轮较近送逐道那醒钮钱锁队际险隔障难露青靠顺须风驳高"
+          "bytes": 20740,
+          "sha256": "733885fa72f50cce464b496f278eb49b3e7b84440e490714f75810b80298f3e1",
+          "chars": "且东丢严义令优低住余供信倍偏共况冻准凭列创判利办包占即历去参变句史向否含响哪售唯团围固地址基增大天头好始实宽小少尚币布序底弃弄归影必怎性息情所才扣执拒指据推撤故整早束松板标样核案楚止此段母比毛沿添渠满然照留白百盖相着知确种空窗端笔答签算累线组绝缓考至致花范落西覆计议识诉详费跌较近送途道那钱锁队际险障非靠顺须风驳高"
         },
         {
-          "file": "axiom-cjk-admin-400.f48d8147.woff2",
+          "file": "axiom-cjk-admin-400.39387b38.woff2",
           "pages": [
             "admin/egress/page",
             "admin/pages/alert-configuration",
-            "admin/pages/calls",
+            "admin/pages/announcements",
             "admin/pages/legal-documents",
-            "admin/pages/me",
             "admin/pages/plugins",
+            "admin/pages/pricing",
+            "admin/pages/rate-limits",
             "admin/pages/routing",
+            "admin/pages/settings-agent",
+            "admin/pages/settings-gateway",
+            "admin/pages/settings-limits",
+            "admin/pages/settings-mail",
+            "admin/pages/settings-payments",
+            "admin/pages/settings-registration",
+            "admin/pages/settings-sessions",
             "admin/pages/settings-sign-in",
             "admin/pages/settings-site",
             "admin/pages/supplier",
             "admin/pages/suppliers",
-            "admin/pages/users"
+            "admin/palette-host"
           ],
-          "bytes": 5424,
-          "sha256": "288157728f7ca87e6d1fccfdcf0d3538a4984c9e5105407200148260bfd899e3",
-          "chars": "业企伪健像元冒升协姓客库康引括概毫精素红织耗英财跃踪身辑追适阈隧飞"
+          "bytes": 8128,
+          "sha256": "e84df1a95fc12a3f5cfa2c06ab9aa6e3fc2fcb078ebbc959229bf931d8cfa837",
+          "chars": "久候像六几升卖均安封局幅引强截承担拦探擎普替泄波测涨电短破离约纹翻脑脚荐补触访询质轮辑逐醒钮隔难露青"
         },
         {
-          "file": "axiom-cjk-admin-400.4ed8c191.woff2",
+          "file": "axiom-cjk-admin-400.75de5943.woff2",
           "pages": [
-            "admin/egress/page",
+            "admin/pages/alert-configuration",
+            "admin/pages/alert-events",
+            "admin/pages/orders",
+            "admin/pages/plugins",
+            "admin/pages/settings-mail",
+            "admin/pages/settings-payments",
+            "admin/pages/settings-site"
+          ],
+          "bytes": 4388,
+          "sha256": "114b25fd758aa0893d9ead379a3ebb1659aa3007beeb645e0217b6662f7bea08",
+          "chars": "业书企净凌境宝微恰想懂料易晨材环程素装裸译越阈飞"
+        },
+        {
+          "file": "axiom-cjk-admin-400.e2c8935c.woff2",
+          "pages": [
             "admin/pages/announcements",
             "admin/pages/approval",
             "admin/pages/approvals",
             "admin/pages/audit",
-            "admin/pages/calls",
-            "admin/pages/models",
+            "admin/pages/legal-documents",
+            "admin/pages/me",
             "admin/pages/orders",
             "admin/pages/plugins",
-            "admin/pages/pricing",
             "admin/pages/redeem-codes",
-            "admin/pages/routing",
             "admin/pages/settings-agent",
             "admin/pages/settings-registration",
+            "admin/pages/settings-sign-in",
             "admin/pages/subscriptions",
-            "admin/pages/supplier",
-            "admin/pages/suppliers",
             "admin/pages/users"
           ],
-          "bytes": 7360,
-          "sha256": "ab052f366c9500ee99c6572d1750ae5dd4824766fbf80f456069054c60dffb70",
-          "chars": "买仅依况净凌减划卖历史吊周唯国块基官将幅延急旁易晚晨板横永活硬粘紧累细背议论访贴途逗释银防零非顶"
+          "bytes": 4576,
+          "sha256": "d1a8ffd435dcd059197fa7cd694b149596f2083224378bab38e90446d86f9bd5",
+          "chars": "买亿仅体减吊周块姓客将晚横永活涉硬简细论财跃释银防零顶"
         },
         {
-          "file": "axiom-cjk-admin-400.6e6e9471.woff2",
+          "file": "axiom-cjk-admin-400.9229870f.woff2",
           "pages": [
-            "admin/pages/alert-events",
+            "admin/pages/calls",
             "admin/pages/plugins",
             "admin/pages/pricing",
             "admin/pages/redeem-codes",
             "admin/pages/routing",
-            "admin/pages/settings-mail",
-            "admin/pages/settings-payments"
+            "admin/pages/supplier",
+            "admin/pages/suppliers"
           ],
-          "bytes": 6768,
-          "sha256": "743673221bfb1f504af0521a495fbed402641c0b5bd971ba23fde167ea78eddd",
-          "chars": "专五产免初吐吞境央宝尾局恰想挑擎料普材欧洲环程章练终绕绩缀胜腾衡装裸训译豁货迁迟"
-        },
-        {
-          "file": "axiom-cjk-admin-400.e88c1b95.woff2",
-          "pages": ["admin/pages/supplier", "admin/pages/suppliers"],
-          "bytes": 5584,
-          "sha256": "d83cbf4e3c9095d103f435e8b856781e263b8051f5f70534879e4821386774a0",
-          "chars": "亏云互享估兼冷半却又四坏堆够宜射尽径很忙忽戒拿映末滑熔猜盾眼矛窄纠约绪署美般？"
+          "bytes": 11148,
+          "sha256": "89177520ba893798439294b140494f8a3e2ff8d1c1676f0dcc0e6ea2ef36e288",
+          "chars": "专亏云互五产享伪估健免兼冷初半却又吐吞四坏堆够央奏宜射尽尾库康径很忙忽戒拿挑旁映末概欧毫洲滑熔猜盾眼矛窄粘纠红练织终绩绪缀署美耗胜腾般英衡训豁货贴踪迁迟追？"
         }
       ]
     },
