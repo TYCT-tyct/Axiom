@@ -416,14 +416,6 @@ function useCallsColumns(): Columns<Call> {
     model,
     { key: "plugins", header: t("calls.col.plugins"), from: "lg", cell: (call) => <PluginRuns call={call} /> },
     {
-      key: "latency",
-      header: t("calls.col.latency"),
-      align: "end",
-      from: "lg",
-      sort: (call) => call.latency_ms,
-      cell: (call) => (call.latency_ms === undefined ? "—" : t("calls.ms", { ms: format.number(call.latency_ms) })),
-    },
-    {
       key: "price",
       header: t("calls.col.price"),
       align: "end",

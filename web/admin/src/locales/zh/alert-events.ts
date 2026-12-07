@@ -4,6 +4,8 @@ export default {
   unit: "条",
   search: "搜索告警",
   filters: { all: "全部", open: "未解决", resolved: "已解决" },
+  rule: "规则",
+  value: "当时的值",
   alert: "告警",
   sent: "通知",
   open: "未解决",

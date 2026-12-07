@@ -168,7 +168,7 @@ function sent(t: TFunction, receipts: readonly Receipt[] | undefined) {
 }
 
 // The design's columns: the alert and what it is about, when it fired, its notifications, and whether it is resolved, an
-// open one in medium weight. Its reading and its rule (当时的值, 规则) are not in an AlertEvent.
+// open one in medium weight.
 function alertColumns(t: TFunction, titled: (event: Event) => string): Columns<Event> {
   return [
     {
@@ -177,6 +177,16 @@ function alertColumns(t: TFunction, titled: (event: Event) => string): Columns<E
       cell: (event) => (
         <Named name={titled(event)} sub={event.key} lead={<StatusDot tone={toneOf(event)}>{null}</StatusDot>} />
       ),
+    },
+    { key: "value", header: t("alertEvents.value"), from: "sm", cell: (event) => event.fields?.value ?? "—" },
+    {
+      key: "rule",
+      header: t("alertEvents.rule"),
+      from: "lg",
+      cell: (event) =>
+        [...new Set(event.receipts?.flatMap((receipt) => (receipt.rule_id ? [receipt.rule_id] : [])))].join(
+          t("alertEvents.join"),
+        ) || "—",
     },
     {
       key: "fired",
