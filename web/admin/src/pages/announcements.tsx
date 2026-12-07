@@ -24,7 +24,7 @@ import { useDuration } from "../durations";
 import { useEveryPage } from "../every-page";
 import en from "../locales/en/announcements";
 import zh from "../locales/zh/announcements";
-import { Actions, Code, SubLine } from "../parts";
+import { Code, SubLine } from "../parts";
 import { notBuilt } from "../plugins";
 import { SiteContentPage } from "../site-content-page";
 
@@ -39,11 +39,22 @@ const tones = { scheduled: "warn", showing: "ok", ended: "neutral", withdrawn: "
 // that is showing or waiting.
 type Edit = { kind: "publish"; copy?: Item } | { kind: "withdraw"; row: Item } | { kind: "lookup" };
 
+// 发布公告 sits in the page's head, as the board draws it, so the page holds which dialog is open; the head shows it only
+// to whom the page shows (SiteContentPage), and its dialog opens once the site is read.
 export default function Announcements() {
   const { t } = useTranslation();
+  const [edit, setEdit] = useState<Edit>();
   return (
-    <SiteContentPage route="ann" title={t("shell.nav.announcements")}>
-      {(siteId) => <Current siteId={siteId} />}
+    <SiteContentPage
+      route="ann"
+      title={t("shell.nav.announcements")}
+      actions={
+        <ActionButton variant="pri" icon="plus" onClick={() => setEdit({ kind: "publish" })}>
+          {t("announcements.publish")}
+        </ActionButton>
+      }
+    >
+      {(siteId) => <Current siteId={siteId} edit={edit} setEdit={setEdit} />}
     </SiteContentPage>
   );
 }
@@ -51,19 +62,20 @@ export default function Announcements() {
 // The announcements of the site: what its users see now, and all of them (adPg_ann in admin_pages_d.js). A node that has
 // no list yet (501) shows the page as it is before any announcement: publishing still works. What the board also draws
 // (type, where and to whom it shows, who has read it, mail) the contract has no field for, so it is not drawn.
-function Current({ siteId }: { siteId: string }) {
+function Current({
+  siteId,
+  edit,
+  setEdit,
+}: {
+  siteId: string;
+  edit: Edit | undefined;
+  setEdit: (edit: Edit | undefined) => void;
+}) {
   const { t } = useTranslation();
   const { list, live, queued, now, rows, known } = useAnnouncements(siteId);
-  const [edit, setEdit] = useState<Edit>();
-  const publish = (
-    <ActionButton variant="pri" icon="plus" onClick={() => setEdit({ kind: "publish" })}>
-      {t("announcements.publish")}
-    </ActionButton>
-  );
   const none = <EmptyState title={t("announcements.empty.title")}>{t("announcements.empty.body")}</EmptyState>;
   return (
     <>
-      {list.isSuccess || notBuilt(list.error) ? <Actions>{publish}</Actions> : null}
       {notBuilt(list.error) ? (
         none
       ) : (
