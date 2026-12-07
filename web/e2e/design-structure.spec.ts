@@ -97,6 +97,9 @@ for (const [view, { scene: shown, page: name, terms }] of compared) {
       if (terms) "board" in terms ? terms.board(state as AdminState, demo) : terms(state);
       await shown.open(page);
       await page.waitForLoadState("networkidle");
+      // A part that reads more than the page's first request draws its loading look (Skeleton, data-loading) until its
+      // answer arrives; reading the page then would compare the skeleton, so the check waits for every one to go.
+      await expect(page.locator("main [data-loading]")).toHaveCount(0, { timeout: 10_000 });
       actual = await pageOutline(page);
     } catch (error) {
       record(view, {
