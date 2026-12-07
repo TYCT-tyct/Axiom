@@ -203,7 +203,13 @@ export const adminPages: [string, string, Go | { page: string }, string, Terms?]
   ],
   ["admin audit", "audit", ["audit"], "admin/pages/audit", fromBoard(boardAudit)],
   ["admin calls", "calls", ["calls"], "admin/pages/calls", fromBoard(boardCalls)],
-  ["admin models", "models", ["models", { tab: "catalog" }], "admin/pages/models", fromBoard(boardCatalog)],
+  [
+    "admin models",
+    "models",
+    ["models", { tab: "catalog" }],
+    "admin/pages/models",
+    fromBoard(both(boardUpstreams, boardPrices)),
+  ],
   [
     "admin model-authors",
     "model-authors",
@@ -216,7 +222,7 @@ export const adminPages: [string, string, Go | { page: string }, string, Terms?]
     "routing-defaults",
     ["routing", { tab: "defaults" }],
     "admin/pages/routing",
-    fromBoard(boardRouting),
+    fromBoard(both(boardPresets, boardRouting)),
   ],
   ["admin plugins-web", "plugins-web", ["plugins", { tab: "web" }], "admin/pages/plugins", fromBoard(boardSearch)],
   ["admin plugins-file", "plugins-file", ["plugins", { tab: "file" }], "admin/pages/plugins", fromBoard(boardParser)],

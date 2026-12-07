@@ -131,7 +131,7 @@ export function PresetDialog({
   return (
     <ChangeDialog<PresetInput, Preset>
       operation={read ? `routing-preset:${read.id}` : `routing-preset:new:${layerName(layer)}`}
-      title={read ? t("routingPresets.editTitle", { name: read.name }) : t(`routingPresets.createTitle.${layer.scope}`)}
+      title={read ? t("routingPresets.editTitle", { name: read.name }) : t("routingPresets.newPreset")}
       action={read ? t("routingPresets.form.save") : t("routingPresets.form.create")}
       reload={read ? refill : undefined}
       explain={explain}
