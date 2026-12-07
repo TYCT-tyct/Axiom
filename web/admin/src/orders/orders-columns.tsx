@@ -17,7 +17,7 @@ export function ordersColumns(t: TFunction): Columns<Order> {
       cell: (order) => (
         <>
           <ShortId id={order.id} />
-          <SubLine>{[order.merchant_name, order.method].filter(Boolean).join(" · ")}</SubLine>
+          <SubLine>{order.merchant_name}</SubLine>
         </>
       ),
     },
@@ -28,6 +28,7 @@ export function ordersColumns(t: TFunction): Columns<Order> {
       cell: (order) => <ShortId id={order.account_id} />,
     },
     { key: "paid", header: t("orders.col.total"), align: "end", cell: (order) => <PaidAmount order={order} /> },
+    { key: "method", header: t("orders.col.method"), cell: (order) => order.method || "—" },
     {
       key: "credited",
       from: "lg",

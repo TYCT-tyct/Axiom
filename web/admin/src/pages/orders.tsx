@@ -47,6 +47,7 @@ export default function Orders() {
   const headed = path === "/orders/refunds" || path === "/orders/discrepancies";
   return (
     <PageBody
+      route="money"
       title={t("shell.nav.orders")}
       actions={headed ? <div ref={setSlot} className={s.slot} /> : undefined}
       tabs={
