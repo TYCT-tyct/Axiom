@@ -40,8 +40,10 @@ const fieldSelectors: Record<OutlineField, { board: string; page: string }> = {
 
 const squash = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
 
-// An element's own words: what a button inside it says is that button's label.
-function wordsOf(node: Element) {
+// An element's own words. A field's name carries its reset button, whose words are that button's label, so a field is
+// read without its buttons; a column's sort button is the header itself, so a column is read whole.
+function wordsOf(node: Element, field: OutlineField) {
+  if (field !== "fields") return node.textContent;
   const copy = node.cloneNode(true) as Element;
   for (const button of copy.querySelectorAll("button")) button.remove();
   return copy.textContent;
@@ -55,7 +57,7 @@ function outlineOf(root: ParentNode, side: "board" | "page"): Outline {
     // A choice's own words are its option, not a field.
     const nodes = field === "fields" ? seen.filter((node) => !node.closest("[role=radiogroup]")) : seen;
     // A setting's name carries its reset button; a lone "/" or a unit is no word of the screen.
-    const labels = nodes.map((node) => squash(wordsOf(node))).filter((label) => /\p{L}/u.test(label));
+    const labels = nodes.map((node) => squash(wordsOf(node, field))).filter((label) => /\p{L}/u.test(label));
     // A tab's count badge is data; a row's button repeats once per row.
     outline[field] = [
       ...new Set(field === "tabs" ? labels.map((label) => label.replace(/\s*\d[\d,.+]*$/, "")) : labels),
