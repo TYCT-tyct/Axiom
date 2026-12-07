@@ -11,6 +11,7 @@ import { openBoard } from "./design/board.ts";
 import { compare, comparePart } from "./design/compare.ts";
 import { fontsLoaded } from "./design/fonts.ts";
 import { partProofScript, renderPart } from "./design/part-proof.ts";
+import type { Ruling } from "./design/rulings.ts";
 import { rulings } from "./design/rulings.ts";
 import { boardObserversReady, type Stage, stagePaused } from "./design/stage.ts";
 
@@ -297,7 +298,7 @@ for (const region of regions) {
             await checkFragment(page, reference.page, render.fragment);
           } else {
             const key = `rendered-${region.board}-${region.name}-${width}-${colorScheme}`;
-            await checkPage(page, reference.page, region.board, key, info);
+            await checkPage(page, reference.page, region, key, info);
           }
           expect(errors).toEqual([]);
         } finally {
@@ -315,12 +316,26 @@ async function moveFrameOverlays(page: Page) {
   });
 }
 
-async function checkPage(page: Page, reference: Page, board: string, key: string, info: TestInfo) {
-  const shell = regions.find((entry) => entry.board === board && entry.name === "Shell");
+async function checkPage(page: Page, reference: Page, region: Region, key: string, info: TestInfo) {
+  const shell = regions.find((entry) => entry.board === region.board && entry.name === "Shell");
   await reference.addStyleTag({
     content: (shell?.omit ?? []).map((selector) => `${selector}{display:none!important}`).join("\n"),
   });
-  const result = await compare(reference, page, [], key, info);
+  // A named slot holds the page's own content (the bill's tabs are the console's), which the page's own scenes compare;
+  // the proof is of the region around it, so a slot drawn on both sides is left out of both.
+  const slots: Ruling[] = [];
+  for (const [name, selector] of Object.entries(region.slots ?? {})) {
+    if (name === "children") continue;
+    if ((await reference.locator(selector).count()) && (await page.locator(selector).count())) {
+      slots.push({
+        scene: key,
+        basis: `the ${name} slot is the page's content`,
+        board: { selector },
+        page: { selector },
+      });
+    }
+  }
+  const result = await compare(reference, page, slots, key, info);
   expect(result.error, `see ${result.diff ?? result.page}`).toBeUndefined();
 }
 
