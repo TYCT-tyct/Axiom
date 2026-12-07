@@ -1,18 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { DataTable } from "@axiom/boards/ds";
-import {
-  ActionButton,
-  Card,
-  EmptyState,
-  LinkButton,
-  Note,
-  Reminder,
-  Switch,
-  Text,
-  useFormat,
-  useSelection,
-} from "@axiom/ui";
+import { AdminCard, DataTable } from "@axiom/boards/ds";
+import { ActionButton, EmptyState, LinkButton, Note, Reminder, Switch, Text, useFormat, useSelection } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -82,8 +71,8 @@ function GroupTable({ detail }: { detail: SupplierView }) {
     paste: () => setOpen({ kind: "paste" }),
   });
   return (
-    <Card
-      layout="flush"
+    <AdminCard
+      layout="table"
       foot={t("upstream.groups.foot")}
       title={t("upstream.groups.title")}
       actions={
@@ -109,7 +98,7 @@ function GroupTable({ detail }: { detail: SupplierView }) {
       )}
       <GroupDialogs detail={detail} open={open} onClose={() => setOpen(null)} />
       {manage ? <GroupsPicked detail={detail} selection={selection} /> : null}
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -279,8 +268,8 @@ function LineTable({ detail }: { detail: SupplierView }) {
   const { byGroup } = useLines();
   const line = detail.groups.find((group) => group.selected);
   return (
-    <Card
-      layout="flush"
+    <AdminCard
+      layout="table"
       title={t("upstream.lines.title")}
       lede={t("upstream.lines.lede")}
       actions={line ? <EditCostRatio supplier={detail.supplier} ratio={line.ratio} /> : undefined}
@@ -331,7 +320,7 @@ function LineTable({ detail }: { detail: SupplierView }) {
           ]}
         />
       )}
-    </Card>
+    </AdminCard>
   );
 }
 

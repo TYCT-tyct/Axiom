@@ -157,16 +157,29 @@ test.describe("signing in", () => {
     const state = await mockAdmin(page);
     await page.goto("/models");
     await signIn(page, knownEmail);
-    await expect(h1(page, "先开启两步验证")).toBeVisible();
+    await expect(h1(page, "绑定验证器")).toBeVisible();
+    await expect(page.getByRole("img", { name: "两步验证的二维码" })).toBeVisible();
+    await page.route(
+      "**/auth/totp/setup",
+      (route) => route.fulfill({ status: 503, json: { error: { code: "unavailable", message: "unavailable" } } }),
+      { times: 1 },
+    );
     await page.goto("/users");
-    await expect(h1(page, "先开启两步验证")).toBeVisible();
+    await expect(h1(page, "绑定验证器")).toBeVisible();
     expect(state.log.filter((line) => line.startsWith("GET /users"))).toEqual([]);
 
-    await page.getByRole("button", { name: "开启两步验证" }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("密码").fill(knownPassword);
-    await dialog.getByLabel(/验证码/).fill("123456");
-    await dialog.locator("button[type=submit]").click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await page.getByRole("button", { name: "重试" }).click();
+    await expect(page.getByRole("img", { name: "两步验证的二维码" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByLabel("密码").fill(knownPassword);
+    const code = page.getByLabel("验证器上显示的 6 位数字");
+    const bind = page.getByRole("button", { name: "绑定", exact: true });
+    await code.fill("000000");
+    await bind.click();
+    await expect(page.getByRole("alert")).toContainText("验证码不对");
+    await code.fill("123456");
+    await bind.click();
 
     // The new session moves the page on, and the recovery codes stay until they are kept.
     await expect(page.getByRole("dialog", { name: "保存你的恢复码" })).toBeVisible();

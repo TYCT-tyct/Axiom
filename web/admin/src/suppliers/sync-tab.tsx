@@ -1,6 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { LoadMore } from "@axiom/app";
-import { Card, RowList, Text, useFormat } from "@axiom/ui";
+import { AdminCard } from "@axiom/boards/ds";
+import { RowList, Text, useFormat } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -41,7 +42,7 @@ function Runs({ detail }: { detail: SupplierView }) {
     .sort()
     .at(-1);
   return (
-    <Card
+    <AdminCard
       layout="rows"
       title={t("upstream.sync.title")}
       lede={
@@ -72,7 +73,7 @@ function Runs({ detail }: { detail: SupplierView }) {
           </>
         )}
       </BuiltState>
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -97,7 +98,7 @@ function Reconciliation({ supplierId }: { supplierId: string }) {
     <BuiltState query={report}>
       {({ days, native_unit: unit }) =>
         days.length > 0 ? (
-          <Card layout="rows" title={t("upstream.sync.reconcile")} lede={t("upstream.sync.reconcileLede")}>
+          <AdminCard layout="rows" title={t("upstream.sync.reconcile")} lede={t("upstream.sync.reconcileLede")}>
             <RowList
               label={t("upstream.sync.reconcile")}
               items={days.map((day) => ({
@@ -107,7 +108,7 @@ function Reconciliation({ supplierId }: { supplierId: string }) {
                 end: <Difference day={day} />,
               }))}
             />
-          </Card>
+          </AdminCard>
         ) : null
       }
     </BuiltState>

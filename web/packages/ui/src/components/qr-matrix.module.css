@@ -7,6 +7,12 @@
   background: var(--paper);
 }
 
+.compact {
+  align-self: center;
+  width: 132px;
+  height: 132px;
+}
+
 .modules {
   fill: var(--ink);
 }

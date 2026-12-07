@@ -1,12 +1,14 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Card, Cluster, DataState, EmptyState, ForbiddenState, Table, Td, Text } from "@axiom/ui";
+import { AdminCard, CellTitle, DataTable } from "@axiom/boards/ds";
+import { ActionButton, Cluster, DataState, ForbiddenState, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AdminEmpty } from "../../../packages/boards/src/ds-admin-supply";
 import en from "../locales/en/egress";
 import zh from "../locales/zh/egress";
-import { Code, Head, PageBody, State } from "../parts";
+import { Code, PageBody, State } from "../parts";
 import { egressProxiesQuery } from "../suppliers/egress";
 import { CreateProxy, EditProxy, RemoveProxy } from "./dialogs";
 import { credentialExitsQuery } from "./queries";
@@ -23,9 +25,11 @@ type Editing = { kind: "create" } | { kind: "edit" | "remove"; id: string };
 export default function EgressProxies() {
   const { t } = useTranslation();
   const session = useSession();
-  return (
+  return can(session, "suppliers.view") ? (
+    <Proxies manage={can(session, "suppliers.manage")} />
+  ) : (
     <PageBody title={t("egress.title")}>
-      {can(session, "suppliers.view") ? <Proxies manage={can(session, "suppliers.manage")} /> : <ForbiddenState />}
+      <ForbiddenState />
     </PageBody>
   );
 }
@@ -36,24 +40,18 @@ function Proxies({ manage }: { manage: boolean }) {
   const exits = useQuery(credentialExitsQuery);
   const [editing, setEditing] = useState<Editing>();
   const proxies = list.data?.data ?? [];
-  // Follow the proxy in the fetched list, so a dialog opened on one that was removed meanwhile is not left open.
-  const target = editing && editing.kind !== "create" ? proxies.find((p) => p.id === editing.id) : undefined;
   const add = manage ? (
     <ActionButton variant="pri" icon="plus" onClick={() => setEditing({ kind: "create" })}>
       {t("egress.create")}
     </ActionButton>
   ) : undefined;
   return (
-    <>
-      <Card layout="flush" title={t("egress.listTitle")} actions={proxies.length > 0 ? add : undefined}>
+    <PageBody title={t("egress.title")} actions={proxies.length ? add : undefined}>
+      <AdminCard layout={proxies.length ? "table" : "plain"}>
         <DataState
           query={list}
           isEmpty={(view) => view.data.length === 0}
-          empty={
-            <EmptyState title={t("egress.empty.title")} action={add}>
-              {t("egress.empty.body")}
-            </EmptyState>
-          }
+          empty={<AdminEmpty title={t("egress.empty.title")} description={t("egress.empty.body")} action={add} />}
         >
           {(view) => (
             <ProxyTable
@@ -64,21 +62,28 @@ function Proxies({ manage }: { manage: boolean }) {
             />
           )}
         </DataState>
-      </Card>
-      {editing?.kind === "create" ? <CreateProxy proxies={proxies} onClose={() => setEditing(undefined)} /> : null}
-      {target && editing?.kind === "edit" ? (
-        <EditProxy key={target.id} proxy={target} proxies={proxies} onClose={() => setEditing(undefined)} />
-      ) : null}
-      {target && editing?.kind === "remove" ? (
-        <RemoveProxy
-          key={target.id}
-          proxy={target}
-          use={usage(target, proxies, exits.data ?? [])}
-          onClose={() => setEditing(undefined)}
-        />
-      ) : null}
-    </>
+      </AdminCard>
+      {editing && <ProxyDialog editing={editing} proxies={proxies} exits={exits} close={() => setEditing(undefined)} />}
+    </PageBody>
   );
+}
+
+function ProxyDialog({
+  editing,
+  proxies,
+  exits,
+  close,
+}: {
+  editing: Editing;
+  proxies: Proxy[];
+  exits: Exits;
+  close: () => void;
+}) {
+  if (editing.kind === "create") return <CreateProxy proxies={proxies} onClose={close} />;
+  const target = proxies.find((proxy) => proxy.id === editing.id);
+  if (!target) return null;
+  if (editing.kind === "edit") return <EditProxy key={target.id} proxy={target} proxies={proxies} onClose={close} />;
+  return <RemoveProxy key={target.id} proxy={target} use={usage(target, proxies, exits.data ?? [])} onClose={close} />;
 }
 
 function ProxyTable({
@@ -94,83 +99,70 @@ function ProxyTable({
 }) {
   const { t } = useTranslation();
   return (
-    <Table label={t("egress.listTitle")}>
-      <Head
-        cols={[
-          [t("egress.name"), { main: true }],
-          t("egress.scheme"),
-          [t("egress.address"), { from: "sm" }],
-          t("egress.inUse"),
-          t("egress.status"),
-        ]}
-        action={manage}
-      />
-      <tbody>
-        {proxies.map((proxy) => (
-          <Row
-            key={proxy.id}
-            proxy={proxy}
-            proxies={proxies}
-            exits={exits}
-            manage={manage}
-            onEdit={() => open("edit", proxy.id)}
-            onRemove={() => open("remove", proxy.id)}
-          />
-        ))}
-      </tbody>
-    </Table>
+    <DataTable
+      label={t("egress.listTitle")}
+      rows={proxies}
+      rowKey={(proxy) => proxy.id}
+      columns={[
+        {
+          key: "name",
+          header: t("egress.name"),
+          cell: (proxy) => <ProxyName proxy={proxy} />,
+        },
+        { key: "scheme", header: t("egress.scheme"), cell: (proxy) => <Code>{proxy.scheme}</Code> },
+        {
+          key: "address",
+          header: t("egress.address"),
+          from: "sm",
+          cell: (proxy) => <Code>{`${proxy.host.includes(":") ? `[${proxy.host}]` : proxy.host}:${proxy.port}`}</Code>,
+        },
+        {
+          key: "use",
+          header: t("egress.inUse"),
+          from: "lg",
+          cell: (proxy) => <InUse proxy={proxy} proxies={proxies} exits={exits} />,
+        },
+        {
+          key: "status",
+          header: t("egress.status"),
+          cell: (proxy) => (
+            <State tone={proxy.status === "active" ? "good" : "neutral"}>{t(`egress.statuses.${proxy.status}`)}</State>
+          ),
+        },
+        ...(manage
+          ? [
+              {
+                key: "actions",
+                header: "",
+                cell: (proxy: Proxy) => (
+                  <Cluster>
+                    <ActionButton size="sm" onClick={() => open("edit", proxy.id)}>
+                      {t("egress.edit")}
+                    </ActionButton>
+                    <ActionButton size="sm" onClick={() => open("remove", proxy.id)}>
+                      {t("egress.remove")}
+                    </ActionButton>
+                  </Cluster>
+                ),
+              },
+            ]
+          : []),
+      ]}
+    />
   );
 }
 
-function Row({
-  proxy,
-  proxies,
-  exits,
-  manage,
-  onEdit,
-  onRemove,
-}: {
-  proxy: Proxy;
-  proxies: readonly Proxy[];
-  exits: Exits;
-  manage: boolean;
-  onEdit: () => void;
-  onRemove: () => void;
-}) {
+function ProxyName({ proxy }: { proxy: Proxy }) {
   const { t } = useTranslation();
   return (
-    <tr>
-      <Td main>
-        <Text medium>{proxy.name}</Text> <Code>{proxy.id}</Code>
-        {proxy.fallback_id ? (
-          <Text size="sm" tone="muted">
-            {t("egress.fallbackIs", { id: proxy.fallback_id })}
-          </Text>
-        ) : null}
-      </Td>
-      <Td>{proxy.scheme}</Td>
-      <Td from="sm">
-        <Code>{`${proxy.host.includes(":") ? `[${proxy.host}]` : proxy.host}:${proxy.port}`}</Code>
-      </Td>
-      <Td>
-        <InUse proxy={proxy} proxies={proxies} exits={exits} />
-      </Td>
-      <Td>
-        <State tone={proxy.status === "active" ? "good" : "neutral"}>{t(`egress.statuses.${proxy.status}`)}</State>
-      </Td>
-      {manage ? (
-        <Td actions>
-          <Cluster>
-            <ActionButton size="sm" onClick={onEdit}>
-              {t("egress.edit")}
-            </ActionButton>
-            <ActionButton size="sm" onClick={onRemove}>
-              {t("egress.remove")}
-            </ActionButton>
-          </Cluster>
-        </Td>
-      ) : null}
-    </tr>
+    <>
+      <CellTitle>{proxy.name}</CellTitle> <Code>{proxy.id}</Code>
+      {proxy.fallback_id && (
+        <Text size="sm" tone="muted">
+          {t("egress.fallbackIs", { id: proxy.fallback_id })}
+        </Text>
+      )}
+    </>
   );
 }
 

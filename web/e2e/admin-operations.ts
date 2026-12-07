@@ -223,7 +223,7 @@ function worstApprovals(): Approval[] {
 // served is an approval as the server answers it, with whether it can still be decided by the server's clock.
 const served = (approval: Approval): Approval => ({
   ...approval,
-  decidable: approval.state === "pending" && Date.parse(approval.expires_at) > Date.now(),
+  decidable: approval.state === "pending" && (approval.decidable ?? Date.parse(approval.expires_at) > Date.now()),
 });
 
 function listApprovals({ query, state }: Ctx<"/api/admin/v1/operations/approvals", "get">) {

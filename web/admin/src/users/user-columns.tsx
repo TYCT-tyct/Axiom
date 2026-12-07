@@ -1,3 +1,4 @@
+import { Text } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import type { Columns } from "../list-table";
 import { ShortId } from "../parts";
@@ -10,3 +11,12 @@ export const accountColumn = (t: TFunction): Columns<User>[number] => ({
   from: "sm",
   cell: (user) => <ShortId id={user.account_id} />,
 });
+
+export const roleCell = (t: TFunction) => (user: User) =>
+  user.platform_roles?.length ? (
+    user.platform_roles
+      .map((role) => t(`users.roles.names.${role}`, { defaultValue: role }))
+      .join(t("users.roleSeparator"))
+  ) : (
+    <Text tone="faint">{t("users.noRole")}</Text>
+  );

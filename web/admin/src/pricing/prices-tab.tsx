@@ -1,7 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { DataTable } from "@axiom/boards/ds";
-import { ActionButton, Card, DataState, EmptyState, Text } from "@axiom/ui";
+import { AdminCard, DataTable } from "@axiom/boards/ds";
+import { ActionButton, DataState, EmptyState, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
@@ -64,7 +64,7 @@ export function PricesTab({ selected, onRules }: { selected: string | undefined;
       >
         {(data) =>
           data.data ? (
-            <Card layout="flush" foot={t("pricing.sale.unit")}>
+            <AdminCard layout="table" foot={t("pricing.sale.unit")}>
               <PricesTable
                 rows={data.data}
                 slugOf={slugOf}
@@ -73,7 +73,7 @@ export function PricesTab({ selected, onRules }: { selected: string | undefined;
                 onOpen={(row) => open(publicationKey(row))}
                 onPublish={(row) => setPublishing(publicationKey(row))}
               />
-            </Card>
+            </AdminCard>
           ) : (
             <Text tone="faint">{t("pricing.publish.unavailable")}</Text>
           )

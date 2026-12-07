@@ -4,6 +4,8 @@ export default {
   unit: "alerts",
   search: "Search alerts",
   filters: { all: "All", open: "Open", resolved: "Resolved" },
+  rule: "Rule",
+  value: "Value at firing",
   alert: "Alert",
   sent: "Notifications",
   open: "Open",

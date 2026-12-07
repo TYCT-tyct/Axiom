@@ -68,7 +68,7 @@ export default {
       ratio: "Ratio",
       models: "Models",
       token: "Token",
-      rate: "Success",
+      rate: "State",
       share: "Traffic",
     },
     notTaken: "Not taken in",
@@ -157,6 +157,7 @@ export default {
     },
   },
   names: {
+    onSale: "On sale",
     title: "The upstream's models",
     count: "{{shown}} of {{all}} listed",
     filter: "State",
@@ -172,7 +173,7 @@ export default {
       withdrawn: "Withdrawn upstream",
       outdated: "Old version",
     },
-    col: { name: "Upstream's name", model: "In the catalog", state: "State", act: "Action" },
+    col: { name: "Upstream's name", model: "Catalog model", state: "State", act: "Action" },
     act: {
       inRoute: "See routing",
       listedOff: "Add to routing",
@@ -213,7 +214,7 @@ export default {
     partly: "{{listed}} listed, {{rest}} not: see what they lack under Models",
   },
   sync: {
-    title: "Sync",
+    title: "Sync history",
     lede: {
       relay: "The groups, ratios, models and balance are read again every hour",
       direct: "The model list is read once, when connected",
@@ -255,7 +256,12 @@ export default {
     noEstimate: "Nothing estimated",
   },
   settings: {
-    account: "Upstream account",
+    connection: "Connection",
+    origin: "Site address",
+    money: "Money",
+    name: "Name",
+
+    account: "Account",
     login: "Sign-in",
     loginNote: "{{account}}, used to read the balance, groups and models",
     loginAction: "Update the sign-in",
@@ -271,7 +277,7 @@ export default {
     credential: "Credential",
     credentialNote: "{{account}}, {{count}} regions",
     replace: "Replace the credential",
-    remove: "Remove the upstream account",
+    remove: "Remove this account",
     removeNote: "Its lines, endpoints and upstream keys go with it, for good. Usage records and cost entries stay",
     removeAction: "Remove",
     facts: "About",

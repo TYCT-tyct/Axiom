@@ -1,10 +1,12 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
 import { ActionButton, Card } from "@axiom/ui";
-import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { agentStatus } from "../agent-status";
+import { useClock } from "../announcement-clock";
 import operations from "../locales/operations";
 import settings from "../locales/settings";
 import { CapPoliciesCard } from "../operations-caps-card";
@@ -14,6 +16,7 @@ import { AgentLimitsRows } from "../operations-limit-rows";
 import {
   operationsAgentLimitsQuery,
   operationsCapPoliciesQuery,
+  operationsCredentialsQuery,
   operationsPriceEnvelopesQuery,
 } from "../operations-queries";
 import { OptionalView, useCardScope } from "../setting-rows";
@@ -23,6 +26,7 @@ export default function AgentSettings() {
   const { t } = useTranslation();
   return (
     <SiteContentPage
+      route="s-agent"
       title={t("shell.nav.agent")}
       scope="platform"
       permission="operations.manage"
@@ -79,12 +83,16 @@ function Sections({ siteId, currency }: { siteId: AdminSchemas["SiteId"]; curren
 // the name is typed first and there is no undo.
 function StopCard() {
   const { t } = useTranslation();
+  const credentials = useInfiniteQuery(operationsCredentialsQuery);
+  const rows = credentials.data?.pages.flatMap((page) => page.data);
+  const now = useClock(rows?.map((row) => Date.parse(row.expires_at)) ?? []);
+  const status = agentStatus(rows, credentials.hasNextPage, now);
   const cardScope = useCardScope("platform");
   const [open, setOpen] = useState(false);
   return (
     <>
       <Card
-        title={t("operations.limits.stop.title")}
+        title={t(status.kind === "unknown" ? "operations.limits.stop.title" : `operations.limits.stop.${status.kind}`)}
         lede={t("operations.limits.stop.description")}
         scope={cardScope}
         actions={

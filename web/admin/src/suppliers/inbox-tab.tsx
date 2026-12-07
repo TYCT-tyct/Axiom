@@ -1,21 +1,13 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, LoadMore, useSession } from "@axiom/app";
-import {
-  ActionButton,
-  Card,
-  Cluster,
-  EmptyState,
-  LinkButton,
-  RowList,
-  SegmentedControl,
-  Text,
-  useFormat,
-} from "@axiom/ui";
+import { AdminCard, AdminSegment, SettingRow } from "@axiom/boards/ds";
+import { ActionButton, EmptyState, LinkButton, StatusDot, useFormat } from "@axiom/ui";
 import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SegmentToolbar } from "../../../packages/boards/src/ds-admin-supply";
 import { ChangeDialog } from "../change";
 import { type SupplierView, supplierQuery } from "../queries";
 import { basisPoints, type Category, categories, categoryOf, mismatch, toneOf } from "./inbox";
@@ -46,8 +38,8 @@ export default function InboxTab() {
       >
         {() => (
           <>
-            <Cluster justify="between">
-              <SegmentedControl
+            <SegmentToolbar count={t("upstream.inbox.count", { count: shown.length })}>
+              <AdminSegment
                 label={t("upstream.inbox.filter")}
                 value={kind}
                 options={(["all", ...categories] as const).map((value) => ({
@@ -56,11 +48,8 @@ export default function InboxTab() {
                 }))}
                 onChange={setKind}
               />
-              <Text as="span" size="sm" tone="faint" numeric>
-                {t("upstream.inbox.count", { count: shown.length })}
-              </Text>
-            </Cluster>
-            <Card layout="rows">
+            </SegmentToolbar>
+            <AdminCard layout="inbox">
               {shown.length > 0 ? (
                 <Items items={shown} onOpen={setOpen} />
               ) : (
@@ -68,7 +57,7 @@ export default function InboxTab() {
                   {t("upstream.inbox.noneOfKind.body")}
                 </EmptyState>
               )}
-            </Card>
+            </AdminCard>
             <LoadMore list={inbox} />
           </>
         )}
@@ -87,32 +76,29 @@ function Items({ items, onOpen: setOpen }: { items: Item[]; onOpen: (open: Open)
   const manage = can(useSession(), "suppliers.manage");
   const details = useDetails(items);
   return (
-    <RowList
-      label={t("upstream.tabs.inbox")}
-      alignTop
-      items={items.map((item) => {
+    <>
+      {items.map((item) => {
         const words = wordsOf(t, format, item, details.get(item.supplier_id));
-        return {
-          key: item.id,
-          tone: toneOf[item.kind],
-          title: words.title,
-          sub: `${words.body}。${words.supplier}，${format.dateTimeMinute(new Date(item.last_seen_at))}`,
-          end: (
-            <Cluster gap={12}>
-              <Act
-                item={item}
-                detail={details.get(item.supplier_id)}
-                manage={manage}
-                onMap={(unmatched) => setOpen({ kind: "map", unmatched })}
-              />
-              {manage ? (
-                <LinkButton onClick={() => setOpen({ kind: "ignore", item })}>{t("upstream.inbox.ignore")}</LinkButton>
-              ) : null}
-            </Cluster>
-          ),
-        };
+        return (
+          <SettingRow
+            key={item.id}
+            title={<StatusDot tone={toneOf[item.kind]}>{words.title}</StatusDot>}
+            detail={words.body}
+            meta={`${words.supplier} · ${format.dateTimeMinute(new Date(item.last_seen_at))}`}
+          >
+            <Act
+              item={item}
+              detail={details.get(item.supplier_id)}
+              manage={manage}
+              onMap={(unmatched) => setOpen({ kind: "map", unmatched })}
+            />
+            {manage && (
+              <LinkButton onClick={() => setOpen({ kind: "ignore", item })}>{t("upstream.inbox.ignore")}</LinkButton>
+            )}
+          </SettingRow>
+        );
       })}
-    />
+    </>
   );
 }
 

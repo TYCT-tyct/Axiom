@@ -20,7 +20,7 @@ import type { Decision } from "./approval-decision";
 import { diffOf, limitLine } from "./approval-diff";
 import { Minute } from "./approval-parts";
 import { whyLines } from "./approval-why";
-import { capOf, decidable, type Level, levelOf, minutesLeft, targetName } from "./approvals";
+import { capOf, decidable, type Level, levelOf, minutesLeft, record, targetName } from "./approvals";
 
 type Approval = AdminSchemas["OperationsApproval"];
 type Format = ReturnType<typeof useFormat>;
@@ -28,7 +28,16 @@ type Format = ReturnType<typeof useFormat>;
 // What a proposal is called wherever it is listed: what it acts on, with the amount when it moves one.
 export function proposalTitle(t: TFunction, format: Format, approval: Approval) {
   const name = targetName(approval)?.name ?? approval.target.id.slice(0, 8);
-  const amount = capOf(approval.summary)?.amount;
+  const summary = record(approval.summary);
+  const grant =
+    approval.tool === "credit_grant" &&
+    summary &&
+    typeof summary.amount === "string" &&
+    /^\d+$/.test(summary.amount) &&
+    typeof summary.currency === "string"
+      ? { amount: summary.amount, currency: summary.currency }
+      : undefined;
+  const amount = grant ?? capOf(approval.summary)?.amount;
   return amount ? t("approvals.board.titleAmount", { target: name, amount: format.money(amount) }) : name;
 }
 

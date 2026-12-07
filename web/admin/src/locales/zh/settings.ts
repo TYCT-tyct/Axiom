@@ -13,10 +13,10 @@ export default {
   },
   billing: {
     values: {
-      subscription_first: "先套餐，后钱包",
+      subscription_first: "先用套餐额度",
       wallet_first: "先钱包，后套餐",
       subscription_only: "只扣套餐",
-      wallet_only: "只扣钱包",
+      wallet_only: "只用余额",
     },
   },
   registration: {

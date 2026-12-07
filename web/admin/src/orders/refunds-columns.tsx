@@ -1,8 +1,10 @@
 import type { AdminSchemas } from "@axiom/api";
+import { CellTitle } from "@axiom/boards/ds";
+import { Text } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import type { Columns, Format } from "../list-table";
-import { ListTime, ShortId, State } from "../parts";
-import s from "./cells.module.css";
+import { ListTime, ShortId, State, SubLine } from "../parts";
+
 import { refundStateText } from "./refunds";
 import { refundTone } from "./states";
 
@@ -16,13 +18,13 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
       key: "refund",
       header: t("orders.refund.col.refund"),
       cell: (refund) => (
-        <span className={s.two}>
+        <>
           <ShortId id={refund.id} />
-          <span>
+          <SubLine>
             {t("orders.refund.col.order")} <ShortId id={refund.order_id} />
             {refund.via === "offline" ? ` · ${t("orders.refund.viaOffline")}` : ""}
-          </span>
-        </span>
+          </SubLine>
+        </>
       ),
     },
     {
@@ -35,10 +37,10 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
       header: t("orders.refund.col.asked"),
       align: "end",
       cell: (refund) => (
-        <span className={s.two}>
-          <span className={s.strong}>{refund.credits ? format.money(refund.credits) : "—"}</span>
-          {refund.amount ? <span>{format.pay(refund.amount)}</span> : null}
-        </span>
+        <>
+          <CellTitle>{refund.credits ? format.money(refund.credits) : "—"}</CellTitle>
+          {refund.amount ? <SubLine>{format.pay(refund.amount)}</SubLine> : null}
+        </>
       ),
     },
     {
@@ -46,9 +48,9 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
       from: "lg",
       header: t("orders.refund.col.reasonColumn"),
       cell: (refund) => (
-        <span className={s.ell} title={refund.reason}>
+        <Text as="span" lines={2} title={refund.reason}>
           {refund.reason ?? "—"}
-        </span>
+        </Text>
       ),
     },
     {

@@ -110,6 +110,9 @@ it("reads the day's use of a transfer cap and of the price envelope into one lin
   expect(line).toContain('"used":"USD 100000000000"');
   expect(line).toContain('"max":"USD 500000000000"');
   expect(line).toContain('"amount":"USD 25000000000"');
+  for (const missing of ["weekly_max", "hard_daily_max"]) {
+    expect(limitLine(t, format, approval({ summary: { cap: { ...cap, [missing]: undefined } } }))).toBeUndefined();
+  }
   const envelope = {
     change_bps: 125,
     margin_bps: 3000,

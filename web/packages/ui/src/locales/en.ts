@@ -136,7 +136,8 @@ export default {
       title: "Turn on two-step verification first",
       description:
         "Everything here needs two-step verification. Set it up once with an authenticator app, then enter its code when you sign in.",
-      start: "Turn on two-step verification",
+      code: "6 digits from your authenticator",
+      bind: "Bind authenticator",
     },
   },
   security: {

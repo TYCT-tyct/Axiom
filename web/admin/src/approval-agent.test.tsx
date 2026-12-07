@@ -46,7 +46,7 @@ const credential = (over: Partial<Credential> = {}): Credential => ({
 });
 
 async function text() {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ now: new Date("2026-12-04T10:00:00Z") });
   const view = await renderInDom(<AgentState />);
   // Past the retries a failed read goes through, and the loading look's own moments.
   for (let i = 0; i < 20; i++) await act(async () => vi.advanceTimersByTimeAsync(2000));
@@ -65,7 +65,7 @@ it.each([
   [
     "with one used",
     { data: [credential({ last_used_at: "2026-12-04T09:58:00Z" })] },
-    "Operations agent, last request Dec 4, 2026, 09:58 UTC",
+    "Operations agent, last request 2 min ago",
   ],
   ["with more credentials than were read", { data: [credential()], next: "c2" }, "Operations agent credentials"],
 ])("says %#", async (_, answer, want) => {

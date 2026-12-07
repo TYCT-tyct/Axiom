@@ -1,7 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { describe, expect, it } from "vitest";
+import { agentStatus } from "./agent-status";
 import {
-  agentStatus,
   approvalState,
   capOf,
   capOver,

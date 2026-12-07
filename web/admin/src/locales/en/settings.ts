@@ -14,10 +14,10 @@ export default {
   },
   billing: {
     values: {
-      subscription_first: "Subscription first, then the wallet",
+      subscription_first: "Use subscription credit first",
       wallet_first: "Wallet first, then the subscription",
       subscription_only: "Subscription only",
-      wallet_only: "Wallet only",
+      wallet_only: "Use wallet balance only",
     },
   },
   registration: {

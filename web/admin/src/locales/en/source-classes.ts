@@ -2,6 +2,10 @@ export default {
   title: "Source classes",
   description:
     "Fingerprints from real responses recognize where an endpoint's supply comes from; routing presets filter by the class's stable slug.",
+  lines: "Lines in this class",
+  noLines: "No lines currently belong to this class.",
+  awaitingSnapshot: "The node has no routing snapshot yet.",
+  endpoints: "Endpoints: {{count}}",
   listTitle: "Classes and recognition order",
   intro:
     "Lower positions match first, and the first class that matches wins. An endpoint that matches nothing, or has no successful response yet, belongs to the fallback. Nodes read a change within seconds; no restart is needed.",

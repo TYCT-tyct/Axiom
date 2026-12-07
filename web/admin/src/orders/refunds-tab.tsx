@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { useFormat } from "@axiom/ui";
+import { ActionButton, Menu, useFormat } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -37,6 +37,8 @@ export function RefundsTab({ siteId, toolbarIn }: { siteId: AdminSchemas["SiteId
   const rows = loaded.filter((refund) =>
     [refund.id, refund.order_id, refund.account_id, refund.reason].some((value) => value?.toLowerCase().includes(word)),
   );
+  const stateLabel = (value: RefundFilter) =>
+    value === "all" ? t("orders.filters.stateAny") : t(`orders.refund.filters.${value}`);
   const open = loaded.find((refund) => refund.id === selected);
   return (
     <>
@@ -44,15 +46,21 @@ export function RefundsTab({ siteId, toolbarIn }: { siteId: AdminSchemas["SiteId
         label={t("orders.refund.title")}
         unit={t("orders.refund.unit")}
         search={{ label: t("orders.refund.search"), value: text, onChange: setText }}
-        filter={{
-          label: t("orders.refund.col.state"),
-          value: state,
-          options: refundStates.map((value) => ({
-            value,
-            label: value === "all" ? t("orders.filters.stateAny") : t(`orders.refund.filters.${value}`),
-          })),
-          onChange: setState,
-        }}
+        toolbarEnd={
+          <Menu
+            label={t("orders.refund.col.state")}
+            trigger={(props) => (
+              <ActionButton {...props} size="sm">
+                {stateLabel(state)}
+              </ActionButton>
+            )}
+            items={refundStates.map((value) => ({
+              label: stateLabel(value),
+              checked: value === state,
+              onSelect: () => setState(value),
+            }))}
+          />
+        }
         query={query}
         rows={rows}
         loaded={loaded.length}

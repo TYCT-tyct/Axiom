@@ -49,6 +49,9 @@ export function PageTabs(props: { label: string; items: readonly PageTab[] }) {
 }
 
 const cardClasses = {
+  plain: "qcard",
+  exchange: "qcard adfx",
+  inbox: "qcard rows adcard adibx",
   rows: "qcard rows adcard",
   flush: "qcard flush adcard",
   preset: "qcard rows adcard adpre",

@@ -53,8 +53,80 @@ export function boardPlanCards(state: AdminState, ad: BoardData) {
   ]);
 }
 
+type BoardSubscription = { id: string; acct: string; plan: string; quota: number; used: number; until: string };
+
+export function boardSubscriptions(state: AdminState, ad: BoardData) {
+  boardPlanCards(state, ad);
+  const store = subscriptionsOf(state);
+  store.subscriptions.clear();
+  for (const row of ad.subs as unknown as BoardSubscription[]) {
+    const plan = store.plans.find((one) => one.name === row.plan);
+    if (!plan) throw new Error(`the board has no plan named ${row.plan}`);
+    const ends = Date.parse(at(row.until));
+    const starts = ends - plan.term_seconds * 1000;
+    const window = plan.window_seconds * 1000;
+    const index = Math.floor((Math.min(boardNow.getTime(), ends - 1) - starts) / window);
+    const instant = (ms: number) => new Date(ms).toISOString();
+    const account = boardAccount(row.acct);
+    const quota = money(String(row.quota)).amount;
+    const used = money(String(row.used)).amount;
+    const sub: Schemas["Subscription"] = {
+      id: uuid(22, Number(row.id.slice(1))),
+      account_id: account,
+      plan_id: plan.id,
+      plan_name: plan.name,
+      state: ends > boardNow.getTime() ? "active" : "expired",
+      starts_at: instant(starts),
+      created_at: instant(starts),
+      ends_at: instant(ends),
+      current_window: {
+        seq: index + 1,
+        starts_at: instant(starts + index * window),
+        ends_at: instant(starts + (index + 1) * window),
+        quota,
+        used,
+        reserved: "0",
+        remaining: String(BigInt(quota) - BigInt(used)),
+      },
+    };
+    store.subscriptions.set(account, [...(store.subscriptions.get(account) ?? []), sub]);
+  }
+}
+
+type BoardOrder = Record<"id" | "acct" | "amt" | "via" | "mer" | "st" | "at" | "credit", string>;
+const orderStates: Record<string, Schemas["PaymentOrderState"]> = {
+  已支付: "paid",
+  已退款: "refunded",
+  待支付: "pending",
+  已关闭: "expired",
+};
+
+const orderId = (id: string) => `ord_${id.slice(1).padStart(26, "0")}` as Schemas["OrderId"];
+const minorUnits = (credits: Schemas["Money"]): Schemas["PayAmount"] => ({
+  amount: String(BigInt(credits.amount) / 10_000_000n),
+  currency: credits.currency,
+});
+
+export function boardOrders(state: AdminState, ad: BoardData) {
+  state.orders = (ad.orders as unknown as BoardOrder[]).map((row) => {
+    const credits = money(row.amt);
+    const total = minorUnits(credits);
+    return {
+      id: orderId(row.id),
+      account_id: boardAccount(row.acct),
+      merchant_name: row.mer,
+      method: row.via,
+      state: orderStates[row.st],
+      created_at: at(row.at),
+      credits,
+      total,
+      ...(row.credit === "—" ? {} : { credited: money(row.credit), paid_total: total }),
+    };
+  });
+}
+
 type BoardBatch = { id: string; acct: string; amt: string; src: string };
-type BoardRefund = { acct: string; amt: string; why: string; at: string; st: string };
+type BoardRefund = Record<"id" | "order" | "by" | "acct" | "amt" | "why" | "at" | "st", string> & { who?: string };
 type BoardDispute = { acct: string; kind: string; at: string; st: string; detail: string };
 
 // The board's numbers (b0931, o1048) as the contract's IDs: a UUID, or a TypeID of its own prefix, ending in the digits.
@@ -82,14 +154,17 @@ const refundStates: Record<string, Partial<Schemas["PaymentRefund"]>> = {
 
 // boardRefunds puts the board's refunds (订单, 退款) in place of the mocked ones.
 export function boardRefunds(state: AdminState, ad: BoardData) {
-  const [base] = state.refunds;
-  if (!base) throw new Error("the mocked payments have no refund to copy");
-  state.refunds = (ad.refunds as unknown as (BoardRefund & { id: string })[]).map((refund) => ({
-    ...base,
+  const people = new Map(ad.users.map((user, i) => [user.n, userId(i + 1)]));
+  state.refunds = (ad.refunds as unknown as BoardRefund[]).map((refund) => ({
     ...refundStates[refund.st],
     id: boardUuid(14, refund.id),
+    order_id: orderId(refund.order),
     account_id: boardAccount(refund.acct),
     credits: money(refund.amt),
+    amount: minorUnits(money(refund.amt)),
+    requested_by: people.get(refund.by),
+    approved_by: refund.st === "已退款" && refund.who ? people.get(refund.who) : undefined,
+    via: "channel",
     reason: refund.why,
     created_at: at(refund.at),
   }));
@@ -109,7 +184,7 @@ export function boardDiscrepancies(state: AdminState, ad: BoardData) {
       id: boardUuid(33, row.id),
       site_id: state.siteId,
       account_id: boardAccount(row.acct),
-      order_id: `ord_${pad(Number(row.order.replace(/\D/g, "")))}` as Schemas["OrderId"],
+      order_id: orderId(row.order),
       kind: disputeKinds[row.id] ?? "amount_mismatch",
       state: disputeStates[row.st],
       created_at: at(row.at),
@@ -118,7 +193,16 @@ export function boardDiscrepancies(state: AdminState, ad: BoardData) {
   );
 }
 
-type BoardAlert = { id: string; sev: string; obj: string; at: string; st: string; sent: [string, string, string][] };
+type BoardAlert = {
+  id: string;
+  sev: string;
+  rule: string;
+  val: string;
+  obj: string;
+  at: string;
+  st: string;
+  sent: [string, string, string][];
+};
 
 // The kind of each of the board's alerts whose sentence (dashboard todo.alerts) says what the board's title says, and
 // the supplier it names. The board's reading (当时的值) and rule are not in an AlertEvent.
@@ -144,16 +228,41 @@ export function boardAlerts(state: AdminState, ad: BoardData) {
         state: alert.st === "已解决" ? "resolved" : "delivered",
         fired_at: at(alert.at),
         occurrences: 1,
-        fields: supplier ? { supplier } : ({} as Record<string, string>),
-        receipts: alert.sent.map(([rule, sent], n) => ({
+        fields: { value: alert.val, ...(supplier ? { supplier } : {}) },
+        receipts: alert.sent.map(([, sent], n) => ({
           id: uuid(41, Number(alert.id.replace(/\D/g, "")) * 10 + n),
-          rule_id: rule,
+          rule_id: alert.rule,
           sequence: n,
           state: sent === "已送达" ? "delivered" : "failed",
           at: at(alert.at),
         })),
       };
       return event;
+    }),
+  );
+}
+
+type BoardCodes = Record<"id" | "n" | "amt" | "exp" | "at" | "by" | "st", string> & { count: number; used: number };
+
+// The API lists one row per code. Expand the quantities printed on the board without adding a batch field to the API.
+export function boardCodes(state: AdminState, ad: BoardData) {
+  const [base] = state.redeemCodes;
+  if (!base) throw new Error("the mocked payments have no redemption code to copy");
+  state.redeemCodes = (ad.redeem as unknown as BoardCodes[]).flatMap((batch) =>
+    Array.from({ length: batch.count }, (_, i) => {
+      const n = Number(batch.id.slice(2)) * 100 + i;
+      const creator = ad.users.findIndex((person) => person.n === batch.by);
+      return {
+        id: `rdm_${pad(n)}` as Schemas["RedeemCodeId"],
+        hint: pad(n, 4),
+        note: batch.n,
+        amount: money(batch.amt),
+        expires_at: at(batch.exp),
+        created_at: at(`2026-${batch.at}`),
+        created_by: creator < 0 ? base.created_by : userId(creator + 1),
+        state:
+          i < batch.used ? ("used" as const) : batch.st === "已停用" ? ("disabled" as const) : ("enabled" as const),
+      };
     }),
   );
 }

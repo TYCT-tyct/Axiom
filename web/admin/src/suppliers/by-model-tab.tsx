@@ -1,8 +1,7 @@
 import { type AdminSchemas, adminApi, unwrap } from "@axiom/api";
 import { accountKey, can, useSession } from "@axiom/app";
-import { DataTable } from "@axiom/boards/ds";
+import { AdminCard, DataTable } from "@axiom/boards/ds";
 import {
-  Card,
   Cluster,
   DataState,
   EmptyState,
@@ -53,7 +52,7 @@ export default function ByModelTab() {
   return (
     <>
       {rows.length > 0 ? <Strip rows={rows} lines={lines} views={ready ? views : undefined} /> : null}
-      <Card layout="flush" foot={t("upstream.byModel.foot")}>
+      <AdminCard layout="table" foot={t("upstream.byModel.foot")}>
         <DataState
           query={models}
           isEmpty={() => rows.length === 0}
@@ -87,7 +86,7 @@ export default function ByModelTab() {
           )}
         </DataState>
         {opened ? <Opened opened={opened} onClose={() => setOpened(null)} /> : null}
-      </Card>
+      </AdminCard>
     </>
   );
 }

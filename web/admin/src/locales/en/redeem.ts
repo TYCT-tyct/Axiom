@@ -53,12 +53,12 @@ export default {
   disabled: "The code is disabled.",
   filters: {
     state: "State",
-    stateAny: "Any state",
+    stateAny: "All",
   },
-  state: { enabled: "Enabled", used: "Used", disabled: "Disabled", expired: "Expired" },
+  state: { enabled: "Valid", used: "Used up", disabled: "Disabled", expired: "Expired" },
   col: {
     code: "Code",
-    amount: "Amount",
+    amount: "Amount per code",
     note: "Note",
     state: "State",
     created: "Made",

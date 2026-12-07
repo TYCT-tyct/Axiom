@@ -6,7 +6,7 @@ import { financeHandlers, startFinance } from "./admin-finance-api.ts";
 import { monitorHandlers, overviewExtras, ranked } from "./admin-monitor-api.ts";
 import { operationsHandlers, startOperations } from "./admin-operations.ts";
 import { opsControlHandlers, startOpsControl } from "./admin-ops-control-api.ts";
-import { listPaidBatches } from "./admin-paid-batches-api.ts";
+import { listCashMovements, listPaidBatches } from "./admin-paid-batches-api.ts";
 import { pluginHandlers, startPlugins } from "./admin-plugins-api.ts";
 import { policyHandlers, startPolicies } from "./admin-policies-api.ts";
 import { pricingHandlers } from "./admin-pricing.ts";
@@ -480,9 +480,7 @@ const handlers: Handler<AdminState>[] = [
   route("get", `${base}/payments/paid-batches`, reads("sites.manage"), listPaidBatches),
   route("get", `${base}/payments/refunds`, reads("sites.manage"), listPaymentRefunds),
   route("get", `${base}/payments/redeem-codes`, reads("sites.manage"), listRedeemCodes),
-  route("get", `${base}/payments/cash`, reads("sites.manage"), ({ query, state }) =>
-    query.get("site_id") === state.siteId ? ok({ data: [], next_cursor: null }) : fail(404, "not_found"),
-  ),
+  route("get", `${base}/payments/cash`, reads("sites.manage"), listCashMovements),
   route("post", `${base}/payments/refunds/{refund_id}/approve`, changes("sites.manage"), (ctx) =>
     decideRefund("approve", ctx),
   ),

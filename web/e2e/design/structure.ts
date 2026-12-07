@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { adminBoard, tabsOf } from "../../scripts/boards/admin-board.ts";
 import { JSDOM } from "../../scripts/boards/template.ts";
+import type { BoardData } from "../design-admin-data.ts";
 import type { Kept } from "./structure-kept.ts";
 
 // A screen's structure: the words that make it the screen it is, with no data in them (docs/frontend.md「截图对比」).
@@ -33,7 +34,8 @@ const fieldSelectors: Record<OutlineField, { board: string; page: string }> = {
     board: ".adseg button, .adpseg button, select option",
     page: ".adseg button, .adpseg button, [role=radiogroup] label, select option",
   },
-  buttons: { board: "button.btn", page: "button.btn" },
+  // A link the product draws as a button is the board's button.
+  buttons: { board: "button.btn, a.btn", page: "button.btn, a.btn" },
   sections: { board: "h2, h3", page: "h2, h3" },
   fields: { board: "dt, label, .qrl b", page: "dt, label, .qrl b" },
 };
@@ -77,7 +79,9 @@ function visibleHtml(element: Locator) {
     const copy = root.cloneNode(true) as Element;
     const copies = [...copy.querySelectorAll("*")];
     [...root.querySelectorAll("*")].forEach((node, i) => {
-      if (!node.checkVisibility({ opacityProperty: true, visibilityProperty: true })) copies[i]?.remove();
+      // A closed select's options are not laid out, but they are its choices on screen.
+      const shown = node.localName === "option" ? node.closest("select") : node;
+      if (!shown?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) copies[i]?.remove();
     });
     return copy.outerHTML;
   });
@@ -102,6 +106,11 @@ export async function boardOutline(page: Page, html: string): Promise<Outline> {
 // A board view is named by its route and tab ("pricing:policy"), or by its route alone when the page has no tabs. The
 // pages of one record carry its id ("supplier:harbor", then "supplier:harbor:models"), and a sign-in screen is the route the
 // board gives it: login, mfa, enrol.
+// boardDemo is the board's demo data (its AD), as the board's own page functions draw it.
+export function boardDemo(html: string): BoardData {
+  return (adminBoard(html).component.ad as unknown as { d: BoardData }).d;
+}
+
 // outline is read from the markup alone (for the report of views not compared); html is the whole board, to lay out.
 export type BoardView = { view: string; outline: Outline; html: string };
 

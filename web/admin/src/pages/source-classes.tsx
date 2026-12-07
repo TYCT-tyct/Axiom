@@ -1,10 +1,11 @@
 import { type AdminSchemas, ApiError, adminApi, unwrapChange, unwrapEmptyChange } from "@axiom/api";
-import { DataTable } from "@axiom/boards/ds";
-import { ActionButton, Card, Cluster, DataState, EmptyState, Field, Grid, Tag, Text, TextArea } from "@axiom/ui";
+import { AdminCard, DataTable, DrawerSection } from "@axiom/boards/ds";
+import { ActionButton, Cluster, DataState, EmptyState, Field, Grid, Tag, Text, TextArea } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LineList } from "../../../packages/boards/src/ds-admin-supply";
 import { ChangeDialog, isProblem, type Problem, useSnapshot } from "../change";
 import { Code, ListTime, Named } from "../parts";
 import { sourceClassesQuery } from "../queries";
@@ -30,9 +31,9 @@ export default function SourceClassesPage({ adding, onAdded }: { adding: boolean
   // A node of the release before has no such operation. DataState would call that a missing page; say what it is.
   if (query.isError && query.error instanceof ApiError && query.error.status === 404) {
     return (
-      <Card title={t("sourceClasses.unavailableTitle")}>
+      <AdminCard title={t("sourceClasses.unavailableTitle")}>
         <Text tone="muted">{t("sourceClasses.unavailableBody")}</Text>
-      </Card>
+      </AdminCard>
     );
   }
   return (
@@ -73,7 +74,7 @@ export function Classes({
   };
   return (
     <>
-      <Card layout="flush">
+      <AdminCard layout="table">
         {classes.length === 0 ? (
           <EmptyState title={t("sourceClasses.empty")} />
         ) : (
@@ -85,7 +86,7 @@ export function Classes({
             columns={classColumns(t, chinese, (slug) => setRetiring(slug))}
           />
         )}
-      </Card>
+      </AdminCard>
       {editing === null || (editing.kind === "edit" && edited === undefined) ? null : (
         <Editor key={edited?.slug ?? ""} cls={edited} onClose={close} />
       )}
@@ -94,10 +95,6 @@ export function Classes({
   );
 }
 
-// The board's columns: the recognition order, the name with its English one under it, the slug, how its conditions
-// combine and how many there are, then when the class last changed. 线路 (the lines of each class) is not here: no
-// operation says which class an endpoint was recognised as. The row opens the editor; 停用 is the one thing a row's own
-// button does.
 function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: string) => void) {
   return [
     {
@@ -146,8 +143,6 @@ function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: 
   ];
 }
 
-// When a class last changed, and 停用 for one that is not built in: the board's last column is 线路, which no operation
-// can fill.
 function Updated({ item, onRetire }: { item: Class; onRetire: (slug: string) => void }) {
   const { t } = useTranslation();
   return (
@@ -299,6 +294,20 @@ function EditorFields({ current }: { current?: Class }) {
         defaultValue={current?.position}
         disabled={current?.fallback}
       />
+      {current && (
+        <DrawerSection title={t("sourceClasses.lines")}>
+          {current.lines?.length ? (
+            <LineList
+              lines={current.lines.map((line) => ({
+                ...line,
+                detail: t("sourceClasses.endpoints", { count: line.endpoints }),
+              }))}
+            />
+          ) : (
+            <p>{t(current.lines ? "sourceClasses.noLines" : "sourceClasses.awaitingSnapshot")}</p>
+          )}
+        </DrawerSection>
+      )}
       {current?.fallback ? (
         <Text tone="muted">{t("sourceClasses.fallbackRules")}</Text>
       ) : (

@@ -1,7 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { SettingRow } from "@axiom/boards/ds";
-import { Card, SegmentedControl } from "@axiom/ui";
+import { AdminCard, SettingRow } from "@axiom/boards/ds";
+import { SegmentedControl } from "@axiom/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -40,7 +40,7 @@ function Rule({ detail, manage }: { detail: SupplierView; manage: boolean }) {
   const rule = detail.intake_rule;
   if (!rule) return null;
   return (
-    <Card layout="rows">
+    <AdminCard layout="rows">
       <SettingRow title={t("upstream.models.rule")} detail={t(`upstream.models.ruleNotes.${rule.mode}`)}>
         <SegmentedControl
           label={t("upstream.models.rule")}
@@ -50,7 +50,7 @@ function Rule({ detail, manage }: { detail: SupplierView; manage: boolean }) {
         />
       </SettingRow>
       {to ? <IntakeDialog supplier={detail.supplier} rule={rule} to={to} onClose={() => setTo(null)} /> : null}
-    </Card>
+    </AdminCard>
   );
 }
 

@@ -2,6 +2,7 @@ export default {
   cardTitle: "Separate limits",
   cardLede: "Takes precedence over the site-wide default",
   target: "Target type",
+  col: { object: "Target", type: "Type", perMinute: "Requests per minute" },
   targets: {
     tier: "Tier",
     account: "Account",

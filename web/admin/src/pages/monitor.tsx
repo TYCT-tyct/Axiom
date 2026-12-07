@@ -74,6 +74,7 @@ export default function MonitorPage() {
   const query = useQuery(monitorQuery(window));
   return (
     <PageBody
+      route="ops"
       title={t("title")}
       actions={<Controls window={window} readAt={query.dataUpdatedAt} />}
       tabs={<MonitorTabs current="overview" />}

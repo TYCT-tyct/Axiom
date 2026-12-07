@@ -1,6 +1,6 @@
 import { can, useSession } from "@axiom/app";
 import { DrawerFacts, DrawerSection } from "@axiom/boards/ds";
-import { ActionButton, StatusDot, Tag, Text, TextLink, useFormat } from "@axiom/ui";
+import { ActionButton, StatusDot, Tag, TextLink, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -15,7 +15,7 @@ import { PlatformGrants } from "../platform-grants";
 import { accountQuery } from "../queries";
 import { RowDrawer } from "../row-drawer";
 import { BulkSignIn } from "./bulk-sign-in";
-import { accountColumn } from "./user-columns";
+import { accountColumn, roleCell } from "./user-columns";
 import { signInOff, type User } from "./user-list";
 import { UserTable } from "./user-table";
 
@@ -64,14 +64,7 @@ export function userColumns(t: TFunction, format: Format): Columns<User> {
       key: "roles",
       header: t("users.col.roles"),
       from: "lg",
-      cell: (user) =>
-        user.platform_roles?.length ? (
-          user.platform_roles
-            .map((role) => t(`users.roles.names.${role}`, { defaultValue: role }))
-            .join(t("users.roleSeparator"))
-        ) : (
-          <Text tone="faint">{t("users.noRole")}</Text>
-        ),
+      cell: roleCell(t),
     },
   ];
 }

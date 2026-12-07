@@ -72,6 +72,7 @@ export function CredentialTable({
   suppliers,
   lineOf,
   across,
+  accountLabel,
   onOpen,
   current,
 }: {
@@ -79,6 +80,7 @@ export function CredentialTable({
   suppliers: ReadonlyMap<string, Supplier>;
   lineOf: (credential: Credential) => string;
   across: boolean;
+  accountLabel?: string;
   onOpen: (credential: Credential) => void;
   current?: string;
 }) {
@@ -90,7 +92,7 @@ export function CredentialTable({
       rowKey={(row) => row.id}
       onOpen={onOpen}
       selected={current}
-      columns={credentialColumns(t, (row) => suppliers.get(row.supplier_id ?? ""), lineOf, across)}
+      columns={credentialColumns(t, (row) => suppliers.get(row.supplier_id ?? ""), lineOf, across, accountLabel)}
     />
   );
 }
@@ -118,11 +120,12 @@ function credentialColumns(
   supplier: (row: Credential) => Supplier | undefined,
   lineOf: (credential: Credential) => string,
   across: boolean,
+  accountLabel?: string,
 ) {
   return [
     {
       key: "account",
-      header: t("upstream.keys.col.account"),
+      header: accountLabel ?? t("upstream.keys.col.account"),
       cell: (row: Credential) => <Account credential={row} supplier={across ? supplier(row) : undefined} />,
     },
     ...(across

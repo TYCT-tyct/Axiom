@@ -5,29 +5,38 @@ import { usePricePolicy } from "./admin-finance-api.ts";
 import { adminSuite } from "./admin-scenes.ts";
 import type { BoardScene } from "./design/board.ts";
 import { type BoardData, boardAccounts, boardData, boardNow, boardUsers } from "./design-admin-data.ts";
+import { boardApprovals } from "./design-admin-data-approvals.ts";
 import {
   boardAlerts,
   boardAudit,
   boardCalls,
+  boardCodes,
   boardDiscrepancies,
   boardMonitor,
+  boardOrders,
   boardPaidBatches,
   boardPlanCards,
   boardRefunds,
   boardRoles,
+  boardSubscriptions,
 } from "./design-admin-data-lists.ts";
 import {
   boardAgent,
   boardAlerts as boardAlertRules,
+  boardAnnouncements,
+  boardCash,
+  boardGateway,
   boardLegal,
   boardLimits,
   boardMail,
+  boardMe,
   boardParser,
   boardPayments,
   boardRegistration,
   boardRouting,
   boardSearch,
   boardSignIn,
+  boardSite,
 } from "./design-admin-data-settings.ts";
 import {
   boardCatalog,
@@ -98,7 +107,7 @@ function boardPolicy(state: unknown) {
 
 // What a scene changes in the mocked state: terms of its own, or the board's demo data put in by an adapter
 // (design-admin-data.ts), in which case both sides run at the board's own "now".
-type Terms = ((state: unknown) => void) | { board: (state: AdminState, ad: BoardData) => void };
+export type Terms = ((state: unknown) => void) | { board: (state: AdminState, ad: BoardData) => void };
 const fromBoard = (board: (state: AdminState, ad: BoardData) => void): Terms => ({ board });
 // A pricing tab carries the sale tab's count, so its scene holds the board's prices too.
 const both =
@@ -253,6 +262,31 @@ export const adminPages: [string, string, Go | { page: string }, string, Terms?]
     fromBoard(boardAlertRules),
   ],
   ["admin settings-agent", "settings-agent-folded", ["s-agent"], "admin/pages/settings-agent", fromBoard(boardAgent)],
+  ["admin home", "home", ["overview"], "admin/pages/home"],
+  ["admin approvals", "approvals", ["approvals"], "admin/pages/approvals", fromBoard(boardApprovals)],
+  ["admin settings", "settings", ["s-site"], "admin/pages/settings-site", fromBoard(boardSite)],
+  ["admin settings-sessions", "settings-sessions-folded", ["s-session"], "admin/pages/settings-sessions"],
+  [
+    "admin settings-gateway",
+    "settings-gateway-folded",
+    ["s-gateway"],
+    "admin/pages/settings-gateway",
+    fromBoard(boardGateway),
+  ],
+  ["admin user-tiers", "user-tiers", ["users", { tab: "tiers" }], "admin/pages/users", fromBoard(boardAccounts)],
+  ["admin orders", "orders", ["money", { tab: "orders" }], "admin/pages/orders", fromBoard(boardOrders)],
+  ["admin order-cash", "order-cash", ["money", { tab: "cash" }], "admin/pages/orders", fromBoard(boardCash)],
+  ["admin me", "me", ["me"], "admin/pages/me", fromBoard(boardMe)],
+  [
+    "admin subscriptions",
+    "subscriptions",
+    ["subs", { tab: "subs" }],
+    "admin/pages/subscriptions",
+    fromBoard(boardSubscriptions),
+  ],
+  ["admin redeem-codes", "redeem-codes", ["redeem"], "admin/pages/redeem-codes", fromBoard(boardCodes)],
+  ["admin announcements", "announcements", ["ann"], "admin/pages/announcements", fromBoard(boardAnnouncements)],
+  ["admin enroll", "enroll", { page: "绑定验证器" }, "admin/auth/enroll"],
   ["admin sign-in", "sign-in", { page: "登录" }, "admin/auth/sign-in"],
   ["admin mfa", "mfa", { page: "两步验证" }, "admin/auth/mfa"],
 ];

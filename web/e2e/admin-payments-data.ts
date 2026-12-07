@@ -114,6 +114,7 @@ function paidBatches(people: Schemas["UserSummary"][], fallbackUser: Schemas["Us
 
 // The payments part of the mocked admin's state: the channels, orders, paid batches, frozen refunds and redeem codes.
 export type PaymentState = {
+  cashMovements?: Schemas["CashMovement"][];
   merchants: Schemas["Merchant"][];
   orders: Schemas["PaymentOrder"][];
   paidBatches: Schemas["PaidBatch"][];

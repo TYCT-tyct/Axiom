@@ -1,7 +1,7 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors, useSession } from "@axiom/app";
-import { Dialog } from "@axiom/boards/ds";
-import { ActionButton, Card, DataState, EmptyState, LoadMore, Select, Table, Td, Text, TextArea } from "@axiom/ui";
+import { AdminCard as Card, DataTable, Dialog } from "@axiom/boards/ds";
+import { ActionButton, DataState, EmptyState, LoadMore, Select, Text, TextArea } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,7 @@ import { ChangeDialog, type Problem } from "../change";
 import en from "../locales/en/legal-documents";
 import settingWords from "../locales/settings";
 import zh from "../locales/zh/legal-documents";
-import { Head, Time } from "../parts";
+import { Time } from "../parts";
 import { legalDocumentQuery } from "../policy-queries";
 import { accountQuery } from "../queries";
 import { useCardScope } from "../setting-rows";
@@ -38,6 +38,7 @@ export default function LegalDocuments() {
   const site = useQuery(accountQuery(useSession().account));
   return (
     <SiteContentPage
+      route="s-legal"
       title={t("shell.nav.legal")}
       scope="site"
       actions={
@@ -76,12 +77,12 @@ function History({ siteId, publish }: { siteId: string; publish: (target: Target
   const rows = query.data?.pages.flatMap((page) => page.documents) ?? [];
   return (
     <>
-      <Card layout="flush" scope={cardScope}>
+      <Card layout="table" scope={cardScope}>
         <DataState query={query}>
           {() => <Current documents={rows} more={query.hasNextPage} publish={publish} />}
         </DataState>
       </Card>
-      <Card title={t("legalDocs.history")} layout="flush" scope={cardScope}>
+      <Card title={t("legalDocs.history")} layout="table" scope={cardScope}>
         <DataState query={query} isEmpty={() => rows.length === 0} empty={<EmptyState title={t("legalDocs.empty")} />}>
           {() => <Versions documents={rows} select={setSelected} />}
         </DataState>
@@ -116,74 +117,76 @@ function Current({
   publish: (target: Target) => void;
 }) {
   const { t } = useTranslation();
+  const rows = kinds.flatMap((kind) =>
+    languages.map((locale) => ({
+      kind,
+      locale,
+      current: documents.find((doc) => doc.kind === kind && (doc.locale ?? "zh") === locale),
+    })),
+  );
   return (
-    <Table label={t("legalDocs.current")}>
-      <Head
-        cols={[
-          [t("legalDocs.kind"), { main: true }],
-          t("legalDocs.locale"),
-          t("legalDocs.current"),
-          [t("legalDocs.publishedAt"), { from: "sm" }],
-        ]}
-        action
-      />
-      <tbody>
-        {kinds.flatMap((kind) =>
-          languages.map((locale) => {
-            const current = documents.find(
-              (document) => document.kind === kind && (document.locale ?? "zh") === locale,
-            );
-            return (
-              <tr key={`${kind}/${locale}`}>
-                <Td main>{t(`legalDocs.kinds.${kind}`)}</Td>
-                <Td>{t(`legalDocs.languages.${locale}`)}</Td>
-                <Td>{current?.version ?? (more ? "—" : t("legalDocs.unpublished"))}</Td>
-                <Td from="sm">{current ? <Time at={current.published_at} /> : "—"}</Td>
-                <Td actions>
-                  <ActionButton size="sm" onClick={() => publish({ kind, locale })}>
-                    {t("legalDocs.publish")}
-                  </ActionButton>
-                </Td>
-              </tr>
-            );
-          }),
-        )}
-      </tbody>
-    </Table>
+    <DataTable
+      label={t("legalDocs.current")}
+      rows={rows}
+      rowKey={({ kind, locale }) => `${kind}/${locale}`}
+      columns={[
+        { key: "kind", header: t("legalDocs.kind"), cell: ({ kind }) => t(`legalDocs.kinds.${kind}`) },
+        { key: "locale", header: t("legalDocs.locale"), cell: ({ locale }) => t(`legalDocs.languages.${locale}`) },
+        {
+          key: "current",
+          header: t("legalDocs.current"),
+          cell: ({ current }) => current?.version ?? (more ? "—" : t("legalDocs.unpublished")),
+        },
+        {
+          key: "published",
+          header: t("legalDocs.publishedAt"),
+          from: "sm",
+          cell: ({ current }) => (current ? <Time at={current.published_at} /> : "—"),
+        },
+        {
+          key: "publish",
+          header: "",
+          align: "end",
+          cell: ({ kind, locale }) => (
+            <ActionButton size="sm" onClick={() => publish({ kind, locale })}>
+              {t("legalDocs.publish")}
+            </ActionButton>
+          ),
+        },
+      ]}
+    />
   );
 }
 
 function Versions({ documents, select }: { documents: Document[]; select: (document: Document) => void }) {
   const { t } = useTranslation();
   return (
-    <Table label={t("legalDocs.history")}>
-      <Head
-        cols={[
-          [t("legalDocs.kind"), { main: true }],
-          t("legalDocs.locale"),
-          t("legalDocs.version"),
-          [t("legalDocs.publishedAt"), { from: "sm" }],
-        ]}
-        action
-      />
-      <tbody>
-        {documents.map((document) => (
-          <tr key={`${document.kind}/${document.locale ?? "zh"}/${document.version}`}>
-            <Td main>{t(`legalDocs.kinds.${document.kind}`)}</Td>
-            <Td>{t(`legalDocs.languages.${document.locale ?? "zh"}`)}</Td>
-            <Td>{document.version}</Td>
-            <Td from="sm">
-              <Time at={document.published_at} />
-            </Td>
-            <Td actions>
-              <ActionButton size="sm" onClick={() => select(document)}>
-                {t("legalDocs.read")}
-              </ActionButton>
-            </Td>
-          </tr>
-        ))}
-      </tbody>
-    </Table>
+    <DataTable
+      label={t("legalDocs.history")}
+      rows={documents}
+      rowKey={(doc) => `${doc.kind}/${doc.locale ?? "zh"}/${doc.version}`}
+      columns={[
+        { key: "kind", header: t("legalDocs.kind"), cell: (doc) => t(`legalDocs.kinds.${doc.kind}`) },
+        { key: "locale", header: t("legalDocs.locale"), cell: (doc) => t(`legalDocs.languages.${doc.locale ?? "zh"}`) },
+        { key: "version", header: t("legalDocs.version"), cell: (doc) => doc.version },
+        {
+          key: "published",
+          header: t("legalDocs.publishedAt"),
+          from: "sm",
+          cell: (doc) => <Time at={doc.published_at} />,
+        },
+        {
+          key: "read",
+          header: "",
+          align: "end",
+          cell: (doc) => (
+            <ActionButton size="sm" onClick={() => select(doc)}>
+              {t("legalDocs.read")}
+            </ActionButton>
+          ),
+        },
+      ]}
+    />
   );
 }
 

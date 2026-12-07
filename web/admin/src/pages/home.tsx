@@ -46,7 +46,7 @@ export default function Home() {
 
 function NoAccess() {
   const { t } = useTranslation("dashboard");
-  return <PageBody title={t("noAccessTitle")} lede={t("noAccessBody")}></PageBody>;
+  return <PageBody route="overview" title={t("noAccessTitle")} lede={t("noAccessBody")}></PageBody>;
 }
 
 // The cards under the figures are a chunk of their own (dashboard-cards.tsx), so the first screen is the head and the
@@ -108,6 +108,7 @@ function Dashboard() {
   const { anchor, windows, current, previous, trend, refresh } = useDashboard(range);
   return (
     <PageBody
+      route="overview"
       title={t("title")}
       lede={t("window", {
         since: format.dateTime(new Date(windows.current.since)),

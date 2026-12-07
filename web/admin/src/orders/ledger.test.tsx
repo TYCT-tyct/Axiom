@@ -29,6 +29,6 @@ it.each([
 
 it("links a cash movement to the order it came from, and a movement with none to nothing", () => {
   const columns = cashColumns(t, format) as never;
-  expect(cell(columns, "source", { order_id: "ord_1" })).toContain('href="/orders?selected=ord_1"');
-  expect(cell(columns, "source", {})).not.toContain("href");
+  expect(cell(columns, "order", { order_id: "ord_1" })).toContain('href="/orders?selected=ord_1"');
+  expect(cell(columns, "order", {})).not.toContain("href");
 });

@@ -94,7 +94,7 @@ export default {
     access_token: "Access token",
     refresh_token: "Refresh token",
     access_token_expires_at: "Access token expires",
-    open: "Replace login",
+    open: "Update sign-in",
     title: "Replace the login at {{name}}",
     body: "The new login replaces the old one, and the next sync logs in with it. The address and the account ({{account}}) don’t change. Changing a credential is high-risk; the audit log records who and why, not the login.",
     action: "Replace login",
@@ -122,7 +122,7 @@ export default {
     keys: "Axiom never deletes keys at the supplier, including the ones it made (named axiom-…). Revoke them there if you want them gone; the audit entry gives the count.",
   },
   unit: {
-    open: "Confirm unit value",
+    open: "Confirm unit",
     title: "Confirm the unit value of {{name}}",
     body: "The supplier counts its balance in {{unit}}. How much {{currency}} is one unit worth? This turns its costs into money. A later value applies from then on; calls already costed keep theirs.",
     action: "Confirm",

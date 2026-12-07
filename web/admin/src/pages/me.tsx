@@ -7,8 +7,8 @@ import {
   useSession,
   useSignOut,
 } from "@axiom/app";
-import { SettingRow } from "@axiom/boards/ds";
-import { ActionButton, Card, Cluster, FormError, StatusDot, Text, useFormat } from "@axiom/ui";
+import { AdminCard as Card, SettingRow } from "@axiom/boards/ds";
+import { ActionButton, Cluster, FormError, StatusDot, Text, useFormat } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import en from "../locales/en/me";
@@ -28,7 +28,7 @@ const fewCodes = 4;
 export default function Me() {
   const { t } = useTranslation();
   return (
-    <PageBody title={t("shell.myLogin")}>
+    <PageBody route="me" title={t("shell.myLogin")}>
       <AccountCard />
       <TwoStepCard />
     </PageBody>

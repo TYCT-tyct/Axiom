@@ -1,13 +1,14 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useReadSession } from "@axiom/app";
-import { SettingRow } from "@axiom/boards/ds";
+import { AdminSegment, SettingRow } from "@axiom/boards/ds";
 import { CopyButton, DataState, Mono } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { buildVersion } from "../brand";
 import { modelPricesChangeUnconfirmed } from "../model-prices";
 import { adminActionSettingsQuery, siteBrandQuery, siteSettingsQuery, systemSettingsQuery } from "../queries";
-import { ChoiceSetting, OptionalView, SettingsCard, SwitchSetting, TextSetting } from "../setting-rows";
-import { type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { OptionalView, SettingsCard, SwitchSetting, TextSetting } from "../setting-rows";
+import { DraftRow, type SettingValue, useSettingDrafts } from "../settings-drafts";
 import { SettingsLayout } from "../settings-layout";
 import { BrandPreviewRow, brandValid } from "../site-brand";
 import { SiteContentPage } from "../site-content-page";
@@ -33,7 +34,7 @@ const billings: readonly Billing[] = ["subscription_first", "wallet_first", "sub
 export default function SiteSettingsPage() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.site")} scope="site">
+    <SiteContentPage route="s-site" title={t("shell.nav.site")} scope="site">
       {(siteId) => <Views siteId={siteId} />}
     </SiteContentPage>
   );
@@ -184,11 +185,14 @@ function Rows(props: RowsProps) {
           setting="site.pricesPublic"
           disabled={settings.defaults.model_prices_public === undefined}
         />
-        <ChoiceSetting
-          drafts={drafts}
-          setting="site.billing"
-          options={billings.map((value) => ({ value, label: t(`settings.billing.values.${value}`) }))}
-        />
+        <DraftRow drafts={drafts} setting="site.billing">
+          <AdminSegment
+            label={drafts.label("site.billing")}
+            value={drafts.value("site.billing") as Billing}
+            options={billings.map((value) => ({ value, label: t(`settings.billing.values.${value}`) }))}
+            onChange={(value) => drafts.set("site.billing", value)}
+          />
+        </DraftRow>
       </SettingsCard>
       {actions === undefined ? null : (
         <SettingsCard
@@ -212,13 +216,26 @@ function Rows(props: RowsProps) {
           />
         ))}
       </SettingsCard>
-      <SettingsCard scope="site" title={t("settings.pages.site.about")}>
-        <SettingRow title={t("settings.pages.site.id")} detail={t("settings.pages.site.idDetail")}>
-          <Mono>{siteId}</Mono>
-          <CopyButton text={siteId} label={t("settings.pages.site.copyId")} />
-        </SettingRow>
-      </SettingsCard>
+      <SiteAbout siteId={siteId} />
     </SettingsLayout>
+  );
+}
+
+function SiteAbout({ siteId }: { siteId: SiteId }) {
+  const { t } = useTranslation();
+  const version = buildVersion();
+  return (
+    <SettingsCard scope="site" title={t("settings.pages.site.about")}>
+      {version ? (
+        <SettingRow title={t("settings.pages.site.version")}>
+          <Mono>{version}</Mono>
+        </SettingRow>
+      ) : null}
+      <SettingRow title={t("settings.pages.site.id")} detail={t("settings.pages.site.idDetail")}>
+        <Mono>{siteId}</Mono>
+        <CopyButton text={siteId} label={t("settings.pages.site.copyId")} />
+      </SettingRow>
+    </SettingsCard>
   );
 }
 

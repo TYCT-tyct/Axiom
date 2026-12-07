@@ -6,6 +6,8 @@ import { fail, type Handler, ok } from "./mock.ts";
 // admin-data.ts stay within the file-length limit.
 
 export type SiteExtras = {
+  segments: Schemas["SegmentSettingsView"];
+  probes: Schemas["ProbeSettingsView"];
   brand: Schemas["SiteBrand"];
   workspaceLimit: Schemas["WorkspaceLimitView"];
   loginLimits: Schemas["LoginLimitsView"];
@@ -25,6 +27,18 @@ export function siteExtrasOf(state: AdminState): SiteExtras {
   let current = extras.get(state);
   if (!current) {
     current = {
+      segments: { settings: {}, defaults: { output_tokens: 1000, overshoot_seconds: 2 } },
+      probes: {
+        settings: {},
+        defaults: {
+          hourly_budget: 600,
+          concurrency: 4,
+          verify_every_seconds: 21600,
+          verify_max_age_seconds: 86400,
+          verify_retry_seconds: 900,
+          probe_base_seconds: 30,
+        },
+      },
       brand: { brand_color: "#2563eb" },
       workspaceLimit: { max_workspaces: 25, effective: 25 },
       loginLimits: { limits: { ip_attempt_burst: 30 }, defaults: { ...loginDefaults } },
@@ -138,6 +152,18 @@ function putSiteLoginLimits({ body, params, state }: Ctx<"/api/admin/v1/sites/{s
 }
 
 export const siteExtraHandlers: Handler<AdminState>[] = [
+  route("get", `${base}/settings/segments`, reads("sites.manage"), ({ state }) => ok(siteExtrasOf(state).segments)),
+  route("get", `${base}/settings/quality-probes`, reads("sites.manage"), ({ state }) => ok(siteExtrasOf(state).probes)),
+  route("put", `${base}/settings/segments`, changes("sites.manage"), ({ state, body }) => {
+    const view = siteExtrasOf(state).segments;
+    view.settings = body.settings;
+    return ok(view);
+  }),
+  route("put", `${base}/settings/quality-probes`, changes("sites.manage"), ({ state, body }) => {
+    const view = siteExtrasOf(state).probes;
+    view.settings = body.settings;
+    return ok(view);
+  }),
   route("get", `${base}/sites/{site_id}/brand`, reads("sites.manage"), getSiteBrand),
   route("put", `${base}/sites/{site_id}/brand`, changes("sites.manage"), putSiteBrand),
   route("get", `${base}/sites/{site_id}/workspace-limit`, reads("sites.manage"), getSiteWorkspaceLimit),

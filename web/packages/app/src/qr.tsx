@@ -12,7 +12,7 @@ const loadEncoder = () => (encoder ??= import("qrcode-generator").then((module) 
 
 // QrCode draws a text as a QR code in SVG, dark on light whatever the theme, because a phone's camera reads it that way.
 // Each dark module is a square of one path, so there is no markup built from strings.
-export function QrCode({ value, label }: { value: string; label: string }) {
+export function QrCode({ value, label, compact }: { value: string; label: string; compact?: boolean }) {
   const [qrcode, setQrcode] = useState<Encoder>();
   useEffect(() => {
     let live = true;
@@ -37,5 +37,5 @@ export function QrCode({ value, label }: { value: string; label: string }) {
     }
     return { size: count + 2 * quietZone, path: squares };
   }, [qrcode, value]);
-  return <QrMatrix size={size} path={path} label={label} />;
+  return <QrMatrix compact={compact} size={size} path={path} label={label} />;
 }

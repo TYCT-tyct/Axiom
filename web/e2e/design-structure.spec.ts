@@ -4,11 +4,13 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { readBoard } from "../packages/boards/source.ts";
+import type { AdminState } from "./admin-data.ts";
 import { adminSuite } from "./admin-scenes.ts";
 import { adminUrl } from "./apps.ts";
-import { boardOutline, boardOutlines, diffOutlines, type Outline, pageOutline } from "./design/structure.ts";
+import { boardDemo, boardOutline, boardOutlines, diffOutlines, type Outline, pageOutline } from "./design/structure.ts";
 import { kept } from "./design/structure-kept.ts";
-import { adminPages } from "./design-admin.ts";
+import { adminPages, type Terms } from "./design-admin.ts";
+import { boardNow } from "./design-admin-data.ts";
 import { pageHeading } from "./page-heading.ts";
 import type { Scene } from "./scene.ts";
 
@@ -38,6 +40,9 @@ process.env.AXIOM_STRUCTURE_RUN ??= String(Date.now());
 test.use({ timezoneId: "Asia/Shanghai", viewport: { width: 1440, height: 900 } });
 
 const views = boardOutlines(board);
+// The board's demo data, for the scenes that show it (a scene's terms, design-admin.ts): an empty list would hide the
+// columns and actions the board draws, so those scenes run on the board's own rows at the board's own "now".
+const demo = boardDemo(board);
 const byName = new Map(views.map((view) => [view.view, view]));
 
 // A page of the product opened by its address, where no scene of the suite reaches it.
@@ -53,34 +58,21 @@ const scene = (name: string) => adminSuite.scenes.find((s) => s.name === name) ?
 
 // The product page of each board view. The first part is design-admin.ts's table (adGo's route and tab, or the board's
 // `page` prop for a sign-in screen); the rest are the views that table had no board scene for.
-const authViews: Record<string, string> = { 登录: "login", 两步验证: "mfa" };
-const compared = new Map<string, { scene: Scene; page: string }>();
-for (const [page, name, go] of adminPages) {
+const authViews: Record<string, string> = { 登录: "login", 两步验证: "mfa", 绑定验证器: "enrol" };
+const compared = new Map<string, { scene: Scene; page: string; terms?: Terms }>();
+for (const [page, name, go, , terms] of adminPages) {
   const view = Array.isArray(go) ? [go[0], go[1]?.tab].filter(Boolean).join(":") : authViews[go.page];
-  if (view) compared.set(view, { scene: scene(name), page });
+  if (view) compared.set(view, { scene: scene(name), page, terms });
 }
-const more: [string, string][] = [
-  ["overview", "home"],
-  ["approvals", "approvals"],
-  ["s-site", "settings"],
-  ["s-session", "settings-sessions"],
-  ["s-gateway", "settings-gateway"],
-  ["users:tiers", "users/tiers"],
-  ["money:orders", "orders"],
-  ["money:cash", "orders/cash"],
-  ["me", "me"],
-  ["subs:subs", "subscriptions"],
-  ["redeem", "redeem-codes"],
+const more: [string, string, Terms?][] = [
   ["egress", "suppliers/egress-proxies"],
   ["suppliers:inbox", "upstream-inbox"],
-  ["ann", "announcements"],
-  ["enrol", "enroll"],
   ["supplier:harbor:models", "supplier-models"],
   ["supplier:harbor:keys", "supplier-keys"],
   ["supplier:harbor:bill", "supplier-sync"],
   ["supplier:harbor:set", "supplier-settings"],
 ];
-for (const [view, name] of more) compared.set(view, { scene: scene(name), page: name });
+for (const [view, name, terms] of more) compared.set(view, { scene: scene(name), page: name, terms });
 
 const notCompared = new Map(kept.filter((entry) => entry.kind === "not-compared").map((entry) => [entry.view, entry]));
 
@@ -98,7 +90,7 @@ function record(view: string, result: Result) {
   writeFileSync(file, JSON.stringify(result));
 }
 
-for (const [view, { scene: shown, page: name }] of compared) {
+for (const [view, { scene: shown, page: name, terms }] of compared) {
   test(`${view} (${name})`, async ({ page }) => {
     const reference = byName.get(view);
     if (!reference) throw new Error(`the board has no view ${view}`);
@@ -109,7 +101,9 @@ for (const [view, { scene: shown, page: name }] of compared) {
     try {
       want = await boardOutline(page, reference.html);
       await page.addInitScript(() => localStorage.setItem("axiom.language", "zh"));
-      await adminSuite.prepare(page, shown);
+      if (terms && "board" in terms) await page.clock.setSystemTime(boardNow);
+      const state = await adminSuite.prepare(page, shown);
+      if (terms) "board" in terms ? terms.board(state as AdminState, demo) : terms(state);
       await shown.open(page);
       await page.waitForLoadState("networkidle");
       actual = await pageOutline(page);

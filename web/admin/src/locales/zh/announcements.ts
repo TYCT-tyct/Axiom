@@ -1,4 +1,6 @@
 export default {
+  byId: "按编号撤下",
+  id: "公告编号",
   listTitle: "全部公告",
   empty: { title: "还没有发布过公告", body: "线路故障、调价、维护窗口，都可以用公告提前告诉用户。" },
   title: "标题",
@@ -26,6 +28,7 @@ export default {
     lede: "控制台顶部",
     none: "现在没有公告在展示。",
     noneHint: "发布一条之后，所有登录用户都会在这里看到。",
+    autoWithdraw: "自动撤下",
     until: "到 {{at}} 自动撤下，还有 {{left}}。",
     more: "同时还有 {{count}} 条在展示，横幅按发布时间依次显示。",
     moreAtLeast: "同时至少还有 {{count}} 条在展示，横幅按发布时间依次显示。",

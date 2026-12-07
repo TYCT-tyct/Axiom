@@ -147,7 +147,11 @@ export default function Calls() {
   const steps = usePanelSteps(rows, selected ?? "", (call) => call.id, select);
   return (
     <>
-      <PageBody title={t("shell.nav.calls")} actions={<Freshness readAt={calls.dataUpdatedAt} read="admin-calls" />}>
+      <PageBody
+        route="calls"
+        title={t("shell.nav.calls")}
+        actions={<Freshness readAt={calls.dataUpdatedAt} read="admin-calls" />}
+      >
         <Strip />
         {filters.site_id ? (
           <Notice>
@@ -411,14 +415,6 @@ function useCallsColumns(): Columns<Call> {
     { ...account, from: "sm" },
     model,
     { key: "plugins", header: t("calls.col.plugins"), from: "lg", cell: (call) => <PluginRuns call={call} /> },
-    {
-      key: "latency",
-      header: t("calls.col.latency"),
-      align: "end",
-      from: "lg",
-      sort: (call) => call.latency_ms,
-      cell: (call) => (call.latency_ms === undefined ? "—" : t("calls.ms", { ms: format.number(call.latency_ms) })),
-    },
     {
       key: "price",
       header: t("calls.col.price"),

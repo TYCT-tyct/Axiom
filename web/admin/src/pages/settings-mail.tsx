@@ -31,7 +31,7 @@ export default function MailSettings() {
   const query = useQuery(mailSettingsQuery);
   if (query.data === undefined) {
     return (
-      <PageBody title={t("shell.nav.mail")} scope={reach}>
+      <PageBody route="s-mail" title={t("shell.nav.mail")} scope={reach}>
         <DataState query={query}>{() => null}</DataState>
       </PageBody>
     );
@@ -104,6 +104,7 @@ function Rows({ view }: { view: Settings }) {
   return (
     <PageScope.Provider value="platform">
       <PageBody
+        route="s-mail"
         title={t("shell.nav.mail")}
         scope={reach}
         actions={

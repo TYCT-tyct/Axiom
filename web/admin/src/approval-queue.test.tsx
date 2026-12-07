@@ -140,8 +140,10 @@ it("ticks only the low-risk proposals of a kind that has at least two, and not t
   const root = await open();
   // The tick of the table's head and one for each of the two proposals of the one kind.
   expect(ticks(root)).toHaveLength(3);
-  expect(root.textContent).toContain("Can be approved together");
-  expect(root.textContent).toContain("To decide one by one");
+  const tables = root.querySelectorAll("table");
+  expect(tables).toHaveLength(2);
+  expect(tables[0]?.querySelectorAll("[role=checkbox]")).toHaveLength(3);
+  expect(tables[1]?.querySelectorAll("[role=checkbox]")).toHaveLength(0);
 });
 
 it("approves the ticked proposals one by one, each with its own key, and names the one the server refused", async () => {

@@ -12,6 +12,7 @@ type CapPolicy = AdminSchemas["OperationsCapPolicy"];
 const is404 = (error: unknown) => error instanceof ApiError && error.status === 404;
 
 type CapOpen = { kind: "create" } | { kind: "edit" | "repair"; key: string } | null;
+const periods = ["single", "daily", "weekly"] as const;
 const capKey = (policy: CapPolicy) => `${policy.scope}:${policy.category}`;
 
 export function CapPoliciesCard({
@@ -85,8 +86,13 @@ function CapTable({ policies, onOpen }: { policies: CapPolicy[]; onOpen: (open: 
       <Head
         cols={[
           [t("operations.limits.cap.col.scope"), { main: true }],
-          [t("operations.limits.cap.col.autonomous"), { main: true, from: "lg" }],
-          [t("operations.limits.cap.col.hard"), { main: true, from: "lg" }],
+          ...periods.map(
+            (period) =>
+              [t(`operations.limits.cap.col.${period}`), { main: true, from: "lg" }] as [
+                string,
+                { main: true; from: "lg" },
+              ],
+          ),
           [t("operations.limits.cap.col.state"), { from: "sm" }],
         ]}
         action
@@ -115,30 +121,25 @@ function CapRow({ policy, onOpen }: { policy: CapPolicy; onOpen: (open: CapOpen)
           {policy.scope === "platform" ? <SubLine>{scopeText}</SubLine> : <Id value={policy.scope} />}
         </Stack>
       </Td>
-      <Td main from="lg">
-        <Text as="div">
-          {t("operations.limits.cap.autoSummary", {
-            single: money(limits.single_max),
-            daily: money(limits.daily_max),
-            weekly: money(limits.weekly_max),
-          })}
-        </Text>
-        <SubLine>
-          {t("operations.limits.cap.autoDetail", {
-            object: money(limits.object_daily_max),
-            count: format.number(limits.daily_count_max),
-          })}
-        </SubLine>
-      </Td>
-      <Td main from="lg">
-        <Text as="div">
-          {t("operations.limits.cap.hardSummary", {
-            single: money(limits.hard_single_max),
-            daily: money(limits.hard_daily_max),
-            weekly: money(limits.hard_weekly_max),
-          })}
-        </Text>
-      </Td>
+      {periods.map((period) => (
+        <Td key={period} main from="lg">
+          <Text as="div">
+            {t("operations.limits.cap.autonomous", {
+              period: t(`operations.limits.cap.col.${period}`),
+              amount: money(limits[`${period}_max`]),
+            })}
+          </Text>
+          <SubLine>{t("operations.limits.cap.hard", { amount: money(limits[`hard_${period}_max`]) })}</SubLine>
+          {period === "daily" ? (
+            <SubLine>
+              {t("operations.limits.cap.autoDetail", {
+                object: money(limits.object_daily_max),
+                count: format.number(limits.daily_count_max),
+              })}
+            </SubLine>
+          ) : null}
+        </Td>
+      ))}
       <Td shrink from="sm">
         <State tone={policy.paused_at ? "warn" : "good"}>
           {t(policy.paused_at ? "operations.limits.cap.paused" : "operations.limits.cap.normal")}

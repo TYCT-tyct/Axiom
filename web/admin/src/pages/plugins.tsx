@@ -1,22 +1,12 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, LoadMore, useSession } from "@axiom/app";
-import { DataTable, DrawerFacts, PageTabs, TableToolbar } from "@axiom/boards/ds";
-import {
-  ActionButton,
-  Card,
-  Cluster,
-  DataState,
-  EmptyState,
-  Grid,
-  SegmentedControl,
-  Stack,
-  StatusDot,
-  useFormat,
-} from "@axiom/ui";
+import { AdminCard, AdminSegment, DataTable, DrawerFacts, PageTabs, TableToolbar } from "@axiom/boards/ds";
+import { ActionButton, DataState, EmptyState, StatusDot, useFormat } from "@axiom/ui";
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CardGrid, PluginCardFrame, SectionHeading } from "../../../packages/boards/src/ds-admin-supply";
 import { useCallColumns } from "../call-columns";
 import { CallDrawer } from "../call-drawer";
 import { pluginStatsQuery } from "../content-queries";
@@ -33,7 +23,6 @@ import { adminCallsQuery, fileParserSettingsQuery, searchSettingsQuery } from ".
 import { AddEngineButton, SearchSettings } from "../search-settings";
 import { usePageScope } from "../setting-rows";
 import { PluginTotal } from "./plugin-bars";
-import bars from "./plugin-bars.module.css";
 
 type Stat = AdminSchemas["PluginStat"];
 type Call = AdminSchemas["AdminCallSummary"];
@@ -114,13 +103,13 @@ function Overview({ stats }: { stats: UseQueryResult<AdminSchemas["PluginStats"]
       {hasStats ? (
         <DataState query={stats}>
           {(data) => (
-            <Grid columns={2}>
+            <CardGrid>
               {adminPlugins
                 .flatMap((plugin) => data.plugins.find((stat) => stat.plugin === plugin) ?? [])
                 .map((stat) => (
                   <PluginCard key={stat.plugin} stat={stat} />
                 ))}
-            </Grid>
+            </CardGrid>
           )}
         </DataState>
       ) : null}
@@ -164,55 +153,54 @@ function PluginCard({ stat }: { stat: Stat }) {
   const name = t(`calls.plugin.${stat.plugin}`);
   const points = stat.hours.map((hour) => ({ at: new Date(hour.at), calls: hour.calls }));
   return (
-    <Card
+    <PluginCardFrame
       title={name}
-      lede={t(`plugins.what.${stat.plugin}`)}
-      actions={
-        setup ? (
-          <StatusDot tone={setup.name ? "ok" : "warn"}>{setup.name ? t("plugins.ok") : t("plugins.notSet")}</StatusDot>
-        ) : undefined
+      icon={stat.plugin === "web" ? "search" : "docs"}
+      description={t(`plugins.what.${stat.plugin}`)}
+      status={
+        setup && (
+          <StatusDot tone={setup.name ? "ok" : "warn"}>{t(setup.name ? "plugins.ok" : "plugins.notSet")}</StatusDot>
+        )
+      }
+      settings={
+        <ActionButton asChild>
+          <Link to={settingsOf[stat.plugin]}>{t("plugins.settings")}</Link>
+        </ActionButton>
       }
     >
-      <Stack>
-        <PluginTotal
-          requests={t("plugins.requests")}
-          total={stat.calls}
-          label={`${name}: ${t("plugins.hourly")}`}
-          hours={points}
-        />
-        <DrawerFacts
-          rows={[
-            [
-              t("plugins.failures"),
-              stat.calls > 0
-                ? t("plugins.failureOf", {
-                    count: stat.failures,
-                    rate: format.decimal(((stat.failures / stat.calls) * 100).toFixed(2)),
-                  })
-                : "—",
-            ],
-            [
-              t("plugins.meanTime"),
-              stat.mean_ms === undefined ? "—" : t("calls.ms", { ms: format.number(stat.mean_ms) }),
-            ],
-            // The board's rows: a parser's pages, a search's charge with its cost beside it; a search's count of
-            // searches is in each request's 怎么处理的 below.
-            ...(stat.plugin === "file-parser"
-              ? [[t(`plugins.uses.${stat.plugin}`), format.number(stat.uses)] as const]
-              : []),
-            ...(stat.plugin === "web" || stat.revenue
-              ? [[t("plugins.revenue"), <Charged key="charged" stat={stat} />] as const]
-              : []),
-            ...(setup?.name ? [[t(`plugins.setup.${stat.plugin}`), setup.name] as const] : []),
-          ]}
-        />
-        <Cluster>
-          <ActionButton asChild>
-            <Link to={settingsOf[stat.plugin]}>{t("plugins.settings")}</Link>
-          </ActionButton>
-        </Cluster>
-      </Stack>
-    </Card>
+      <PluginTotal
+        requests={t("plugins.requests")}
+        total={stat.calls}
+        label={`${name}: ${t("plugins.hourly")}`}
+        hours={points}
+      />
+      <DrawerFacts
+        rows={[
+          [
+            t("plugins.failures"),
+            stat.calls > 0
+              ? t("plugins.failureOf", {
+                  count: stat.failures,
+                  rate: format.decimal(((stat.failures / stat.calls) * 100).toFixed(2)),
+                })
+              : "—",
+          ],
+          [
+            t("plugins.meanTime"),
+            stat.mean_ms === undefined ? "—" : t("calls.ms", { ms: format.number(stat.mean_ms) }),
+          ],
+          // The board's rows: a parser's pages, a search's charge with its cost beside it; a search's count of
+          // searches is in each request's 怎么处理的 below.
+          ...(stat.plugin === "file-parser"
+            ? [[t(`plugins.uses.${stat.plugin}`), format.number(stat.uses)] as const]
+            : []),
+          ...(stat.plugin === "web" || stat.revenue
+            ? [[t("plugins.revenue"), <Charged key="charged" stat={stat} />] as const]
+            : []),
+          ...(setup?.name ? [[t(`plugins.setup.${stat.plugin}`), setup.name] as const] : []),
+        ]}
+      />
+    </PluginCardFrame>
   );
 }
 
@@ -270,7 +258,7 @@ function Recent() {
   if (notBuilt(calls.error)) return null;
   return (
     <>
-      <h2 className={bars.heading}>{t("plugins.recent")}</h2>
+      <SectionHeading>{t("plugins.recent")}</SectionHeading>
       <TableToolbar<Result>
         label={t("plugins.recent")}
         search={{ label: t("plugins.searchLabel"), value: text, onChange: setText }}
@@ -283,14 +271,14 @@ function Recent() {
         count={calls.isSuccess ? { shown: rows.length, total: loaded.length } : undefined}
         unit={t(calls.hasNextPage ? "plugins.unitLoaded" : "plugins.unit")}
       >
-        <SegmentedControl
+        <AdminSegment
           label={t("plugins.filterLabel")}
           value={plugin}
           onChange={setPlugin}
           options={adminPlugins.map((item) => ({ value: item, label: t(`calls.plugin.${item}`) }))}
         />
       </TableToolbar>
-      <Card layout="flush">
+      <AdminCard layout="table">
         <DataState
           query={calls}
           isEmpty={() => rows.length === 0}
@@ -309,7 +297,7 @@ function Recent() {
           {() => <RecentTable rows={rows} selected={selected} onOpen={(call) => select(call.id)} />}
         </DataState>
         <LoadMore list={calls} />
-      </Card>
+      </AdminCard>
       {open ? <CallDrawer call={open} steps={steps} onClose={() => select(undefined)} /> : null}
     </>
   );

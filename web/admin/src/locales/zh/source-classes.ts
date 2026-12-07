@@ -1,6 +1,10 @@
 export default {
   title: "来源类别",
   description: "按真实响应的指纹识别端点从哪来；路由预设按类别的稳定标识过滤。",
+  lines: "属于这一类的线路",
+  noLines: "现在没有线路属于这一类。",
+  awaitingSnapshot: "节点还没有线路快照。",
+  endpoints: "{{count}} 个端点",
   listTitle: "类别与识别顺序",
   intro:
     "顺序小的先匹配，第一个命中的类别胜出；都不命中、或端点还没有成功响应时归入回退类别。改动会在几秒内被节点读到，不需要重启。",

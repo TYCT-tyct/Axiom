@@ -38,7 +38,7 @@ type Limits = AdminSchemas["LoginLimits"];
 export default function SessionSettings() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.sessions")} scope="site">
+    <SiteContentPage route="s-session" title={t("shell.nav.sessions")} scope="site">
       {(siteId) => <Views siteId={siteId} />}
     </SiteContentPage>
   );

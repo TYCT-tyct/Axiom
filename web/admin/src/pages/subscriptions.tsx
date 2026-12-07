@@ -1,9 +1,11 @@
 import { can, useSession } from "@axiom/app";
 import { PageBody } from "@axiom/boards/ds";
-import { Cluster } from "@axiom/ui";
+import { ActionButton, Cluster } from "@axiom/ui";
 import { useLocation } from "@tanstack/react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RouteTabs } from "../row-drawer";
+import { GrantFromList } from "../subscriptions/grant-from-list";
 import { NewPlanButton, PlanFilter, PlansTab } from "../subscriptions/plans-tab";
 import { SubsTab } from "../subscriptions/subs-tab";
 
@@ -16,10 +18,13 @@ export default function Subscriptions() {
   const { t } = useTranslation();
   const path = useLocation({ select: (location) => location.pathname.replace(/\/$/, "") });
   // The plans are the pricing page's to read.
-  const showPlans = can(useSession(), "pricing.view");
+  const session = useSession();
+  const [grant, setGrant] = useState(false);
+  const showPlans = can(session, "pricing.view");
   const current = path === plans && showPlans ? plans : "/subscriptions";
   return (
     <PageBody
+      route="subs"
       title={t("shell.nav.subs")}
       actions={
         current === plans ? (
@@ -29,6 +34,10 @@ export default function Subscriptions() {
               <NewPlanButton />
             </span>
           </Cluster>
+        ) : can(session, "credits.grant") && can(session, "users.view") ? (
+          <ActionButton variant="pri" onClick={() => setGrant(true)}>
+            {t("subscriptions.account.grant")}
+          </ActionButton>
         ) : undefined
       }
       tabs={
@@ -42,6 +51,7 @@ export default function Subscriptions() {
         />
       }
     >
+      {grant ? <GrantFromList onClose={() => setGrant(false)} /> : null}
       {current === plans ? <PlansTab /> : <SubsTab />}
     </PageBody>
   );

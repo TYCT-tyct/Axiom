@@ -1,9 +1,8 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { DataTable } from "@axiom/boards/ds";
+import { AdminCard, DataTable } from "@axiom/boards/ds";
 import {
   ActionButton,
-  Card,
   DataState,
   EmptyState,
   Initial,
@@ -77,7 +76,7 @@ export default function ChannelsTab() {
             onChange={setFilters}
             count={count}
           />
-          <Card layout="flush">
+          <AdminCard layout="table">
             <DataState
               query={list.query}
               isEmpty={() => shown.length === 0}
@@ -103,7 +102,7 @@ export default function ChannelsTab() {
                 />
               )}
             </DataState>
-          </Card>
+          </AdminCard>
           <Picked rows={shown} selection={selection} traffic={traffic} />
         </div>
       )}

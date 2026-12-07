@@ -43,7 +43,7 @@ export default {
     account: "Account",
     model: "Model",
     plugins: "Plugins",
-    result: "Result",
+    result: "Status",
     latency: "Latency",
     price: "Charge",
   },
