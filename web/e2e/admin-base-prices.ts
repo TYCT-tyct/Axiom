@@ -6,8 +6,10 @@ import { fail, type Handler, ok, paged } from "./mock.ts";
 
 const find = (state: AdminState, id: string | undefined) => state.suppliers.find((s) => s.supplier.id === id);
 
+export const knownNames = new WeakMap<Schemas["SupplierDetail"], Schemas["SupplierModel"][]>();
+
 // listSupplierModels: in the listed pile each endpoint's name, mapped to the endpoint's model, as the server lists a
-// name on sale; the other piles are empty.
+// name on sale; known names can also be present before listing.
 function listSupplierModels({ params, query, state }: Ctx<"/api/admin/v1/suppliers/{supplier_id}/models", "get">) {
   const detail = find(state, params.supplier_id);
   if (!detail) {
@@ -25,7 +27,10 @@ function listSupplierModels({ params, query, state }: Ctx<"/api/admin/v1/supplie
     endpoint_id: e.id,
     cost_reason: e.cost_reason,
   }));
-  const page = paged(rows, query);
+  const page = paged<Schemas["SupplierModel"]>(
+    query.get("pile") === "known" ? (knownNames.get(detail) ?? []) : rows,
+    query,
+  );
   return page ? ({ status: 200, json: page } as const) : fail(400, "invalid_request");
 }
 

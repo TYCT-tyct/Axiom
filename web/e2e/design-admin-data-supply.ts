@@ -5,6 +5,7 @@ import { useMonitorLines } from "./admin-monitor-api.ts";
 import { usePluginStats } from "./admin-plugins-api.ts";
 import { useBoardPrices } from "./admin-pricing.ts";
 import { useRoutingPresets, useSourceClasses } from "./admin-routing.ts";
+import { boardSupplierActivity } from "./admin-supplier-board.ts";
 import { addSupplierTypes } from "./admin-supply.ts";
 import { type BoardData, boardNow, money } from "./design-admin-data.ts";
 
@@ -400,8 +401,7 @@ export function boardUpstreams(state: AdminState, ad: BoardData, first?: string)
   for (const detail of state.suppliers) {
     if (detail.supplier.status === "connecting") state.reads.set(detail.supplier.id, Number.NEGATIVE_INFINITY);
   }
-  // The board's inbox holds nine things to handle.
-  state.pending = state.pending.slice(0, 9);
+  boardSupplierActivity(state, board.suppliers);
   useMonitorLines(state, { calls: 100_000, lines: monitorLinesOf(board) });
 }
 

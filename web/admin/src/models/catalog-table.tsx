@@ -1,13 +1,11 @@
 import type { AdminSchemas } from "@axiom/api";
-import { modelAbilities, Tag, Tooltip, useFormat } from "@axiom/ui";
-import { useQuery } from "@tanstack/react-query";
+import { Tag, Tooltip } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { Lines } from "../lines";
 import type { Columns } from "../list-table";
 import { Price } from "../models/schedule-price";
 import { Code, ModelMark } from "../parts";
-import { modelQuery } from "../queries";
 
 type Summary = AdminSchemas["ModelSummary"];
 
@@ -40,49 +38,19 @@ function ModelLines({ lines, modelId }: { lines: Lines; modelId: string }) {
   );
 }
 
-function SpecCell({ id, field }: { id: string; field: "context_length" | "abilities" }) {
-  const { data } = useQuery(modelQuery(id));
-  const { number } = useFormat();
-  const { t } = useTranslation("common");
-  const value = data?.spec[field];
-  if (field === "context_length") return typeof value === "number" ? number(value) : "—";
-  if (!Array.isArray(value)) return "—";
-  return (
-    modelAbilities
-      .filter((ability) => value.includes(ability))
-      .map((ability) => t(`publicModels.abilityNames.${ability}`))
-      .join(", ") || "—"
-  );
-}
-
 type Sales = ReadonlyMap<string | undefined, AdminSchemas["PriceSchedule"] | undefined> | undefined;
 
-function specColumns(t: TFunction, sales: Sales): Columns<Summary> {
-  return [
-    {
-      key: "context",
-      header: t("models.col.context"),
-      from: "sm",
-      align: "end",
-      cell: (row) => <SpecCell id={row.id} field="context_length" />,
-    },
-    {
-      key: "abilities",
-      header: t("models.col.abilities"),
-      from: "lg",
-      cell: (row) => <SpecCell id={row.id} field="abilities" />,
-    },
-    ...(sales
-      ? [
-          {
-            key: "sale",
-            header: t("models.col.sale"),
-            align: "end" as const,
-            cell: (row: Summary) => <Price compact schedule={sales.get(row.id)} />,
-          },
-        ]
-      : []),
-  ];
+function saleColumn(t: TFunction, sales: Sales): Columns<Summary> {
+  return sales
+    ? [
+        {
+          key: "sale",
+          header: t("models.col.sale"),
+          align: "end" as const,
+          cell: (row: Summary) => <Price compact schedule={sales.get(row.id)} />,
+        },
+      ]
+    : [];
 }
 
 // CatalogColumns are the columns of the models a page has read, as the board's (adPg_models): the model, tagged when it
@@ -116,7 +84,7 @@ export function catalogColumns({
       ),
     },
     { key: "author", header: t("models.col.author"), from: "lg", cell: (row) => authors.get(row.author) ?? row.author },
-    ...specColumns(t, sales),
+    ...saleColumn(t, sales),
     ...(named
       ? [
           {

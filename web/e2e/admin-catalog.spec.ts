@@ -55,7 +55,10 @@ test.describe("the model catalog", () => {
   test("models are filtered by state, author and the start of the slug, and the filters stay in the address", async ({
     page,
   }) => {
-    await open(page, "/models");
+    const state = await open(page, "/models");
+    await expect(models(page).getByRole("columnheader", { name: words("models.col.sale") })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(state.log.filter((request) => /^GET \/models\/[0-9a-f-]+$/.test(request))).toEqual([]);
     await expect(h1(page, zhText("nav.models"))).toBeVisible();
     await page.getByRole("radio", { name: zhText("models.state.draft") }).check({ force: true });
     await expect(models(page).getByRole("row")).toHaveCount(2);

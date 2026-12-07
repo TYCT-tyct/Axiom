@@ -119,7 +119,7 @@ function Presets({
         typed={typed}
         onType={setTyped}
         count={both.status === "success" ? { shown: shown.length, total: rows.length } : undefined}
-        onCreate={manage ? () => setCreating(scope === "site" ? siteLayer : { scope: "platform" }) : undefined}
+        onCreate={manage ? () => setCreating({ scope: "platform" }) : undefined}
       />
       <AdminCard layout="table">
         <DataState

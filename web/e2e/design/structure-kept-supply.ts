@@ -59,6 +59,7 @@ export const keptSupply: Kept[] = [
     "api-missing",
     "SupplierSyncEvent.balance_low records the native balance. It has no historical balance-days estimate.",
     "缺少字段「余额只够 # 天了」",
+    "多出字段「余额低于告警线」",
   ),
   ...excuse(
     settings,
@@ -118,18 +119,19 @@ export const keptSupply: Kept[] = [
   ),
   ...excuse(
     inbox,
-    "kept",
-    "suppliers/inbox-tab.tsx opens MapDialog for SupplierInboxItem.kind=unknown_model to associate the upstream name with a catalog model.",
-    "多出按钮「关联到模型」",
-  ),
-  ...excuse(
-    inbox,
     "api-missing",
     "SupplierInboxKind does not include upstream model-list change reviews. listSupplierInbox cannot supply such a row.",
     "缺少按钮「看变化」",
     "缺少字段「North API 的模型有变化」",
     "缺少字段「Harbor 的模型有变化」",
     "缺少字段「OpenAI 的模型有变化」",
+  ),
+  ...excuse(
+    "models:catalog",
+    "api-missing",
+    "ModelSummary has neither context_length nor abilities. Both require reading a model's detail.",
+    "缺少列「上下文」",
+    "缺少列「能力」",
   ),
   ...excuse("models:catalog", "kept", "ModelStatus.draft is a distinct, filterable catalog state.", "多出选项「草稿」"),
   ...excuse("models:authors", "api-missing", "Author returns slug and name, with no model count.", "缺少列「模型」"),

@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import type { AdminState } from "./admin-data.ts";
 import { usePricePolicy } from "./admin-finance-api.ts";
 import { adminSuite } from "./admin-scenes.ts";
+import { adminUrl } from "./apps.ts";
 import type { BoardScene } from "./design/board.ts";
 import { type BoardData, boardAccounts, boardData, boardNow, boardUsers } from "./design-admin-data.ts";
 import {
@@ -40,6 +41,8 @@ import {
   boardUpstreams,
 } from "./design-admin-data-supply.ts";
 import type { DesignScene } from "./design-map.ts";
+import { pageHeading } from "./page-heading.ts";
+import type { Scene } from "./scene.ts";
 
 // The admin's pages against the AxAdmin boards (docs/frontend.md「截图对比」). The three boards are one Component at three
 // sizes; adGo is its own way to a page, with the tab in its second argument, and `page` is the prop that opens the
@@ -107,6 +110,8 @@ const both =
     for (const adapt of adapters) adapt(state, ad);
   };
 
+const harbor = fromBoard((state, ad) => boardUpstreams(state, ad, "harbor"));
+
 // [design scene, admin scene, the board's page, fonts.json page, the board's terms for the mocked state]
 export const adminPages: [string, string, Go | { page: string }, string, Terms?][] = [
   ["admin pricing-policy", "pricing-policy", ["pricing", { tab: "policy" }], "admin/pages/pricing", boardPolicy],
@@ -118,13 +123,19 @@ export const adminPages: [string, string, Go | { page: string }, string, Terms?]
     "admin/pages/suppliers",
     fromBoard(boardUpstreams),
   ],
+  ["admin supplier", "supplier", ["supplier:harbor"], "admin/pages/supplier", harbor],
+  ["admin egress", "suppliers/egress-proxies", ["egress"], "admin/egress/page"],
   [
-    "admin supplier",
-    "supplier",
-    ["supplier:harbor"],
-    "admin/pages/supplier",
-    fromBoard((state, ad) => boardUpstreams(state, ad, "harbor")),
+    "admin upstream-inbox",
+    "upstream-inbox",
+    ["suppliers", { tab: "inbox" }],
+    "admin/pages/suppliers",
+    fromBoard(boardUpstreams),
   ],
+  ["admin supplier-models", "supplier-models", ["supplier:harbor", { tab: "models" }], "admin/pages/supplier", harbor],
+  ["admin supplier-keys", "supplier-keys", ["supplier:harbor", { tab: "keys" }], "admin/pages/supplier", harbor],
+  ["admin supplier-sync", "supplier-sync", ["supplier:harbor", { tab: "bill" }], "admin/pages/supplier", harbor],
+  ["admin supplier-settings", "supplier-settings", ["supplier:harbor", { tab: "set" }], "admin/pages/supplier", harbor],
   [
     "admin routing-models",
     "routing",
@@ -263,9 +274,18 @@ export const adminPages: [string, string, Go | { page: string }, string, Terms?]
   ["admin mfa", "mfa", { page: "两步验证" }, "admin/auth/mfa"],
 ];
 
+const egress: Scene = {
+  name: "suppliers/egress-proxies",
+  signedIn: true,
+  open: async (page) => {
+    await page.goto(adminUrl("suppliers/egress-proxies"));
+    await pageHeading(page);
+  },
+};
+
 export const adminDesignScenes: DesignScene[] = adminPages.map(([name, scene, go, page, terms]) => ({
   name,
-  suite: adminSuite,
+  suite: scene === egress.name ? { ...adminSuite, scenes: [egress] } : adminSuite,
   scene,
   fonts: ["admin", page],
   boards: adminBoards(go),
