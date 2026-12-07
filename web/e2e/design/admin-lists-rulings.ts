@@ -104,7 +104,7 @@ const plans: Ruling[] = [
   rule(
     "admin subscription-plans",
     "the page lists the plans on sale by default (docs/frontend.md:46), so the scene's plans are all on sale where the board's 周体验包 is off and greyed",
-    { board: ".adplan.off .adplp", page: "#main section:nth-of-type(3) > b" },
+    { board: ".adplan.off .adplp", page: "#main section:nth-of-type(3) .adplp" },
   ),
   rule(
     "admin subscription-plans",
@@ -127,7 +127,7 @@ const plans: Ruling[] = [
     "the share is the summary's basis points (2650 for 31 of 117 holders), which round to 27%, where the board rounds the ratio to 26%",
     {
       board: ".adplan:nth-child(2) .adplb > :last-child",
-      page: "#main .qcard:nth-child(2) [class*='_share_'] > :last-child",
+      page: "#main .qcard:nth-child(2) .adplb > :last-child",
     },
   ),
 ];
