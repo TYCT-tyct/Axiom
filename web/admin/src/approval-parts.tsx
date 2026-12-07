@@ -62,14 +62,14 @@ export function ApprovalState({ approval, now }: { approval: Approval; now: numb
   );
 }
 
-// Minute is a moment to the minute in the viewer's zone, with the exact time in its title.
+// Minute is a moment as a list writes it ("11-23 13:41") in the viewer's zone, with the exact time in its title.
 export function Minute({ at }: { at: string | undefined }) {
   const format = useFormat();
   if (!at) {
     return "—";
   }
   const date = new Date(at);
-  return <span title={format.dateTime(date)}>{format.dateTimeMinute(date)}</span>;
+  return <span title={format.dateTime(date)}>{format.shortDateTime(date)}</span>;
 }
 
 // Target names what an approval acts on as a person knows it, with the ID below to copy; an approval from an older

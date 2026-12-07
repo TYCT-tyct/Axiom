@@ -147,8 +147,8 @@ function AnnouncementTable({ rows, onEdit }: { rows: Item[]; onEdit: (edit: Edit
           from: "md",
           cell: (row) =>
             t("announcements.range", {
-              from: format.dateTime(new Date(row.starts_at)),
-              to: format.dateTime(new Date(row.ends_at)),
+              from: format.shortDateTime(new Date(row.starts_at)),
+              to: format.shortDateTime(new Date(row.ends_at)),
             }),
         },
         {
@@ -234,7 +234,7 @@ function Preview({
             <Text size="sm" tone="faint">
               {t("announcements.preview.waiting", {
                 count: waiting.length,
-                at: format.dateTime(new Date(next.starts_at)),
+                at: format.shortDateTime(new Date(next.starts_at)),
               })}
             </Text>
           ) : null

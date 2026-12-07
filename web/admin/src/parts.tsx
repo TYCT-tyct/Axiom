@@ -10,7 +10,7 @@ export { toInstant, toLocalInput } from "@axiom/app";
 export { Facts, PageBody } from "@axiom/boards/ds";
 // Under the names the admin's pages use: a row of the things a page offers (Actions), what is known about one thing
 // (Facts), and an identifier or name the system gives (Code).
-export { Cluster as Actions, ModelMark, Mono as Code, Named } from "@axiom/ui";
+export { Cluster as Actions, ListTime, ModelMark, Mono as Code, Named, useListTime } from "@axiom/ui";
 
 // SubLine is a cell's second line: when, through which merchant, the quote beside an amount, a provider's reference.
 export function SubLine({ children }: { children: ReactNode }) {
@@ -35,36 +35,6 @@ export function ShortId({ id }: { id: string | undefined }) {
 export function Time({ at }: { at: string | undefined }) {
   const format = useFormat();
   return at ? format.dateTime(new Date(at)) : "—";
-}
-
-// ListTime is a moment as a list's cell writes it, after the design: the last hour in words ("刚刚", "8 分钟前"), an
-// older one as "11-23 13:41" (the year too when it is not this one), in the viewer's zone (docs/frontend.md「列表里的时间」).
-// The title holds the full moment with its zone, so the exact time is a hover away, and the drawer writes it in full.
-export function useListTime(at: string | undefined) {
-  const { t } = useTranslation();
-  const format = useFormat();
-  if (!at) return { text: "—" };
-  const moment = new Date(at);
-  const now = new Date();
-  const minutes = Math.floor((now.getTime() - moment.getTime()) / 60_000);
-  // A moment ahead of this clock is not "just now": it is written out like an older one.
-  const text =
-    minutes < 0 || minutes >= 60
-      ? format.shortDateTime(moment, now)
-      : minutes === 0
-        ? t("list.time.now")
-        : t("list.time.minutes", { count: minutes });
-  return { text, title: format.dateTime(moment) };
-}
-
-export function ListTime({ at }: { at: string | undefined }) {
-  const { text, title } = useListTime(at);
-  if (!at) return text;
-  return (
-    <time dateTime={at} title={title}>
-      {text}
-    </time>
-  );
 }
 
 // Json keeps a record's shape: the route of a call and an audit entry's detail are nested and meant to be read as they

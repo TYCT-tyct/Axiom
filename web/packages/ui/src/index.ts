@@ -78,6 +78,7 @@ export { Cluster, Grid, Stack } from "./components/layout";
 export { LinkButton } from "./components/link-button";
 export { List, ListItem } from "./components/list";
 export { ListDetail } from "./components/list-detail";
+export { ListTime, useListTime } from "./components/list-time";
 export { LoadMore } from "./components/load-more";
 export { Logo } from "./components/logo";
 export { Menu } from "./components/menu";

@@ -137,7 +137,7 @@ function CredentialRow({ credential, onOpen }: { credential: Credential; onOpen:
           <Code>{`…${credential.token_last4}`}</Code>
           {credential.previous_token_until
             ? ` ${t("operations.credentials.rotatingUntil", {
-                at: format.dateTimeMinute(new Date(credential.previous_token_until)),
+                at: format.shortDateTime(new Date(credential.previous_token_until)),
               })}`
             : null}
         </SubLine>

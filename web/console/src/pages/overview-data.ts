@@ -83,7 +83,7 @@ type Aggregate = Schemas["CallAggregate"];
 type Call = Schemas["Call"];
 type Format = Pick<
   ReturnType<typeof useFormat>,
-  "money" | "rounded" | "average" | "number" | "hour" | "monthLabel" | "monthName" | "dateTime"
+  "money" | "rounded" | "average" | "number" | "hour" | "monthLabel" | "monthName" | "shortDateTime"
 >;
 type Totals = { calls: bigint; amount: bigint };
 
@@ -311,7 +311,7 @@ function dayTableOf(rows: DayRow[] | undefined, period: MonthWindow, currency: s
 function errorListOf(calls: Call[], format: Format, t: TFunction) {
   return calls.map((call) => ({
     id: call.id,
-    label: `${format.dateTime(new Date(call.at))} · ${call.model} · ${call.error_kind || t("overview.callStatus.fail")} · ${format.money(call.price)}`,
+    label: `${format.shortDateTime(new Date(call.at))} · ${call.model} · ${call.error_kind || t("overview.callStatus.fail")} · ${format.money(call.price)}`,
   }));
 }
 

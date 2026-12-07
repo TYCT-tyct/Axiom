@@ -26,7 +26,7 @@ const format = {
   hour: () => "08:23",
   monthLabel: (month: string) => month,
   monthName: (month: number) => `M${month}`,
-  dateTime: () => "full time",
+  shortDateTime: () => "short time",
 };
 const money = (amount: string): Money => ({ amount, currency: "USD" });
 const aggregate = (bucket: string, calls: string, amount: string, currency = "USD"): Schemas["CallAggregate"] => ({

@@ -9,7 +9,7 @@ import { ChangeDialog, type Problem } from "../change";
 import en from "../locales/en/legal-documents";
 import settingWords from "../locales/settings";
 import zh from "../locales/zh/legal-documents";
-import { Time } from "../parts";
+import { ListTime } from "../parts";
 import { legalDocumentQuery } from "../policy-queries";
 import { accountQuery } from "../queries";
 import { useCardScope } from "../setting-rows";
@@ -141,7 +141,7 @@ function Current({
           key: "published",
           header: t("legalDocs.publishedAt"),
           from: "sm",
-          cell: ({ current }) => (current ? <Time at={current.published_at} /> : "—"),
+          cell: ({ current }) => (current ? <ListTime at={current.published_at} /> : "—"),
         },
         {
           key: "publish",
@@ -173,7 +173,7 @@ function Versions({ documents, select }: { documents: Document[]; select: (docum
           key: "published",
           header: t("legalDocs.publishedAt"),
           from: "sm",
-          cell: (doc) => <Time at={doc.published_at} />,
+          cell: (doc) => <ListTime at={doc.published_at} />,
         },
         {
           key: "read",

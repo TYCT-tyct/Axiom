@@ -114,7 +114,7 @@ function CoverageNotice({
   return (
     <Notice>
       {availableSince
-        ? t("calls.incomplete", { since: format.dateTime(new Date(availableSince)) })
+        ? t("calls.incomplete", { since: format.shortDateTime(new Date(availableSince)) })
         : t("calls.incompleteUnknown")}
     </Notice>
   );

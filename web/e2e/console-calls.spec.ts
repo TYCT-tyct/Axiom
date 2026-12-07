@@ -32,7 +32,7 @@ test.describe("calls", () => {
     await page.goto("/console/calls");
     const rows = callRows(page);
     await expect(rows).toHaveCount(51);
-    await expect(page.getByRole("link", { name: /16:29:00/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /16:29/ })).toBeVisible();
     await page.getByRole("button", { name: "加载更多" }).click();
     await expect(rows).toHaveCount(101);
 

@@ -8,6 +8,7 @@ import {
   DataTable,
   EmptyState,
   IdText,
+  ListTime,
   Note,
   Stack,
   useFormat,
@@ -74,7 +75,7 @@ function buildPhoneOrderColumns({ allowed, onOpenRefund, format, labels }: Order
       cell: (order: Order) => (
         <Stack gap={4}>
           <span>{order.id.slice(-8)}</span>
-          <span>{format.dateTimeMinute(new Date(order.created_at))}</span>
+          <ListTime at={order.created_at} />
           <span title={order.method}>{labels.method(shortMethod(order.method))}</span>
           <strong>{format.money(order.credits)}</strong>
           <OrderPaySummary order={order} format={format} feeLabel={labels.fee} />
@@ -101,7 +102,7 @@ function buildOrderColumns({ allowed, onOpenRefund, format, labels }: OrderColum
       header: labels.order,
       cell: (order: Order) => (
         <Stack gap={4}>
-          <span>{format.dateTimeMinute(new Date(order.created_at))}</span>
+          <ListTime at={order.created_at} />
           <span>{labels.method(order.method)}</span>
           <IdText value={order.id} />
         </Stack>

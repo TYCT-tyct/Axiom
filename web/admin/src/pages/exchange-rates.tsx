@@ -26,7 +26,7 @@ import { CardGrid } from "../../../packages/boards/src/ds-admin-supply";
 import { ChangeDialog, type Problem, useSnapshot } from "../change";
 import { paymentCurrencies } from "../credit-read";
 import { exchangeHistoryQuery, exchangeRatesQuery } from "../finance-queries";
-import { Code, Head, Time } from "../parts";
+import { Code, Head, ListTime } from "../parts";
 import { below, rateText, type Way, way } from "../pricing/rate-text";
 
 type Rate = AdminSchemas["ExchangeRate"];
@@ -207,7 +207,7 @@ function HistoryTable({ rows }: { rows: Rate[] }) {
             <tr key={row.id}>
               <Td main>
                 <Text medium>{row.version}</Text>
-                <Time at={row.created_at} />
+                <ListTime at={row.created_at} />
               </Td>
               <Td>
                 <RateValue rate={row} />

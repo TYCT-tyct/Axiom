@@ -111,8 +111,8 @@ function Dashboard() {
       route="overview"
       title={t("title")}
       lede={t("window", {
-        since: format.dateTime(new Date(windows.current.since)),
-        until: format.dateTime(new Date(windows.current.until)),
+        since: format.shortDateTime(new Date(windows.current.since)),
+        until: format.shortDateTime(new Date(windows.current.until)),
       })}
       actions={<Controls range={range} anchor={anchor} refresh={refresh} />}
     >
@@ -169,7 +169,7 @@ function Coverage({ data }: { data: Overview }) {
       ) : data.calls_incomplete ? (
         <Notice>
           {data.calls_available_since
-            ? t("coverage.since", { since: format.dateTime(new Date(data.calls_available_since)) })
+            ? t("coverage.since", { since: format.shortDateTime(new Date(data.calls_available_since)) })
             : t("coverage.unknown")}
         </Notice>
       ) : null}

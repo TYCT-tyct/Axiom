@@ -150,7 +150,7 @@ function CapRow({ policy, onOpen }: { policy: CapPolicy; onOpen: (open: CapOpen)
         </State>
         <SubLine>
           {policy.paused_at
-            ? t("operations.limits.cap.pausedSince", { at: format.dateTimeMinute(new Date(policy.paused_at)) })
+            ? t("operations.limits.cap.pausedSince", { at: format.shortDateTime(new Date(policy.paused_at)) })
             : t("operations.limits.rev", { rev: policy.rev })}
         </SubLine>
       </Td>

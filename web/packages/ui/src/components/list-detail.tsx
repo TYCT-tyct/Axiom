@@ -81,7 +81,7 @@ function DetailPane({
   }, [overlay]);
   if (!overlay) {
     return (
-      <section aria-label={label} className={s.detail}>
+      <section aria-label={label} className={s.detail} data-detail>
         {children}
       </section>
     );
@@ -91,6 +91,7 @@ function DetailPane({
     <dialog
       ref={modal}
       aria-label={label}
+      data-detail
       className={classes(s.detail, s.panel)}
       onClose={onClose}
       onClick={(event) => {

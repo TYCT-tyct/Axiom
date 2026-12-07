@@ -39,9 +39,9 @@ function formatBatchExpiry(expiresAt: string | undefined, format: ReturnType<typ
   if (!expiresAt) return labels.neverExpires;
   const date = new Date(expiresAt);
   const diff = date.getTime() - Date.now();
-  if (diff <= 0) return `${labels.expired} · ${format.dateTimeMinute(date)}`;
-  if (diff <= SOON_MS) return `${labels.expiresSoon} · ${format.dateTimeMinute(date)}`;
-  return format.dateTimeMinute(date);
+  if (diff <= 0) return `${labels.expired} · ${format.shortDateTime(date)}`;
+  if (diff <= SOON_MS) return `${labels.expiresSoon} · ${format.shortDateTime(date)}`;
+  return format.shortDateTime(date);
 }
 
 function buildBatchRows(
@@ -51,7 +51,7 @@ function buildBatchRows(
 ): BillProps["rows"]["entries0"] {
   return batches.map((batch) => {
     const sourceLabel = labels.source[batch.source];
-    const created = format.dateTimeMinute(new Date(batch.created_at));
+    const created = format.shortDateTime(new Date(batch.created_at));
     const remainingText =
       BigInt(batch.frozen.amount) > 0n
         ? `${format.money(batch.remaining)} (${labels.frozen(format.money(batch.frozen))})`

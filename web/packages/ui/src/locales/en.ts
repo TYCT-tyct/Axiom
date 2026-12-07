@@ -45,6 +45,7 @@ export default {
   dialog: { close: "Close" },
   sidePanel: { done: "Done", liveHint: "Changes apply right away", saved: "Saved", saveFailed: "Couldn’t save" },
   filters: { clear: "Clear filters" },
+  listTime: { now: "just now", minutes: "{{count}} min ago" },
   chart: { time: "Time" },
   month: { month: "Month", year: "Year" },
   cancel: "Cancel",

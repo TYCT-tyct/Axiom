@@ -40,7 +40,7 @@ function PlanNameCell({ sub }: { sub: AccountSubscription }) {
           {t(sub.state === "active" ? "statement.bill.plans.state.active" : "statement.bill.plans.state.expired")}
         </Tag>
       </Cluster>
-      <span>{`${format.dateTimeMinute(new Date(sub.starts_at))} – ${format.dateTimeMinute(new Date(sub.ends_at))}`}</span>
+      <span>{`${format.shortDateTime(new Date(sub.starts_at))} – ${format.shortDateTime(new Date(sub.ends_at))}`}</span>
     </Stack>
   );
 }
@@ -60,8 +60,8 @@ function SubscriptionsTable({ subs, currency }: { subs: readonly AccountSubscrip
       cell: (sub: AccountSubscription) =>
         t("statement.bill.plans.window", {
           seq: sub.current_window.seq,
-          since: format.dateTimeMinute(new Date(sub.current_window.starts_at)),
-          until: format.dateTimeMinute(new Date(sub.current_window.ends_at)),
+          since: format.shortDateTime(new Date(sub.current_window.starts_at)),
+          until: format.shortDateTime(new Date(sub.current_window.ends_at)),
         }),
     },
     {

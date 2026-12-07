@@ -188,7 +188,7 @@ function AnnouncementCard({
   return (
     <Card
       title={item.title}
-      lede={item.starts_at ? when.dateTimeMinute(new Date(item.starts_at)) : undefined}
+      lede={item.starts_at ? when.shortDateTime(new Date(item.starts_at)) : undefined}
       actions={
         unread && item.id ? (
           <ActionButton size="sm" variant="gho" onClick={() => onRead(item.id as string)}>
