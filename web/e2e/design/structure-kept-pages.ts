@@ -113,4 +113,19 @@ export const keptPages: Kept[] = [
     "多出按钮「查看正文」",
     "多出小节标题「发布记录」",
   ),
+  ...excuse(
+    "s-pay",
+    "kept",
+    "merchants.tsx lists the configured Merchant names. This site has Alipay and the board illustrates two different merchants.",
+    ...missing("字段", "主站收款", "海外收款"),
+    "多出字段「Alipay」",
+  ),
+  ...excuse("s-pay", "doc", "docs/frontend.md「后台系统」 uses the site currency for payments.", "多出字段「USD」"),
+  ...excuse(
+    "s-gateway",
+    "kept",
+    "settings-gateway.tsx OptionalView supports older nodes without the segment and probe settings operations. Only retention is available in this scene, so there is no multi-card index.",
+    ...missing("选项", "宽松", "推荐", "严格", "自定义"),
+    ...missing("小节标题", "额度预留", "质量检测", "这一页"),
+  ),
 ];

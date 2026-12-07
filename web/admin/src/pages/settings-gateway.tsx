@@ -42,7 +42,7 @@ export default function GatewaySettings() {
   const probeView = useQuery(probeSettingsQuery);
   const retentionView = useQuery(logRetentionQuery);
   return (
-    <PageBody title={t("shell.nav.gateway")} scope={reach}>
+    <PageBody route="s-gateway" title={t("shell.nav.gateway")} scope={reach}>
       <PageScope.Provider value="platform">
         <OptionalView query={segmentView}>
           {(segmentsLoaded) => (
