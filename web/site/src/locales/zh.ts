@@ -282,6 +282,7 @@ export default {
       },
       trainsNo: "不训练",
       trainsYes: "会训练",
+      trainsUnknown: "未知",
       kept: "保留 {{count}} 天",
       notKept: "不保留",
       policyText: "{{training}}，{{keeping}}",

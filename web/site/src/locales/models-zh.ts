@@ -174,7 +174,7 @@ export default {
       share: "流量份额",
       trainsNo: "不训练",
       trainsYes: "会拿请求训练",
-      trainsUnknown: "数据政策待定",
+      trainsUnknown: "数据政策未知",
       keepsNone: "不保留",
       keeps: "保留 {{count}} 天",
       note: "可用率：最近 7 天成功的请求占比，每格一天，灰色那天有过失败。流量份额：最近 24 小时这条线路处理的 token 占比。第二行写着线路会不会拿请求训练、保留多久。",

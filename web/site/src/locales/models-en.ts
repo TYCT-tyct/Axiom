@@ -185,7 +185,7 @@ export default {
       share: "Traffic share",
       trainsNo: "No training",
       trainsYes: "Trains on requests",
-      trainsUnknown: "Data policy pending",
+      trainsUnknown: "Data policy unknown",
       keepsNone: "nothing kept",
       keeps: "kept {{count}} days",
       note: "Availability: the share of requests that succeeded over the last 7 days, a cell a day; a grey day had failures. Traffic share: the share of the model's tokens this line served over the last 24 hours. The second line says whether the line trains on requests and how long it keeps them.",

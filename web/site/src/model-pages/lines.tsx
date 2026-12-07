@@ -120,11 +120,11 @@ function LineFilters({
   );
 }
 
-// policyText says what a line's terms do with requests, 待定 until an operator records them.
+// policyText says what a line's terms do with requests, 未知 until an operator records them.
 function usePolicyText() {
   const { t } = useTranslation();
   return (line: Line) => {
-    if (line.trains_on_requests === "unknown") return t("modelPages.pending");
+    if (line.trains_on_requests === "unknown") return t("modelPages.line.trainsUnknown");
     const training = t(line.trains_on_requests === "no" ? "modelPages.line.trainsNo" : "modelPages.line.trainsYes");
     if (line.retention_days === undefined) return training;
     const keeping = line.retention_days
