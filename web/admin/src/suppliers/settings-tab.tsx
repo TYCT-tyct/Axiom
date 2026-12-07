@@ -16,7 +16,7 @@ import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Time } from "../parts";
+import { ListTime } from "../parts";
 import { adminAuditQuery, type SupplierView } from "../queries";
 import { say } from "../toasts";
 import { RemoveDialog, ReplaceLoginDialog, UnitValueDialog } from "./dialogs";
@@ -139,7 +139,7 @@ function AccountRail({ supplierId }: { supplierId: string }) {
                       <RailEntry
                         key={entry.id}
                         title={entry.reason || entry.action || "—"}
-                        detail={<Time at={entry.at} />}
+                        detail={<ListTime at={entry.at} />}
                       />
                     ))
                 ) : (
@@ -225,7 +225,7 @@ function Money({ detail: { supplier }, button }: { detail: SupplierView; button:
           <SettingRow title={t("suppliers.col.balance")} detail={<NativeBalance supplier={supplier} />}>
             {null}
           </SettingRow>
-          <SettingRow title={t("suppliers.detail.observed")} detail={<Time at={supplier.balance_observed_at} />}>
+          <SettingRow title={t("suppliers.detail.observed")} detail={<ListTime at={supplier.balance_observed_at} />}>
             {null}
           </SettingRow>
           <SettingRow

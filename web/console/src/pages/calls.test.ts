@@ -318,7 +318,7 @@ describe("calls filters and helpers", () => {
     expect(formatSeconds(14_600, "s", "—")).toBe("14.6s");
     expect(formatSeconds(undefined, "s", "—")).toBe("—");
     expect(usageNumber(baseCall.usage, "input", "input_tokens")).toBe(600);
-    expect(formatClock(baseCall.at)).toMatch(/^\d{2}:\d{2}:\d{2}$/);
+    expect(formatClock(baseCall.at)).toMatch(/^\d{2}:\d{2}$/);
     expect(groupCallsByDay([baseCall, { ...baseCall, id: "2" }])).toHaveLength(1);
     const agg = summarizeAggregates(
       {

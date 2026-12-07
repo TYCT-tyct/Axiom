@@ -27,7 +27,7 @@ export function NoticeRow({
       title={kindTitle(t, notice.kind)}
       facts={noticeFacts(t, notice, format, currency, i18n.language) || undefined}
       at={notice.at}
-      atText={format.dateTimeMinute(new Date(notice.at))}
+      atText={format.shortDateTime(new Date(notice.at))}
       unread={unread}
       stateLabel={t(unread ? "inbox.unread" : "inbox.read")}
       compact={compact}

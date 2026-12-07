@@ -6,6 +6,7 @@ import {
   Cluster,
   DataTable,
   FormError,
+  ListTime,
   Note,
   SegmentedControl,
   Stack,
@@ -82,7 +83,7 @@ function MovementsTable({ rows }: { rows: readonly StatementRow[] }) {
         {
           key: "time",
           header: t("statement.col.time"),
-          cell: (row) => format.dateTime(new Date(row.at)),
+          cell: (row) => <ListTime at={row.at} />,
         },
         {
           key: "kind",

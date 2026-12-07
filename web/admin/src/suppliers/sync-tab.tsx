@@ -47,7 +47,7 @@ function Runs({ detail }: { detail: SupplierView }) {
       title={t("upstream.sync.title")}
       lede={
         last
-          ? t("upstream.sync.last", { what, at: format.dateTimeMinute(new Date(last)) })
+          ? t("upstream.sync.last", { what, at: format.shortDateTime(new Date(last)) })
           : t("upstream.sync.never", { what })
       }
     >

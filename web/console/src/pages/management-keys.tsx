@@ -12,6 +12,7 @@ import {
   EmptyState,
   Grid,
   Icon,
+  ListTime,
   Mono,
   PageFrame,
   PageHead,
@@ -195,16 +196,14 @@ function Row({
         </Text>
       </Td>
       <Td>
-        {apiKey.expires_at ? format.dateTime(new Date(apiKey.expires_at)) : null}
+        {apiKey.expires_at ? <ListTime at={apiKey.expires_at} /> : null}
         {expired ? (
           <Badge tone="warn" icon="alert">
             {t("keys.expired")}
           </Badge>
         ) : null}
       </Td>
-      <Td align="end">
-        {apiKey.last_used_at ? format.dateTime(new Date(apiKey.last_used_at)) : t("keys.board.neverUsed")}
-      </Td>
+      <Td align="end">{apiKey.last_used_at ? <ListTime at={apiKey.last_used_at} /> : t("keys.board.neverUsed")}</Td>
       <Td align="end">
         {manage ? (
           <Cluster justify="end">

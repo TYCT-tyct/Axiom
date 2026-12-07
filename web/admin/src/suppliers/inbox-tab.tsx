@@ -85,7 +85,7 @@ function Items({ items, onOpen: setOpen }: { items: Item[]; onOpen: (open: Open)
             key={item.id}
             title={<StatusDot tone={toneOf[item.kind]}>{words.title}</StatusDot>}
             detail={words.body}
-            meta={`${words.supplier} · ${format.dateTimeMinute(new Date(item.last_seen_at))}`}
+            meta={`${words.supplier} · ${format.shortDateTime(new Date(item.last_seen_at))}`}
           >
             <Act
               item={item}

@@ -48,11 +48,11 @@ function AccountCard() {
   const detail =
     signed_in_at && idle_timeout_seconds && max_expires_at
       ? t("me.session.since", {
-          at: format.dateTime(new Date(signed_in_at)),
+          at: format.shortDateTime(new Date(signed_in_at)),
           minutes: Math.round(idle_timeout_seconds / 60),
-          until: format.dateTime(new Date(max_expires_at)),
+          until: format.shortDateTime(new Date(max_expires_at)),
         })
-      : t("me.session.detail", { at: format.dateTime(new Date(session.expires_at)) });
+      : t("me.session.detail", { at: format.shortDateTime(new Date(session.expires_at)) });
   return (
     <Card title={t("me.account.title")} layout="rows">
       <SettingRow title={email.split("@")[0] ?? email} detail={email}>

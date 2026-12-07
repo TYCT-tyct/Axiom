@@ -7,6 +7,7 @@ import {
   DataTable,
   Field,
   FormError,
+  ListTime,
   Note,
   Stack,
   SubmitButton,
@@ -118,7 +119,7 @@ function RedeemedCard({ redeemed, onAgain }: { redeemed: RedeemedResult; onAgain
         <p>{t("redeem.redeemedBody", { amount: format.money(redeemed.amount), hint: redeemed.code_hint })}</p>
         <span>
           {redeemed.expires_at
-            ? t("redeem.redeemedExpires", { at: format.dateTime(new Date(redeemed.expires_at)) })
+            ? t("redeem.redeemedExpires", { at: format.shortDateTime(new Date(redeemed.expires_at)) })
             : t("redeem.redeemedNever")}
         </span>
         <Cluster gap={8}>
@@ -328,12 +329,12 @@ function RedeemHistoryCard() {
             {
               key: "redeemed",
               header: t("redeem.col.redeemed"),
-              cell: (row) => format.dateTime(new Date(row.redeemed_at)),
+              cell: (row) => <ListTime at={row.redeemed_at} />,
             },
             {
               key: "expires",
               header: t("redeem.col.expires"),
-              cell: (row) => (row.expires_at ? format.dateTime(new Date(row.expires_at)) : t("redeem.never")),
+              cell: (row) => (row.expires_at ? <ListTime at={row.expires_at} /> : t("redeem.never")),
             },
           ]}
         />

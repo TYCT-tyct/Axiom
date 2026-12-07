@@ -152,7 +152,7 @@ function PasskeysLoadedView({
           const pk = passkeys[index];
           if (pk) void actions.remove(pk.id);
         }}
-        rows={buildPasskeyRows(t, format.dateTime, passkeys, availability)}
+        rows={buildPasskeyRows(t, format.shortDateTime, passkeys, availability)}
       />
       {addOpen && canRegister ? (
         <AddPasskeyDialog
@@ -424,7 +424,7 @@ function InvitesRecordsCard({
           }
           actionDisabled={invitations.isFetchingNextPage}
           onAction={() => void invitations.fetchNextPage()}
-          rows={buildInvitationRows(t, format.dateTime, flattenInvitees(data))}
+          rows={buildInvitationRows(t, format.shortDateTime, flattenInvitees(data))}
         />
       )}
     </DataState>

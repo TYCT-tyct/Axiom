@@ -81,7 +81,10 @@ type DesktopProps = Parameters<typeof DesktopOverview>[0];
 type ModelRow = DesktopProps["rows"]["models0"][number];
 type Aggregate = Schemas["CallAggregate"];
 type Call = Schemas["Call"];
-type Format = Pick<ReturnType<typeof useFormat>, "money" | "number" | "hour" | "monthLabel" | "monthName" | "dateTime">;
+type Format = Pick<
+  ReturnType<typeof useFormat>,
+  "money" | "number" | "hour" | "monthLabel" | "monthName" | "shortDateTime"
+>;
 type Totals = { calls: bigint; amount: bigint };
 
 export function sumTotals(rows: Aggregate[] | undefined, currency: string | undefined): Totals | undefined {
@@ -306,7 +309,7 @@ function dayTableOf(rows: DayRow[] | undefined, period: MonthWindow, currency: s
 function errorListOf(calls: Call[], format: Format, t: TFunction) {
   return calls.map((call) => ({
     id: call.id,
-    label: `${format.dateTime(new Date(call.at))} · ${call.model} · ${call.error_kind || t("overview.callStatus.fail")} · ${format.money(call.price)}`,
+    label: `${format.shortDateTime(new Date(call.at))} · ${call.model} · ${call.error_kind || t("overview.callStatus.fail")} · ${format.money(call.price)}`,
   }));
 }
 

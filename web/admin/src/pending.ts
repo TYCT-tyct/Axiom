@@ -64,7 +64,7 @@ export function useBell(href: (id: string) => string) {
             {
               key: event.id,
               title: event.kind ?? "",
-              detail: event.fired_at ? format.dateTimeMinute(new Date(event.fired_at)) : "",
+              detail: event.fired_at ? format.shortDateTime(new Date(event.fired_at)) : "",
               href: href(event.id),
               severe: event.severity === "critical",
             },

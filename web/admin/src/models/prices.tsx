@@ -3,7 +3,7 @@ import { can, useSession } from "@axiom/app";
 import { ActionButton, Card, Cluster, EmptyState, Stack, Table, Td, Text, useFormat } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Head, Time } from "../parts";
+import { Head, ListTime } from "../parts";
 import { isPerUse, rateItems, serviceTiers } from "./catalog";
 import { PublishPriceDialog, SourceDialog } from "./price-dialogs";
 import { showRate } from "./price-fields";
@@ -76,7 +76,7 @@ function PriceCard({ price, onPublish }: { price: Price; onPublish: (() => void)
             {" · "}
             {t(`models.source.${price.source}`)}{" "}
             <Text as="span" size="sm" tone="faint">
-              <Time at={price.published_at} />
+              <ListTime at={price.published_at} />
             </Text>
           </Text>
           {onPublish ? (
