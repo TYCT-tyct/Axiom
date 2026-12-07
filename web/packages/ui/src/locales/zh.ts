@@ -99,6 +99,7 @@ export default {
   dialog: { close: "关闭" },
   sidePanel: { done: "完成", liveHint: "改动立刻生效", saved: "已保存", saveFailed: "没保存成功" },
   filters: { clear: "清除筛选" },
+  listTime: { now: "刚刚", minutes: "{{count}} 分钟前" },
   chart: { time: "时间" },
   month: { month: "月份", year: "年份" },
   cancel: "取消",
