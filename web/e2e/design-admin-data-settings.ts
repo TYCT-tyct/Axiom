@@ -1,10 +1,13 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { AdminState } from "./admin-data.ts";
-import type { Schemas } from "./admin-fixtures.ts";
+import { pad, type Schemas, uuid } from "./admin-fixtures.ts";
 import { opsControlOf } from "./admin-ops-control-api.ts";
 import { policy } from "./admin-policies-api.ts";
 import { routingOf } from "./admin-routing.ts";
 import { siteExtrasOf } from "./admin-site-api.ts";
-import { at, type BoardData } from "./design-admin-data.ts";
+import { at, type BoardData, money } from "./design-admin-data.ts";
+import { accountId } from "./mock-auth.ts";
 
 // The settings pages' adapters (design-admin-data.ts): the board's saved settings (AD.set) and its merchants, put in the
 // mocked API's shape, so a settings scene's rows hold the values the board draws and its fields are compared whole.
@@ -88,6 +91,8 @@ export function boardSignIn(state: AdminState, ad: BoardData) {
 
 export function boardPayments(state: AdminState, ad: BoardData) {
   const { pay } = saved(ad);
+  const account = state.accounts.get(accountId(state.account));
+  if (account) account.balance.balance.currency = "CNY";
   state.paymentSettings = {
     open: pay.open,
     credits_min: yuan(pay.min),
@@ -287,4 +292,75 @@ export function boardLimits(state: AdminState, ad: BoardData) {
     effective: { max_keys: limits.maxKeys, creations_per_hour: limits.perHour },
   };
   siteExtrasOf(state).workspaceLimit = { max_workspaces: limits.maxWs, effective: limits.maxWs };
+}
+
+export function boardSite(state: AdminState, ad: BoardData) {
+  const logo = readFileSync(new URL("../packages/ui/src/favicon.svg", import.meta.url));
+  state.logo = {
+    logo: {
+      content_type: "image/svg+xml",
+      hash: createHash("sha256").update(logo).digest("hex"),
+      size: logo.length,
+      width: 20,
+      height: 20,
+      data_url: `data:image/svg+xml;base64,${logo.toString("base64")}`,
+    },
+  };
+  const site = ad.site as { name: string; color: string };
+  state.brandName = site.name;
+  siteExtrasOf(state).brand = { brand_color: site.color };
+}
+
+export function boardMe(state: AdminState, ad: BoardData) {
+  state.user.email = (ad.me as { e: string }).e;
+  state.totpEnabled = true;
+  state.mfaEnabled = true;
+}
+
+type BoardAnnouncement = { id: string; title: string; body: string; from: string; to: string; st: string };
+export function boardAnnouncements(state: AdminState, ad: BoardData) {
+  const rows = policy(state).announcements;
+  rows.clear();
+  for (const row of ad.ann as unknown as BoardAnnouncement[]) {
+    const id = `ann_${pad(Number(row.id.slice(2)))}` as Schemas["AnnouncementId"];
+    rows.set(id, {
+      id,
+      site_id: state.siteId,
+      title: row.title,
+      body: row.body,
+      starts_at: at(row.from),
+      ends_at: at(row.to),
+      state: row.st === "定时" ? "scheduled" : row.st === "展示中" ? "showing" : "withdrawn",
+    });
+  }
+}
+
+type CashRow = { id: string; order: string; amt: string; dir: string; at: string };
+export function boardCash(state: AdminState, ad: BoardData) {
+  state.cashMovements = (ad.cash as unknown as CashRow[]).map((row) => ({
+    id: uuid(42, Number(row.id.slice(1))),
+    order_id: `ord_${pad(Number(row.order.slice(1)))}` as Schemas["OrderId"],
+    amount: money(row.amt),
+    kind: row.dir === "收款" ? "credit" : "refund",
+    at: at(row.at),
+  }));
+}
+
+export function boardGateway(state: AdminState, ad: BoardData) {
+  const { gateway } = ad.set as unknown as {
+    gateway: Record<
+      "outTokens" | "overshoot" | "budget" | "conc" | "every" | "maxAge" | "retry" | "base" | "hot",
+      number
+    >;
+  };
+  siteExtrasOf(state).segments.settings = { output_tokens: gateway.outTokens, overshoot_seconds: gateway.overshoot };
+  siteExtrasOf(state).probes.settings = {
+    hourly_budget: gateway.budget,
+    concurrency: gateway.conc,
+    verify_every_seconds: gateway.every * 60,
+    verify_max_age_seconds: gateway.maxAge * 3600,
+    verify_retry_seconds: gateway.retry * 60,
+    probe_base_seconds: gateway.base,
+  };
+  policy(state).retention = { hot_days: gateway.hot };
 }
