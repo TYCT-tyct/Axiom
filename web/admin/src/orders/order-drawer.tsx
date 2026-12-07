@@ -34,7 +34,7 @@ export function OrderDrawer({
       select={select}
     >
       <Figure
-        value={<PaidAmount order={order} />}
+        value={<PaidAmount order={order} showQuote />}
         caption={[order.method, order.merchant_name].filter(Boolean).join("，") || undefined}
       />
       <DrawerSection title={t("orders.drawer.steps")}>
