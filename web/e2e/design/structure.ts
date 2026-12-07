@@ -88,8 +88,20 @@ function visibleHtml(element: Locator) {
 }
 
 // The page's main area.
+// Read once the page holds still: a list that asks for its rows after the first request has settled (and shows no
+// loading look meanwhile) would otherwise be read empty. Two reads 300 ms apart must agree; after 5 s the last read
+// stands, and whatever it lacks shows as a difference.
 export async function pageOutline(page: Page): Promise<Outline> {
-  return outlineOf(new JSDOM(await visibleHtml(page.locator("main").first())).window.document, "page");
+  const read = async () =>
+    outlineOf(new JSDOM(await visibleHtml(page.locator("main").first())).window.document, "page");
+  let last = await read();
+  for (let tries = 0; tries < 16; tries++) {
+    await page.waitForTimeout(300);
+    const next = await read();
+    if (JSON.stringify(next) === JSON.stringify(last)) return next;
+    last = next;
+  }
+  return last;
 }
 
 // The stylesheet the admin's shell loads, its board's own rules (scripts/boards/admin-sheet.ts).
