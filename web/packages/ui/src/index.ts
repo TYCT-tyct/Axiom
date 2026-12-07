@@ -74,7 +74,7 @@ export { Initial } from "./components/initial";
 export { InlineError } from "./components/inline-error";
 export { type Ask, LanguagePanel, LanguageSelect } from "./components/language-list";
 export { LanguageToast } from "./components/language-toast";
-export { Cluster, Grid, Stack } from "./components/layout";
+export { Cluster, Grid, ScrollRow, Stack } from "./components/layout";
 export { LinkButton } from "./components/link-button";
 export { List, ListItem } from "./components/list";
 export { ListDetail } from "./components/list-detail";

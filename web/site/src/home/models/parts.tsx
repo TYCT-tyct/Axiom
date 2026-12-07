@@ -1,4 +1,4 @@
-import { CopyButton, classes } from "@axiom/ui";
+import { CopyButton, classes, IdText } from "@axiom/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { type Entry, isNew } from "./catalog";
@@ -95,12 +95,13 @@ export function Pending() {
   return <em className={s.pending}>{t("modelList.pending")}</em>;
 }
 
-// A model's ID with the button that copies it.
+// A model's ID, cut in the middle when the row has no room for it (docs/frontend.md「表格与标识符」), with the button that
+// copies it whole.
 export function IdCopy({ id, className }: { id: string; className?: string }) {
   const { t } = useTranslation();
   return (
     <>
-      <code>{id}</code>
+      <IdText value={id} />
       <span className={className}>
         <CopyButton text={id} label={t("modelList.copyId")} compact />
       </span>

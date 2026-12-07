@@ -133,7 +133,12 @@ export function buildKpiView(
   };
 }
 
-function formatTickValue(value: number, metric: UsageMetricKey, format: Formatters, currency: string): string {
+export function formatTickValue(
+  value: number,
+  metric: UsageMetricKey,
+  format: Pick<Formatters, "money" | "number">,
+  currency: string,
+): string {
   if (metric === "spend") {
     const nano = BigInt(Math.round(value * 1e9));
     return format.money({ amount: nano.toString(), currency }).replace(/\.00$/, "");

@@ -24,7 +24,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type SyntheticEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { billingPreferenceChoices, useSaveBillingPreference } from "../billing-preference";
-import { billingPreferenceQuery } from "../queries";
+import { billingPreferenceQuery, type DisplayNameState, displayNameQuery } from "../queries";
 import { boardPageStyle, clickedRowIndex, makeBoardT, useEnglish, useWide } from "./account-board";
 import { AccountActionCard } from "./account-cards";
 import { type EmailConfirmStatus, useEmailConfirm } from "./settings-confirm";
@@ -32,8 +32,6 @@ import {
   buildBillingRows,
   buildProfileActionRows,
   buildProfileRows,
-  type DisplayNameState,
-  displayNameQuery,
   useProfileActions,
   validateEmailChange,
 } from "./settings-data";

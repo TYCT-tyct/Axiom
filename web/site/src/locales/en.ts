@@ -255,6 +255,7 @@ export default {
       },
       trainsNo: "No training",
       trainsYes: "Trains on requests",
+      trainsUnknown: "Unknown",
       kept: "kept {{count}} days",
       notKept: "not kept",
       policyText: "{{training}}, {{keeping}}",

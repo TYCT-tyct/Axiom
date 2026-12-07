@@ -1,10 +1,41 @@
-import { consoleApi, unwrap } from "@axiom/api";
+import { ApiError, consoleApi, unwrap } from "@axiom/api";
 import { accountKey } from "@axiom/app";
 import type { ModelFilters } from "@axiom/ui";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 // The calls the pages make, one place for each so a page and the one that changes its data agree on the key. Everything
 // of the signed-in account is under accountKey, which the end of a session clears.
+
+export type DisplayNameState = {
+  available: boolean;
+  name: string;
+  registeredAt?: string;
+  passwordChangedAt?: string;
+};
+
+// Read the personal account's display name and the user's dates; older backend nodes (404 or absent `name`) degrade
+// cleanly, and a date the node does not know is absent.
+export const displayNameQuery = queryOptions({
+  queryKey: [accountKey, "profile", "name"],
+  queryFn: async ({ signal }): Promise<DisplayNameState> => {
+    try {
+      const data = await unwrap(consoleApi.GET("/api/console/v1/profile/name", { signal }));
+      return data.name === undefined
+        ? { available: false, name: "" }
+        : {
+            available: true,
+            name: data.name,
+            registeredAt: data.registered_at,
+            passwordChangedAt: data.password_changed_at,
+          };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        return { available: false, name: "" };
+      }
+      throw error;
+    }
+  },
+});
 
 export const passkeysQuery = queryOptions({
   queryKey: [accountKey, "passkeys"],

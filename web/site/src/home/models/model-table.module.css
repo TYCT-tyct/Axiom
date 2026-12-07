@@ -119,9 +119,10 @@
   color: var(--t2);
 }
 
-.line2 code {
+/* the ID, whole where the row has the room, cut in the middle where it has not (IdText) */
+.line2 > :first-child {
   flex: none;
-  font-family: var(--family-mono);
+  max-width: 60%;
 }
 
 .description {

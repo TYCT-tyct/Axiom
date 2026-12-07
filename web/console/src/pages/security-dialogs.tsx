@@ -13,8 +13,8 @@ import { Button, Cluster, Dialog, Field, FormError, Stack, SubmitButton } from "
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { displayNameQuery } from "../queries";
 import { sessionsQuery, validatePasswordChange, validateTotpReplace } from "./security-data";
-import { displayNameQuery } from "./settings-data";
 import "../locales/lazy/security";
 
 const passwordErrorKeys = {

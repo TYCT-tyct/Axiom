@@ -433,6 +433,8 @@ test.describe("calls", () => {
     const state = await mockConsole(page);
     signedInAs(state);
     await page.goto("/console/calls?group_by=model");
+    // the split by model is one press away on a phone, so the calls stay on the first screen
+    await page.locator("summary", { hasText: "调用汇总" }).click();
     const sum = summaryRows(page);
     await expect(sum.nth(1).getByText("anthropic/claude-sonnet-4", { exact: true })).toBeVisible();
     await expect(sum.nth(1).getByText(/\d+ 次/)).toBeVisible();
@@ -484,10 +486,11 @@ test.describe("calls", () => {
   });
 });
 
-// The time range is one row of equal segments, two rows on a phone, where each option must still be on the screen to be
-// tapped and reached from the keyboard, in the language whose words are the longest too.
+// The time range is one row of segments, which on a phone scrolls inside its own row (as the board's do) so the calls
+// stay on the first screen; each option must still be reachable to be tapped and reached from the keyboard, in the
+// language whose words are the longest too.
 for (const language of ["zh", "en"] as const) {
-  test(`at 390px in ${language} every time range is on screen and can be picked`, async ({ page }) => {
+  test(`at 390px in ${language} the time ranges are one row and every one can be picked`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript((value) => localStorage.setItem("axiom.language", value), language);
     const state = await mockConsole(page);
@@ -496,12 +499,16 @@ for (const language of ["zh", "en"] as const) {
     const today = page.getByRole("button", { name: language === "en" ? "Today" : "今天", exact: true });
     const options = main(page).locator(".qseg").filter({ has: today }).getByRole("button");
     await expect(options).toHaveCount(6);
+    const tops = new Set<number>();
     for (const option of await options.all()) {
+      await option.scrollIntoViewIfNeeded();
       const box = await option.boundingBox();
       expect(box && box.x >= 16 && box.x + box.width <= 390 - 16, `${await option.textContent()} at ${box?.x}`).toBe(
         true,
       );
+      tops.add(Math.round(box?.y ?? 0));
     }
+    expect(tops.size, "the options share one row").toBe(1);
     // Tab reaches each range in turn and Enter applies it: the five ranges to the address, Custom to its fields.
     await options.first().focus();
     for (const [index, preset] of ["all", "today", "d7", "d30", "month"].entries()) {
