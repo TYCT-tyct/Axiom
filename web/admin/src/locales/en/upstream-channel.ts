@@ -269,6 +269,8 @@ export default {
     same: "Still {{kind}}, version unchanged",
     changed: "Detected {{kind}} · version {{version}}",
     mapping: "Model name mapping",
+    mappingNote: "Match the upstream's names to the catalog's models on the Models tab",
+    mappingOpen: "Open names",
     connection: "Connection",
     origin: "Site address",
     money: "Money",

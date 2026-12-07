@@ -259,6 +259,8 @@ export default {
     same: "还是 {{kind}}，版本没有变化",
     changed: "识别为 {{kind}}，版本 {{version}}",
     mapping: "模型改名",
+    mappingNote: "把上游的名字对应到模型库里的模型，在「模型」页改",
+    mappingOpen: "去改名",
     connection: "连接",
     origin: "站点地址",
     money: "钱",
