@@ -33,6 +33,19 @@ function ago(text: string, now: Date): string {
 }
 
 const day = 86_400_000;
+// The forecast uses the seven complete days before the board's date.
+export async function boardRunway(state: MockState, board: Page, now: Date) {
+  const hint = await board.locator(".p-bill > .sxP .qhl > p").textContent();
+  const amount = hint?.match(/¥[\d.]+/)?.[0];
+  const example = state.statementDaily[0];
+  if (!amount || !example) throw new Error("the billing scene needs a daily spend");
+  state.statementDaily = Array.from({ length: 7 }, (_, i) => ({
+    ...example,
+    day: new Date(now.getTime() - (i + 1) * day).toISOString().slice(0, 10),
+    spent: yuan(amount),
+  }));
+}
+
 // The sparkline's box (console keys-data.ts): the highest of the 14 days at y 3, a day without spending on the floor at 18.
 const [chartTop, chartBottom] = [3, 18];
 

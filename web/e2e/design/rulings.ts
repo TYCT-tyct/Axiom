@@ -217,12 +217,6 @@ export const rulings: Ruling[] = [
   ...frame.map((ruling) => inScene("console bill", ruling)),
   {
     scene: "console bill",
-    basis: "#816 O23: run-out forecast has no basis on the backend",
-    board: { selector: ".p-bill > .sxP > .qcard.hero .qhl > p, .p-bill > .sxP > .qcard.hero .qrun" },
-    omitted: true,
-  },
-  {
-    scene: "console bill",
     basis: "#816 O19, O20: auto top-up and invoices & bank transfer are not built",
     board: { selector: ".p-bill > .sxP > .qcard.rows" },
     omitted: true,
@@ -247,8 +241,9 @@ export const rulings: Ruling[] = [
   },
   {
     scene: "console bill",
-    basis: "L15: billing navigation and the balance breakdown are live API sections absent from the board",
-    page: { selector: ".p-bill > .qph > .qpa nav, .p-bill > div:last-child section" },
+    basis:
+      "docs/frontend.md「钱」: billing tabs and the available, reserved and frozen balance breakdown are live account controls",
+    page: { selector: ".p-bill > .qph > .qpa nav a, .p-bill > div:last-child section :is(h2, p, span, strong)" },
   },
   // Axiom CJK Console is cut at a single static weight (wght 330, web/scripts/fonts/sources.json), whereas the board
   // draws MiSansVF at 500 (h1) (docs/frontend.md「字体」).

@@ -22,6 +22,7 @@ import {
   boardProfile,
   boardProviderKeys,
   boardRoutingPresets,
+  boardRunway,
   boardSessions,
 } from "./design-console-data.ts";
 import { boardUsage } from "./design-console-usage.ts";
@@ -404,6 +405,7 @@ const usageAccount: NonNullable<DesignScene["account"]> = (state, board) =>
 // What a console page's scene puts into the mocked API before the page opens: the board's own demo data where an adapter
 // reads it (design-console-data.ts), and otherwise the scene's account in yuan.
 const consoleAccounts: Record<string, NonNullable<DesignScene["account"]>> = {
+  bill: (state, board) => boardRunway(state as MockState, board as Page, demoTime),
   calls: (state, board) => boardCalls(state as MockState, board as Page, demoTime),
   overview: usageAccount,
   usage: usageAccount,
