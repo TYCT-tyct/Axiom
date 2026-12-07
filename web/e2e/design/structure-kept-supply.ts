@@ -230,10 +230,4 @@ export const keptSupply: Kept[] = [
     "PricingRule contains a target, audience and method, but no rule name.",
     "缺少列「规则」",
   ),
-  ...excuse(
-    "plugins:all",
-    "kept",
-    "pages/plugins.tsx links each plugin to its addressable settings tab. The structure extractor counts only button elements.",
-    "缺少按钮「设置」",
-  ),
 ];
