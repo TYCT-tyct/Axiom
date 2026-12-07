@@ -14,12 +14,3 @@ export function helpLinkValues(site: SiteLinks | undefined, origin: string) {
     hide_contact: !site?.contact_url,
   };
 }
-
-const absolute = /^(https?:|mailto:)/;
-
-// How an entry opens: an address outside the console opens in a new tab, except a mail address, which opens the mail
-// program. The router handles the console's own pages.
-export function externalLink(href: string | undefined) {
-  if (!href || !absolute.test(href)) return undefined;
-  return href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener noreferrer" };
-}

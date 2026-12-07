@@ -351,6 +351,7 @@ export function usualState(): MockState {
       key_prefix: "sk-ax-v1-",
       api_base_url: "https://api.example.com",
       registration: "invite",
+      contact_url: "mailto:help@example.com",
     },
     legal: [],
     legalAccepted: false,

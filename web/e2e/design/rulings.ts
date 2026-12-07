@@ -113,7 +113,6 @@ const signInRulings: Ruling[] = [
     ...both(".lg-sub > span, .lg-note > span, .lg-note > a, .lg-pitch .s > span, .lg-label"),
     glyphs: true,
   }),
-  signIn({ basis: "§9 not ported: the footer's contact link (O21)", board: { selector: ".lg-foot" } }),
   signIn({
     basis: "§8.2: the sea is an animated engine on both sides; it is tested by fx.spec.ts",
     board: { canvas: "canvas.sea" },

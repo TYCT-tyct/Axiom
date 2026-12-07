@@ -23,6 +23,8 @@
 :global(.lg-top):where(.scope){position:absolute;top:18px;right:24px;z-index:3;display:flex;align-items:center;font-size:16px;line-height:26px}
 :global(.lg-side):where(.scope){position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 40px}
 :global(.lg-form):where(.scope){position:relative;width:400px;max-width:100%}
+:global(.lg-foot):where(.scope){position:absolute;left:0;right:0;bottom:24px;margin:0;text-align:center;font-size:12px;line-height:18px;color:var(--text2)}
+:global(.lg-foot a):where(.scope){color:var(--text1);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 @media (max-width:767px){:global(.lg):where(.scope){display:flex;flex-direction:column;height:auto;min-height:100vh}
 :global(.lg-sea):where(.scope){flex:none;height:208px;box-shadow:inset 0 calc(-1 * var(--bw)) 0 var(--line)}
 :global(.lg .brand):where(.scope){left:20px;top:15px}

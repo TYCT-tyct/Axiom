@@ -172,6 +172,7 @@ export { TrendChart } from "./components/trend-chart";
 export { TrendFigure } from "./components/trend-figure";
 export { UnsavedBar } from "./components/unsaved-bar";
 export { LoadingSlot } from "./components/use-loading-timing";
+export { externalLink } from "./external-link";
 export { moneyInput, parseMoney, setViewerTimeZone, useFormat } from "./format";
 export { type CommonMessages, chooseLanguage, type Language, languageNames, locales, type Messages } from "./i18n";
 export { type GuideClient, type GuideProtocol, keyGuide } from "./key-guide";

@@ -82,8 +82,6 @@ const note = ".lg-row > .lg-note:last-child";
 /** @public loaded by regions.ts from the directory listing */
 export default [
   part("LoginShell", ".lg", start, {
-    // the footer's contact link is not built (port design §9, O21)
-    omit: [".lg-foot"],
     children: ".lg-form",
     slots: { brand: ".lg-sea .brand", languages: ".lg-top" },
     text: { pitch: ".lg-pitch .h", lede: ".lg-pitch .s" },
@@ -95,6 +93,11 @@ export default [
       ".lg-sea .brand": { set: { style: h("brandStyle") } },
       ".lg-pitch .kern": { unless: "noKern" },
       ".lg-side": { set: { id: "main", tabindex: "-1" } },
+      // 联系我们 goes where the site's settings say (getSite's contact_url), as the console's help menu does; a site that
+      // sets none shows no footer rather than a link with nowhere to go. A web address opens in a new tab, a mail one
+      // in the mail program.
+      ".lg-foot": { unless: "noContact" },
+      ".lg-foot a": { set: { href: h("contact"), target: h("contactTarget"), rel: h("contactRel") } },
     },
     classes: { modeCls: ["light", "dark"] },
     english: {
@@ -103,6 +106,8 @@ export default [
       md9aebc95f7: "中文EN",
       me1dbc1c99f: "One ",
       m127a0875a8: " for every model",
+      m9120faff1e: "Need help? ",
+      mc044f887b3: "Contact us",
     },
   }),
   // The board's mark beside the site's name, where the site has no logo of its own.

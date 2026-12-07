@@ -11,7 +11,15 @@ import LoginSub from "@axiom/boards/Login/regions/LoginSub";
 import LoginTitle from "@axiom/boards/Login/regions/LoginTitle";
 import { takeArrival } from "@axiom/fx";
 import type { Heard, Login, Shape } from "@axiom/fx/login";
-import { BoardMark, boardMedia, useBoardMedia, useBrandStyle, usePageTitle, usePreferences } from "@axiom/ui";
+import {
+  BoardMark,
+  boardMedia,
+  externalLink,
+  useBoardMedia,
+  useBrandStyle,
+  usePageTitle,
+  usePreferences,
+} from "@axiom/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
@@ -177,6 +185,7 @@ export function LoginLayout({ children }: { children: ReactNode }) {
             vars: boardVars,
             seaCanvas: engine.seaCanvas,
             brandStyle,
+            ...contactValues(site.data?.contact_url),
           }}
           text={{ pitch0: t("auth.pitch.lead"), pitch1: t("auth.pitch.tail"), lede: t("auth.pitch.lede"), home: "/" }}
           brand={
@@ -195,6 +204,13 @@ export function LoginLayout({ children }: { children: ReactNode }) {
       </RevealHold>
     </RoomContext>
   );
+}
+
+// The footer's 联系我们: where the site's settings send it, opened as the console's help menu opens it; no footer while the
+// site sets none.
+function contactValues(href: string | undefined) {
+  const opens = externalLink(href);
+  return { noContact: !opens, contact: href, contactTarget: opens?.target, contactRel: opens?.rel };
 }
 
 // LoginFrame is a sign-in page's question as the Login board draws it, in the frame LoginLayout keeps: its title and

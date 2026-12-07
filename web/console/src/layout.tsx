@@ -14,6 +14,7 @@ import {
   BoardMark,
   BoardShell,
   CommandPalette,
+  externalLink,
   followSystem,
   type GlyphName,
   LanguageToast,
@@ -37,7 +38,7 @@ import { type AnchorHTMLAttributes, type ReactNode, type SyntheticEvent, useEffe
 import { useTranslation } from "react-i18next";
 import { useWide } from "./board";
 import { phoneWidth } from "./board-interaction";
-import { externalLink, helpLinkValues } from "./help-links";
+import { helpLinkValues } from "./help-links";
 import { InboxBell } from "./inbox-bell";
 import { balanceQuery, modelsQuery, usageStatisticsQuery } from "./queries";
 import { type PalettePage, usePaletteSections } from "./shell-palette";
