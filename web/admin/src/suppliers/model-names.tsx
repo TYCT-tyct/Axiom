@@ -1,7 +1,17 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
 import { AdminCard, AdminSegment, DataTable } from "@axiom/boards/ds";
-import { ActionButton, DataState, EmptyState, Loading, SelectionBar, StatusDot, Text, useSelection } from "@axiom/ui";
+import {
+  ActionButton,
+  DataState,
+  EmptyState,
+  Loading,
+  SelectionBar,
+  StatusDot,
+  Text,
+  TextLink,
+  useSelection,
+} from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -282,9 +292,9 @@ function mapMove(row: Row, { supplierId, groupName }: Context): Move {
 function actionOf(t: T, row: Row, context: Context, open: (open: Open) => void) {
   if (row.state === "inRoute") {
     return (
-      <ActionButton size="sm" variant="gho" asChild>
+      <TextLink>
         <Link to="/routing">{t("upstream.names.act.inRoute")}</Link>
-      </ActionButton>
+      </TextLink>
     );
   }
   const move = moveOf(row, context);
