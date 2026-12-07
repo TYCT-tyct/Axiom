@@ -1,5 +1,5 @@
 import type { Schemas } from "@axiom/api";
-import { SegmentedControl, useFormat } from "@axiom/ui";
+import { MoneyText, SegmentedControl } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Legend, ModelChart, type Series } from "./chart";
@@ -112,7 +112,6 @@ export function UsageSection({ data }: { data: DetailData }) {
 function UsageFigures({ data }: { data: DetailData }) {
   const { t } = useTranslation();
   const format = useModelFormat();
-  const money = useFormat();
   const summary = data.entry.stats;
   return (
     <Stats
@@ -135,7 +134,7 @@ function UsageFigures({ data }: { data: DetailData }) {
         },
         { key: "share", label: t("modelList.detail.usage.share"), value: format.pct(summary?.share) },
         ...(data.member && data.entry.spend
-          ? [{ key: "mine", label: t("modelList.detail.usage.mine"), value: money.rounded(data.entry.spend) }]
+          ? [{ key: "mine", label: t("modelList.detail.usage.mine"), value: <MoneyText money={data.entry.spend} /> }]
           : []),
       ]}
     />

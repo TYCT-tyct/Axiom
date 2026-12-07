@@ -145,7 +145,7 @@ function RefundFacts({ refund }: { refund: Refund }) {
         {refund.order_id ?? "—"}
       </Code>,
     ],
-    [t("orders.refund.col.credits"), refund.credits ? format.money(refund.credits) : "—"],
+    [t("orders.refund.col.credits"), refund.credits ? format.exact(refund.credits) : "—"],
     [t("orders.refund.col.amount"), refund.amount ? format.pay(refund.amount) : "—"],
     [t("orders.refund.col.reason"), refund.reason ?? "—"],
     [

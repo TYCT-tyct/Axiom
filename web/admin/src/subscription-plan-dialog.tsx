@@ -112,8 +112,8 @@ export function SubscriptionPlanDialog({
             ? t("subscriptions.plan.updated", { name: saved.name, rev: saved.rev })
             : t("subscriptions.plan.created", {
                 name: saved.name,
-                price: format.money(saved.price),
-                quota: format.money({ amount: saved.quota, currency: saved.price.currency }),
+                price: format.exact(saved.price),
+                quota: format.exact({ amount: saved.quota, currency: saved.price.currency }),
               })}
         </Text>
       )}

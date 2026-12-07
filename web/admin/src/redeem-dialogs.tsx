@@ -137,7 +137,7 @@ function Issued({ list }: { list: AdminSchemas["RedeemCodeList"] }) {
         />
       ) : null}
       {list.data?.[0] ? (
-        <Text tone="muted">{t("redeem.issuedAmount", { amount: format.money(list.data[0].amount) })}</Text>
+        <Text tone="muted">{t("redeem.issuedAmount", { amount: format.exact(list.data[0].amount) })}</Text>
       ) : null}
     </Stack>
   );

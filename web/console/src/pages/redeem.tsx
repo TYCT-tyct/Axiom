@@ -8,6 +8,7 @@ import {
   Field,
   FormError,
   ListTime,
+  MoneyText,
   Note,
   Stack,
   SubmitButton,
@@ -116,7 +117,7 @@ function RedeemedCard({ redeemed, onAgain }: { redeemed: RedeemedResult; onAgain
   return (
     <Card title={t("redeem.redeemed")}>
       <Stack gap={12}>
-        <p>{t("redeem.redeemedBody", { amount: format.money(redeemed.amount), hint: redeemed.code_hint })}</p>
+        <p>{t("redeem.redeemedBody", { amount: format.exact(redeemed.amount), hint: redeemed.code_hint })}</p>
         <span>
           {redeemed.expires_at
             ? t("redeem.redeemedExpires", { at: format.shortDateTime(new Date(redeemed.expires_at)) })
@@ -305,7 +306,6 @@ function RedeemFormCard({ allowed }: { allowed: boolean }) {
 
 function RedeemHistoryCard() {
   const { t } = useTranslation();
-  const format = useFormat();
   const query = useInfiniteQuery(redemptionsQuery);
   return (
     <BillPagedList
@@ -324,7 +324,7 @@ function RedeemHistoryCard() {
               key: "amount",
               header: t("redeem.col.amount"),
               align: "end",
-              cell: (row) => format.money(row.amount),
+              cell: (row) => <MoneyText money={row.amount} />,
             },
             {
               key: "redeemed",

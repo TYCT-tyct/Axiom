@@ -313,8 +313,8 @@ it("formats axis, tooltip and metric for the language, time zone and currency in
   };
   const zhShanghai = show("Asia/Shanghai");
   expect(zhShanghai).toContain("2026年11月10日");
-  expect(zhShanghai).toContain("US$1,500.00");
-  expect(zhShanghai).toContain("US$1.50");
+  expect(zhShanghai).toContain("$1,500.00");
+  expect(zhShanghai).toContain("$1.50");
   expect(zhShanghai).toContain("+12.5%");
   await act(() => i18n.changeLanguage("en"));
   const enNewYork = show("America/New_York");
@@ -338,7 +338,7 @@ it("shows an exact amount as the server gave it, in the tooltip, the announcemen
   );
   const plot = host.querySelector<HTMLElement>('[role="group"]');
   act(() => plot?.focus());
-  const exact = "US$9,223,372,036.854775807";
+  const exact = "$9,223,372,036.854775807";
   expect(cells()[0]?.[1]).toBe(exact);
   expect(text('[role="status"]')).toContain(exact);
   expect(host.textContent).toContain(exact);

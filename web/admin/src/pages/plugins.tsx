@@ -1,7 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, LoadMore, useSession } from "@axiom/app";
 import { AdminCard, AdminSegment, DataTable, DrawerFacts, PageTabs, TableToolbar } from "@axiom/boards/ds";
-import { ActionButton, DataState, EmptyState, StatusDot, useFormat } from "@axiom/ui";
+import { ActionButton, DataState, EmptyState, MoneyText, StatusDot, useFormat } from "@axiom/ui";
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
@@ -125,8 +125,8 @@ function Overview({ stats }: { stats: UseQueryResult<AdminSchemas["PluginStats"]
 function Charged({ stat }: { stat: Stat }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const revenue = stat.revenue ? format.money(stat.revenue) : "—";
-  return stat.cost ? t("plugins.revenueCost", { revenue, cost: format.money(stat.cost) }) : revenue;
+  const revenue = stat.revenue ? format.exact(stat.revenue) : "—";
+  return stat.cost ? t("plugins.revenueCost", { revenue, cost: format.exact(stat.cost) }) : revenue;
 }
 
 // What a plugin runs on now: the search engine requests use unless they name one, the parser's address. Nothing when the
@@ -391,7 +391,7 @@ function useRunColumns(): Record<"plugin" | "how" | "time" | "result" | "fee", C
       header: t("plugins.col.fee"),
       align: "end",
       from: "sm",
-      cell: (call) => <Runs call={call} cell={(run) => (run.price ? format.money(run.price) : undefined)} />,
+      cell: (call) => <Runs call={call} cell={(run) => (run.price ? <MoneyText money={run.price} /> : undefined)} />,
     },
   };
 }

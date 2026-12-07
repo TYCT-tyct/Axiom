@@ -46,7 +46,7 @@ function priceText(format: ReturnType<typeof useFormat>, rate: PublicModelRate, 
   if (rate.display_amount !== undefined && rate.display_per === perMillion) {
     const amount = parseMoney(rate.display_amount);
     if (amount !== null) {
-      return format.money({ amount, currency });
+      return format.exact({ amount, currency });
     }
   }
   return `${format.decimal(rate.display_amount ?? rate.amount)} ${currency}`;

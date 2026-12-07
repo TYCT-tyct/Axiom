@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { useFormat } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { expect, it } from "vitest";
 import { renderInDom } from "../test-dom";
@@ -20,7 +19,7 @@ const base: User = {
 // The cells of one row of the users table, each in its own element named by its column.
 function Row({ user }: { user: User }) {
   const { t } = useTranslation();
-  const columns = userColumns(t, useFormat());
+  const columns = userColumns(t);
   return (
     <>
       {columns.map((column) => (

@@ -30,7 +30,7 @@ export function OrderStatus({
           {t(`orders.state.${order.state}`)}
         </Badge>
         <Text as="span" tone="muted">
-          {t("topup.summary", { credits: format.money(order.credits), total: format.pay(order.total) })}
+          {t("topup.summary", { credits: format.exact(order.credits), total: format.pay(order.total) })}
         </Text>
       </Cluster>
       {order.state === "pending" ? (
@@ -159,7 +159,7 @@ function OrderOutcome({ order, onRestart }: { order: Schemas["Order"]; onRestart
     <>
       {order.state === "paid" ? (
         <Text tone="muted">
-          {t("topup.paidBody", { credits: format.money(order.credits) })}{" "}
+          {t("topup.paidBody", { credits: format.exact(order.credits) })}{" "}
           <TextLink>
             <Link to="/statement">{t("topup.seeStatement")}</Link>
           </TextLink>

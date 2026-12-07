@@ -118,7 +118,7 @@ function GrantFields({
         >
           {plans.map((plan) => (
             <option key={plan.id} value={plan.id}>
-              {`${plan.name} · ${format.money(plan.price)} · ${duration(plan.term_seconds)}`}
+              {`${plan.name} · ${format.exact(plan.price)} · ${duration(plan.term_seconds)}`}
             </option>
           ))}
         </Select>
@@ -304,14 +304,14 @@ export function ApproveSubscriptionRefundDialog({ account, onClose }: { account:
         <>
           <Text>
             {t("subscriptions.refund.approved", {
-              credits: format.money({ amount: refund.credits, currency }),
-              amount: format.money(refund.amount),
+              credits: format.exact({ amount: refund.credits, currency }),
+              amount: format.exact(refund.amount),
             })}
           </Text>
           <Text size="sm" tone="faint">
             {t("subscriptions.refund.approvedDetails", {
               windows: format.number(refund.windows),
-              unused: format.money({ amount: refund.unused, currency }),
+              unused: format.exact({ amount: refund.unused, currency }),
               revoked: t(refund.revoked ? "subscriptions.refund.yes" : "subscriptions.refund.no"),
             })}
           </Text>

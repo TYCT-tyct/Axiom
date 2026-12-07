@@ -57,17 +57,17 @@ function AccountBody({ account }: { account: Account }) {
   return (
     <>
       <Figure
-        value={format.money(balance.balance)}
+        value={format.exact(balance.balance)}
         caption={
           held
-            ? t("users.account.balanceHeld", { reserved: format.money(balance.reserved) })
+            ? t("users.account.balanceHeld", { reserved: format.exact(balance.reserved) })
             : t("users.account.balanceOnly")
         }
       />
       <DrawerFacts
         rows={[
-          [t("users.account.spent"), format.money(balance.spent_this_month)],
-          [t("users.account.available"), format.money(balance.available)],
+          [t("users.account.spent"), format.exact(balance.spent_this_month)],
+          [t("users.account.available"), format.exact(balance.available)],
           [t("users.account.tier"), account.tier.name],
           [
             t("users.account.owner"),

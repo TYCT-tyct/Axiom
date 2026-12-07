@@ -107,6 +107,7 @@ export {
   Pending,
   Uptime,
 } from "./components/models-board";
+export { MoneyText } from "./components/money-text";
 export { Mono } from "./components/mono";
 export { Named } from "./components/named";
 export { NavFold, NavIcon, NavMenus, NavPanel, NavRows, useNavMenu } from "./components/nav-menus";

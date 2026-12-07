@@ -34,11 +34,10 @@ const money: Formatters["money"] = ({ amount, currency }) => {
   return `${sym}${whole}.${frac9.slice(0, 2)}${tail}`;
 };
 
-// The average's rounding is format.ts's own (format.test.ts); here it writes the exact amount so the sums stay checkable.
+// The display rounding is format.ts's own (format.test.ts); here money writes the exact amount so the sums stay checkable.
 const fmt: Formatters = {
   number: (n) => BigInt(n).toLocaleString("en-US"),
   money,
-  average: money,
   day: (d) => `${d.getUTCMonth() + 1}/${d.getUTCDate()}`,
   dayFull: (d) => `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`,
   hour: (d) => `${String(d.getUTCHours()).padStart(2, "0")}:00`,

@@ -15,7 +15,7 @@ const summaryOf = (approval: Approval) => (approval.summary ?? {}) as Record<str
 
 const money = (format: Format, amount: unknown, currency: unknown) =>
   typeof amount === "string" && /^-?\d+$/.test(amount) && typeof currency === "string"
-    ? format.money({ amount, currency })
+    ? format.exact({ amount, currency })
     : undefined;
 
 function priceDiff(t: TFunction, format: Format, approval: Approval): DiffRow[] {

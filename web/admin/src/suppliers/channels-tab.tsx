@@ -8,6 +8,7 @@ import {
   Initial,
   Loading,
   MetricStrip,
+  MoneyText,
   Mono,
   SelectionBar,
   StatusDot,
@@ -152,7 +153,7 @@ function Strip({ suppliers, traffic }: { suppliers: Supplier[]; traffic: Traffic
     reports && {
       key: "cost",
       label: t("upstream.channels.cost"),
-      value: cost ? format.rounded(cost) : "—",
+      value: cost ? <MoneyText money={cost} /> : "—",
       note: unknown > 0 ? t("upstream.channels.costUnknown", { count: unknown }) : undefined,
     },
     traffic !== undefined && {

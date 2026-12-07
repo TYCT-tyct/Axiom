@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Text, useFormat } from "@axiom/ui";
+import { MoneyText, Text, useFormat } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { SubLine } from "../parts";
 import { orderAmounts } from "./amounts";
@@ -37,14 +37,16 @@ export function PaidAmount({ order, showQuote = false }: { order: Order; showQuo
 
 // The credit an order added, `credited`, with the quoted credits under it when they differ; without it, "not credited" for
 // an order known unpaid and "not recorded" for any other.
-export function CreditedAmount({ order }: { order: Order }) {
+export function CreditedAmount({ order, full = false }: { order: Order; full?: boolean }) {
   const { t } = useTranslation();
   const format = useFormat();
   const { credited, quotedCredits, creditedMissing } = orderAmounts(order);
+  // A list writes the amount to the cent with the exact one in its title; the drawer writes it in full.
+  const amount = (money: NonNullable<typeof credited>) => (full ? format.exact(money) : <MoneyText money={money} />);
   return (
     <>
       {credited ? (
-        format.money(credited)
+        amount(credited)
       ) : (
         <Text as="span" size="sm" tone="faint">
           {t(creditedMissing ? "orders.creditedUnavailable" : "orders.notCredited")}
@@ -52,7 +54,7 @@ export function CreditedAmount({ order }: { order: Order }) {
       )}
       {quotedCredits ? (
         <SubLine>
-          {t("orders.quote")} {format.money(quotedCredits)}
+          {t("orders.quote")} {amount(quotedCredits)}
         </SubLine>
       ) : null}
     </>

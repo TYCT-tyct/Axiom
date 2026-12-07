@@ -10,7 +10,6 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 const t = ((key: string, values?: { order?: string }) => `${key}${values?.order ?? ""}`) as never;
-const format = {} as never;
 const cell = (columns: { key: string; cell: (row: never) => React.ReactNode }[], key: string, row: unknown) =>
   renderToStaticMarkup(<>{columns.find((column) => column.key === key)?.cell(row as never)}</>);
 
@@ -22,13 +21,13 @@ it.each([
   [true, true],
   [false, false],
 ])("a batch paid online (%s) links to its order: %s", (online, linked) => {
-  const html = cell(batchColumns(t, format) as never, "from", batch(online));
+  const html = cell(batchColumns(t) as never, "from", batch(online));
   // The orders list is keyed by the order's TypeID, not by the batch's UUID.
   expect(html.includes('href="/orders?selected=ord_01h455vb4pex5vsknk084sn02q"')).toBe(linked);
 });
 
 it("links a cash movement to the order it came from, and a movement with none to nothing", () => {
-  const columns = cashColumns(t, format) as never;
+  const columns = cashColumns(t) as never;
   expect(cell(columns, "order", { order_id: "ord_1" })).toContain('href="/orders?selected=ord_1"');
   expect(cell(columns, "order", {})).not.toContain("href");
 });

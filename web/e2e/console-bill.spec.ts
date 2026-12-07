@@ -24,8 +24,8 @@ test.describe("billing suite", () => {
     });
 
     await page.goto("/console/balance");
-    await page.getByRole("button", { name: "US$25", exact: true }).click();
-    await expect(page.getByText("US$37.00")).toBeVisible();
+    await page.getByRole("button", { name: "$25", exact: true }).click();
+    await expect(page.getByText("$37.00")).toBeVisible();
     await expect(page.getByText("¥73.73（含手续费 ¥0.73）")).toBeVisible();
 
     await page.getByRole("button", { name: /^去支付/ }).click();
@@ -68,7 +68,7 @@ test.describe("billing suite", () => {
 
     await input.fill("VALID-2026");
     await page.getByRole("button", { name: "兑换", exact: true }).click();
-    await expect(page.getByText("已向余额加入 US$5.00（尾号 2026）。")).toBeVisible();
+    await expect(page.getByText("已向余额加入 $5.00（尾号 2026）。")).toBeVisible();
   });
 
   test("plans & charge order list active windows and update billing preference", async ({ page }) => {
@@ -77,7 +77,7 @@ test.describe("billing suite", () => {
     await page.goto("/console/balance#plans");
     await expect(page.getByText("Pro Monthly")).toBeVisible();
     await expect(page.getByText("生效中")).toBeVisible();
-    await expect(page.getByText("US$37.75")).toBeVisible();
+    await expect(page.getByText("$37.75")).toBeVisible();
 
     await page.getByRole("combobox", { name: "付费方式" }).selectOption("wallet_first");
     await page.getByRole("button", { name: "保存" }).click();

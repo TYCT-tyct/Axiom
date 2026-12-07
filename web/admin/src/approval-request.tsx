@@ -70,7 +70,7 @@ const facts: FactOf[] = [
     const amount = field(summary, "credits");
     const currency = field(summary, "site_currency");
     return risk === "refund" && amount && /^\d+$/.test(amount) && currency
-      ? [t("approvals.request.credits"), format.money({ amount, currency })]
+      ? [t("approvals.request.credits"), format.exact({ amount, currency })]
       : undefined;
   },
   (t, format, { risk, summary }) => {
@@ -86,7 +86,7 @@ const facts: FactOf[] = [
     return amount && /^\d+$/.test(amount) && currency
       ? [
           t(risk === "refund" ? "approvals.request.capAmount" : "approvals.request.amount"),
-          format.money({ amount, currency }),
+          format.exact({ amount, currency }),
         ]
       : undefined;
   },

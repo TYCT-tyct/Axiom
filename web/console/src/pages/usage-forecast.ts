@@ -11,7 +11,7 @@ type Params = {
   todayDay: number;
   currGroups: readonly GroupAggregate[];
   currency: string;
-  format: Pick<ReturnType<typeof useFormat>, "rounded">;
+  format: Pick<ReturnType<typeof useFormat>, "money">;
 };
 
 export function usageForecast(p: Params): string | undefined {
@@ -28,5 +28,5 @@ export function usageForecast(p: Params): string | undefined {
   }
   const days = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate();
   const forecast = monthForecast(daily, today.getUTCDate(), days);
-  return forecast && p.format.rounded({ amount: forecast.projected.toString(), currency: p.currency });
+  return forecast && p.format.money({ amount: forecast.projected.toString(), currency: p.currency });
 }
