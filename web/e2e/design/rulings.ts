@@ -140,23 +140,8 @@ export const rulings: Ruling[] = [
   ...accountShell("console settings"),
   {
     scene: "console settings",
-    basis: "#816: account deletion has no API or owner refund rule yet",
-    board: { selector: ".p-profile .qcard.danger" },
-  },
-  // The profile holds the board's name and email (design-console-data.ts); the page's own words and its cards are
-  // excused one by one.
-  {
-    scene: "console settings",
-    basis:
-      "the page's description and its rows' hints are the console's words (how a name is saved, that a new email is verified)",
-    ...both(".p-profile .qph p, .p-profile .qrow .qrl > span"),
-  },
-  {
-    scene: "console settings",
-    basis:
-      "the workspace entry is not built for a personal account (#816); the page's profile actions and charge order (frontend.md「设置」) stand where the board's workspace card is",
-    board: { selector: ".p-profile .qcard:nth-of-type(2)" },
-    page: { selector: ".p-profile ~ .qpg" },
+    basis: "docs/frontend.md「设置」: profile hints explain saving a name, verifying the email and the deactivation terms",
+    ...both(".p-profile .qph p, .p-profile .qrl > span, .pg-profile .qses:first-of-type > div > span"),
   },
   ...accountShell("console preferences"),
   {

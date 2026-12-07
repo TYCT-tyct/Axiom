@@ -132,7 +132,6 @@ function BillingAndWorkspaces({
       <BillingSection
         wide={wide}
         english={english}
-        hasWorkspaces={workspacesVisible}
         preference={preference}
         saving={saveBilling.isPending}
         onBillingClick={(event) => {
@@ -145,7 +144,6 @@ function BillingAndWorkspaces({
           wide={wide}
           english={english}
           title={t("workspaces.settings.title")}
-          last
           onRowAction={() => void navigate({ to: "/workspaces" })}
           rows={[
             {
@@ -271,14 +269,12 @@ function SettingsAlerts({
 function BillingSection({
   wide,
   english,
-  hasWorkspaces,
   preference,
   saving,
   onBillingClick,
 }: {
   wide: boolean;
   english: boolean;
-  hasWorkspaces: boolean;
   preference: UseQueryResult<Schemas["BillingPreference"]>;
   saving: boolean;
   onBillingClick: (event: SyntheticEvent) => void;
@@ -296,7 +292,6 @@ function BillingSection({
       wide={wide}
       english={english}
       title={t("settings.billing.title")}
-      last={!hasWorkspaces}
       rowDisabled={saving}
       onRowAction={onBillingClick}
       rows={buildBillingRows(t, preference.data)}
