@@ -11,6 +11,7 @@ import { PlatformGrants } from "../platform-grants";
 import { usersQuery } from "../queries";
 import { RowDrawer, useAddressParam, useSelected } from "../row-drawer";
 import { RoleMatrix } from "./role-matrix";
+import { roleCell } from "./user-columns";
 import { holdsRole, type User } from "./user-list";
 
 type Holding = "holders" | "all";
@@ -28,14 +29,7 @@ function roleColumns(t: TFunction, self: string, open: (user: User) => void): Co
     {
       key: "roles",
       header: t("users.col.roleNames"),
-      cell: (user) =>
-        user.platform_roles?.length ? (
-          user.platform_roles
-            .map((role) => t(`users.roles.names.${role}`, { defaultValue: role }))
-            .join(t("users.roleSeparator"))
-        ) : (
-          <Text tone="faint">{t("users.noRole")}</Text>
-        ),
+      cell: roleCell(t),
     },
     {
       key: "active",
