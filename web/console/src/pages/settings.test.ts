@@ -1,7 +1,8 @@
 import { stripEmailChangeToken } from "@axiom/app";
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
-import { buildProfileRows, initialGlyph, validateDisplayName, validateEmailChange, zoneChoices } from "./settings-data";
+import { initialGlyph } from "../parts";
+import { buildProfileRows, validateDisplayName, validateEmailChange, zoneChoices } from "./settings-data";
 
 describe("display name validation", () => {
   it("counts Unicode code points after trimming whitespace", () => {

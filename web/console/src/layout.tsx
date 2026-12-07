@@ -40,6 +40,7 @@ import { useWide } from "./board";
 import { phoneWidth } from "./board-interaction";
 import { helpLinkValues } from "./help-links";
 import { InboxBell } from "./inbox-bell";
+import { useAccountUser } from "./parts";
 import { balanceQuery, modelsQuery, usageStatisticsQuery } from "./queries";
 import { type PalettePage, usePaletteSections } from "./shell-palette";
 import { historyDays, runway } from "./shell-runway";
@@ -234,10 +235,10 @@ export function Layout() {
 // and whether the sidebar shows the account's entries.
 function usePageValues() {
   const session = useSession();
+  const user = useAccountUser();
   const navigate = useNavigate();
   const page = usePage();
   const level = page && account.includes(page) ? "M" : "P";
-  const email = session.user.email;
   return {
     level: `lv${level} pg-${page ?? "none"}`,
     // Ported board pages (like usage) keep the shell's own board padding and width; other pages bring their own padding from their modules.
@@ -255,8 +256,8 @@ function usePageValues() {
     meOn: level === "M" ? "on" : "",
     meBack: () => navigate({ to: "/" }),
     payOpen: () => navigate({ to: "/balance" }),
-    meN: email.split("@")[0],
-    meI: email.slice(0, 1).toUpperCase(),
+    meN: user.name,
+    meI: user.initial,
     meC: 0,
   };
 }
@@ -273,13 +274,13 @@ function useAccountMenu(open: boolean, close: () => void, signOut: () => void, a
     notify: words.m4b6ded8a7f,
     prefs: words.m81e531c3b1,
   };
-  const email = useSession().user.email;
+  const user = useAccountUser();
   const page = usePage();
   const { dark } = usePreferences();
   return (
     <AccountMenu
       open={open}
-      user={{ initial: email.slice(0, 1).toUpperCase(), name: email.split("@")[0] ?? email, email }}
+      user={user}
       entries={account.map((key) => ({
         href: pages[key].to,
         label: names[key as keyof typeof names],
