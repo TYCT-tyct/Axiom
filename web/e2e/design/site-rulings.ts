@@ -13,10 +13,6 @@ const screenFrame: Omit<Ruling, "scene">[] = [
     wide: "fx.spec.ts: the sea plays behind every screen and draws a changing picture",
     page: { canvas: "canvas.sea" },
   },
-  {
-    basis: "the board's tour button is left out of the page: the page does not move the reader on its own",
-    board: { selector: ".tour" },
-  },
   // the header's buttons are the header's ruling above
   {
     basis: "§5.4: Chinese at 500 is drawn at 400 until the coverage crawl",
