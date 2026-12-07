@@ -92,18 +92,8 @@ it("reads the day's use of a transfer cap and of the price envelope into one lin
   const cap = {
     currency: "USD",
     amount: "25000000000",
-    single_max: "10000000000",
-    hard_single_max: "50000000000",
     daily_used: "100000000000",
     daily_max: "500000000000",
-    hard_daily_max: "900000000000",
-    weekly_used: "0",
-    weekly_max: "1",
-    hard_weekly_max: "1",
-    object_daily_used: "0",
-    object_daily_max: "1",
-    daily_count: 1,
-    daily_count_max: 5,
   };
   const line = limitLine(t, format, approval({ summary: { cap } }));
   expect(line).toContain("approvals.board.limit.daily");

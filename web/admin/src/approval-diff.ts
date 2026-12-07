@@ -1,7 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import type { DiffRow, useFormat } from "@axiom/ui";
 import type { TFunction } from "i18next";
-import { capOf, envelopeOf, priceRows } from "./approvals";
+import { envelopeOf, priceRows, record } from "./approvals";
 import { isPerUse, perMillion, rateItems } from "./models/catalog";
 
 type Approval = AdminSchemas["OperationsApproval"];
@@ -109,13 +109,12 @@ export function diffOf(t: TFunction, format: Format, approval: Approval): DiffRo
 // the day's limit, a sale price's day of changes against the day's. Nothing for an approval that moves no money and no
 // price, or whose summary kept no limits.
 export function limitLine(t: TFunction, format: Format, approval: Approval): string | undefined {
-  const cap = capOf(approval.summary);
+  const cap = record(summaryOf(approval).cap);
   if (cap) {
-    return t("approvals.board.limit.daily", {
-      used: format.money(cap.daily.used),
-      max: format.money(cap.daily.max),
-      amount: format.money(cap.amount),
-    });
+    const used = money(format, cap.daily_used, cap.currency);
+    const max = money(format, cap.daily_max, cap.currency);
+    const amount = money(format, cap.amount, cap.currency);
+    if (used && max && amount) return t("approvals.board.limit.daily", { used, max, amount });
   }
   const envelope = envelopeOf(approval.summary);
   return envelope
