@@ -32,7 +32,7 @@ export const keptPages: Kept[] = [
   ...excuse(
     "overview",
     "kept",
-    "dashboard-goals.tsx selects the month whose operations targets are displayed and edited.",
+    "web/admin/src/targets-view.tsx uses MonthField from web/packages/ui/src/components/field.tsx to select the target month (docs/domains/operations.md「业务目标」).",
     "多出选项「#月」",
   ),
   ...excuse(
@@ -59,8 +59,13 @@ export const keptPages: Kept[] = [
   ...excuse(
     "s-signin",
     "api-missing",
-    "OAuthProvider in api/admin.yaml enumerates LinuxDO, GitHub and Google. WeChat cannot be configured.",
+    "docs/domains/accounts.md defers WeChat sign-in. OAuthProvider in api/admin.yaml has no WeChat option.",
     "缺少字段「微信」",
+  ),
+  ...excuse(
+    "s-signin",
+    "kept",
+    "OAuthProvider in api/admin.yaml includes LinuxDO as a sign-in provider.",
     "多出字段「LinuxDO」",
   ),
   ...excuse(
@@ -72,7 +77,7 @@ export const keptPages: Kept[] = [
   ...excuse(
     "s-limits",
     "kept",
-    "settings-limits.tsx edits new_key_daily_limit in a separate Key card. SettingsLayout indexes the cards.",
+    "settings-limits.tsx edits new_key_daily_limit in a separate Key card. docs/frontend.md「后台系统」 excludes money rows, including the new-key daily limit, from presets. SettingsLayout indexes the cards.",
     ...extra("小节标题", "Key", "这一页"),
     ...extra("字段", "新 Key 的每日花费上限"),
   ),
@@ -132,7 +137,7 @@ export const keptPages: Kept[] = [
   ...excuse(
     "users:grants",
     "board-error",
-    "docs/domains/accounts.md「平台角色」 defines the built-in grants. The viewer role cannot read the audit log.",
+    "docs/domains/accounts.md「授权」 names the built-in viewer role 只读.",
     "缺少列「只读审计」",
     "多出列「只读」",
   ),

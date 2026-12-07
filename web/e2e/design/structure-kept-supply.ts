@@ -18,7 +18,7 @@ export const keptSupply: Kept[] = [
   ...excuse(
     account,
     "api-missing",
-    "SupplierGroup has a ratio, but no reference model or reference price for unconnected groups.",
+    "SupplierGroup has a ratio, but no reference model or reference price for unconnected groups. docs/frontend.md「后台供应」 lists 每个分组的参考成本 as 不做或待定.",
     "缺少列「参考成本」",
   ),
   ...excuse(
@@ -51,7 +51,7 @@ export const keptSupply: Kept[] = [
   ...excuse(
     `${account}:bill`,
     "board-error",
-    "api/admin.yaml listSupplierSyncRuns records only syncs with changes; a no-change run has no history row.",
+    "api/admin.yaml listSupplierSyncRuns records only syncs with changes; docs/domains/suppliers.md specifies 没有变化的同步不留记录.",
     "缺少字段「没有变化」",
   ),
   ...excuse(
