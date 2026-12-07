@@ -108,8 +108,11 @@
   .main [class~="adtool"] > [role="status"] + button {
     display: inline-flex;
   }
-  /* The phone bar repeats the heading visually, while the page heading stays reachable by screen readers. */
+  /* The phone bar repeats the heading visually, while the page heading stays reachable by screen readers. A title
+     block that holds nothing but the heading goes with it (the board's .adph .qpht:not(:has(…))), so its 24px line and
+     the head's gap do not push the page's actions and rows down. */
   .main [data-page-head] h1,
+  .main [data-page-head] > [class~="qpht"]:not(:has(> p, [class~="qptl"] > :not(h1))),
   .main [data-title-only] {
     display: block;
     position: absolute;
