@@ -96,9 +96,11 @@ test("my sign-in shows the session, regenerates recovery codes once, and has no 
 // the saved key stays.
 test("an engine's switch sends the list with that engine off and its key left out", async ({ page }) => {
   await open(page, "/plugins/web");
-  await page
-    .getByRole("switch", { name: zhText("settings.search.disableNamed").replace("{{name}}", "searxng-main") })
-    .click();
+  const toggle = page.getByRole("switch", {
+    name: zhText("settings.search.enableNamed").replace("{{name}}", "searxng-main"),
+  });
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await toggle.click();
   const write = page.waitForRequest(
     (request) => request.method() === "PUT" && request.url().endsWith("/settings/search"),
   );

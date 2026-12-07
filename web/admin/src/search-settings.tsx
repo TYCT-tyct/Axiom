@@ -216,9 +216,8 @@ function EngineRow({
         .join(t("settings.search.metaJoin"))}
     >
       <Switch
-        label={t(engine.enabled ? "settings.search.disableNamed" : "settings.search.enableNamed", {
-          name: engine.name,
-        })}
+        // A switch keeps one name; whether it is on is its state (aria-checked), as the board names it.
+        label={t("settings.search.enableNamed", { name: engine.name })}
         checked={engine.enabled}
         disabled={disabled || legacy}
         onChange={() => choose({ kind: "toggle", engine })}
