@@ -147,9 +147,9 @@ export const rulings: Ruling[] = [
   {
     scene: "console preferences",
     basis:
-      "the language is the site's searchable list, not the board's two buttons, and the time zone a select with each zone's local time, not the board's picker of five (frontend.md「外观和语言」)",
+      "docs/frontend.md「外观和语言」: the zone shows local time and explains UTC reporting; the language picker adds a dropdown arrow",
     ...both(
-      ".p-prefs .qrow:nth-child(2) .qrc, .p-prefs .qrow:nth-child(3) .qrc, .p-prefs .qrow:nth-child(3) .qrl span",
+      ".p-prefs .qrow:nth-child(2) button svg, .p-prefs .qrow:nth-child(3) .qrc, .p-prefs .qrow:nth-child(3) .qrl span",
     ),
   },
   ...accountShell("console security"),

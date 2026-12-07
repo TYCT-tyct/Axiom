@@ -44,7 +44,7 @@ export type DesignScene = {
   rulingsOf?: string;
   // What the scene's mocked API state is changed to, before the page opens, so it holds the board's demo terms; the board's
   // page, already open, is there to read its own demo data from.
-  account?: (state: unknown, board?: Page) => void | Promise<void>;
+  account?: (state: unknown, board?: Page, page?: Page) => void | Promise<void>;
   // The clock of both sides when the board's demo data is dated around another day than demoTime.
   time?: Date;
   prepareComparison?: (board: Page, page: Page, language: "zh" | "en") => Promise<void>;
@@ -410,6 +410,24 @@ const consoleAccounts: Record<string, NonNullable<DesignScene["account"]>> = {
   keys: async (state, board) => {
     await boardKeys(state as MockState, board as Page, demoTime);
   },
+  preferences: async (_state, board, page) => {
+    const rows = (board as Page).locator(".p-prefs .qrow");
+    const theme = await rows
+      .first()
+      .locator("button")
+      .evaluateAll((buttons) => ["system", "light", "dark"][buttons.findIndex((b) => b.classList.contains("on"))]);
+    const icons = await rows
+      .nth(3)
+      .locator("button")
+      .evaluate((b) => b.classList.contains("on"));
+    await page?.addInitScript(
+      ({ theme, icons }) => {
+        if (theme) localStorage.setItem("axiom.theme", theme);
+        localStorage.setItem("axiom.console.pathIcons", icons ? "on" : "off");
+      },
+      { theme, icons },
+    );
+  },
   notifications: async (state, board) => {
     await boardNotifications(state as MockState, board as Page);
   },
@@ -429,8 +447,8 @@ const consoleAccounts: Record<string, NonNullable<DesignScene["account"]>> = {
 };
 
 function consoleAccount(name: string): NonNullable<DesignScene["account"]> {
-  return async (state, board) => {
-    await consoleAccounts[name]?.(state, board);
+  return async (state, board, page) => {
+    await consoleAccounts[name]?.(state, board, page);
     inYuan(state);
     if (board) await boardBalance(state as MockState, board);
   };
