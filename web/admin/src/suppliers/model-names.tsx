@@ -3,6 +3,7 @@ import { useErrors } from "@axiom/app";
 import { AdminCard, AdminSegment, DataTable } from "@axiom/boards/ds";
 import {
   ActionButton,
+  boardMedia,
   DataState,
   EmptyState,
   Loading,
@@ -10,6 +11,7 @@ import {
   StatusDot,
   Text,
   TextLink,
+  useBoardMedia,
   useSelection,
 } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -134,6 +136,8 @@ type NamesProps = {
 
 type Open = { kind: "route"; endpoint: Endpoint } | { kind: "list"; row: Row } | { kind: "map"; unmatched: Unmatched };
 
+const desktop = boardMedia("(min-width: 1100px)");
+
 function NameTable({ detail, rows, rights, selection, endpoints }: NamesProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -149,6 +153,7 @@ function NameTable({ detail, rows, rights, selection, endpoints }: NamesProps) {
         })
       : undefined;
   const relay = modeOf(supplier) === "relay";
+  const wide = useBoardMedia(desktop);
   const act = (row: Row) => actionOf(t, row, { supplierId: supplier.id, endpoints, groupName, rights, show }, setOpen);
   return (
     <>
@@ -160,7 +165,7 @@ function NameTable({ detail, rows, rights, selection, endpoints }: NamesProps) {
         select={
           rights.suppliers || rights.catalog ? { selection, label: (row) => labelOf(row, relay, groupName) } : undefined
         }
-        columns={nameColumns(t, relay, groupName, act, supplier.id)}
+        columns={nameColumns(t, relay ? (wide ? "column" : "inline") : undefined, groupName, act, supplier.id)}
       />
       {open?.kind === "route" ? (
         <EndpointEnabledDialog
@@ -202,7 +207,7 @@ function EndpointPrice({ supplierId, endpointId }: { supplierId: string; endpoin
 
 function nameColumns(
   t: T,
-  relay: boolean,
+  group: "column" | "inline" | undefined,
   groupName: (id: string) => string,
   act: (row: Row) => ReactNode,
   supplierId: string,
@@ -211,15 +216,23 @@ function nameColumns(
     {
       key: "name",
       header: t("upstream.names.col.name"),
-      cell: (row) => <Code>{row.upstream_name}</Code>,
+      cell: (row) => (
+        <>
+          <Code>{row.upstream_name}</Code>
+          {group === "inline" && (
+            <Text size="sm" tone="muted">
+              {groupName(row.group_id)}
+            </Text>
+          )}
+        </>
+      ),
     },
     { key: "model", header: t("upstream.names.col.model"), from: "md", cell: (row) => row.model_slug ?? "—" },
-    ...(relay
+    ...(group === "column"
       ? [
           {
             key: "group",
             header: t("upstream.groups.col.name"),
-            from: "lg" as const,
             cell: (row: Row) => groupName(row.group_id),
           },
         ]
