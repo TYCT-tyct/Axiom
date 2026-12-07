@@ -29,6 +29,12 @@ export function Stack({
   );
 }
 
+// ScrollRow keeps what is wider than the screen (a row of segments) in one row that scrolls inside itself, as the board's
+// do, without a scrollbar.
+export function ScrollRow({ children }: { children: ReactNode }) {
+  return <div className={s.scroll}>{children}</div>;
+}
+
 // Cluster puts small things in a row that wraps (tags, buttons), spread to both ends or packed to the end if asked.
 export function Cluster({
   gap = 8,
