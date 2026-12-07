@@ -3,7 +3,7 @@ import { CellTitle } from "@axiom/boards/ds";
 import { Text } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import type { Columns, Format } from "../list-table";
-import { ListTime, ShortId, State, SubLine } from "../parts";
+import { AccountName, ListTime, ShortId, State, SubLine } from "../parts";
 
 import { refundStateText } from "./refunds";
 import { refundTone } from "./states";
@@ -30,7 +30,7 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
     {
       key: "account",
       header: t("orders.refund.col.account"),
-      cell: (refund) => <ShortId id={refund.account_id} />,
+      cell: (refund) => <AccountName id={refund.account_id} />,
     },
     {
       key: "amount",

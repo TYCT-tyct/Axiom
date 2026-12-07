@@ -5,7 +5,7 @@ import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Columns, ListTable } from "../list-table";
-import { ShortId, State } from "../parts";
+import { AccountName, State } from "../parts";
 import { useAddressParam, useSelected } from "../row-drawer";
 import { isNotImplemented, platformSubscriptionsQuery } from "../subscription-queries";
 import { Ends, usedShare } from "./ends";
@@ -22,7 +22,7 @@ function subscriptionColumns(t: TFunction, now: number): Columns<Subscription> {
     {
       key: "account",
       header: t("subscriptions.col.account"),
-      cell: (sub) => <ShortId id={sub.account_id} />,
+      cell: (sub) => <AccountName id={sub.account_id} />,
     },
     { key: "plan", header: t("subscriptions.col.plan"), cell: (sub) => sub.plan_name },
     {

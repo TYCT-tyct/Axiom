@@ -2,7 +2,7 @@ import type { AdminSchemas } from "@axiom/api";
 import { useFormat } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import type { Columns } from "../list-table";
-import { ListTime, ShortId, State, SubLine } from "../parts";
+import { AccountName, ListTime, ShortId, State, SubLine } from "../parts";
 import { CreditedAmount, PaidAmount } from "./order-amounts";
 import { orderTone } from "./states";
 
@@ -31,7 +31,7 @@ export function ordersColumns(t: TFunction): Columns<Order> {
       key: "account",
       from: "sm",
       header: t("orders.col.account"),
-      cell: (order) => <ShortId id={order.account_id} />,
+      cell: (order) => <AccountName id={order.account_id} />,
     },
     {
       key: "quote",

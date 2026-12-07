@@ -6,7 +6,7 @@ import type { TFunction } from "i18next";
 import { type ComponentProps, type Key, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Columns, type Format, ListTable } from "../list-table";
-import { ListTime, ShortId } from "../parts";
+import { AccountName, ListTime, ShortId } from "../parts";
 import { cashMovementsQuery, paidBatchesQuery } from "../queries";
 import { orderIdOf, shortId } from "./states";
 import { type LedgerListProps, useListWindow } from "./window";
@@ -177,7 +177,7 @@ export function batchColumns(t: TFunction, format: Format): Columns<Batch> {
     {
       key: "account",
       header: t("orders.paidBatches.col.account"),
-      cell: (batch) => <ShortId id={batch.account_id} />,
+      cell: (batch) => <AccountName id={batch.account_id} />,
     },
     {
       key: "amount",
