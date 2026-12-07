@@ -271,6 +271,17 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
   const faults: string[] = [];
   const overCap: string[] = [];
   const { width, height } = page.viewportSize() as { width: number; height: number };
+  const canvases = (side: "board" | "page") =>
+    scene.flatMap((ruling) => {
+      const region = ruling[side];
+      return region && "canvas" in region ? [region.canvas] : [];
+    });
+  // Both sides unblanked, beside the comparison's shots, for people to look at side by side (the gallery): taken first, so
+  // a ruling that no longer matches still fails the scene but never costs its pictures.
+  const shots = dirname(info.snapshotPath(key, "board.png"));
+  mkdirSync(shots, { recursive: true });
+  writeFileSync(join(shots, "board-raw.png"), await shot(board, [], canvases("board")));
+  writeFileSync(join(shots, "page-raw.png"), await shot(page, [], canvases("page")));
   for (const ruling of scene.filter((ruling) => ruling.columns)) await alignColumns(board, page, ruling);
   for (const ruling of scene) {
     const sides = [await rects(board, ruling, "board"), await rects(page, ruling, "page")] as const;
@@ -289,17 +300,6 @@ export async function compare(board: Page, page: Page, scene: Ruling[], key: str
     const away = ruling.glyphs && moved(ruling, sides, width, height);
     if (away) faults.push(away);
   }
-  const canvases = (side: "board" | "page") =>
-    scene.flatMap((ruling) => {
-      const region = ruling[side];
-      return region && "canvas" in region ? [region.canvas] : [];
-    });
-  // Both sides unblanked too, beside the comparison's shots, for people to look at side by side (the gallery); the
-  // comparison itself is on the blanked ones.
-  const shots = dirname(info.snapshotPath(key, "board.png"));
-  mkdirSync(shots, { recursive: true });
-  writeFileSync(join(shots, "board-raw.png"), await shot(board, [], canvases("board")));
-  writeFileSync(join(shots, "page-raw.png"), await shot(page, [], canvases("page")));
   const reference = await shot(board, blanks, canvases("board"));
   const actual = await shot(page, blanks, canvases("page"));
   const result = await compareShots(reference, actual, key, info, scene, page);
