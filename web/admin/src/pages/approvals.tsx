@@ -33,7 +33,7 @@ export default function Approvals() {
     ? t(figure.atLeast ? "approvals.board.waitingAtLeast" : "approvals.board.waiting", { count: figure.count })
     : t("approvals.board.waitingUnknown");
   return (
-    <PageBody title={t("shell.nav.approvals")}>
+    <PageBody route="approvals" title={t("shell.nav.approvals")}>
       <Cluster justify="between">
         <SegmentedControl
           label={t("approvals.board.viewLabel")}

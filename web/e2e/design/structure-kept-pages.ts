@@ -427,4 +427,26 @@ export const keptPages: Kept[] = [
     "pages/alert-events.tsx exposes this cross-page action as a router link with an href, including native link navigation.",
     "缺少按钮「告警规则」",
   ),
+  ...excuse(
+    "approvals",
+    "doc",
+    "docs/frontend.md「后台运营」 requires a selectable table for groups of low-risk proposals that can be approved together.",
+    ...extra("列", "提案", "类型", "提出", "到期"),
+  ),
+  ...excuse(
+    "approvals",
+    "doc",
+    "docs/frontend.md「后台运营」 takes the pending count and selected proposal from the queue, and shows its typed before/after details. The scene selects a credit grant.",
+    "缺少选项「待审批 5」",
+    "多出选项「待审批 4」",
+    "缺少小节标题「退回周牧 11-21 的重复扣费 ¥36.40」",
+    "多出小节标题「Northwind · US$25.00」",
+    ...extra("字段", "额度", "到期"),
+  ),
+  ...excuse(
+    "approvals",
+    "doc",
+    "docs/frontend.md「后台运营」 only permits approving or rejecting the submitted proposal.",
+    "缺少按钮「改金额再批」",
+  ),
 ];

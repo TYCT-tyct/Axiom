@@ -1,7 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { LoadMore } from "@axiom/app";
-import { DataTable } from "@axiom/boards/ds";
-import { Card, DataState, EmptyState, Grid, type Selection, Stack, Text, useFormat, useSelection } from "@axiom/ui";
+import { AdminCard as Card, DataTable } from "@axiom/boards/ds";
+import { DataState, EmptyState, Grid, type Selection, Stack, Text, useFormat, useSelection } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
@@ -172,14 +172,14 @@ function Queue({
             key={kindOf(group[0] as Approval)}
             title={t("approvals.board.queue.batch", { kind })}
             lede={t("approvals.board.queue.batchHint")}
-            layout="flush"
+            layout="table"
           >
             {table(group, kind, true)}
           </Card>
         );
       })}
       {rest.length > 0 ? (
-        <Card title={groups.length > 0 ? t("approvals.board.queue.single") : undefined} layout="flush">
+        <Card title={groups.length > 0 ? t("approvals.board.queue.single") : undefined} layout="table">
           {table(rest, t("approvals.board.queue.label"), false)}
         </Card>
       ) : null}
