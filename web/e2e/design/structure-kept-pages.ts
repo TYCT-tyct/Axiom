@@ -50,6 +50,7 @@ export const keptPages: Kept[] = [
     "多出列「状态」",
     "多出列「操作」",
     "多出按钮「创建注册码」",
+    "多出开关「邮箱验证码」",
     "多出按钮「作废」",
     "多出小节标题「注册码」",
     "多出小节标题「邮箱验证」",
@@ -120,6 +121,12 @@ export const keptPages: Kept[] = [
     "operations-caps-card.tsx exposes reconciler-paused policies, counter repair and creation of a cap policy.",
     "多出列「状态」",
     ...extra("按钮", "新增上限", "修复计数"),
+  ),
+  ...excuse(
+    "s-alerts",
+    "api-missing",
+    "AlertRule (api/admin.yaml) has no enabled flag: a rule exists or is removed, so a rule cannot be paused and keep its settings. Pausing a rule is planned with the next backend batch.",
+    ...missing("开关", "启用 调用失败率", "启用 线路成功率", "启用 上游余额", "启用 支付回调", "启用 没对上的模型"),
   ),
   ...excuse(
     "s-alerts",

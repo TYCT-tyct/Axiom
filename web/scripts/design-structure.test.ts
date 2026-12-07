@@ -10,6 +10,7 @@ const outline = (parts: Partial<Outline> = {}): Outline => ({
   buttons: ["新建"],
   sections: [],
   fields: [],
+  switches: [],
   ...parts,
 });
 const entry = (item: string): Kept => ({ view: "users:users", item, kind: "kept", basis: "test" });
@@ -19,6 +20,7 @@ describe("diffOutlines", () => {
     ["identical", outline(), outline(), [], []],
     ["a missing column", outline(), outline({ columns: ["名称"] }), [], ["缺少列「对象」"]],
     ["an extra button", outline(), outline({ buttons: ["新建", "导出"] }), [], ["多出按钮「导出」"]],
+    ["a missing switch", outline({ switches: ["周包 在售"] }), outline(), [], ["缺少开关「周包 在售」"]],
     [
       "a renamed tab",
       outline(),

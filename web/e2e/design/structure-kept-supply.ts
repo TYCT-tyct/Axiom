@@ -72,6 +72,7 @@ export const keptSupply: Kept[] = [
     "缺少选项「先不进路由」",
     "缺少字段「检查上游的模型变化」",
     "缺少字段「自动应用变化」",
+    "缺少开关「自动应用变化」",
     "缺少字段「不用提醒的模型」",
     "缺少字段「新对上的模型」",
   ),
@@ -166,5 +167,12 @@ export const keptSupply: Kept[] = [
     "api-missing",
     "PricingRule contains a target, audience and method, but no rule name.",
     "缺少列「规则」",
+    // The board names a rule's switch by the rule's name; a rule has none, so the product names it by what it prices.
+    "缺少开关「启用 标准售价」",
+    "缺少开关「启用 企业售价」",
+    "缺少开关「启用 Opus 加价」",
+    "缺少开关「启用 活动价」",
+    "多出开关「启用“所有模型”规则」",
+    "多出开关「启用“某个模型”规则」",
   ),
 ];

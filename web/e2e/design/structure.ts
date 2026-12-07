@@ -18,9 +18,10 @@ export type Outline = {
   buttons: string[];
   sections: string[];
   fields: string[];
+  switches: string[];
 };
 
-const outlineFields = ["title", "tabs", "columns", "options", "buttons", "sections", "fields"] as const;
+const outlineFields = ["title", "tabs", "columns", "options", "buttons", "sections", "fields", "switches"] as const;
 type OutlineField = (typeof outlineFields)[number];
 
 // Where each field lives, as selectors the board's markup and the product's share (the product's parts carry roles; the
@@ -38,6 +39,8 @@ const fieldSelectors: Record<OutlineField, { board: string; page: string }> = {
   buttons: { board: "button.btn, a.btn", page: "button.btn, a.btn" },
   sections: { board: "h2, h3", page: "h2, h3" },
   fields: { board: "dt, label, .qrl b", page: "dt, label, .qrl b" },
+  // A switch is named by its label, which both sides set (the board's adSw, the product's Switch).
+  switches: { board: "[role=switch]", page: "[role=switch]" },
 };
 
 const squash = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
@@ -45,6 +48,7 @@ const squash = (text: string | null | undefined) => (text ?? "").replace(/\s+/g,
 // An element's own words. A field's name carries its reset button, whose words are that button's label, so a field is
 // read without its buttons; a column's sort button is the header itself, so a column is read whole.
 function wordsOf(node: Element, field: OutlineField) {
+  if (field === "switches") return node.getAttribute("aria-label");
   if (field !== "fields") return node.textContent;
   const copy = node.cloneNode(true) as Element;
   for (const button of copy.querySelectorAll("button")) button.remove();
@@ -167,6 +171,7 @@ const names: Record<OutlineField, string> = {
   buttons: "按钮",
   sections: "小节标题",
   fields: "字段",
+  switches: "开关",
 };
 
 const shown = (labels: string[]) => labels.join("｜") || "无";
