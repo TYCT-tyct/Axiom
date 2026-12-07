@@ -1,15 +1,13 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { LoadMore, toInstant, useErrors } from "@axiom/app";
-import { DataTable } from "@axiom/boards/ds";
+import { AdminCard as Card, DataTable, DrawerFacts } from "@axiom/boards/ds";
 import {
   ActionButton,
   Announcement,
-  Card,
   Cluster,
   DataState,
   EmptyState,
   Field,
-  Stack,
   StatusDot,
   Text,
   TextArea,
@@ -43,7 +41,9 @@ type Edit = { kind: "publish"; copy?: Item } | { kind: "withdraw"; row: Item };
 export default function Announcements() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.announcements")}>{(siteId) => <Current siteId={siteId} />}</SiteContentPage>
+    <SiteContentPage route="ann" title={t("shell.nav.announcements")}>
+      {(siteId) => <Current siteId={siteId} />}
+    </SiteContentPage>
   );
 }
 
@@ -72,20 +72,16 @@ function Current({ siteId }: { siteId: string }) {
       {t("announcements.publish")}
     </ActionButton>
   );
-  const none = (
-    <EmptyState title={t("announcements.empty.title")} action={publish}>
-      {t("announcements.empty.body")}
-    </EmptyState>
-  );
+  const none = <EmptyState title={t("announcements.empty.title")}>{t("announcements.empty.body")}</EmptyState>;
   return (
     <>
-      {rows.length > 0 ? <Actions>{publish}</Actions> : null}
+      {list.isSuccess || notBuilt(list.error) ? <Actions>{publish}</Actions> : null}
       {notBuilt(list.error) ? (
         none
       ) : (
         <DataState query={list} isEmpty={() => rows.length === 0} empty={none}>
           {() => (
-            <Stack>
+            <>
               <Preview
                 rows={[...known.values()].map(stand).toSorted((a, b) => b.starts_at.localeCompare(a.starts_at))}
                 live={live}
@@ -97,7 +93,7 @@ function Current({ siteId }: { siteId: string }) {
                 <AnnouncementTable rows={rows} onEdit={setEdit} />
                 <LoadMore list={list} />
               </Card>
-            </Stack>
+            </>
           )}
         </DataState>
       )}
@@ -124,7 +120,7 @@ function AnnouncementTable({ rows, onEdit }: { rows: Item[]; onEdit: (edit: Edit
       columns={[
         {
           key: "title",
-          header: t("announcements.title"),
+          header: t("shell.nav.announcements"),
           cell: (row) => (
             <>
               {row.title}
@@ -248,15 +244,22 @@ function ShownNow({ shown, more, partial, now }: { shown: Item; more: number; pa
       <Announcement title={shown.title}>
         <Text tone="muted">{shown.body}</Text>
       </Announcement>
-      <Text size="sm" tone="faint">
-        {t("announcements.preview.until", {
-          at: format.dateTime(new Date(shown.ends_at)),
-          left: duration(Math.ceil(Math.max(0, Date.parse(shown.ends_at) - now) / 60_000) * 60),
-        })}
-        {more > 0
-          ? ` ${t(partial ? "announcements.preview.moreAtLeast" : "announcements.preview.more", { count: more })}`
-          : ""}
-      </Text>
+      <DrawerFacts
+        rows={[
+          [
+            t("announcements.preview.autoWithdraw"),
+            <>
+              {t("announcements.preview.until", {
+                at: format.dateTime(new Date(shown.ends_at)),
+                left: duration(Math.ceil(Math.max(0, Date.parse(shown.ends_at) - now) / 60_000) * 60),
+              })}
+              {more > 0
+                ? ` ${t(partial ? "announcements.preview.moreAtLeast" : "announcements.preview.more", { count: more })}`
+                : ""}
+            </>,
+          ],
+        ]}
+      />
     </>
   );
 }

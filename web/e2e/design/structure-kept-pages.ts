@@ -351,4 +351,26 @@ export const keptPages: Kept[] = [
     "多出列「兑换码」",
     "多出选项「已过期」",
   ),
+  ...excuse(
+    "ann",
+    "api-missing",
+    "AdminAnnouncement has no audience, delivery location or readership fields.",
+    ...missing("列", "给谁看，在哪里", "已读"),
+    ...missing("字段", "已读", "已读比例"),
+  ),
+  ...excuse(
+    "ann",
+    "doc",
+    "docs/frontend.md「后台系统」 withdraws a showing or scheduled announcement from its row after reviewing the change.",
+    "缺少按钮「按编号撤下」",
+  ),
+  ...excuse(
+    "ann",
+    "kept",
+    "pages/announcements.tsx shows the empty state until a first announcement is published. Row actions and the withdrawal countdown require a scheduled or showing record.",
+    ...missing("列", "公告", "时间", "状态"),
+    ...missing("按钮", "提前撤下", "取消"),
+    "缺少小节标题「全部公告」",
+    "缺少字段「自动撤下」",
+  ),
 ];
