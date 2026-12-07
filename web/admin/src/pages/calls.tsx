@@ -147,7 +147,11 @@ export default function Calls() {
   const steps = usePanelSteps(rows, selected ?? "", (call) => call.id, select);
   return (
     <>
-      <PageBody title={t("shell.nav.calls")} actions={<Freshness readAt={calls.dataUpdatedAt} read="admin-calls" />}>
+      <PageBody
+        route="calls"
+        title={t("shell.nav.calls")}
+        actions={<Freshness readAt={calls.dataUpdatedAt} read="admin-calls" />}
+      >
         <Strip />
         {filters.site_id ? (
           <Notice>

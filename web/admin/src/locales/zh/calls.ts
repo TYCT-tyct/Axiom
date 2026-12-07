@@ -43,7 +43,7 @@ export default {
     account: "账户",
     model: "模型",
     plugins: "插件",
-    result: "结果",
+    result: "状态",
     latency: "耗时",
     price: "费用",
   },
