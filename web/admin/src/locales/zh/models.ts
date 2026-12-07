@@ -7,6 +7,10 @@ export default {
   rowsUnit: "条",
   search: "搜索模型标识",
   col: {
+    context: "上下文",
+    abilities: "能力",
+    sale: "售价，每百万 token",
+
     slug: "模型",
     status: "状态",
     basis: "版本依据",
@@ -16,7 +20,7 @@ export default {
     family: "家族",
     lines: "线路",
   },
-  state: { draft: "草稿", listed: "已上架", retired: "已下线" },
+  state: { draft: "草稿", listed: "上架", retired: "已下架" },
   basis: { dated: "固定版本", floating: "厂商会更新" },
   source: { litellm: "LiteLLM", openrouter: "OpenRouter", official: "官方价目", manual: "手动填写" },
   unit: {

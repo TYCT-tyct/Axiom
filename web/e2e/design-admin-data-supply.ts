@@ -39,7 +39,7 @@ export function boardSources(state: AdminState, ad: BoardData) {
 }
 
 type BoardAuthor = { slug: string; n: string };
-type BoardModel = { id: string; by: string; src: Schemas["PriceSource"]; st: string };
+type BoardModel = { id: string; by: string; ctx: string; caps: string[]; src: Schemas["PriceSource"]; st: string };
 
 // boardCatalog puts the board's authors and models (模型, 目录 and 作者) in place of the mocked ones. A model's slug is
 // `<author>/<model>` (api/admin.yaml ModelSlug), where the board writes the model's name alone.
@@ -53,6 +53,11 @@ export function boardCatalog(state: AdminState, ad: BoardData) {
     author: model.by as Schemas["AuthorSlug"],
     status: model.st === "listed" ? "listed" : "retired",
     price_source: model.src,
+    spec: {
+      ...base.spec,
+      context_length: Number(model.ctx.replaceAll(",", "")),
+      abilities: model.caps.flatMap((cap) => (cap === "图片" ? ["images"] : cap === "工具" ? ["tools"] : [])),
+    },
   }));
 }
 

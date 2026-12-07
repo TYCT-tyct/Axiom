@@ -14,7 +14,7 @@ import { DraftDialog } from "../models/draft-dialog";
 import { ModelDrawer } from "../models/drawer";
 import { ImportDialog } from "../models/library-dialogs";
 import { ChoiceFilter, FilterBar, NewButton, text } from "../parts";
-import { authorsQuery, type ModelFilters, modelsQuery } from "../queries";
+import { authorsQuery, type ModelFilters, modelsQuery, publicationsQuery } from "../queries";
 import { useAddressParam } from "../row-drawer";
 import { TabbedPage, useTabs } from "../tabbed-page";
 
@@ -73,6 +73,18 @@ function ImportButton() {
 type Status = "all" | AdminSchemas["ModelStatus"];
 const statuses = ["all", ...modelStatuses] as const satisfies readonly Status[];
 
+function useCatalogSales() {
+  const pricing = can(useSession(), "pricing.view");
+  const publications = useQuery({ ...publicationsQuery, enabled: pricing });
+  return pricing
+    ? new Map(
+        publications.data?.data
+          ?.filter((row) => row.audience?.kind === "all")
+          .map((row) => [row.model_id, row.current_schedule]),
+      )
+    : undefined;
+}
+
 // The catalog the server narrows: by the start of the slug (the box), by status (the segment) and by author (behind 更多条件).
 // They live in the address, so a link keeps them, and a model's own address opens its drawer over the list.
 function Catalog({ search }: { search: Search }) {
@@ -83,6 +95,7 @@ function Catalog({ search }: { search: Search }) {
   const models = useInfiniteQuery(modelsQuery(filters));
   const authors = useQuery(authorsQuery);
   const lines = useLines();
+  const sales = useCatalogSales();
   const rows = models.data?.pages.flatMap((page) => page.data) ?? [];
   const names = new Map((authors.data?.data ?? []).map((author) => [author.slug, author.name]));
   const selected = (id: string | undefined, replace = false) =>
@@ -112,7 +125,7 @@ function Catalog({ search }: { search: Search }) {
         query={models}
         rows={rows}
         loaded={rows.length}
-        columns={catalogColumns({ t, rows, authors: names, lines })}
+        columns={catalogColumns({ t, rows, authors: names, lines, sales })}
         rowKey={(row) => row.id}
         onOpen={(row) => selected(row.id)}
         selected={search.model}

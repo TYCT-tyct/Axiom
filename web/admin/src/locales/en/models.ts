@@ -7,6 +7,10 @@ export default {
   rowsUnit: "models",
   search: "Search model slugs",
   col: {
+    context: "Context",
+    abilities: "Abilities",
+    sale: "Sale price per million tokens",
+
     slug: "Model",
     status: "Status",
     basis: "Version basis",
