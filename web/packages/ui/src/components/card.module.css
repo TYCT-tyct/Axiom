@@ -53,3 +53,16 @@
     flex-basis: 100%;
   }
 }
+
+/* A card whose one action is a danger button (the agent's 紧急停止, the board's .adag): on a phone the button fills the
+   row under the words, as the board's .adag .btn does. */
+@media (max-width: 599px) {
+  .actions:has(> [class~="dan"]:only-child) {
+    flex-basis: 100%;
+  }
+
+  .actions > [class~="dan"]:only-child {
+    flex: 1;
+    height: 44px;
+  }
+}
