@@ -125,13 +125,17 @@ export async function boardNotifications(state: MockState, board: Page) {
 // boardSessions puts the board's signed-in devices (登录与安全) in place of the mocked ones, the current one first, and
 // turns on the authenticator app the board's two-step switch shows on.
 export async function boardSessions(state: MockState, board: Page, now: Date) {
-  const devices = await board.locator(".p-security .qses").evaluateAll((rows) =>
-    rows.map((row) => ({
-      client: row.querySelector("b")?.textContent ?? "",
-      meta: row.querySelector("div > span")?.textContent ?? "",
-      current: row.querySelector(".qtag") !== null,
-    })),
-  );
+  // Only the devices card's rows: the passkeys card below it uses the same row with a different second line.
+  const devices = await board
+    .locator(".p-security .qcard", { has: board.getByRole("heading", { name: "登录过的设备" }) })
+    .locator(".qses")
+    .evaluateAll((rows) =>
+      rows.map((row) => ({
+        client: row.querySelector("b")?.textContent ?? "",
+        meta: row.querySelector("div > span")?.textContent ?? "",
+        current: row.querySelector(".qtag") !== null,
+      })),
+    );
   state.sessions = devices.map(({ client, meta, current }, i) => {
     const [city = "", seen = ""] = meta.split("，");
     const at = ago(seen, now);
