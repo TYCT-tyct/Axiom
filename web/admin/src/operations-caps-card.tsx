@@ -123,7 +123,12 @@ function CapRow({ policy, onOpen }: { policy: CapPolicy; onOpen: (open: CapOpen)
       </Td>
       {periods.map((period) => (
         <Td key={period} main from="lg">
-          <Text as="div">{t("operations.limits.cap.autonomous", { amount: money(limits[`${period}_max`]) })}</Text>
+          <Text as="div">
+            {t("operations.limits.cap.autonomous", {
+              period: t(`operations.limits.cap.col.${period}`),
+              amount: money(limits[`${period}_max`]),
+            })}
+          </Text>
           <SubLine>{t("operations.limits.cap.hard", { amount: money(limits[`hard_${period}_max`]) })}</SubLine>
           {period === "daily" ? (
             <SubLine>

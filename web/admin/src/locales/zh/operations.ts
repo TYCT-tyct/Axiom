@@ -94,7 +94,7 @@ export default {
         weekly: "每周",
         state: "状态",
       },
-      autonomous: "自主上限 {{amount}}",
+      autonomous: "自主上限 · {{period}} {{amount}}",
       autoDetail: "单对象日 {{object}} · 日上限 {{count}} 笔",
       hard: "硬上限 {{amount}}",
       normal: "正常",

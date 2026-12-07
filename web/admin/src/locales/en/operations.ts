@@ -101,7 +101,7 @@ export default {
         weekly: "Weekly",
         state: "Status",
       },
-      autonomous: "Autonomous {{amount}}",
+      autonomous: "Autonomous · {{period}} {{amount}}",
       autoDetail: "Object/day {{object}} · {{count}} / day",
       hard: "Hard limit {{amount}}",
       normal: "Active",
