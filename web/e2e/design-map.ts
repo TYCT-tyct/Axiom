@@ -15,6 +15,7 @@ import { consoleSuite, requestPresetPrompts } from "./console-scenes.ts";
 import type { BoardScene } from "./design/board.ts";
 import { adminDesignScenes } from "./design-admin.ts";
 import {
+  boardBalance,
   boardFailover,
   boardKeys,
   boardNotifications,
@@ -295,6 +296,7 @@ const presetScenes: DesignScene[] = (["zh", "en"] as const).map((language) => ({
   name: language === "en" ? "console request-presets en" : "console request-presets",
   suite: consoleSuite,
   scene: "request-presets",
+  account: consoleAccount("request-presets"),
   fonts: "console/pages/request-presets",
   boards: consoleBoards("presets"),
   schemes: consoleSchemes,
@@ -398,7 +400,6 @@ function inYuan(value: unknown) {
 // account spent as much last month, less the board's 23%.
 function lastMonthIn(state: unknown) {
   withLastMonth(state as MockState, 23);
-  inYuan(state);
 }
 
 // What a console page's scene puts into the mocked API before the page opens: the board's own demo data where an adapter
@@ -406,30 +407,32 @@ function lastMonthIn(state: unknown) {
 const consoleAccounts: Record<string, NonNullable<DesignScene["account"]>> = {
   overview: lastMonthIn,
   keys: async (state, board) => {
-    inYuan(state);
     await boardKeys(state as MockState, board as Page, demoTime);
   },
   notifications: async (state, board) => {
-    inYuan(state);
     await boardNotifications(state as MockState, board as Page);
   },
   security: async (state, board) => {
-    inYuan(state);
     await boardSessions(state as MockState, board as Page, demoTime);
   },
   settings: async (state, board) => {
-    inYuan(state);
     await boardProfile(state as MockState, board as Page);
   },
   byok: async (state, board) => {
-    inYuan(state);
     await boardProviderKeys(state as MockState, board as Page);
   },
   route: async (state, board) => {
-    inYuan(state);
     await boardFailover(state as MockState, board as Page);
   },
 };
+
+function consoleAccount(name: string): NonNullable<DesignScene["account"]> {
+  return async (state, board) => {
+    await consoleAccounts[name]?.(state, board);
+    inYuan(state);
+    if (board) await boardBalance(state as MockState, board);
+  };
+}
 
 // The console's pages, each in both languages: [name, the e2e scene, the board's page]. The English scene is the
 // Chinese board put into English (above) against the page in English, with the Chinese scene's rulings.
@@ -465,7 +468,7 @@ const consolePages: DesignScene[] = [
       // both sides in grayscale, as the page's layers and the board's do not get the same subpixel text (the phone's
       // mark); Chinese also unhinted and in the console's faces, as the request presets' scene is
       textRasterization: language === "zh" ? ("unhinted" as const) : ("grayscale" as const),
-      account: consoleAccounts[name as string] ?? inYuan,
+      account: consoleAccount(name as string),
       prepareComparison: language === "en" ? prepareConsoleEnglish : consoleFaces,
     })),
 );
@@ -498,6 +501,7 @@ export const designScenes: DesignScene[] = [
   // board, the wide board's markup with its sidebar folded.
   {
     name: "console shell",
+    account: consoleAccount("shell"),
     suite: consoleSuite,
     scene: "overview",
     fonts: "console",

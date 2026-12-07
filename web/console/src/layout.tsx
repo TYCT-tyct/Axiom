@@ -495,8 +495,14 @@ function useBarParts(popover: ReturnType<typeof usePopover>, signOut: () => void
   const siteNav = <NavFold place={{}} counts={counts} docsHref={help.to_docs} onNear={wake} />;
   return {
     values: { ...help, to_site: `${origin}/` },
-    parts: { mark, menu, bell },
-    quick: <NavMenus place={{}} counts={counts} docsHref={help.to_docs} size="console" onNear={wake} />,
+    parts: { mark, menu },
+    bell,
+    quick: (
+      <>
+        {bell}
+        <NavMenus place={{}} counts={counts} docsHref={help.to_docs} size="console" onNear={wake} />
+      </>
+    ),
     siteNav,
   };
 }
@@ -551,6 +557,7 @@ function ConsoleShell({
           text={{ lang: locale, frameStyle }}
           link={RouterLink}
           {...bar.parts}
+          bell={bar.bell}
           siteNav={bar.siteNav}
         >
           {slot}

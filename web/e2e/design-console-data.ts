@@ -12,6 +12,16 @@ function yuan(text: string): Schemas["Money"] {
   return { amount: `${whole}${fraction.padEnd(9, "0")}`.replace(/^0+(?=\d)/, ""), currency: "CNY" };
 }
 
+// The bar and the billing hero both show this personal account's available balance.
+export async function boardBalance(state: MockState, board: Page) {
+  const available = yuan(await board.locator(".p-bill .sxP .qbig.xl").first().innerText());
+  state.balance.available = available;
+  state.balance.balance = {
+    ...available,
+    amount: String(BigInt(available.amount) + BigInt(state.balance.reserved.amount)),
+  };
+}
+
 // ago turns the board's 刚刚 or 现在, 43 分钟前, 5 小时前, 昨天 or 32 天前 into an instant before the scene's now. A page draws its list while
 // its clock still runs towards the scene's moment, up to `loading` before it (stage.ts), so the time is counted back
 // from that start: 43 分钟前 stays 43 minutes.

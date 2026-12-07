@@ -49,12 +49,24 @@ const spaceSwitch = ".gbar .qbc > .pw:first-child, .gbar > .qbcp";
 const frame: Omit<Ruling, "scene">[] = [
   { basis: "O1: no team spaces", board: { selector: spaceSwitch } },
   { basis: "#816: the workspace level is not built", board: { selector: ".gbar .qbc > .onW, .gbar > .qbcp" } },
-  { basis: "the account and the balance are the API's, not the board's demo", ...both(".gbal, .qgav") },
+  { basis: "docs/frontend.md「控制台外壳」: the account menu uses the signed-in user's initial", ...both(".qgav") },
+  { basis: "docs/frontend.md「站内信」: the bar also has an inbox bell", page: { selector: ".qbell" } },
   {
-    basis: "#816: plugins, budgets, observability and management keys are not built",
-    ...both(".pnP .qnv, .otabs"),
+    basis: "docs/frontend.md「路由预设」: the sidebar labels routing and named presets separately",
+    widths: [820, 1440],
+    ...both('.pnP [data-pg="route"], .pnP [data-pg="presets"]'),
   },
-  { basis: "#816: the command palette is not built", ...both(".gsr, .gsi") },
+  {
+    basis: "docs/frontend.md「概览」: budgets await guardrails",
+    widths: [820, 1440],
+    board: { selector: '.pnP [data-pg="budget"]' },
+    omitted: true,
+  },
+  {
+    basis: "docs/frontend.md「控制台外壳」: the palette shortcut follows the keyboard platform",
+    widths: [820, 1440],
+    ...both(".gsr .mono"),
+  },
   // The mark is the site's, from its own brand, not the board's demo logo.
   { basis: "the brand mark is the site's, not the board's", ...both(".glogo .bm") },
 ];
@@ -79,21 +91,7 @@ const shell: Ruling[] = [
   ...frame,
 ].map((ruling) => inScene("console shell", ruling));
 
-const accountShell = (scene: string): Ruling[] =>
-  [
-    { basis: "O1: no team spaces", board: { selector: spaceSwitch } },
-    { basis: "#816: the workspace level is not built", board: { selector: ".gbar .qbc > .onW, .gbar > .qbcp" } },
-    { basis: "the account and the balance are the API's, not the board's demo", ...both(".gbal, .qgav") },
-    {
-      basis: "#816: usage, routing, plugins, budgets, observability and management keys are not built",
-      ...both(".pnP .qnv, .otabs"),
-    },
-    { basis: "#816: the command palette is not built", ...both(".gsr, .gsi") },
-    {
-      basis: "§5.4: Chinese at 500 is drawn at 400 until the coverage crawl",
-      ...both(".gbar .qbct, .qph h1"),
-    },
-  ].map((ruling) => ({ scene, ...ruling }));
+const accountShell = (scene: string): Ruling[] => frame.map((ruling) => inScene(scene, ruling));
 
 // The console's sign-in page against the Login board's email step (#747 S3, port design §9), with the page's words in
 // the reference (design-map.ts). The sea is animated on both sides, and the stage that forms the step's shape on it is
