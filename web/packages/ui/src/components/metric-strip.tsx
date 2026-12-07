@@ -11,6 +11,9 @@ export type StripItem = {
   value: ReactNode;
   prefix?: string;
   suffix?: string;
+  // The figure may be too long for half a narrow window's row (an amount in each of several currencies): it is set a step
+  // down the type scale there, and wraps between its words wherever it does not fit.
+  long?: boolean;
   // The small line under the figure: what it is compared with, a Delta, a note.
   note?: ReactNode;
   // A small picture beside the figure, top right: the admin's trend line (a Sparkline).
@@ -42,7 +45,7 @@ export function MetricStrip({
         const content: ReactNode = (
           <>
             <span className={s.label}>{item.label}</span>
-            <b className={s.value}>
+            <b className={classes(s.value, item.long && s.long)}>
               {item.prefix ? <span className={s.prefix}>{item.prefix}</span> : null}
               {item.value}
               {item.suffix ? <span className={s.suffix}>{item.suffix}</span> : null}
