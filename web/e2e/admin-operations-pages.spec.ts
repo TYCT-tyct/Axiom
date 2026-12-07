@@ -59,7 +59,9 @@ test.describe("the dashboard", () => {
     });
     await open(page, "");
     // The board's default: the month's window starts on the 1st, a UTC day boundary.
-    await expect.poll(() => requests.some((search) => /since=\d{4}-\d{2}-01T00%3A00%3A00\.000Z/.test(search))).toBe(true);
+    await expect
+      .poll(() => requests.some((search) => /since=\d{4}-\d{2}-01T00%3A00%3A00\.000Z/.test(search)))
+      .toBe(true);
     await page.getByText(zhText("dashboard:range.7d"), { exact: true }).click();
     await expect(page).toHaveURL(/range=7d/);
     await expect(page.getByText(zhText("dashboard:compare.7d")).first()).toBeVisible();
