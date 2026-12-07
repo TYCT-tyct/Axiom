@@ -154,6 +154,13 @@ export const keptSupply: Kept[] = [
   ...excuse(
     inbox,
     "kept",
+    "pages/suppliers.tsx lets an operator connect an account and sync all eligible relays from every upstream tab. admin-upstream.spec.ts exercises connecting a direct account from the inbox.",
+    "多出按钮「全部同步」",
+    "多出按钮「添加上游账号」",
+  ),
+  ...excuse(
+    inbox,
+    "kept",
     "suppliers/inbox-tab.tsx opens MapDialog for SupplierInboxItem.kind=unknown_model to associate the upstream name with a catalog model.",
     "多出按钮「关联到模型」",
   ),
