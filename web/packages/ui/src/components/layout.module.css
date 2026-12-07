@@ -17,6 +17,10 @@
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
 }
 
+.above {
+  margin-top: var(--above);
+}
+
 .rule {
   padding-top: 16px;
   box-shadow: inset 0 var(--bw) 0 var(--line);
