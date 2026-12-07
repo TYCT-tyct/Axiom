@@ -55,6 +55,8 @@ export type Lines = {
   all: Line[];
   // The name of any group read, by its ID, whether or not it is a line now.
   anyGroup: ReadonlyMap<string, string>;
+  // The group's own name (its code name once it has one), for a list that names the supplier beside it.
+  groupName: ReadonlyMap<string, string>;
   byGroup: ReadonlyMap<string, Line>;
   byCodename: ReadonlyMap<string, Line>;
   // The endpoints a model has, each with the line it runs on (absent when its group is not a line).
@@ -85,9 +87,13 @@ export function useLines(): Lines {
       groups.map((group) => [group.id, `${supplier.name}/${group.name}`] as const),
     ),
   );
+  const groupName = new Map(
+    read.flatMap(({ groups }) => groups.map((group) => [group.id, group.codename ?? group.name] as const)),
+  );
   return {
     all,
     anyGroup,
+    groupName,
     byGroup,
     byCodename,
     endpointsOf: (modelId) =>

@@ -200,7 +200,7 @@ export function useSuppliers() {
   const suppliers = new Map(all.map((s) => [s.id, s] as const));
   const lineOf = (credential: Credential) =>
     lines.byGroup.get(credential.group_id)?.name ?? suppliers.get(credential.supplier_id ?? "")?.name ?? "—";
-  // A table names the group alone: its account is in the row's first cell (adGrp).
-  const groupOf = (credential: Credential) => lines.anyGroup.get(credential.group_id) ?? lineOf(credential);
+  // A table names the group alone: its account is beside it, in the row's first cell (adGrp).
+  const groupOf = (credential: Credential) => lines.groupName.get(credential.group_id) ?? lineOf(credential);
   return { suppliers, lineOf, groupOf };
 }
