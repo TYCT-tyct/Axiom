@@ -2,7 +2,8 @@ import type { AdminSchemas } from "@axiom/api";
 import { type DataTable, Id } from "@axiom/ui";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import { AccountName, ListTime } from "./parts";
+import { AccountName } from "./account-name";
+import { ListTime } from "./parts";
 
 type Call = AdminSchemas["AdminCallSummary"];
 type Column = ComponentProps<typeof DataTable<Call>>["columns"][number];

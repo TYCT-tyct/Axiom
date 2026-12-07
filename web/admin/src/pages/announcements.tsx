@@ -1,6 +1,6 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { LoadMore, toInstant, useErrors } from "@axiom/app";
-import { AnnouncementNow, BannerPreview, AdminCard as Card, DataTable } from "@axiom/boards/ds";
+import { AdminCard as Card, DataTable } from "@axiom/boards/ds";
 import {
   ActionButton,
   Cluster,
@@ -17,6 +17,7 @@ import {
 import { type InfiniteData, type UseInfiniteQueryResult, useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AnnouncementNow, BannerPreview } from "../../../packages/boards/src/ds-admin-announcement";
 import { stateAt, useClock } from "../announcement-clock";
 import { ChangeDialog, type Problem } from "../change";
 import { announcementsQuery } from "../content-queries";

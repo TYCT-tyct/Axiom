@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { AccountName } from "./parts";
+import { AccountName } from "./account-name";
 import { renderInDom } from "./test-dom";
 
 const api = vi.hoisted(() => ({ GET: vi.fn() }));

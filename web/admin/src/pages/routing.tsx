@@ -1,12 +1,9 @@
-import { can, useSession } from "@axiom/app";
-import { ActionButton } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
-import { lazy, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { loadTranslatedPage } from "../locales/load-page";
 import { sourceClassesQuery } from "../queries";
-import { usePresetsHold } from "../routing-suspension";
 import { usePageScope } from "../setting-rows";
 import { Lazily } from "../suppliers/tabs";
 import { TabbedPage, useTabs } from "../tabbed-page";
@@ -16,6 +13,9 @@ const maxClasses = 32;
 
 const ByModel = lazy(() => loadTranslatedPage(import("../suppliers/by-model-tab")));
 const PresetsTab = lazy(() => import("../routing/presets-tab"));
+// What the head of the page offers on the tabs that make something. It stays out of this chunk: the presets it opens share
+// their parts with the tab, which would then wait for the whole page.
+const HeadAction = lazy(() => import("../routing/head-action"));
 const DefaultsTab = lazy(() => import("../routing/defaults-tab"));
 const SourceClasses = lazy(() => import("./source-classes"));
 
@@ -48,13 +48,15 @@ export default function Routing() {
       tabs={tabs}
       actions={
         tab === "presets" || tab === "sources" ? (
-          <HeadAction
-            tab={tab}
-            onPreset={() => setAddingPreset(true)}
-            onSource={() => setAddingSource(true)}
-            sourcesFull={full}
-            sourcesRead={classes.isSuccess}
-          />
+          <Suspense fallback={null}>
+            <HeadAction
+              tab={tab}
+              onPreset={() => setAddingPreset(true)}
+              onSource={() => setAddingSource(true)}
+              sourcesFull={full}
+              sourcesRead={classes.isSuccess}
+            />
+          </Suspense>
         ) : undefined
       }
       scope={tab === "defaults" ? reach : undefined}
@@ -68,44 +70,6 @@ export default function Routing() {
         {tab === "sources" ? <SourceClasses adding={addingSource} onAdded={() => setAddingSource(false)} /> : null}
       </Lazily>
     </TabbedPage>
-  );
-}
-
-// The button at the head of the page: a preset or a source class is made from there, on the tab that lists them.
-function HeadAction({
-  tab,
-  onPreset,
-  onSource,
-  sourcesFull,
-  sourcesRead,
-}: {
-  tab: "presets" | "sources";
-  onPreset: () => void;
-  onSource: () => void;
-  sourcesFull: boolean;
-  sourcesRead: boolean;
-}) {
-  const { t } = useTranslation();
-  const hold = usePresetsHold();
-  const manage = can(useSession(), "sites.manage");
-  if (tab === "presets" && manage) {
-    return (
-      <ActionButton variant="pri" icon="plus" onClick={onPreset} {...hold}>
-        {t("routingPresets.newPreset")}
-      </ActionButton>
-    );
-  }
-  if (tab !== "sources" || !sourcesRead) return null;
-  return (
-    <ActionButton
-      variant="pri"
-      icon="plus"
-      disabled={sourcesFull}
-      title={sourcesFull ? t("sourceClasses.limitReached") : undefined}
-      onClick={onSource}
-    >
-      {t("sourceClasses.add")}
-    </ActionButton>
   );
 }
 

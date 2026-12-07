@@ -1,10 +1,10 @@
 import type { AdminSchemas } from "@axiom/api";
 import { LoadMore } from "@axiom/app";
-import { ApprovalCard, ApprovalQueue, ApprovalSplit } from "@axiom/boards/ds";
 import { DataState, EmptyState, PickBox, type Selection, useFormat, useSelection } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { ApprovalCard, ApprovalQueue, ApprovalSplit } from "../../packages/boards/src/ds-admin-approval";
 import { BulkApprove } from "./approval-bulk";
 import { type Decision, DecisionDialog } from "./approval-decision";
 import { OpenProposal, proposalTitle } from "./approval-detail";

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
 import en from "./locales/en";
-import { usePresetsHold } from "./routing-suspension";
+import { usePresetsHold } from "./routing-hold";
 import { renderInDom } from "./test-dom";
 
 vi.mock("@axiom/api", async (importOriginal) =>

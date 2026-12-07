@@ -139,7 +139,7 @@ it("ticks only the low-risk proposals of a kind that has at least two, and not t
   ];
   const root = await open();
   // A card for each proposal, the two of the one kind first and ticked, the others with no tick.
-  const cards = [...root.querySelectorAll("[role=listitem]")];
+  const cards = [...root.querySelectorAll("ul[role=list] > li")];
   expect(cards).toHaveLength(6);
   expect(ticks(root)).toHaveLength(2);
   expect(cards.map((card) => card.querySelectorAll("[role=checkbox]").length)).toEqual([1, 1, 0, 0, 0, 0]);

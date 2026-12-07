@@ -11,14 +11,10 @@ export function PageHeader({ title, description }: { title: ReactNode; descripti
 }
 
 export { ActionButton, CopyButton } from "./ds-admin-actions.tsx";
-export { AgentBanner } from "./ds-admin-agent.tsx";
-export { AnnouncementNow, BannerPreview } from "./ds-admin-announcement.tsx";
-export { ApprovalCard, ApprovalQueue, ApprovalSplit } from "./ds-admin-approval.tsx";
 export { CheckboxField, FileField, SelectField, SuggestionField } from "./ds-admin-fields.tsx";
 export { FilterForm } from "./ds-admin-filter.tsx";
 export { CodeBlock, TestProgress } from "./ds-admin-output.tsx";
 export { AdminCard, DrawerFacts, DrawerSection, Facts, PageBody, PageTabs } from "./ds-admin-page.tsx";
-export { PlanPrice, ShareBar } from "./ds-admin-plan.tsx";
 export { PresetGroup, PresetRecommended } from "./ds-admin-preset.tsx";
 export { AdminSegment, SettingRow, SettingsFrame } from "./ds-admin-settings.tsx";
 export { CellTitle, DataTable } from "./ds-admin-table.tsx";

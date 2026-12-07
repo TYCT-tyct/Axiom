@@ -1,11 +1,12 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { AdminCard as Card, DrawerFacts, PlanPrice, ShareBar } from "@axiom/boards/ds";
+import { AdminCard as Card, DrawerFacts } from "@axiom/boards/ds";
 import { ActionButton, DataState, EmptyState, Grid, SegmentedControl, Switch, Text, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { PlanPrice, ShareBar } from "../../../packages/boards/src/ds-admin-plan";
 import { useDuration } from "../durations";
 import { NewButton, State } from "../parts";
 import { accountQuery } from "../queries";

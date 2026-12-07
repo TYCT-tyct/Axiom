@@ -2,8 +2,9 @@ import type { AdminSchemas } from "@axiom/api";
 import { CellTitle } from "@axiom/boards/ds";
 import { Text } from "@axiom/ui";
 import type { TFunction } from "i18next";
+import { AccountName } from "../account-name";
 import type { Columns, Format } from "../list-table";
-import { AccountName, ListTime, ShortId, State, SubLine } from "../parts";
+import { ListTime, ShortId, State, SubLine } from "../parts";
 
 import { refundStateText } from "./refunds";
 import { refundTone } from "./states";

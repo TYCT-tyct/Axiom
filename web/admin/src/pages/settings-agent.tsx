@@ -1,11 +1,11 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { AgentBanner } from "@axiom/boards/ds";
 import { ActionButton } from "@axiom/ui";
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AgentBanner } from "../../../packages/boards/src/ds-admin-agent";
 import { agentStatus } from "../agent-status";
 import { useClock } from "../announcement-clock";
 import operations from "../locales/operations";

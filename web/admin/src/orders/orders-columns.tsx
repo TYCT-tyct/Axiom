@@ -1,8 +1,9 @@
 import type { AdminSchemas } from "@axiom/api";
 import { useFormat } from "@axiom/ui";
 import type { TFunction } from "i18next";
+import { AccountName } from "../account-name";
 import type { Columns } from "../list-table";
-import { AccountName, ListTime, ShortId, State, SubLine } from "../parts";
+import { ListTime, ShortId, State, SubLine } from "../parts";
 import { CreditedAmount, PaidAmount } from "./order-amounts";
 import { orderTone } from "./states";
 
