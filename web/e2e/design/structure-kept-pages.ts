@@ -262,12 +262,6 @@ export const keptPages: Kept[] = [
   ),
   ...excuse(
     "approvals",
-    "doc",
-    "docs/frontend.md「后台运营」 requires a selectable table for groups of low-risk proposals that can be approved together.",
-    ...extra("列", "提案", "类型", "提出", "到期"),
-  ),
-  ...excuse(
-    "approvals",
     "api-missing",
     "approval-diff.ts grantDiff displays the proposed credit amount and expiry from the grant summary. The grant operation carries no before/after account balance.",
     "多出字段「额度」",
