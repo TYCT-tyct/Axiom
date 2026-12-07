@@ -178,83 +178,49 @@ function zonedFormats(locale: string, timeZone: string) {
   };
 }
 
-// The formats of amounts of money, each currency's built on its first amount.
+// A currency format per currency, built on its first amount.
+function perCurrency(locale: string, options: (currency: string) => Intl.NumberFormatOptions) {
+  const formats = new Map<string, Intl.NumberFormat>();
+  return (currency: string) => {
+    let format = formats.get(currency);
+    if (!format) {
+      format = new Intl.NumberFormat(locale, { style: "currency", currency, ...options(currency) });
+      formats.set(currency, format);
+    }
+    return format;
+  };
+}
+
+// The formats of amounts of money.
 function moneyFormats(locale: string) {
-  const currencies = new Map<string, Intl.NumberFormat>();
   // A payment's minor unit is the currency's, not always two digits (JPY, KWD), and is resolved once per currency.
-  const payDigits = new Map<string, number>();
-  const payFormats = new Map<string, Intl.NumberFormat>();
-  const roundedFormats = new Map<string, Intl.NumberFormat>();
-  const averageFormats = new Map<string, Intl.NumberFormat>();
+  const payDigits = perCurrency(locale, () => ({}));
+  const digitsOf = (currency: string) => payDigits(currency).resolvedOptions().maximumFractionDigits ?? 2;
+  const pay = perCurrency(locale, (currency) => {
+    const digits = digitsOf(currency);
+    return { minimumFractionDigits: digits, maximumFractionDigits: digits };
+  });
+  const exact = perCurrency(locale, () => ({ minimumFractionDigits: 2, maximumFractionDigits: moneyDigits }));
+  const cents = perCurrency(locale, () => ({ minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const average = perCurrency(locale, () => ({
+    minimumSignificantDigits: 2,
+    maximumSignificantDigits: 2,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    roundingPriority: "morePrecision",
+  }));
   return {
     // A price in the currency a payment method is paid in, in that currency's minor units (cents, fen, or none): the
     // payment contract's PayAmount, not the site's billionths. The fraction digits are the currency's own.
-    pay: ({ amount, currency }: Money) => {
-      let digits = payDigits.get(currency);
-      if (digits === undefined) {
-        digits =
-          new Intl.NumberFormat(locale, { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
-        payDigits.set(currency, digits);
-      }
-      let format = payFormats.get(currency);
-      if (!format) {
-        format = new Intl.NumberFormat(locale, {
-          style: "currency",
-          currency,
-          minimumFractionDigits: digits,
-          maximumFractionDigits: digits,
-        });
-        payFormats.set(currency, format);
-      }
-      return format.format(minorOf(amount, digits) as `${number}`);
-    },
+    pay: ({ amount, currency }: Money) => pay(currency).format(minorOf(amount, digitsOf(currency)) as `${number}`),
     // An amount of money exactly as the server holds it: never rounded, and at least the currency's two decimals.
-    money: ({ amount, currency }: Money) => {
-      let format = currencies.get(currency);
-      if (!format) {
-        format = new Intl.NumberFormat(locale, {
-          style: "currency",
-          currency,
-          minimumFractionDigits: 2,
-          maximumFractionDigits: moneyDigits,
-        });
-        currencies.set(currency, format);
-      }
-      return format.format(decimalOf(amount) as `${number}`);
-    },
+    money: ({ amount, currency }: Money) => exact(currency).format(decimalOf(amount) as `${number}`),
     // An amount for a figure that is read, not reconciled: rounded to two decimals, from the digits and not through a
     // floating point number. The exact amount is what `money` shows.
-    rounded: ({ amount, currency }: Money) => {
-      let format = roundedFormats.get(currency);
-      if (!format) {
-        format = new Intl.NumberFormat(locale, {
-          style: "currency",
-          currency,
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        });
-        roundedFormats.set(currency, format);
-      }
-      return format.format(decimalOf(amount) as `${number}`);
-    },
+    rounded: ({ amount, currency }: Money) => cents(currency).format(decimalOf(amount) as `${number}`),
     // An average amount, such as the spend per call: cents, except that an amount under a tenth keeps two significant
     // digits, so an average of ¥0.00031 is not shown as ¥0.00 ("¥0.092", "¥0.00031", "¥241.48").
-    average: ({ amount, currency }: Money) => {
-      let format = averageFormats.get(currency);
-      if (!format) {
-        format = new Intl.NumberFormat(locale, {
-          style: "currency",
-          currency,
-          minimumSignificantDigits: 2,
-          maximumSignificantDigits: 2,
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-          roundingPriority: "morePrecision",
-        });
-        averageFormats.set(currency, format);
-      }
-      return format.format(decimalOf(amount) as `${number}`);
-    },
+    average: ({ amount, currency }: Money) => average(currency).format(decimalOf(amount) as `${number}`),
   };
 }
 
