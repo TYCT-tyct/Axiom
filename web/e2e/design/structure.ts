@@ -58,9 +58,14 @@ function outlineOf(root: ParentNode, side: "board" | "page"): Outline {
     const nodes = field === "fields" ? seen.filter((node) => !node.closest("[role=radiogroup]")) : seen;
     // A setting's name carries its reset button; a lone "/" or a unit is no word of the screen.
     const labels = nodes.map((node) => squash(wordsOf(node, field))).filter((label) => /\p{L}/u.test(label));
-    // A tab's count badge is data; a row's button repeats once per row.
+    // A tab's count badge is data, and so is a number in a label (「发布 2 个」): a tab drops it, any other label reads it
+    // as #. A row's button repeats once per row.
     outline[field] = [
-      ...new Set(field === "tabs" ? labels.map((label) => label.replace(/\s*\d[\d,.+]*$/, "")) : labels),
+      ...new Set(
+        field === "tabs"
+          ? labels.map((label) => label.replace(/\s*\d[\d,.+]*$/, ""))
+          : labels.map((label) => label.replace(/\d[\d,.]*/g, "#")),
+      ),
     ];
   }
   return outline;
