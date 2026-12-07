@@ -1,4 +1,6 @@
 export default {
+  byId: "Withdraw by ID",
+  id: "Announcement ID",
   listTitle: "All announcements",
   empty: {
     title: "No announcement has been published",

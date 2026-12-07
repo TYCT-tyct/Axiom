@@ -1,4 +1,6 @@
 export default {
+  byId: "按编号撤下",
+  id: "公告编号",
   listTitle: "全部公告",
   empty: { title: "还没有发布过公告", body: "线路故障、调价、维护窗口，都可以用公告提前告诉用户。" },
   title: "标题",

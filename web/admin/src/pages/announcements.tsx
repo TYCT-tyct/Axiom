@@ -6,6 +6,7 @@ import {
   Announcement,
   Cluster,
   DataState,
+  Dialog,
   EmptyState,
   Field,
   StatusDot,
@@ -36,7 +37,7 @@ const tones = { scheduled: "warn", showing: "ok", ended: "neutral", withdrawn: "
 
 // What the dialog open over the page is: a new announcement (given one to copy, with its words in), or the end of one
 // that is showing or waiting.
-type Edit = { kind: "publish"; copy?: Item } | { kind: "withdraw"; row: Item };
+type Edit = { kind: "publish"; copy?: Item } | { kind: "withdraw"; row: Item } | { kind: "lookup" };
 
 export default function Announcements() {
   const { t } = useTranslation();
@@ -52,20 +53,7 @@ export default function Announcements() {
 // (type, where and to whom it shows, who has read it, mail) the contract has no field for, so it is not drawn.
 function Current({ siteId }: { siteId: string }) {
   const { t } = useTranslation();
-  const list = useInfiniteQuery(announcementsQuery(siteId));
-  // What shows now is asked for by its state: the list is newest start first, and a page of it can be all waiting ones.
-  const live = useInfiniteQuery(announcementsQuery(siteId, "showing"));
-  // Those waiting to start are counted from every page of their own state, not from the newest page of the list.
-  const queued = useInfiniteQuery(announcementsQuery(siteId, "scheduled"));
-  useEveryPage(queued);
-  useEveryPage(live);
-  const read = list.data?.pages.flatMap((page) => page.data) ?? [];
-  const pagesOf = (query: Live) => query.data?.pages.flatMap((page) => page.data) ?? [];
-  const known = new Map([...read, ...pagesOf(live), ...pagesOf(queued)].map((one) => [one.id, one]));
-  // Where each stands follows the clock, not the moment it was read.
-  const now = useClock([...known.values()].flatMap((one) => [Date.parse(one.starts_at), Date.parse(one.ends_at)]));
-  const stand = (one: Item): Item => ({ ...one, state: stateAt(one, now) });
-  const rows = read.map(stand);
+  const { list, live, queued, now, rows, known } = useAnnouncements(siteId);
   const [edit, setEdit] = useState<Edit>();
   const publish = (
     <ActionButton variant="pri" icon="plus" onClick={() => setEdit({ kind: "publish" })}>
@@ -83,13 +71,19 @@ function Current({ siteId }: { siteId: string }) {
           {() => (
             <>
               <Preview
-                rows={[...known.values()].map(stand).toSorted((a, b) => b.starts_at.localeCompare(a.starts_at))}
+                rows={known.toSorted((a, b) => b.starts_at.localeCompare(a.starts_at))}
                 live={live}
                 queued={queued}
                 now={now}
                 onEdit={setEdit}
               />
-              <Card title={t("announcements.listTitle")} layout="flush">
+              <Card
+                title={t("announcements.listTitle")}
+                layout="flush"
+                actions={
+                  <ActionButton onClick={() => setEdit({ kind: "lookup" })}>{t("announcements.byId")}</ActionButton>
+                }
+              >
                 <AnnouncementTable rows={rows} onEdit={setEdit} />
                 <LoadMore list={list} />
               </Card>
@@ -99,6 +93,13 @@ function Current({ siteId }: { siteId: string }) {
       )}
       {edit?.kind === "publish" ? (
         <Publish siteId={siteId} copy={edit.copy} onClose={() => setEdit(undefined)} />
+      ) : null}
+      {edit?.kind === "lookup" ? (
+        <WithdrawLookup
+          rows={known}
+          onPick={(row) => setEdit({ kind: "withdraw", row })}
+          onClose={() => setEdit(undefined)}
+        />
       ) : null}
       {edit?.kind === "withdraw" ? <Withdraw row={edit.row} onClose={() => setEdit(undefined)} /> : null}
     </>
@@ -145,14 +146,14 @@ function AnnouncementTable({ rows, onEdit }: { rows: Item[]; onEdit: (edit: Edit
         },
         {
           key: "actions",
-          header: t("announcements.col.actions"),
+          header: "",
           cell: (row) => {
             const end = ending(row);
             return (
               <Cluster>
                 {end ? (
                   <ActionButton size="sm" onClick={() => onEdit({ kind: "withdraw", row })}>
-                    {t(`announcements.${end}`)}
+                    {t(end === "withdraw" ? "announcements.withdrawNow" : "announcements.cancel")}
                   </ActionButton>
                 ) : null}
                 <ActionButton size="sm" onClick={() => onEdit({ kind: "publish", copy: row })}>
@@ -393,4 +394,42 @@ function Withdraw({ row, onClose }: { row: Item; onClose: () => void }) {
       onClose={onClose}
     />
   );
+}
+
+function WithdrawLookup({ rows, onPick, onClose }: { rows: Item[]; onPick: (row: Item) => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [id, setId] = useState("");
+  const row = rows.find((item) => item.id === id.trim() && ending(item));
+  return (
+    <Dialog title={t("announcements.byId")} onClose={onClose}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (row) onPick(row);
+        }}
+      >
+        <Field label={t("announcements.id")} value={id} onChange={(event) => setId(event.target.value)} />
+        <ActionButton type="submit" disabled={!row}>
+          {t("announcements.withdraw")}
+        </ActionButton>
+      </form>
+    </Dialog>
+  );
+}
+
+function useAnnouncements(siteId: string) {
+  const list = useInfiniteQuery(announcementsQuery(siteId));
+  // What shows now is asked for by its state: the list is newest start first, and a page of it can be all waiting ones.
+  const live = useInfiniteQuery(announcementsQuery(siteId, "showing"));
+  // Those waiting to start are counted from every page of their own state, not from the newest page of the list.
+  const queued = useInfiniteQuery(announcementsQuery(siteId, "scheduled"));
+  useEveryPage(queued);
+  useEveryPage(live);
+  const read = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const pagesOf = (query: Live) => query.data?.pages.flatMap((page) => page.data) ?? [];
+  const known = new Map([...read, ...pagesOf(live), ...pagesOf(queued)].map((one) => [one.id, one]));
+  // Where each stands follows the clock, not the moment it was read.
+  const now = useClock([...known.values()].flatMap((one) => [Date.parse(one.starts_at), Date.parse(one.ends_at)]));
+  const stand = (one: Item): Item => ({ ...one, state: stateAt(one, now) });
+  return { list, live, queued, now, rows: read.map(stand), known: [...known.values()].map(stand) };
 }

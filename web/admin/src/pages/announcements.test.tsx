@@ -101,8 +101,7 @@ it("turns a waiting announcement to showing, and a showing one to ended, when it
   expect(buttons(container)).not.toContain("Withdraw");
   await pass(11);
   expect(buttons(container)).not.toContain("Cancel");
-  expect(buttons(container)).toContain("Withdraw");
-  expect(buttons(container)).toContain("Withdraw now");
+  expect(buttons(container).filter((label) => label === "Withdraw now")).toHaveLength(2);
   expect(container.textContent).toContain("in 29 minutes");
   await pass(30);
   expect(buttons(container)).not.toContain("Withdraw");
