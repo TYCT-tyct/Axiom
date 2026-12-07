@@ -1,11 +1,13 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { ActionButton, Card, Cluster, DataState, EmptyState, Id, Stack, Table, Td, Text, useFormat } from "@axiom/ui";
 import type { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CapPolicyDialog, RepairCapDialog } from "./operations-cap-dialogs";
 import { Head, State, SubLine } from "./parts";
 import { SettingsCard } from "./setting-rows";
+
+const CapPolicyDialog = lazy(() => import("./operations-cap-dialogs").then((m) => ({ default: m.CapPolicyDialog })));
+const RepairCapDialog = lazy(() => import("./operations-cap-dialogs").then((m) => ({ default: m.RepairCapDialog })));
 
 type CapPolicy = AdminSchemas["OperationsCapPolicy"];
 
@@ -62,19 +64,21 @@ export function CapPoliciesCard({
           {(data) => <CapTable policies={data.data} onOpen={setOpen} />}
         </DataState>
       </SettingsCard>
-      {open?.kind === "create" ? (
-        <CapPolicyDialog siteId={siteId} currency={currency} onClose={() => setOpen(null)} />
-      ) : null}
-      {open?.kind === "edit" && chosen ? (
-        <CapPolicyDialog
-          key={capKey(chosen)}
-          policy={chosen}
-          siteId={siteId}
-          currency={currency}
-          onClose={() => setOpen(null)}
-        />
-      ) : null}
-      {open?.kind === "repair" && chosen ? <RepairCapDialog policy={chosen} onClose={() => setOpen(null)} /> : null}
+      <Suspense fallback={null}>
+        {open?.kind === "create" ? (
+          <CapPolicyDialog siteId={siteId} currency={currency} onClose={() => setOpen(null)} />
+        ) : null}
+        {open?.kind === "edit" && chosen ? (
+          <CapPolicyDialog
+            key={capKey(chosen)}
+            policy={chosen}
+            siteId={siteId}
+            currency={currency}
+            onClose={() => setOpen(null)}
+          />
+        ) : null}
+        {open?.kind === "repair" && chosen ? <RepairCapDialog policy={chosen} onClose={() => setOpen(null)} /> : null}
+      </Suspense>
     </>
   );
 }

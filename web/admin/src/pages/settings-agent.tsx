@@ -3,7 +3,7 @@ import { can, useSession } from "@axiom/app";
 import { ActionButton, Card } from "@axiom/ui";
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { agentStatus } from "../agent-status";
 import { useClock } from "../announcement-clock";
@@ -11,7 +11,6 @@ import operations from "../locales/operations";
 import settings from "../locales/settings";
 import { CapPoliciesCard } from "../operations-caps-card";
 import { CredentialsCard } from "../operations-credentials-card";
-import { StopAgentDialog } from "../operations-exec-dialogs";
 import { AgentLimitsRows } from "../operations-limit-rows";
 import {
   operationsAgentLimitsQuery,
@@ -21,6 +20,8 @@ import {
 } from "../operations-queries";
 import { OptionalView, useCardScope } from "../setting-rows";
 import { SiteContentPage } from "../site-content-page";
+
+const StopAgentDialog = lazy(() => import("../operations-exec-dialogs").then((m) => ({ default: m.StopAgentDialog })));
 
 export default function AgentSettings() {
   const { t } = useTranslation();
@@ -103,7 +104,11 @@ function StopCard() {
       >
         {null}
       </Card>
-      {open ? <StopAgentDialog onClose={() => setOpen(false)} /> : null}
+      {open ? (
+        <Suspense fallback={null}>
+          <StopAgentDialog onClose={() => setOpen(false)} />
+        </Suspense>
+      ) : null}
     </>
   );
 }

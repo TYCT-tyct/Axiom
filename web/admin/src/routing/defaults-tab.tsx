@@ -34,7 +34,7 @@ type Views = {
 // DefaultsTab is what the layers hold together, as the board's three cards of rows edited in place: the preset each
 // layer's new keys take, the switch that suspends presets, and how many presets each layer may have
 // (docs/domains/routing.md「路由预设」). A node of a release before the switch or the limits leaves that card out.
-export function DefaultsTab() {
+export default function DefaultsTab() {
   const owner = useQuery(accountQuery(useSession().account));
   return (
     <DataState query={owner}>

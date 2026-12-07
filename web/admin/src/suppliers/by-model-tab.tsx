@@ -15,7 +15,7 @@ import {
   useFormat,
 } from "@axiom/ui";
 import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEveryPage } from "../every-page";
 import { type Line, type Lines, useLines } from "../lines";
@@ -23,9 +23,10 @@ import { showRate } from "../models/price-fields";
 import { ModelMark } from "../parts";
 import { costShare, type ModelView, modelView, tokenPrice } from "./by-model";
 import { EndpointEnabledDialog } from "./dialogs";
-import { EndpointDrawer } from "./endpoint-drawer";
 import { Rate, useTraffic } from "./parts";
 import { listedModelsQuery } from "./queries";
+
+const EndpointDrawer = lazy(() => import("./endpoint-drawer").then((m) => ({ default: m.EndpointDrawer })));
 
 type Model = AdminSchemas["ModelSummary"];
 type Endpoint = AdminSchemas["SupplierEndpoint"];
@@ -363,5 +364,11 @@ function Opened({ opened, onClose }: { opened: Opened; onClose: () => void }) {
   if (opened.kind === "switch") {
     return <EndpointEnabledDialog supplier={line.supplier} endpoint={endpoint} group={line.name} onClose={onClose} />;
   }
-  return <EndpointDrawer supplier={line.supplier} endpoint={endpoint} line={line.name} onClose={onClose} />;
+  return (
+    <Suspense fallback={null}>
+      <EndpointDrawer supplier={line.supplier} endpoint={endpoint} line={line.name} onClose={onClose} />
+    </Suspense>
+  );
 }
+
+export { default as messages } from "../locales/suppliers";

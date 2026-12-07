@@ -22,7 +22,7 @@ type Scope = "all" | "platform" | "site";
 // PresetsTab lists the two layers above the accounts in one table, the platform's presets and those of the site the
 // admin's account is of (the admin has no list of sites): a preset opens in a drawer, which the address names
 // (`?preset=`). A node of a release before these operations answers 404, which is said, not shown as a missing page.
-export function PresetsTab({ selected }: { selected: string | undefined }) {
+export default function PresetsTab({ selected }: { selected: string | undefined }) {
   const { t } = useTranslation();
   const owner = useQuery(accountQuery(useSession().account));
   const platform = useQuery(layerPresetsQuery({ scope: "platform" }));

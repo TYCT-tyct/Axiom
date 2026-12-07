@@ -3,18 +3,19 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { lazy, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { loadTranslatedPage } from "../locales/load-page";
 import { sourceClassesQuery } from "../queries";
-import { DefaultsTab } from "../routing/defaults-tab";
-import { PresetsTab } from "../routing/presets-tab";
 import { usePageScope } from "../setting-rows";
 import { Lazily } from "../suppliers/tabs";
 import { TabbedPage, useTabs } from "../tabbed-page";
-import SourceClasses from "./source-classes";
 
 // The most source classes there can be (the limit the create dialog tells).
 const maxClasses = 32;
 
-const ByModel = lazy(() => import("../suppliers/by-model-tab"));
+const ByModel = lazy(() => loadTranslatedPage(import("../suppliers/by-model-tab")));
+const PresetsTab = lazy(() => import("../routing/presets-tab"));
+const DefaultsTab = lazy(() => import("../routing/defaults-tab"));
+const SourceClasses = lazy(() => import("./source-classes"));
 
 // Routing in the admin's one page (adPg_routing in admin_pages_b.js): the models and the lines that serve them, the
 // presets that say where a request goes first and where next, what the layers hold together, and the source classes
@@ -57,14 +58,12 @@ export default function Routing() {
       }
       scope={tab === "defaults" ? reach : undefined}
     >
-      {tab === "models" ? (
-        <Lazily>
-          <ByModel />
-        </Lazily>
-      ) : null}
-      {tab === "presets" ? <PresetsTab selected={search.preset} /> : null}
-      {tab === "defaults" ? <DefaultsTab /> : null}
-      {tab === "sources" ? <SourceClasses adding={addingSource} onAdded={() => setAddingSource(false)} /> : null}
+      <Lazily>
+        {tab === "models" ? <ByModel /> : null}
+        {tab === "presets" ? <PresetsTab selected={search.preset} /> : null}
+        {tab === "defaults" ? <DefaultsTab /> : null}
+        {tab === "sources" ? <SourceClasses adding={addingSource} onAdded={() => setAddingSource(false)} /> : null}
+      </Lazily>
     </TabbedPage>
   );
 }
