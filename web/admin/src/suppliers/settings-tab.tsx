@@ -1,4 +1,5 @@
-import { can, useSession } from "@axiom/app";
+import { adminApi, unwrap } from "@axiom/api";
+import { can, useErrors, useSession } from "@axiom/app";
 import { AdminCard, SettingRow, SettingsFrame } from "@axiom/boards/ds";
 import {
   ActionButton,
@@ -11,16 +12,17 @@ import {
   RailTocItem,
   useFormat,
 } from "@axiom/ui";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Time } from "../parts";
 import { adminAuditQuery, type SupplierView } from "../queries";
+import { say } from "../toasts";
 import { RemoveDialog, ReplaceLoginDialog, UnitValueDialog } from "./dialogs";
 import { NativeBalance, SupplierState, UnitValue } from "./parts";
 import { ReplaceCloudDialog } from "./supplier-dialogs";
-import { modeOf } from "./upstream";
+import { detectionOutcome, modeOf } from "./upstream";
 
 type Open = "login" | "unit" | "replace" | "remove";
 
@@ -47,7 +49,7 @@ export default function SettingsTab({ detail }: { detail: SupplierView }) {
           title={t("suppliers.detail.kind")}
           detail={[supplier.kind, supplier.generation, supplier.detected_version].filter(Boolean).join(" · ")}
         >
-          {null}
+          {manage && modeOf(supplier) === "relay" && <DetectAgain supplier={supplier} />}
         </SettingRow>
         <Ways detail={detail} button={button} />
         <SettingRow title={t("upstream.settings.origin")} detail={supplier.origin}>
@@ -80,6 +82,26 @@ export default function SettingsTab({ detail }: { detail: SupplierView }) {
       {open === "replace" ? <ReplaceCloudDialog supplier={supplier} onClose={close} /> : null}
       {open === "remove" ? <RemoveDialog supplier={supplier} onClose={close} /> : null}
     </SettingsFrame>
+  );
+}
+
+function DetectAgain({ supplier }: { supplier: SupplierView["supplier"] }) {
+  const { t } = useTranslation();
+  const errors = useErrors();
+  const detect = useMutation({
+    mutationFn: () =>
+      unwrap(adminApi.POST("/api/admin/v1/suppliers/detections", { body: { origin: supplier.origin } })),
+    onError: (error) => say(errors.message(error), { kind: "bad" }),
+    onSuccess: (probe) => {
+      const outcome = detectionOutcome(supplier, probe);
+      if (outcome === "unrecognised") return say(t("suppliers.connect.unrecognised"), { kind: "bad" });
+      say(t(`upstream.settings.${outcome}`, { kind: probe.kind, version: probe.detected_version || "—" }));
+    },
+  });
+  return (
+    <ActionButton size="sm" pending={detect.isPending} onClick={() => detect.mutate()}>
+      {t("upstream.settings.detectAgain")}
+    </ActionButton>
   );
 }
 

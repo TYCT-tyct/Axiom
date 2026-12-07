@@ -254,6 +254,9 @@ export default {
     noEstimate: "没有算出来的",
   },
   settings: {
+    detectAgain: "重新识别",
+    same: "还是 {{kind}}，版本没有变化",
+    changed: "识别为 {{kind}}，版本 {{version}}",
     mapping: "模型改名",
     connection: "连接",
     origin: "站点地址",

@@ -10,6 +10,14 @@ export const modes = ["relay", "direct", "cloud"] as const satisfies readonly Mo
 // How Axiom reaches a supplier; a server of an earlier release had only relays and does not say.
 export const modeOf = (supplier: Pick<Supplier, "mode">): Mode => supplier.mode ?? "relay";
 
+export function detectionOutcome(
+  stored: Pick<Supplier, "kind" | "detected_version">,
+  probe: Pick<AdminSchemas["Detection"], "kind" | "detected_version">,
+) {
+  if (!probe.kind) return "unrecognised";
+  return probe.kind === stored.kind && probe.detected_version === stored.detected_version ? "same" : "changed";
+}
+
 // The upstream list's sections (the design's 一张表分三段): each way in, in the design's order, with its suppliers; only
 // the one the filter keeps when it keeps one.
 export const sectionsOf = <T extends Pick<Supplier, "mode">>(rows: readonly T[], only: Mode | "all") =>

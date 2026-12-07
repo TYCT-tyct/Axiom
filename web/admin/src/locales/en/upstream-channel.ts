@@ -264,6 +264,9 @@ export default {
     noEstimate: "Nothing estimated",
   },
   settings: {
+    detectAgain: "Detect again",
+    same: "Still {{kind}}, version unchanged",
+    changed: "Detected {{kind}} · version {{version}}",
     mapping: "Model name mapping",
     connection: "Connection",
     origin: "Site address",

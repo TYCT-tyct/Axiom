@@ -78,13 +78,12 @@ export const keptSupply: Kept[] = [
   ...excuse(
     settings,
     "api-missing",
-    "Supplier has no editable name, notes, tags or balance warning in days. low_balance_threshold is in native units. Detection takes an origin during onboarding and has no saved-account re-identification operation.",
+    "Supplier has no editable name, notes, tags or balance warning in days. low_balance_threshold is in native units.",
     "缺少按钮「改名」",
     "缺少字段「备注」",
     "缺少字段「标签」",
     "缺少字段「余额提醒」",
     "缺少字段「天」",
-    "缺少按钮「重新识别」",
   ),
   ...excuse(
     settings,
