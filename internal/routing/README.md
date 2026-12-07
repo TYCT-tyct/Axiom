@@ -15,6 +15,7 @@ func (v KeyView) Serves(m catalog.ModelID) bool
 func (v KeyView) Allows(m catalog.ModelID, e EndpointID) bool
 func (r *Router) Block(e Entry, scope Scope, after time.Duration) // 暂停端点或供应商，最多两小时；没给用 Config.Pause
 func (r *Router) Blocked(e Entry) bool // 已定的条目在发出前再查一次
+func (r *Router) LineClassCounts() map[Class]map[string]int // 当前快照里平台端点按来源类别、线路代号计数；没有快照时为 nil
 func Decide(f Failure) Action // NextEntry | OtherCredential | ReturnToClient
 
 func (p *Preset) ReadRules(rules []byte) error // 校验并编译一个版本的规则；写入和快照共用
