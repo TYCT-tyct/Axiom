@@ -2,13 +2,23 @@ import type { Schemas } from "@axiom/api";
 import type DesktopOverview from "@axiom/boards/AxApp/regions/Overview";
 import type { MonthForecast } from "./month-forecast";
 import type { MonthWindow } from "./overview-data";
-import { aggregateGroups, formatBigDeltaPercent, type GroupAggregate, seriesColor, toUsageTotals } from "./usage-model";
+import { type Formatters, formatTickValue } from "./usage-chart-view";
+import {
+  aggregateGroups,
+  formatBigDeltaPercent,
+  type GroupAggregate,
+  niceAxisScale,
+  seriesColor,
+  toUsageTotals,
+} from "./usage-model";
 
 // The overview's daily spend chart and the spend's comparison with last month: what they ask the usage rollups for, and
 // how the answers become the board's bars and sentence.
 
 type BarRow = Parameters<typeof DesktopOverview>[0]["rows"]["bars0"][number];
 type ForecastRow = Parameters<typeof DesktopOverview>[0]["rows"]["forecast0"][number];
+type TickRow = Parameters<typeof DesktopOverview>[0]["rows"]["yTicks0"][number];
+type LineRow = Parameters<typeof DesktopOverview>[0]["rows"]["gridLines0"][number];
 type Statistics = Schemas["UsageStatistics"];
 
 const HOUR_MS = 3_600_000;
@@ -88,6 +98,41 @@ function chartScale(stacks: Map<number, Segment[]> | undefined, forecastAverage:
   const totals = [...(stacks?.values() ?? [])].map((day) => day.reduce((sum, segment) => sum + segment.amount, 0n));
   const max = totals.reduce((a, b) => (b > a ? b : a), forecastAverage);
   return stacks && max > 0n ? chartHeight / chartHeadroom / Number(max) : undefined;
+}
+
+// axisRows are the money's ticks down the chart's left, each with a dashed line across it, where the bars' scale puts
+// them: whole steps of a round size, as many as stand under the busiest day or the forecast. The label is the tick's
+// amount in the account's currency, which the board wrote as ¥ in its own CSS.
+function axisRows(
+  stacks: Map<number, Segment[]> | undefined,
+  forecastAverage: bigint,
+  currency: string | undefined,
+  format: Pick<Formatters, "money" | "number">,
+): { yTicks: TickRow[]; gridLines: LineRow[] } {
+  const scale = chartScale(stacks, forecastAverage);
+  const none = { yTicks: [], gridLines: [] };
+  if (scale === undefined || !currency) {
+    return none;
+  }
+  const highest = chartHeight / chartHeadroom / scale / 1e9;
+  const { ticks } = niceAxisScale(highest);
+  const stands = ticks.map((value) => ({ value, y: chartHeight - value * 1e9 * scale })).filter(({ y }) => y > 0);
+  return {
+    yTicks: stands.map(({ value, y }) => ({
+      key: `tick-${value}`,
+      kind: "0" as const,
+      f0: `bottom: ${(((chartHeight - y) / chartHeight) * 100).toFixed(2)}%;`,
+      f1: formatTickValue(value, "spend", format, currency),
+    })),
+    gridLines: stands.map(({ value, y }) => ({
+      key: `line-${value}`,
+      kind: "0" as const,
+      f0: "0",
+      f1: "1000",
+      f2: y.toFixed(1),
+      f3: y.toFixed(1),
+    })),
+  };
 }
 
 // forecastRows draws each day to come as a dashed outline as high as the forecast's daily average.
@@ -225,11 +270,13 @@ export function spendChart(
   currency: string | undefined,
   ranked: Schemas["CallAggregate"][] | undefined,
   days: number,
-  forecast?: MonthForecast,
+  forecast: MonthForecast | undefined,
+  format: Pick<Formatters, "money" | "number">,
 ) {
   const order = new Map((ranked ?? []).map((row, index) => [row.bucket ?? "", index]));
   const stacks = chartStacks(daily, statistics.byModel, currency, order);
   return {
+    ...axisRows(stacks, forecast?.average ?? 0n, currency, format),
     bars: barRows(stacks, days, forecast?.average),
     forecast: forecastRows(forecast, stacks, days),
     change: spendChange(statistics.month, statistics.lastMonth, spent),

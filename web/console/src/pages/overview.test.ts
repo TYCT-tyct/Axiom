@@ -230,13 +230,29 @@ describe("the figures", () => {
     ]);
     // today is day 3: the complete days' mean is 15, and 3 days of a 6-day month are still to come
     const forecast = monthForecast(daily, 3, 6);
-    const chart = spendChart(daily, {}, undefined, "USD", undefined, 6, forecast);
+    const chart = spendChart(daily, {}, undefined, "USD", undefined, 6, forecast, format);
     expect(chart.forecast.map((row) => row.key)).toEqual(["forecast-4", "forecast-5", "forecast-6"]);
     const height = (row: { f2: string; f4: string }) => Number(row.f2) + Number(row.f4);
     // a dashed bar stands on the same baseline as a spent one, and is half as high as the day that spent 30 (15 / 30)
     expect(height(chart.forecast[0] as never)).toBeCloseTo(190, 0);
     expect(Number(chart.forecast[0]?.f4) / (Number(chart.bars[2]?.f3) + 1.2)).toBeCloseTo(0.5, 1);
-    expect(spendChart(daily, {}, undefined, "USD", undefined, 6).forecast).toEqual([]);
+    expect(spendChart(daily, {}, undefined, "USD", undefined, 6, undefined, format).forecast).toEqual([]);
+  });
+
+  it("labels the chart's left with round amounts in the account's currency, each on the dashed line at its height", () => {
+    const daily = new Map([
+      [1, 4_000_000_000n],
+      [2, 12_000_000_000n],
+    ]);
+    const whole = { ...format, money: ({ amount }: Money) => `$${Number(amount) / 1e9}.00` };
+    const chart = spendChart(daily, {}, undefined, "USD", undefined, 2, undefined, whole);
+    // steps of 5 under the busiest day's 12: 15 would stand above the chart
+    expect(chart.yTicks.map((tick) => tick.f1)).toEqual(["$5", "$10"]);
+    chart.yTicks.forEach((tick, index) => {
+      const fromBottom = Number.parseFloat(tick.f0.replace("bottom: ", ""));
+      expect(Number(chart.gridLines[index]?.f2)).toBeCloseTo(190 * (1 - fromBottom / 100), 0);
+    });
+    expect(spendChart(new Map(), {}, undefined, "USD", undefined, 2, undefined, whole).yTicks).toEqual([]);
   });
 
   it("stacks a day's models from the bottom in the model card's order and colours, a gap apart", () => {

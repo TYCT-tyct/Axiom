@@ -73,6 +73,8 @@ const phoneYearEnglish = {
 const overviewRepeats = (year: boolean) => ({
   models: ".ovmr",
   requests: ".qrq:not(.qrqh)",
+  yTicks: ".qyax > span",
+  gridLines: ".qgl > line",
   bars: ".qch2 > svg > rect:not(.fut)",
   forecast: ".qch2 > svg > rect.fut",
   liveBars: ".qlvbars > i",
@@ -126,8 +128,6 @@ function overviewRegion(board: string): Region {
     omit: [
       ".qch2 > .qtip",
       ".qhits",
-      ".qyax",
-      ".qgl",
       ".qkpi .qsp",
       ".qkpi:nth-child(1) .cy",
       ".qkpi:nth-child(3) .cy",
@@ -162,6 +162,8 @@ function overviewRegion(board: string): Region {
     css: {
       // A narrow frame (the tablet's, with a scrollbar) squeezes the axis under the bars; a label stays on one line.
       ".ov .qlvx span": "white-space:nowrap",
+      // The axis's labels carry the account's currency; the board wrote its ¥ in CSS.
+      ".ov .qchc .qyax span::before": "content:none",
       ".ov .qlvd.bad": "background:color-mix(in srgb,var(--bad) 14%,transparent)",
       ".ov .qlvd.bad i": "background:var(--bad);animation:none",
       // React appends the top face last; give it the same hover outline as the board's flat square.

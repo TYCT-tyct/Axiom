@@ -501,7 +501,10 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qg2b{margin-bottom:16px}
 .ov .qch2{position:relative;padding-left:30px}
 .ov .qch2 svg{display:block;width:100%;height:190px;overflow:visible}
+.ov .qch2 .qgl line{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:2 3}
 .ov .qch2 .fut{fill:none;stroke:var(--line2);stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.ov .qyax{position:absolute;left:0;top:0;width:24px;height:190px;font-size:12px;color:var(--t3)}
+.ov .qyax span{position:absolute;right:0;transform:translateY(50%);line-height:1}
 .ov .qch2 .qbl{margin-top:8px}
 .ov .qtip{position:absolute;top:-6px;z-index:5;display:flex;flex-direction:column;gap:4px;min-width:178px;padding:10px 12px;border-radius:12px;background:var(--pop);box-shadow:var(--shPop);
   font-size:12px;pointer-events:none;opacity:0;transform:translate(-50%,6px);transition:opacity var(--d-base) var(--ease-in-water),transform var(--d-base) var(--ease-in-water),left var(--d-base) var(--ease-tide)}
@@ -650,6 +653,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .p-ov .qchc{display:flex;flex-direction:column}
 .ov .p-ov .qch2{flex:1;display:flex;flex-direction:column}
 .ov .p-ov .qch2 > svg{flex:1 1 190px;height:auto;min-height:190px}
+.ov .p-ov .qyax{height:auto;bottom:26px}
 .ov .p-ov .qrq{height:40px;font-size:12px}
 .ov .p-ov .qrq.qrqh{height:32px;color:var(--t2)}
 .ov .qyr{position:relative;margin-bottom:16px;padding:20px 24px}
@@ -690,6 +694,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 .ov .qg2b{grid-template-columns:minmax(0,1fr)}
 .ov .qrq .mono{font-family:inherit;font-size:12px}
 .ov .qrq{font-variant-numeric:tabular-nums}
+.ov .qchc .qyax span::before{content:"¥"}
 .ov .qleg span{white-space:nowrap}
 .ov .qleg i.dash{width:10px;height:8px;border-radius:2px;background:none;border:var(--bw) dashed var(--t3)}
 .ov .usf{position:relative}
@@ -1311,6 +1316,7 @@ a:where(.board.ax.ov, .board.ax.ov *){color:inherit;text-decoration:none}
 @container ov (min-width: 601px) and (max-width: 900px){.ov .lgl{grid-template-columns:84px 76px minmax(136px,1.4fr) minmax(0,1fr) 100px minmax(88px,max-content)}}
 .ov .pin.wide.qpages{width:100%}
 .ov .qlvx span{white-space:nowrap}
+.ov .qchc .qyax span::before{content:none}
 .ov .qlvd.bad{background:color-mix(in srgb,var(--bad) 14%,transparent)}
 .ov .qlvd.bad i{background:var(--bad);animation:none}
 .ov .qyr .yrsv g:hover polygon:last-child{stroke:var(--t1);stroke-width:1px;vector-effect:non-scaling-stroke}
