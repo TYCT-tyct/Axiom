@@ -121,6 +121,13 @@ function Overview({ stats }: { stats: UseQueryResult<AdminSchemas["PluginStats"]
   );
 }
 
+// A plugin's time in seconds to two places, as the board writes it.
+const useSeconds = () => {
+  const { t } = useTranslation();
+  const format = useFormat();
+  return (ms: number) => t("plugins.seconds", { seconds: format.decimal((ms / 1000).toFixed(2)) });
+};
+
 // What a plugin charged, with its backends' cost beside it; an amount the node could not work out is a dash.
 function Charged({ stat }: { stat: Stat }) {
   const { t } = useTranslation();
@@ -149,6 +156,7 @@ function useSetup(plugin: AdminPlugin): { name: string | undefined } | undefined
 function PluginCard({ stat }: { stat: Stat }) {
   const { t } = useTranslation();
   const format = useFormat();
+  const seconds = useSeconds();
   const setup = useSetup(stat.plugin);
   const name = t(`calls.plugin.${stat.plugin}`);
   const points = stat.hours.map((hour) => ({ at: new Date(hour.at), calls: hour.calls }));
@@ -185,10 +193,7 @@ function PluginCard({ stat }: { stat: Stat }) {
                 })
               : "—",
           ],
-          [
-            t("plugins.meanTime"),
-            stat.mean_ms === undefined ? "—" : t("calls.ms", { ms: format.number(stat.mean_ms) }),
-          ],
+          [t("plugins.meanTime"), stat.mean_ms === undefined ? "—" : seconds(stat.mean_ms)],
           // The board's rows: a parser's pages, a search's charge with its cost beside it; a search's count of
           // searches is in each request's 怎么处理的 below.
           ...(stat.plugin === "file-parser"
@@ -340,6 +345,7 @@ type Column = ComponentProps<typeof DataTable<Call>>["columns"][number];
 function useRunColumns(): Record<"plugin" | "how" | "time" | "result" | "fee", Column> {
   const { t } = useTranslation();
   const format = useFormat();
+  const seconds = useSeconds();
   return {
     plugin: {
       key: "plugin",
@@ -379,12 +385,7 @@ function useRunColumns(): Record<"plugin" | "how" | "time" | "result" | "fee", C
       header: t("plugins.col.time"),
       align: "end",
       from: "md",
-      cell: (call) => (
-        <Runs
-          call={call}
-          cell={(run) => (run.ms === undefined ? undefined : t("calls.ms", { ms: format.number(run.ms) }))}
-        />
-      ),
+      cell: (call) => <Runs call={call} cell={(run) => (run.ms === undefined ? undefined : seconds(run.ms))} />,
     },
     fee: {
       key: "fee",
