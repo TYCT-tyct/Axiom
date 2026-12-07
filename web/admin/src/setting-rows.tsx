@@ -1,6 +1,16 @@
 import { ApiError } from "@axiom/api";
 import { AdminCard, AdminSegment, PresetRecommended } from "@axiom/boards/ds";
-import { ChipField, DataState, NumberField, SecretField, SelectBox, Switch, TextBox } from "@axiom/ui";
+import {
+  ActionButton,
+  ChipField,
+  DataState,
+  Menu,
+  NumberField,
+  SecretField,
+  SelectBox,
+  Switch,
+  TextBox,
+} from "@axiom/ui";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -240,7 +250,7 @@ export function ChoiceSetting<K extends SettingKey, V extends string>({
   );
 }
 
-// A pick is a choice among presets or the like, of any number, so it is a select, which a read-only session cannot change.
+// A preset picker shows the current choice on its trigger. The menu holds every eligible preset.
 export function PickSetting<K extends SettingKey>({
   drafts,
   setting,
@@ -248,17 +258,23 @@ export function PickSetting<K extends SettingKey>({
   disabled,
   title,
 }: Props<K> & { options: readonly { value: string; label: string }[]; title?: string }) {
+  const value = drafts.value(setting);
   return (
     <DraftRow drafts={drafts} setting={setting}>
-      <span title={title}>
-        <SelectBox
-          label={drafts.label(setting)}
-          value={drafts.value(setting) as string}
-          options={options}
-          disabled={disabled}
-          onChange={(value) => drafts.set(setting, value)}
-        />
-      </span>
+      <Menu
+        label={drafts.label(setting)}
+        align="end"
+        trigger={(props) => (
+          <ActionButton {...props} disabled={disabled} title={title}>
+            {options.find((option) => option.value === value)?.label}
+          </ActionButton>
+        )}
+        items={options.map((option) => ({
+          label: option.label,
+          checked: option.value === value,
+          onSelect: () => drafts.set(setting, option.value),
+        }))}
+      />
     </DraftRow>
   );
 }

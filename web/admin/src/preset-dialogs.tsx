@@ -10,6 +10,7 @@ import {
   useErrors,
   useRulesCheck,
 } from "@axiom/app";
+import { AdminSegment } from "@axiom/boards/ds";
 import { Field, Grid, Stack, Text, useFormat } from "@axiom/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
@@ -66,11 +67,13 @@ export type PresetInput = { slug: string; name: string; currency?: string; rules
 // live here, beside the form the change reads its name from.
 export function PresetDialog({
   layer,
+  chooseLayer,
   preset,
   currency,
   onClose,
 }: {
   layer: PresetLayer;
+  chooseLayer?: (scope: "platform" | "site") => void;
   preset?: Preset;
   currency?: string;
   onClose: () => void;
@@ -118,6 +121,17 @@ export function PresetDialog({
       explain={explain}
       fields={(error) => (
         <>
+          {chooseLayer && (
+            <AdminSegment
+              label={t("routingPresets.scope.label")}
+              value={layer.scope}
+              options={(["platform", "site"] as const).map((value) => ({
+                value,
+                label: t(`routingPresets.scope.${value}`),
+              }))}
+              onChange={chooseLayer}
+            />
+          )}
           <Names preset={read} error={error} />
           {layer.scope === "platform" ? <CurrencyField preset={read} code={code} onCode={setCode} /> : null}
           <RulesEditor

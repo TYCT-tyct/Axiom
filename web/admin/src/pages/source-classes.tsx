@@ -1,6 +1,6 @@
 import { type AdminSchemas, ApiError, adminApi, unwrapChange, unwrapEmptyChange } from "@axiom/api";
 import { AdminCard, DataTable, DrawerSection } from "@axiom/boards/ds";
-import { ActionButton, Cluster, DataState, EmptyState, Field, Grid, Tag, Text, TextArea } from "@axiom/ui";
+import { ActionButton, DataState, EmptyState, Field, Grid, Tag, Text, TextArea } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";
@@ -83,19 +83,27 @@ export function Classes({
             rows={classes}
             rowKey={(item) => item.slug}
             onOpen={(item) => setEditing({ kind: "edit", slug: item.slug })}
-            columns={classColumns(t, chinese, (slug) => setRetiring(slug))}
+            columns={classColumns(t, chinese)}
           />
         )}
       </AdminCard>
       {editing === null || (editing.kind === "edit" && edited === undefined) ? null : (
-        <Editor key={edited?.slug ?? ""} cls={edited} onClose={close} />
+        <Editor
+          key={edited?.slug ?? ""}
+          cls={edited}
+          onClose={close}
+          onRetire={(slug) => {
+            close();
+            setRetiring(slug);
+          }}
+        />
       )}
       {retired === undefined ? null : <Retire key={retired.slug} cls={retired} onClose={() => setRetiring(null)} />}
     </>
   );
 }
 
-function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: string) => void) {
+function classColumns(t: TFunction<"admin">, chinese: boolean) {
   return [
     {
       key: "position",
@@ -138,23 +146,9 @@ function classColumns(t: TFunction<"admin">, chinese: boolean, onRetire: (slug: 
       key: "updated",
       header: t("sourceClasses.updated"),
       align: "end" as const,
-      cell: (item: Class) => <Updated item={item} onRetire={onRetire} />,
+      cell: (item: Class) => <ListTime at={item.updated_at} />,
     },
   ];
-}
-
-function Updated({ item, onRetire }: { item: Class; onRetire: (slug: string) => void }) {
-  const { t } = useTranslation();
-  return (
-    <Cluster gap={12} justify="end">
-      <ListTime at={item.updated_at} />
-      {item.system ? null : (
-        <ActionButton size="sm" onClick={() => onRetire(item.slug)}>
-          {t("sourceClasses.retire")}
-        </ActionButton>
-      )}
-    </Cluster>
-  );
 }
 
 // A class's name with its English one under it, and the tags of a built-in class and of the fallback.
@@ -180,7 +174,7 @@ function nameOf(item: Class, chinese: boolean) {
   return chinese ? item.name_zh || item.name : item.name;
 }
 
-function Editor({ cls, onClose }: { cls?: Class; onClose: () => void }) {
+function Editor({ cls, onClose, onRetire }: { cls?: Class; onClose: () => void; onRetire: (slug: string) => void }) {
   const { t, i18n } = useTranslation();
   const [snapshot, reload] = useSnapshot(cls);
   const current = cls ? snapshot : undefined;
@@ -192,7 +186,14 @@ function Editor({ cls, onClose }: { cls?: Class; onClose: () => void }) {
       intro={current ? undefined : <p>{t("sourceClasses.intro")}</p>}
       action={current ? t("sourceClasses.edit") : t("sourceClasses.add")}
       reload={current ? reload : undefined}
-      fields={() => <EditorFields current={current} />}
+      fields={() => (
+        <>
+          <EditorFields current={current} />
+          {current && !current.system && (
+            <ActionButton onClick={() => onRetire(current.slug)}>{t("sourceClasses.retire")}</ActionButton>
+          )}
+        </>
+      )}
       read={(values) => readEditorInput(values, current, t)}
       send={(input, { reason, key }) => saveEditor(current, input, reason, key)}
       done={(saved) => <p>{t("sourceClasses.saved", { name: nameOf(saved, i18n.language.startsWith("zh")) })}</p>}

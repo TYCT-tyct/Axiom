@@ -102,7 +102,7 @@ export default {
     },
     col: {
       model: "模型",
-      lines: "在用的线路",
+      lines: "线路",
       cost: "最低成本",
       sale: "售价",
       margin: "毛利",
