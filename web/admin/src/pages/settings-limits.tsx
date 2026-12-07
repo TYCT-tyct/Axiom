@@ -6,6 +6,7 @@ import { siteKeyLimitsQuery, siteSettingsQuery, siteWorkspaceLimitQuery } from "
 import { type NumberSpec, numberOf, numberPatch, numberText, numberValid } from "../setting-fields";
 import { PresetCard } from "../setting-preset-card";
 import { NumberSetting, OptionalView, SettingsCard } from "../setting-rows";
+import { currencyPrefix } from "../setting-units";
 import { type SettingValue, useSettingDrafts } from "../settings-drafts";
 import { SettingsLayout } from "../settings-layout";
 import { SiteContentPage } from "../site-content-page";
@@ -128,11 +129,13 @@ function useLimitsDrafts(props: RowsProps, currency: string) {
 }
 
 function Rows(props: RowsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { siteId, settings, keys, workspace } = props;
   const currency = settings.defaults.new_key_daily_limit?.currency ?? props.currency;
   const drafts = useLimitsDrafts(props, currency);
-  const daily = <NumberSetting drafts={drafts} setting="limits.newKeyDaily" prefix={currency} />;
+  const daily = (
+    <NumberSetting drafts={drafts} setting="limits.newKeyDaily" prefix={currencyPrefix(currency, i18n.language)} />
+  );
   // The levels set the keys' and the workspaces' limits together, so they are offered where the node has both.
   if (keys !== undefined && workspace !== undefined) {
     return (

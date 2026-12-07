@@ -1,14 +1,14 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useReadSession } from "@axiom/app";
-import { SettingRow } from "@axiom/boards/ds";
+import { AdminSegment, SettingRow } from "@axiom/boards/ds";
 import { CopyButton, DataState, Mono } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { buildVersion } from "../brand";
 import { modelPricesChangeUnconfirmed } from "../model-prices";
 import { adminActionSettingsQuery, siteBrandQuery, siteSettingsQuery, systemSettingsQuery } from "../queries";
-import { ChoiceSetting, OptionalView, SettingsCard, SwitchSetting, TextSetting } from "../setting-rows";
-import { type SettingValue, useSettingDrafts } from "../settings-drafts";
+import { OptionalView, SettingsCard, SwitchSetting, TextSetting } from "../setting-rows";
+import { DraftRow, type SettingValue, useSettingDrafts } from "../settings-drafts";
 import { SettingsLayout } from "../settings-layout";
 import { BrandPreviewRow, brandValid } from "../site-brand";
 import { SiteContentPage } from "../site-content-page";
@@ -185,11 +185,14 @@ function Rows(props: RowsProps) {
           setting="site.pricesPublic"
           disabled={settings.defaults.model_prices_public === undefined}
         />
-        <ChoiceSetting
-          drafts={drafts}
-          setting="site.billing"
-          options={billings.map((value) => ({ value, label: t(`settings.billing.values.${value}`) }))}
-        />
+        <DraftRow drafts={drafts} setting="site.billing">
+          <AdminSegment
+            label={drafts.label("site.billing")}
+            value={drafts.value("site.billing") as Billing}
+            options={billings.map((value) => ({ value, label: t(`settings.billing.values.${value}`) }))}
+            onChange={(value) => drafts.set("site.billing", value)}
+          />
+        </DraftRow>
       </SettingsCard>
       {actions === undefined ? null : (
         <SettingsCard

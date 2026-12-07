@@ -9,6 +9,7 @@ import { formatPercent, parseBufferPercent, readPayments } from "../payment-read
 import { type PaymentAttempt, savePaymentSettings } from "../payment-save";
 import { paymentSettingsQuery } from "../queries";
 import { NumberSetting, SettingsCard, SwitchSetting } from "../setting-rows";
+import { currencyPrefix } from "../setting-units";
 import { type SettingValue, useSettingDrafts } from "../settings-drafts";
 import { SettingsLayout } from "../settings-layout";
 import { SiteContentPage } from "../site-content-page";
@@ -49,7 +50,7 @@ function valid(key: Key, value: SettingValue): boolean {
 
 // The merchants are a card of the page, in the frame beside the side column with the card of rows.
 function Rows({ siteId, currency, view }: { siteId: SiteId; currency: string; view: Settings }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const bufferKnown = view.top_up_buffer_ppm !== undefined;
   const attempted = useRef(new Map<string, PaymentAttempt>());
   const words = {
@@ -88,8 +89,13 @@ function Rows({ siteId, currency, view }: { siteId: SiteId; currency: string; vi
     <SettingsLayout drafts={drafts} page="payments" siteId={siteId}>
       <SettingsCard scope="site" title={t("settings.pages.payments.top")}>
         <SwitchSetting drafts={drafts} setting="payments.open" />
-        <NumberSetting drafts={drafts} setting="payments.min" prefix={currency} />
-        <NumberSetting drafts={drafts} setting="payments.max" prefix={currency} width={104} />
+        <NumberSetting drafts={drafts} setting="payments.min" prefix={currencyPrefix(currency, i18n.language)} />
+        <NumberSetting
+          drafts={drafts}
+          setting="payments.max"
+          prefix={currencyPrefix(currency, i18n.language)}
+          width={104}
+        />
         {bufferKnown ? (
           <NumberSetting drafts={drafts} setting="payments.buffer" unit={t("unit.percent")} decimals={1} />
         ) : null}

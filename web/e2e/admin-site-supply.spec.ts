@@ -13,22 +13,15 @@ test.use({ baseURL: apps[2].url, timezoneId: "Asia/Shanghai" });
 const press = (page: Page, key: string, nth = 0) => page.getByRole("button", { name: words(key) }).nth(nth);
 
 test.describe("site brand, workspace and login limits", () => {
-  // A select without the browser's look draws its words at the top of its content box, where a text field centres
-  // them: the box must be one line tall inside its padding, or the words sit against the top edge.
-  // The box is 36px tall, and 44px on a phone, so both are checked.
   for (const width of [1440, 390]) {
-    test(`a setting's select centres its words in its box at ${width}px`, async ({ page }) => {
+    test(`all billing preferences are keyboard accessible at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await open(page, "/settings/site");
-      const select = page.getByLabel(words("setting.site.billing"));
-      await expect(select).toBeVisible();
-      const fit = await select.evaluate((element) => {
-        const style = getComputedStyle(element);
-        const content =
-          element.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom);
-        return { content, line: Number.parseFloat(style.lineHeight) };
-      });
-      expect(Math.abs(fit.content - fit.line)).toBeLessThanOrEqual(1);
+      const choices = page.getByRole("radiogroup", { name: words("setting.site.billing") }).getByRole("radio");
+      await expect(choices).toHaveCount(4);
+      await choices.first().click();
+      await choices.first().press("ArrowRight");
+      await expect(choices.nth(1)).toBeChecked();
     });
   }
 
