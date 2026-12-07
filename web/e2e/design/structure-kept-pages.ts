@@ -8,6 +8,18 @@ export const keptPages: Kept[] = [
   ...excuse(
     "s-site",
     "kept",
+    "site-logo.tsx allows removing a saved logo and reverting to the site mark.",
+    "多出按钮「清除 logo」",
+  ),
+  ...excuse(
+    "redeem",
+    "doc",
+    "docs/frontend.md「后台外壳」 requires cursor paging. The API returns one row per code and the board's batches contain 263 codes.",
+    "多出按钮「加载更多」",
+  ),
+  ...excuse(
+    "s-site",
+    "kept",
     "BillingPreferenceName and billing.md「扣款顺序」 support four choices.",
     ...extra("选项", "先钱包，后套餐", "只扣套餐"),
   ),
