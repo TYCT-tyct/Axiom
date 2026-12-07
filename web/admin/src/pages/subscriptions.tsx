@@ -20,6 +20,7 @@ export default function Subscriptions() {
   const current = path === plans && showPlans ? plans : "/subscriptions";
   return (
     <PageBody
+      route="subs"
       title={t("shell.nav.subs")}
       actions={
         current === plans ? (

@@ -52,9 +52,9 @@ export default {
   disabled: "已停用。",
   filters: {
     state: "状态",
-    stateAny: "全部状态",
+    stateAny: "全部",
   },
-  state: { enabled: "可用", used: "已兑换", disabled: "已停用", expired: "已过期" },
+  state: { enabled: "有效", used: "已用完", disabled: "已停用", expired: "已过期" },
   col: {
     code: "兑换码",
     amount: "面额",

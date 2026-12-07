@@ -1,7 +1,17 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { DrawerFacts } from "@axiom/boards/ds";
-import { ActionButton, Card, DataState, EmptyState, Grid, SegmentedControl, Text, useFormat } from "@axiom/ui";
+import { AdminCard as Card, DrawerFacts } from "@axiom/boards/ds";
+import {
+  ActionButton,
+  DataState,
+  EmptyState,
+  Figure,
+  Grid,
+  PaceBar,
+  SegmentedControl,
+  Text,
+  useFormat,
+} from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -11,7 +21,6 @@ import { NewButton, State } from "../parts";
 import { accountQuery } from "../queries";
 import { SubscriptionPlanDialog } from "../subscription-plan-dialog";
 import { subscriptionPlansQuery, subscriptionSummaryQuery } from "../subscription-queries";
-import s from "./plans-tab.module.css";
 
 type Plan = AdminSchemas["SubscriptionPlan"];
 
@@ -110,40 +119,19 @@ function PlanDialog({
   ) : null;
 }
 
-// A price as the design's big figure (adBig): the currency's sign and the cents small beside the whole units.
-function Price({ text }: { text: string }) {
-  const [, sign = "", whole = text, cents = ""] = text.match(/^([^\d]*)([\d,]+)(\.\d+)?$/) ?? [];
-  return (
-    <b className={s.price}>
-      <small>{sign}</small>
-      {whole}
-      <small>{cents}</small>
-    </b>
-  );
-}
-
 const day = 86_400;
 
-// What share of all active subscriptions a plan holds: a bar as wide as the card, the percentage under its end.
+// What share of all active subscriptions a plan holds: a progress bar and the percentage it represents.
 function ShareBar({ share }: { share: AdminSchemas["SubscriptionPlanShare"] }) {
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <div className={s.share}>
-      <span
-        className={s.bar}
-        role="progressbar"
-        aria-label={t("subscriptions.plan.share")}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={share.share_bp / 100}
-      >
-        <i style={{ width: `${share.share_bp / 100}%` }} />
-      </span>
+    <>
+      <PaceBar label={t("subscriptions.plan.share")} value={share.share_bp / 100} max={100} warn={false} />
       <Text size="sm" tone="muted" numeric>
         {t("subscriptions.plan.shareOf", { percent: format.number(Math.round(share.share_bp / 100)) })}
       </Text>
-    </div>
+    </>
   );
 }
 
@@ -165,6 +153,13 @@ function PlanCard({
       : duration(plan.term_seconds);
   return (
     <Card
+      foot={
+        onEdit ? (
+          <ActionButton aria-label={t("subscriptions.editNamed", { name: plan.name })} onClick={onEdit}>
+            {t("subscriptions.edit")}
+          </ActionButton>
+        ) : null
+      }
       title={plan.name}
       lede={t("subscriptions.plan.lasts", { span: term })}
       actions={
@@ -173,7 +168,7 @@ function PlanCard({
         </State>
       }
     >
-      <Price text={format.money(plan.price)} />
+      <Figure value={format.money(plan.price)} />
       <DrawerFacts
         rows={[
           [
@@ -197,13 +192,6 @@ function PlanCard({
         ]}
       />
       {share ? <ShareBar share={share} /> : null}
-      {onEdit ? (
-        <div className={s.foot}>
-          <ActionButton aria-label={t("subscriptions.editNamed", { name: plan.name })} onClick={onEdit}>
-            {t("subscriptions.edit")}
-          </ActionButton>
-        </div>
-      ) : null}
     </Card>
   );
 }

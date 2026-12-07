@@ -49,6 +49,12 @@ function codeColumns(t: TFunction, format: Format, now: number): Columns<RedeemC
       sort: (code) => Number(BigInt(code.amount.amount) / 1_000_000n),
     },
     {
+      key: "creator",
+      from: "lg",
+      header: t("redeem.drawer.createdBy"),
+      cell: (code) => <Code>{code.created_by}</Code>,
+    },
+    {
       key: "state",
       header: t("redeem.col.state"),
       cell: (code) => (
@@ -123,6 +129,7 @@ function Current({ siteId, currency }: { siteId: AdminSchemas["SiteId"]; currenc
       {() => (
         <>
           <PageBody
+            route="redeem"
             title={t("shell.nav.redeem")}
             actions={
               <NewButton permission="sites.manage" label={t("redeem.generate")}>
