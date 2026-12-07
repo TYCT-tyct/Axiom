@@ -58,7 +58,7 @@ export default {
   state: { enabled: "Valid", used: "Used up", disabled: "Disabled", expired: "Expired" },
   col: {
     code: "Code",
-    amount: "Amount",
+    amount: "Amount per code",
     note: "Note",
     state: "State",
     created: "Made",

@@ -49,6 +49,13 @@ function codeColumns(t: TFunction, format: Format, now: number): Columns<RedeemC
       sort: (code) => Number(BigInt(code.amount.amount) / 1_000_000n),
     },
     {
+      key: "expires",
+      header: t("redeem.col.expires"),
+      muted: true,
+      cell: (code) => <Expiry code={code} now={now} />,
+      sort: (code) => (code.expires_at ? Date.parse(code.expires_at) : null),
+    },
+    {
       key: "creator",
       from: "lg",
       header: t("redeem.drawer.createdBy"),
@@ -67,20 +74,6 @@ function codeColumns(t: TFunction, format: Format, now: number): Columns<RedeemC
           ) : null}
         </>
       ),
-    },
-    {
-      key: "created",
-      header: t("redeem.col.created"),
-      muted: true,
-      cell: (code) => <ListTime at={code.created_at} />,
-      sort: (code) => Date.parse(code.created_at),
-    },
-    {
-      key: "expires",
-      header: t("redeem.col.expires"),
-      muted: true,
-      cell: (code) => <Expiry code={code} now={now} />,
-      sort: (code) => (code.expires_at ? Date.parse(code.expires_at) : null),
     },
   ];
 }
