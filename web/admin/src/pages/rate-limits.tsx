@@ -1,5 +1,6 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, readForm, useErrors, useSession } from "@axiom/app";
+import { DataTable } from "@axiom/boards/ds";
 import {
   ActionButton,
   Cluster,
@@ -11,8 +12,6 @@ import {
   Grid,
   Select,
   Stack,
-  Table,
-  Td,
   useFormat,
 } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -22,7 +21,7 @@ import { ChangeDialog } from "../change";
 import en from "../locales/en/rate-limits";
 import settingWords from "../locales/settings";
 import zh from "../locales/zh/rate-limits";
-import { Code, Head, PageBody } from "../parts";
+import { Code, PageBody } from "../parts";
 import { type RateTarget, rateLimitQuery, rateTargets } from "../policy-queries";
 import { PageScope, SettingsCard, usePageScope } from "../setting-rows";
 import { useSettingDrafts } from "../settings-drafts";
@@ -39,7 +38,7 @@ export default function RateLimits() {
   const allowed = can(useSession(), "sites.manage");
   const reach = usePageScope("platform");
   return (
-    <PageBody title={t("shell.nav.rateLimits")} scope={reach}>
+    <PageBody route="s-rate" title={t("shell.nav.rateLimits")} scope={reach}>
       {allowed ? (
         <PageScope.Provider value="platform">
           <Frame>
@@ -145,40 +144,42 @@ function Current({ path, view }: { path: RateTarget; view: AdminSchemas["RateLim
   return (
     <>
       <SettingsCard scope="platform" title={t("rateLimits.allowance")} layout="flush" lines={1}>
-        <Table label={t("rateLimits.allowance")}>
-          <Head
-            cols={[
-              [t("rateLimits.id"), { main: true }],
-              t("rateLimits.target"),
-              [t("rateLimits.own"), { align: "end" }],
-              [t("rateLimits.effective"), { align: "end" }],
-            ]}
-            action
-          />
-          <tbody>
-            <tr>
-              <Td main>
-                <Code>{path.id}</Code>
-              </Td>
-              <Td>{t(`rateLimits.targets.${path.target}`)}</Td>
-              <Td align="end">{count(view.requests)}</Td>
-              <Td align="end">{count(view.effective_requests)}</Td>
-              <Td actions>
-                <ActionButton size="sm" onClick={() => setEditing("edit")}>
-                  {t("rateLimits.edit")}
-                </ActionButton>
-                <ActionButton
-                  size="sm"
-                  variant="gho"
-                  disabled={view.requests == null}
-                  onClick={() => setEditing("remove")}
-                >
-                  {t("rateLimits.remove")}
-                </ActionButton>
-              </Td>
-            </tr>
-          </tbody>
-        </Table>
+        <DataTable
+          label={t("rateLimits.allowance")}
+          rows={[view]}
+          rowKey={() => path.id}
+          columns={[
+            { key: "object", header: t("rateLimits.col.object"), cell: () => <Code>{path.id}</Code> },
+            { key: "type", header: t("rateLimits.col.type"), cell: () => t(`rateLimits.targets.${path.target}`) },
+            { key: "override", header: t("rateLimits.own"), align: "end", cell: (row) => count(row.requests) },
+            {
+              key: "rate",
+              header: t("rateLimits.col.perMinute"),
+              align: "end",
+              cell: (row) => count(row.effective_requests),
+            },
+            {
+              key: "actions",
+              header: "",
+              align: "end",
+              cell: (row) => (
+                <Cluster justify="end">
+                  <ActionButton size="sm" onClick={() => setEditing("edit")}>
+                    {t("rateLimits.edit")}
+                  </ActionButton>
+                  <ActionButton
+                    size="sm"
+                    variant="gho"
+                    disabled={row.requests == null}
+                    onClick={() => setEditing("remove")}
+                  >
+                    {t("rateLimits.remove")}
+                  </ActionButton>
+                </Cluster>
+              ),
+            },
+          ]}
+        />
       </SettingsCard>
       {editing === "edit" ? <Edit path={path} own={view.requests} onClose={() => setEditing(undefined)} /> : null}
       {editing === "remove" ? <Remove path={path} own={view.requests} onClose={() => setEditing(undefined)} /> : null}

@@ -2,6 +2,7 @@ export default {
   cardTitle: "单独的上限",
   cardLede: "优先于全站默认值",
   target: "限制对象",
+  col: { object: "对象", type: "类型", perMinute: "每分钟请求" },
   targets: {
     tier: "等级",
     account: "账户",
