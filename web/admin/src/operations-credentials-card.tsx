@@ -143,7 +143,9 @@ function CredentialRow({ credential, onOpen }: { credential: Credential; onOpen:
         </SubLine>
       </Td>
       <Td from="lg">
-        {credential.permissions.join(join)}
+        {credential.permissions
+          .map((key) => t(`operations.credentials.permission.${key}`, { defaultValue: key }))
+          .join(join)}
         <SubLine>{t("operations.credentials.vendors", { list: credential.proposer_vendors.join(", ") })}</SubLine>
       </Td>
       <Td from="sm">
