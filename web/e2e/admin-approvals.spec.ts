@@ -21,7 +21,7 @@ test.describe("operations approvals", () => {
   }) => {
     const state = await open(page, "/approvals");
     const queue = page.getByRole("list", { name: zhText("approvals.board.queue.label") });
-    await expect(queue.getByRole("listitem")).toHaveCount(5);
+    await expect(queue.getByRole("listitem")).toHaveCount(4);
     // The first proposal is open beside the queue, with everything a decision needs: who and what, why (the agent's words
     // and the server's grounds), what it changes, and how far the day's limit is.
     const gift = page.getByRole("region", { name: /Northwind/ });
@@ -67,7 +67,7 @@ test.describe("operations approvals", () => {
     await expect(gift).toHaveCount(0);
     expect(approvalsOf(state)[0]?.state).toBe("approved");
     expect(approvalsOf(state)[0]?.decision_reason).toBe("checked the incident and the account");
-    await expect(queue.getByRole("listitem")).toHaveCount(4);
+    await expect(queue.getByRole("listitem")).toHaveCount(3);
 
     // The next one is open now; rejecting it leaves the queue again.
     const topUp = page.getByRole("region", { name: /Relay One/ });
@@ -84,7 +84,7 @@ test.describe("operations approvals", () => {
     if (first) first.expires_at = new Date(Date.now() - 60_000).toISOString();
     await page.goto("/approvals");
     const queue = page.getByRole("list", { name: zhText("approvals.board.queue.label") });
-    await expect(queue.getByRole("listitem")).toHaveCount(4);
+    await expect(queue.getByRole("listitem")).toHaveCount(3);
     await expect(page.getByRole("region", { name: /Northwind/ })).toHaveCount(0);
   });
 
