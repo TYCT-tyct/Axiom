@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "../change";
 import { Code } from "../parts";
 import { LoginFields, readLogin } from "./login-fields";
+import { sendRemoval } from "./upstream";
 
 type Supplier = AdminSchemas["Supplier"];
 type Group = AdminSchemas["SupplierGroup"];
@@ -102,15 +103,6 @@ export function StatusDialog({
     />
   );
 }
-
-// One removal request, also sent by the list's 移除 for each picked account (BulkDialog).
-export const sendRemoval = (supplier: Pick<Supplier, "id">, reason: string, key: string) =>
-  unwrapChange(
-    adminApi.POST("/api/admin/v1/suppliers/{supplier_id}/removal", {
-      params: params(supplier.id, key),
-      body: { reason },
-    }),
-  );
 
 // Removing is for good: the supplier leaves routing, its calls in flight finish, its charge records are read to the
 // end and its login is deleted. The keys Axiom made at the supplier stay there for a person to revoke.

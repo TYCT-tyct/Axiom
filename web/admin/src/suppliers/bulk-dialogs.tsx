@@ -5,9 +5,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { explainStopped, type Plan, planOf, runPlan } from "../bulk-run";
 import { ChangeDialog } from "../change";
-import { sendRemoval } from "./dialogs";
 import type { useTrafficRead } from "./parts";
-import { type BulkAction, bulkActions, halfOrMore, tallyChecks } from "./upstream";
+import { type BulkAction, bulkActions, halfOrMore, sendRemoval, tallyChecks } from "./upstream";
 
 type Supplier = AdminSchemas["Supplier"];
 type Checks = AdminSchemas["CredentialCheckList"];
