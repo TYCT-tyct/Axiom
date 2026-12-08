@@ -31,7 +31,7 @@ func (c *Catalog) SetFamily(ctx context.Context, r FamilyRequest) (Result, error
 		if err != nil {
 			return outcome{}, err
 		}
-		o := outcome{targetKind: "model", subject: r.Model.String(), before: map[string]any{"family": row.Family, "rev": row.Rev}}
+		o := outcome{targetKind: "model", targetName: row.Slug, subject: r.Model.String(), before: map[string]any{"family": row.Family, "rev": row.Rev}}
 		if err := New().SetModelFamily(ctx, tx, SetModelFamilyParams{ID: row.ID, Family: r.Family}); err != nil {
 			return outcome{}, err
 		}

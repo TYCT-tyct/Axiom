@@ -56,6 +56,8 @@ export default {
     changedCount_other: "{{count}} changed",
     items_one: "{{count}} setting",
     items_other: "{{count}} settings",
+    lines_one: "{{count}} line",
+    lines_other: "{{count}} lines",
     noRecent: "Nobody changed it in {{days}} days",
     failed: "The recent changes could not be read: {{message}}",
     forbidden: "You may not read the audit log",
@@ -63,6 +65,8 @@ export default {
     // The actions the settings pages write, by the audit log's own name (kept whole as the key, as in audit-events.ts).
     // The audit log's full list is the audit page's; these few are here so a settings page does not load all of it.
     events: {
+      "site_legal_document.publish": "Published a legal document",
+      "rate_limit.update": "Changed a rate limit",
       "site_system.update": "Changed the site's details",
       "site_brand.update": "Changed the site's brand",
       "site_settings.update": "Changed the site's settings",
@@ -81,6 +85,7 @@ export default {
       "alert_configuration.update": "Changed the alert rules",
       "agent_limits.set": "Set the operations agent's limits",
       "price_envelope.set": "Set a price envelope",
+      "price_policy.update": "Changed the pricing policy",
       "site_oauth_provider.set": "Set up a third-party sign-in",
       "site_oauth_provider.delete": "Removed a third-party sign-in",
       "site_logo.update": "Changed the site's logo",
@@ -96,6 +101,12 @@ export default {
       "operations_agent.stop": "Stopped the operations agent",
       "cap_policy.set": "Set a cap policy",
       "cap_counters.repair": "Repaired the cap counters",
+      "file_parser_config.update": "Changed file parsing",
+      "search_engines.update": "Changed the search engines",
+      "routing.default.update": "Changed a routing default",
+      "routing.presets.suspend": "Suspended routing presets",
+      "routing.presets.resume": "Resumed routing presets",
+      "routing.limits.update": "Changed the routing preset limits",
     },
     actor: {
       user: "A person",

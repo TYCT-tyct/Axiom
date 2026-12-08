@@ -1,6 +1,6 @@
 import { MfaPage } from "@axiom/app";
-import { useAdminBrand } from "../brand";
+import { useAdminBrand, useAuthColophon } from "../brand";
 
 export default function Mfa() {
-  return <MfaPage brand={useAdminBrand()} />;
+  return <MfaPage brand={useAdminBrand()} colophon={useAuthColophon()} />;
 }

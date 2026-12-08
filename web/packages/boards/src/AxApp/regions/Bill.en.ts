@@ -2,6 +2,7 @@
 /* jscpd:ignore-start */
 import type zh from "./Bill.zh.ts";
 export default {
+  "m8efb58c0a0": "",
   "m70d0c1b336": "Date",
   "m21c04b2eee": "Summary",
   "mffc624300d": "Amount",
@@ -26,6 +27,12 @@ export default {
   "ma152365659": "Invoices",
   "mc529f3e8e2": "Personal invoices",
   "mb53be09930": "Coming soon",
+  "mfb7c65e8ec": "",
+  "m30d9504c0e": "",
+  "mfad6841f19": "",
+  "me14c4bac91": "",
+  "m6b333d42eb": "",
+  "m02e9734a51": "",
   "mc15323851b": "Billing & top-up",
   "m426e98aced": "Your balance, shared across all keys.",
   "md1f3e891d3": "At ¥8.88/day (7-day avg), lasts until ",

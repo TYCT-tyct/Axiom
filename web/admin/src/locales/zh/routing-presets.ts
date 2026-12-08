@@ -1,8 +1,10 @@
 export default {
   title: "路由",
-  tabs: { label: "路由的分页", presets: "预设", defaults: "默认与上限", sources: "来源类别" },
+  tabs: { label: "路由的分页", models: "按模型", presets: "预设", defaults: "默认与上限", sources: "来源类别" },
+  arrow: "→",
+  search: "搜索预设",
+  unit: "条",
   scope: { label: "范围", all: "全部", platform: "平台", site: "当前站点" },
-  open: "打开 {{name}}",
   version: "第 {{version}} 版",
   drawer: { previous: "上一个预设", next: "下一个预设" },
   order: {
@@ -37,13 +39,14 @@ export default {
   unavailableTitle: "暂不可用",
   unavailableBody: "这个节点还不支持在后台管理路由预设，节点更新后刷新即可。",
   empty: "这一层还没有预设。",
-  col: { name: "预设", rules: "规则", scope: "范围", order: "线路顺序", keys: "在用的 key", version: "版本" },
+  col: { name: "预设", rules: "规则", scope: "范围", order: "线路顺序", keys: "在用", version: "版本" },
   system: "系统",
   keys: {
     system: "未绑定的 key 都按它",
     unknown: "节点没有给出",
   },
   disable: "停用",
+  newPreset: "新建预设",
   createTitle: { platform: "新建平台预设", site: "新建本站预设" },
   editTitle: "修改 {{name}}",
   saved: "已保存“{{name}}”。绑定它的 key 在 5 秒内按新规则路由。",
@@ -80,16 +83,18 @@ export default {
     create: "创建",
   },
   defaults: {
+    card: "默认预设",
+    lede: "按账户、工作区、站点、平台的顺序，用第一个设了的",
     title: { platform: "平台：新 key 的默认预设", site: "本站：新 key 的默认预设" },
     label: "默认预设",
-    none: { platform: "不设置（新 key 按系统放行预设）", site: "不设置（沿用平台的默认）" },
+    none: { platform: "不设置（新 key 按系统放行预设）", site: "跟随平台默认" },
     hint: "账户和工作区没有设默认时，新 key 按这里绑定预设。只影响之后创建的 key；已经建好的 key 保持原来的预设。",
     edit: "修改默认",
     save: "保存默认",
     saved: "已保存。之后创建的 key 按它绑定。",
   },
   limits: {
-    title: "路由预设的上限",
+    title: "数量上限",
     edit: "修改上限",
     intro:
       "每层能有多少预设（活的、含停用的累计）、每个预设保留多少版规则，以及全部预设合起来的预算。留空用代码里的默认值。调低不会删已有的预设，只拒绝新建。每个节点都把全部预设放在内存里：调高全局预算前先确认节点的内存余量。",
@@ -109,6 +114,7 @@ export default {
     saved: "已保存。下一次预设的新建和修改就按它检查。",
   },
   suspension: {
+    card: "故障处理",
     title: "暂停路由预设",
     state: "状态",
     running: "预设照常生效",

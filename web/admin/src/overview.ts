@@ -5,7 +5,7 @@ export const overviewRanges = ["today", "7d", "month"] as const;
 export type OverviewRange = (typeof overviewRanges)[number];
 
 // A range in the address is one of the three; the rolling ranges of the earlier dashboard land on the nearest one, and
-// anything else is today.
+// anything else is the month, the board's default: a day's figures are thin early in the morning.
 export function overviewRange(value: unknown): OverviewRange {
   if (value === "24h") {
     return "today";
@@ -13,7 +13,7 @@ export function overviewRange(value: unknown): OverviewRange {
   if (value === "30d") {
     return "month";
   }
-  return overviewRanges.includes(value as OverviewRange) ? (value as OverviewRange) : "today";
+  return overviewRanges.includes(value as OverviewRange) ? (value as OverviewRange) : "month";
 }
 
 export type Window = { since: string; until: string };

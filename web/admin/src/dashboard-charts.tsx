@@ -1,4 +1,6 @@
+import { can, useSession } from "@axiom/app";
 import {
+  ActionButton,
   Avatar,
   BarChart,
   Card,
@@ -138,11 +140,24 @@ export function MixCard({ overview }: { overview: Overview }) {
 export function SpendersCard({ overview, range }: { overview: Overview; range: OverviewRange }) {
   const { t } = useTranslation("dashboard");
   const format = useFormat();
+  const navigate = useNavigate();
+  const accountsVisible = can(useSession(), "users.view");
   const spenders = (overview.top_spenders ?? []).slice(0, 5);
   const accounts = useQueries({ queries: spenders.map((spender) => accountQuery(spender.account_id)) });
   const top = Math.max(1e-9, ...spenders.map((spender) => units(spender.spend) ?? 0));
   return (
-    <Card layout="flush" title={t("spenders.title")} lede={t(`rangeName.${range}`)}>
+    <Card
+      layout="flush"
+      title={t("spenders.title")}
+      lede={t(`rangeName.${range}`)}
+      actions={
+        accountsVisible ? (
+          <ActionButton size="sm" onClick={() => void navigate({ to: "/users/accounts" })}>
+            {t("spenders.all")}
+          </ActionButton>
+        ) : undefined
+      }
+    >
       <RowList
         label={t("spenders.title")}
         empty={t("spenders.none")}

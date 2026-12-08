@@ -52,7 +52,12 @@ export default {
     models: "个模型",
     others: "其他",
   },
-  spenders: { title: "账户消费榜", none: "这段时间还没有消费。", share: "{{name}} 的消费占榜首的比例" },
+  spenders: {
+    all: "全部账户",
+    title: "账户消费榜",
+    none: "这段时间还没有消费。",
+    share: "{{name}} 的消费占榜首的比例",
+  },
   todo: {
     title: "需要处理",
     count_one: "{{count}} 项",

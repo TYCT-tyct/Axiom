@@ -1,5 +1,5 @@
 import type { ReactNode, SyntheticEvent } from "react";
-import { board } from "../board-classes";
+import { board, consoleBoard } from "../board-classes";
 import { classes } from "../classes";
 import { Glyph } from "./glyph";
 
@@ -25,7 +25,7 @@ export function BarBell({
   return (
     <div className={board.pw}>
       <button
-        className={classes(board.ib, board.qbell)}
+        className={classes(board.ib, consoleBoard.qbell)}
         type="button"
         onClick={onToggle}
         aria-label={label}
@@ -33,12 +33,12 @@ export function BarBell({
       >
         <Glyph name="bell" size={20} />
         {count > 0 ? (
-          <span className={board.qbdg} aria-hidden="true">
+          <span className={consoleBoard.qbdg} aria-hidden="true">
             {countText}
           </span>
         ) : null}
       </button>
-      <div className={classes(board.pm, board.r, board.qinbox, open && board.open)} data-shell="popover">
+      <div className={classes(board.pm, board.r, consoleBoard.qinbox, open && board.open)} data-shell="popover">
         {open ? (
           <>
             <span className={board.pmh}>{heading}</span>

@@ -67,17 +67,19 @@ export function LoadingState({ page = false }: Placement = {}) {
 
 export function EmptyState({
   title,
+  icon = "grid",
   children,
   action,
   ...placement
 }: {
   title?: string;
+  icon?: IconName;
   children?: ReactNode;
   action?: ReactNode;
 } & Placement) {
   const { t } = useTranslation("common");
   return (
-    <StateFrame icon="grid" title={title ?? t("state.emptyTitle")} action={action} {...placement}>
+    <StateFrame icon={icon} title={title ?? t("state.emptyTitle")} action={action} {...placement}>
       {children}
     </StateFrame>
   );

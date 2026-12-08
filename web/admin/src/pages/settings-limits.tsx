@@ -6,6 +6,7 @@ import { siteKeyLimitsQuery, siteSettingsQuery, siteWorkspaceLimitQuery } from "
 import { type NumberSpec, numberOf, numberPatch, numberText, numberValid } from "../setting-fields";
 import { PresetCard } from "../setting-preset-card";
 import { NumberSetting, OptionalView, SettingsCard } from "../setting-rows";
+import { currencyPrefix } from "../setting-units";
 import { type SettingValue, useSettingDrafts } from "../settings-drafts";
 import { SettingsLayout } from "../settings-layout";
 import { SiteContentPage } from "../site-content-page";
@@ -29,7 +30,7 @@ type Key = keyof typeof keyLimits | "limits.newKeyDaily" | "limits.maxWorkspaces
 export default function KeyAndWorkspaceLimits() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.keysAndWorkspaces")} scope="site">
+    <SiteContentPage route="s-limits" title={t("shell.nav.keysAndWorkspaces")} scope="site">
       {(siteId, currency) => <Views siteId={siteId} currency={currency} />}
     </SiteContentPage>
   );
@@ -128,11 +129,13 @@ function useLimitsDrafts(props: RowsProps, currency: string) {
 }
 
 function Rows(props: RowsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { siteId, settings, keys, workspace } = props;
   const currency = settings.defaults.new_key_daily_limit?.currency ?? props.currency;
   const drafts = useLimitsDrafts(props, currency);
-  const daily = <NumberSetting drafts={drafts} setting="limits.newKeyDaily" prefix={currency} />;
+  const daily = (
+    <NumberSetting drafts={drafts} setting="limits.newKeyDaily" prefix={currencyPrefix(currency, i18n.language)} />
+  );
   // The levels set the keys' and the workspaces' limits together, so they are offered where the node has both.
   if (keys !== undefined && workspace !== undefined) {
     return (
@@ -143,12 +146,15 @@ function Rows(props: RowsProps) {
           scope="site"
           title={t("settings.pages.limits.account")}
           defaults={{}}
-          top={daily}
         >
           <NumberSetting drafts={drafts} setting="limits.maxKeys" unit={t("unit.count")} />
           <NumberSetting drafts={drafts} setting="limits.perHour" unit={t("unit.count")} />
           <NumberSetting drafts={drafts} setting="limits.maxWorkspaces" unit={t("unit.count")} />
         </PresetCard>
+        {/* Money is not in the levels (docs/frontend.md「后台系统」), so its row is a card of its own after the group. */}
+        <SettingsCard scope="site" title={t("settings.pages.limits.keys")}>
+          {daily}
+        </SettingsCard>
       </SettingsLayout>
     );
   }

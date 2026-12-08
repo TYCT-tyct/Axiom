@@ -18,7 +18,12 @@ const at = "2026-11-01T08:00:00Z";
 const manage = "sites.manage";
 const created = <T>(json: T) => ({ status: 201 as const, json });
 
-function policy(state: AdminState) {
+// useAlertEvents puts these alerts in place of the fixture's (a design scene's board data).
+export function useAlertEvents(state: AdminState, events: Schemas["AlertEvent"][]) {
+  policy(state).alerts = events;
+}
+
+export function policy(state: AdminState) {
   const current = states.get(state);
   if (!current) throw new Error("missing admin policy fixtures");
   return current;

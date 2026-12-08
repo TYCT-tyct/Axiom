@@ -98,10 +98,7 @@ const bedEnglish: Record<string, string> = {
 // What the site leaves out of the screen's board.
 const faqOmitted = (wide: boolean) => [
   ".hfm5 .frame > canvas",
-  // the source tags and the official-only switch of the second picture, and the last-change line of the sixth: the
-  // site shows no source label, has no such switch, and no change time (docs/product.md「售卖形式」)
-  ".hfm5 .w1 .rt .tag",
-  ".hfm5 .w1 .rth > span:nth-child(2)",
+  // The official-only switch and the last-change time have no product data (docs/product.md「售卖形式」).
   ".hfm5 .w1 .wf",
   ".hfm5 .w5 .wf",
   // the ninth question, its pane and its patch point

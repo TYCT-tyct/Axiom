@@ -11,18 +11,19 @@ export default {
     about: "关于",
     id: "站点编号",
     idDetail: "联系支持或接入运营 agent 时会用到",
-    copyId: "复制站点编号",
+    version: "版本",
+    copyId: "复制",
   },
   signIn: {
     domain: "域名和通行密钥",
     providers: "第三方登录",
-    providersLede: "用户可以用这些账号直接登录，第一次登录时自动建账号",
+    providersLede: "第一次登录时自动建账号",
   },
   registration: {
     entry: "注册入口",
     bot: "防止批量注册",
-    domains: "邮箱域名",
-    domainsLede: "限制同一个域名的批量注册，或只允许指定域名的邮箱",
+    domains: "邮箱域名名单",
+    verification: "邮箱验证",
     codes: "注册码",
     codesLede: "仅限邀请时，注册要填一个有效的注册码",
   },
@@ -41,7 +42,6 @@ export default {
   },
   mail: {
     service: "发信服务",
-    serviceLede: "验证码、余额提醒、告警和订阅到期通知都从这里发",
   },
   gateway: {
     reserve: "额度预留",

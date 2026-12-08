@@ -108,7 +108,7 @@ func (o *Operator) InitSite(ctx context.Context, spec SiteSpec) (SiteID, error) 
 			return err
 		}
 		return audit.Record(ctx, tx, audit.Event{Actor: operator, Action: "site.create", Target: audit.Target{
-			Module: "accounts", Kind: "site", ID: SiteID(site).TypeID(), Site: site,
+			Module: "accounts", Kind: "site", ID: SiteID(site).TypeID(), Name: spec.Name, Site: site,
 		}, Detail: map[string]any{"name": spec.Name, "currency": spec.Currency.String()}})
 	})
 	if constraint, ok := pg.Duplicate(err); ok && constraint == "one_main_site" {

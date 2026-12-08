@@ -205,4 +205,7 @@
 :global(.tr .lens):where(.scope)::before{transition:background-color 600ms var(--ease-in-water),backdrop-filter 600ms var(--ease-in-water),-webkit-backdrop-filter 600ms var(--ease-in-water)}
 :global(.tr .lens.wh-under):where(.scope){--lv:color-mix(in srgb,var(--bg) 18%,transparent)}
 :global(.tr .lens.wh-under):where(.scope)::before{backdrop-filter:blur(2px);}
+:global(.site .btn):where(.scope){transition-property:background-color,color,box-shadow,opacity,transform;transition-duration:var(--d-hover),var(--d-hover),var(--d-hover),var(--d-hover),var(--d-base);transition-timing-function:var(--ease-in-water),var(--ease-in-water),var(--ease-in-water),var(--ease-in-water),var(--ease-tide)}
+:global(.site .btn:active):where(.scope){transform:scale(.975);transition-duration:var(--d-press)}
+:global(.site .primary:active):where(.scope){opacity:1}
 /* jscpd:ignore-end */

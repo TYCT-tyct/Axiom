@@ -10,18 +10,17 @@ import {
   useErrors,
   useRulesCheck,
 } from "@axiom/app";
-import { ActionButton, DataState, Field, Grid, Select, Stack, Text, useFormat } from "@axiom/ui";
+import { AdminSegment } from "@axiom/boards/ds";
+import { Field, Grid, Stack, Text, useFormat } from "@axiom/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, isProblem, type Problem, useSnapshot } from "./change";
-import { Code, Facts } from "./parts";
+import { Code } from "./parts";
 import { layerDefaultQuery, type PresetLayer, sourceClassesQuery } from "./queries";
-import { usePresetsHold } from "./routing-suspension";
 
 type Preset = AdminSchemas["RoutingPreset"];
-type Default = AdminSchemas["RoutingDefault"];
 
 const slugPattern = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const currencyPattern = /^[A-Z]{3}$/;
@@ -61,128 +60,38 @@ export function useExplain() {
   };
 }
 
-// DefaultCard shows the preset a layer's new keys take, and opens its change. Keys made before keep theirs.
-export function DefaultCard({
-  layer,
-  presets,
-  currency,
-  manage,
+export type PresetInput = { slug: string; name: string; currency?: string; rules: AdminSchemas["RoutingRules"] };
+
+function LayerChoice({
+  scope,
+  onChange,
 }: {
-  layer: PresetLayer;
-  presets: Preset[];
-  currency?: string;
-  manage: boolean;
+  scope: PresetLayer["scope"];
+  onChange: (scope: PresetLayer["scope"]) => void;
 }) {
   const { t } = useTranslation();
-  const query = useQuery(layerDefaultQuery(layer));
-  const [open, setOpen] = useState(false);
-  const hold = usePresetsHold();
-  const title = t(`routingPresets.defaults.title.${layer.scope}`);
-  const edit = manage ? (
-    <ActionButton onClick={() => setOpen(true)} {...hold} icon="pencil">
-      {t("routingPresets.defaults.edit")}
-    </ActionButton>
-  ) : undefined;
   return (
-    <DataState query={query}>
-      {(view) => (
-        <>
-          <Facts
-            title={title}
-            actions={edit}
-            rows={[
-              [t("routingPresets.defaults.label"), <Chosen key="chosen" layer={layer} view={view} presets={presets} />],
-            ]}
-          />
-          {open ? (
-            <DefaultDialog
-              layer={layer}
-              view={view}
-              options={presets.filter((preset) => selectable(layer, preset, currency))}
-              onClose={() => setOpen(false)}
-            />
-          ) : null}
-        </>
-      )}
-    </DataState>
-  );
-}
-
-function Chosen({ layer, view, presets }: { layer: PresetLayer; view: Default; presets: Preset[] }) {
-  const { t } = useTranslation();
-  if (view.preset_id === undefined) {
-    return t(`routingPresets.defaults.none.${layer.scope}`);
-  }
-  const preset = presets.find((candidate) => candidate.id === view.preset_id);
-  return preset ? `${preset.name} (${preset.slug})` : <Code>{view.preset_id}</Code>;
-}
-
-function DefaultDialog({
-  layer,
-  view,
-  options,
-  onClose,
-}: {
-  layer: PresetLayer;
-  view: Default;
-  options: Preset[];
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const [read, reload] = useSnapshot(view);
-  const chosen = read.preset_id ?? "";
-  return (
-    <ChangeDialog<string | null, Default>
-      operation={`routing-default:${layerName(layer)}`}
-      title={t(`routingPresets.defaults.title.${layer.scope}`)}
-      intro={<p>{t("routingPresets.defaults.hint")}</p>}
-      action={t("routingPresets.defaults.save")}
-      reload={reload}
-      fields={() => (
-        <Select label={t("routingPresets.defaults.label")} name="preset_id" defaultValue={chosen}>
-          <option value="">{t(`routingPresets.defaults.none.${layer.scope}`)}</option>
-          {/* The default always points at a preset the layer may choose; one the list lacks is shown by its ID. */}
-          {chosen === "" || options.some((preset) => preset.id === chosen) ? null : (
-            <option value={chosen}>{chosen}</option>
-          )}
-          {options.map((preset) => (
-            <option key={preset.id} value={preset.id}>
-              {preset.name}
-            </option>
-          ))}
-        </Select>
-      )}
-      read={(values) => values.preset_id || null}
-      send={(presetId, { reason, key }) => {
-        const body = { preset_id: presetId, version: read.version, reason };
-        const header = { "Idempotency-Key": key };
-        return unwrapChange(
-          layer.scope === "platform"
-            ? adminApi.PUT("/api/admin/v1/settings/routing", { params: { header }, body })
-            : adminApi.PUT("/api/admin/v1/sites/{site_id}/routing-default", {
-                params: { path: { site_id: layer.siteId }, header },
-                body,
-              }),
-        );
-      }}
-      done={() => <p>{t("routingPresets.defaults.saved")}</p>}
-      onClose={onClose}
+    <AdminSegment
+      label={t("routingPresets.scope.label")}
+      value={scope}
+      options={(["platform", "site"] as const).map((value) => ({ value, label: t(`routingPresets.scope.${value}`) }))}
+      onChange={onChange}
     />
   );
 }
-
-export type PresetInput = { slug: string; name: string; currency?: string; rules: AdminSchemas["RoutingRules"] };
 
 // PresetDialog makes a preset of the layer, or changes one at the revision it was opened with: a change made elsewhere
 // meanwhile is refused, and the dialog fills again from the preset as it is now. The rules are edited in place, so they
 // live here, beside the form the change reads its name from.
 export function PresetDialog({
   layer,
+  chooseLayer,
   preset,
   currency,
   onClose,
 }: {
   layer: PresetLayer;
+  chooseLayer?: (scope: "platform" | "site") => void;
   preset?: Preset;
   currency?: string;
   onClose: () => void;
@@ -195,10 +104,8 @@ export function PresetDialog({
   const [invalid, setInvalid] = useState<Invalid | null>(null);
   const [code, setCode] = useState(read?.currency ?? currency ?? "");
   // A rule the server says keeps no endpoint the layer's keys can see is marked as the rules change, and refuses a save.
-  const unmatched = useRulesCheck(draft, (rules) => checkRules(layer, rules, code.trim()), [
-    layerName(layer),
-    code.trim(),
-  ]);
+  const trimmed = code.trim();
+  const unmatched = useRulesCheck(draft, (rules) => checkRules(layer, rules, trimmed), [layerName(layer), trimmed]);
   const refill = () => {
     reload();
     setDraft(draftOf(preset?.rules));
@@ -224,12 +131,13 @@ export function PresetDialog({
   return (
     <ChangeDialog<PresetInput, Preset>
       operation={read ? `routing-preset:${read.id}` : `routing-preset:new:${layerName(layer)}`}
-      title={read ? t("routingPresets.editTitle", { name: read.name }) : t(`routingPresets.createTitle.${layer.scope}`)}
+      title={read ? t("routingPresets.editTitle", { name: read.name }) : t("routingPresets.newPreset")}
       action={read ? t("routingPresets.form.save") : t("routingPresets.form.create")}
       reload={read ? refill : undefined}
       explain={explain}
       fields={(error) => (
         <>
+          {chooseLayer && <LayerChoice scope={layer.scope} onChange={chooseLayer} />}
           <Names preset={read} error={error} />
           {layer.scope === "platform" ? <CurrencyField preset={read} code={code} onCode={setCode} /> : null}
           <RulesEditor

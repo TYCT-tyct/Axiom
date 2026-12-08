@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { externalLink, helpLinkValues } from "./help-links";
+import { helpLinkValues } from "./help-links";
 
 describe("helpLinkValues", () => {
   it("opens the site's own docs and hides the other two while the site sets none", () => {
@@ -39,17 +39,5 @@ describe("helpLinkValues", () => {
       to_contact: "mailto:help@example.com",
       hide_contact: false,
     });
-  });
-});
-
-describe("externalLink", () => {
-  it.each([
-    ["https://docs.example", { target: "_blank", rel: "noopener noreferrer" }],
-    ["mailto:help@example.com", {}],
-    ["/models", undefined],
-    ["javascript:alert(1)", undefined],
-    [undefined, undefined],
-  ])("%s", (href, expected) => {
-    expect(externalLink(href)).toEqual(expected);
   });
 });

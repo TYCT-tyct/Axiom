@@ -25,6 +25,8 @@ export default ["AxApp", "AxAppPhone"].map(
     name: "Security",
     roots: [".p-security"],
     page: "security",
+    // docs/frontend.md:39: the page composes these cards with account data and live controls.
+    omit: ["section.qcard:nth-of-type(n+3)"],
     render: {
       root: ".p-security",
       actions: [["go", "security"]],

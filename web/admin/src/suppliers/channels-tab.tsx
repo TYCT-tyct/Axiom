@@ -1,13 +1,14 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
+import { AdminCard, DataTable } from "@axiom/boards/ds";
 import {
   ActionButton,
-  Card,
   DataState,
-  DataTable,
   EmptyState,
+  Initial,
   Loading,
   MetricStrip,
+  Mono,
   SelectionBar,
   StatusDot,
   type StripItem,
@@ -22,6 +23,7 @@ import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "../all-suppliers";
 import { type Line, useLines } from "../lines";
+import { Named } from "../parts";
 import { inboxSummaryQuery, overviewQuery, supplierQuery } from "../queries";
 import { targetMonth } from "../targets";
 import { say } from "../toasts";
@@ -64,10 +66,17 @@ export default function ChannelsTab() {
   return (
     <Loading pending={(!list.ready && !list.query.isError) || pending}>
       {() => (
-        <>
+        // One block, as the board's: the page's gap does not come between the figures, the toolbar and the table.
+        <div>
           {rows.length > 0 ? <Strip suppliers={rows} traffic={traffic} /> : null}
-          <ModeFilter search={t("upstream.channels.search")} values={filters} onChange={setFilters} count={count} />
-          <Card layout="flush">
+          <ModeFilter
+            search={t("upstream.channels.search")}
+            unit={t("upstream.channels.unit.count")}
+            values={filters}
+            onChange={setFilters}
+            count={count}
+          />
+          <AdminCard layout="table">
             <DataState
               query={list.query}
               isEmpty={() => shown.length === 0}
@@ -93,9 +102,9 @@ export default function ChannelsTab() {
                 />
               )}
             </DataState>
-          </Card>
+          </AdminCard>
           <Picked rows={shown} selection={selection} traffic={traffic} />
-        </>
+        </div>
       )}
     </Loading>
   );
@@ -243,11 +252,8 @@ function channelColumns(
       key: "lines",
       header: t("upstream.channels.col.lines"),
       align: "end",
-      from: "md",
-      cell: (row) => {
-        const lines = counts(row);
-        return lines ? `${lines.inUse} / ${lines.all}` : "—";
-      },
+      from: "sm",
+      cell: (row) => <LineCount lines={counts(row)} />,
     },
     {
       key: "balance",
@@ -258,7 +264,7 @@ function channelColumns(
     {
       key: "days",
       header: t("upstream.channels.col.days"),
-      from: "md",
+      from: "sm",
       sort: (row) => row.balance_days,
       cell: (row) => <Days days={row.balance_days} />,
     },
@@ -275,10 +281,12 @@ function channelColumns(
             key: "share",
             header: t("upstream.channels.col.share"),
             align: "end" as const,
-            from: "md" as const,
+            from: "sm" as const,
             hint: t("upstream.channels.col.shareHint"),
             sort: (row: Supplier) => of(row)?.share,
-            cell: (row: Supplier) => (row.status === "connecting" ? "—" : percentOf(of(row)?.share)),
+            // An account takes a share of traffic while it syncs; a paused or connecting one has none to show.
+            cell: (row: Supplier) =>
+              row.status === "active" || row.status === "low_balance" ? percentOf(of(row)?.share) : "—",
           },
         ]
       : []),
@@ -302,27 +310,40 @@ function todoNote(t: TFunction<"admin">, failed: boolean, todo: number | undefin
   return todo > 0 ? t("upstream.channels.todoNote") : t("upstream.channels.todoNone");
 }
 
-// An account's name, and under it what it runs on (a relay's system, a custom API's format, a cloud's vendor when the
-// name does not say it already) and its address's host.
+// An account's name beside the square of its first letter, and under it what it runs on (a relay's system, a custom
+// API's format, a cloud's vendor when the name does not say it already) and its address's host, as the design's list.
 function ChannelName({ supplier, typeName }: { supplier: Supplier; typeName: string }) {
   const { t } = useTranslation();
   const mode = modeOf(supplier);
   const runs =
     mode === "relay"
-      ? [typeName, supplier.detected_version].filter(Boolean).join(" ")
+      ? typeName
       : supplier.api_format
         ? t(`upstream.addDialog.formats.${supplier.api_format}`)
         : supplier.name.toLowerCase().includes(typeName.toLowerCase())
           ? ""
           : typeName;
   return (
+    <Named
+      name={supplier.name}
+      lead={<Initial name={supplier.name} />}
+      sub={
+        <Text as="span" size="sm" tone="muted" lines={2} title={supplier.origin}>
+          {runs ? `${runs} ` : null}
+          <Mono>{hostOf(supplier.origin)}</Mono>
+        </Text>
+      }
+    />
+  );
+}
+
+// The lines in use over all of them, the total muted, as the board's; unknown while the account's detail is read.
+function LineCount({ lines }: { lines: { inUse: number; all: number } | undefined }) {
+  if (!lines) return "—";
+  return (
     <>
-      <Text as="span" medium>
-        {supplier.name}
-      </Text>
-      <Text size="sm" tone="muted" lines={2} title={supplier.origin}>
-        {[runs, hostOf(supplier.origin)].filter(Boolean).join("　")}
-      </Text>
+      {lines.inUse}
+      <Text as="span" tone="muted">{` / ${lines.all}`}</Text>
     </>
   );
 }

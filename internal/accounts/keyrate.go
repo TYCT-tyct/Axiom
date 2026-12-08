@@ -105,7 +105,7 @@ func (s *Service) SetKeyRate(ctx context.Context, tx pg.Tx, actor audit.Actor, i
 		"before":  map[string]any{"rate_requests": before.RateRequests},
 		"after":   map[string]any{"rate_requests": requests},
 	}
-	if err := recordKey(ctx, tx, actor, "api_key.update", id, before.SiteID, before.AccountID, change); err != nil {
+	if err := recordKey(ctx, tx, actor, "api_key.update", id, before.Name, before.SiteID, before.AccountID, change); err != nil {
 		return Key{}, err
 	}
 	return s.GetKey(ctx, tx, id)

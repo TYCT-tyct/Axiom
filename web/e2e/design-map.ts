@@ -9,10 +9,23 @@ import shellZh from "../packages/boards/src/AxApp/regions/Shell.zh.ts";
 import { en as consoleAuthEn, zh as consoleAuthZh } from "../packages/login/src/locales/auth.ts";
 import uiEn from "../packages/ui/src/locales/en.ts";
 import uiZh from "../packages/ui/src/locales/zh.ts";
-import { withLastMonth } from "./console-calls-data.ts";
 import type { MockState } from "./console-data.ts";
 import { consoleSuite, requestPresetPrompts } from "./console-scenes.ts";
 import type { BoardScene } from "./design/board.ts";
+import { adminDesignScenes } from "./design-admin.ts";
+import {
+  boardBalance,
+  boardCalls,
+  boardFailover,
+  boardKeys,
+  boardNotifications,
+  boardProfile,
+  boardProviderKeys,
+  boardRoutingPresets,
+  boardRunway,
+  boardSessions,
+} from "./design-console-data.ts";
+import { boardUsage } from "./design-console-usage.ts";
 import type { Suite } from "./scene.ts";
 import { siteSuite } from "./site-scenes.ts";
 
@@ -31,8 +44,11 @@ export type DesignScene = {
   languages?: ("zh" | "en")[];
   // The scene whose rulings apply, when this one is another language of it (rulings.ts names scenes, not languages).
   rulingsOf?: string;
-  // What the scene's mocked API state is changed to, before the page opens, so it holds the board's demo terms.
-  account?: (state: unknown) => void;
+  // What the scene's mocked API state is changed to, before the page opens, so it holds the board's demo terms; the board's
+  // page, already open, is there to read its own demo data from.
+  account?: (state: unknown, board?: Page, page?: Page) => void | Promise<void>;
+  // The clock of both sides when the board's demo data is dated around another day than demoTime.
+  time?: Date;
   prepareComparison?: (board: Page, page: Page, language: "zh" | "en") => Promise<void>;
   textRasterization?: "grayscale" | "unhinted";
 };
@@ -283,6 +299,7 @@ const presetScenes: DesignScene[] = (["zh", "en"] as const).map((language) => ({
   name: language === "en" ? "console request-presets en" : "console request-presets",
   suite: consoleSuite,
   scene: "request-presets",
+  account: consoleAccount("request-presets"),
   fonts: "console/pages/request-presets",
   boards: consoleBoards("presets"),
   schemes: consoleSchemes,
@@ -337,58 +354,6 @@ function useProductFontWeights(faces: Record<string, Face | undefined>) {
   }
 }
 
-async function prepareModelsComparison(board: Page, page: Page, language: "zh" | "en") {
-  // Put the real page copy in the reference's title and lede so the comparison sees their typography and layout.
-  const { title, description } = (language === "en" ? uiEn : uiZh).publicModels;
-  await board.locator(".hl > h2").evaluate((el, title) => {
-    el.textContent = title;
-  }, title);
-  await board.locator(".hl > .lede").evaluate((el, description) => {
-    el.textContent = description;
-  }, description);
-  await board.evaluate((language) => {
-    document.documentElement.lang = language === "en" ? "en-US" : "zh-CN";
-    for (const el of document.querySelectorAll(".layer, .stats, .leads, .pick")) el.remove();
-  }, language);
-  // The shell uses slate2 in light and slate1 in dark. Removing the lens also removes the sea's grayscale text layer.
-  // The deployed MiSans body face is instanced at 330, while the reference serves the source variable font.
-  await board.addStyleTag({
-    content: `
-      @media (prefers-color-scheme: light) { .board { --bg: var(--panel) !important; } }
-      .mx .lens::before { display: none; }
-      .mx .lede { font-weight: 330; }
-      @media (width: 390px) { .sec { margin-top: 16px; } }
-    `,
-  });
-  // Compare the outlines of the source and instanced MiSans without variable-font hinting moving individual strokes.
-  if (language === "zh") {
-    for (const side of [board, page]) {
-      await side.locator(".hl > .lede").evaluate((el: HTMLElement) => {
-        el.style.textRendering = "geometricPrecision";
-      });
-    }
-  }
-  await board.evaluate(() => document.fonts.ready.then(() => {}));
-
-  // The frame is transparent, so check its spacing even where the screenshot masks the tabs and form fields.
-  const frame = (side: Page) =>
-    side.locator(".tabs.flt").evaluate((el) => {
-      const style = getComputedStyle(el);
-      const box = el.getBoundingClientRect();
-      const lede = document.querySelector(".hl > .lede")?.getBoundingClientRect();
-      return {
-        x: box.x,
-        ledeGap: lede && box.y - lede.bottom,
-        display: style.display,
-        gap: style.gap,
-        padding: style.padding,
-        margin: style.margin,
-        shadow: style.boxShadow,
-      };
-    });
-  expect(await frame(page)).toEqual(await frame(board));
-}
-
 // Every board region's text in both languages, by the Chinese: the English reference of a page is its Chinese board with
 // each text the regions carry replaced by its translation (packages/boards, generated with the regions).
 async function regionTranslations(board: string) {
@@ -434,11 +399,61 @@ function inYuan(value: unknown) {
   }
 }
 
-// The overview board compares the month's spend with the same days of last month (「比 9 月同期 +23%」): the scene's
-// account spent as much last month, less the board's 23%.
-function lastMonthIn(state: unknown) {
-  withLastMonth(state as MockState, 23);
-  inYuan(state);
+const usageAccount: NonNullable<DesignScene["account"]> = (state, board) =>
+  boardUsage(state as MockState, board as Page, demoTime);
+
+// What a console page's scene puts into the mocked API before the page opens: the board's own demo data where an adapter
+// reads it (design-console-data.ts), and otherwise the scene's account in yuan.
+const consoleAccounts: Record<string, NonNullable<DesignScene["account"]>> = {
+  bill: (state, board) => boardRunway(state as MockState, board as Page, demoTime),
+  calls: (state, board) => boardCalls(state as MockState, board as Page, demoTime),
+  overview: usageAccount,
+  usage: usageAccount,
+  keys: async (state, board) => {
+    await boardKeys(state as MockState, board as Page, demoTime);
+  },
+  preferences: async (_state, board, page) => {
+    const rows = (board as Page).locator(".p-prefs .qrow");
+    const theme = await rows
+      .first()
+      .locator("button")
+      .evaluateAll((buttons) => ["system", "light", "dark"][buttons.findIndex((b) => b.classList.contains("on"))]);
+    const icons = await rows
+      .nth(3)
+      .locator("button")
+      .evaluate((b) => b.classList.contains("on"));
+    await page?.addInitScript(
+      ({ theme, icons }) => {
+        if (theme) localStorage.setItem("axiom.theme", theme);
+        localStorage.setItem("axiom.console.pathIcons", icons ? "on" : "off");
+      },
+      { theme, icons },
+    );
+  },
+  notifications: async (state, board) => {
+    await boardNotifications(state as MockState, board as Page);
+  },
+  security: async (state, board) => {
+    await boardSessions(state as MockState, board as Page, demoTime);
+  },
+  settings: async (state, board) => {
+    await boardProfile(state as MockState, board as Page);
+  },
+  byok: async (state, board) => {
+    await boardProviderKeys(state as MockState, board as Page);
+  },
+  route: async (state, board) => {
+    await boardFailover(state as MockState, board as Page);
+    await boardRoutingPresets(state as MockState, board as Page);
+  },
+};
+
+function consoleAccount(name: string): NonNullable<DesignScene["account"]> {
+  return async (state, board, page) => {
+    await consoleAccounts[name]?.(state, board, page);
+    inYuan(state);
+    if (board) await boardBalance(state as MockState, board);
+  };
 }
 
 // The console's pages, each in both languages: [name, the e2e scene, the board's page]. The English scene is the
@@ -454,6 +469,7 @@ const consolePages: DesignScene[] = [
   ["calls", "calls", "logs"],
   ["settings", "settings", "profile"],
   ["security", "security", "security"],
+  ["preferences", "preferences", "prefs"],
   ["notifications", "notifications", "notify"],
 ].flatMap(([name, scene, page]) =>
   (["zh", "en"] as const)
@@ -474,16 +490,40 @@ const consolePages: DesignScene[] = [
       // both sides in grayscale, as the page's layers and the board's do not get the same subpixel text (the phone's
       // mark); Chinese also unhinted and in the console's faces, as the request presets' scene is
       textRasterization: language === "zh" ? ("unhinted" as const) : ("grayscale" as const),
-      account: name === "overview" ? lastMonthIn : inYuan,
+      account: consoleAccount(name as string),
       prepareComparison: language === "en" ? prepareConsoleEnglish : consoleFaces,
     })),
 );
+
+// The models pages come one per width, in Chinese, with the system's scheme a prop; the page the board opens at (`start`)
+// and whether a member is signed in are props of the board too. The three boards draw the same pages in the same
+// markup, so one scene serves a page at each width.
+const modelBoards = (start: string, signin: "没登录" | "已登录") => ({
+  1440: { file: "ModelPageDesk.dc.html", height: 900, props: { start, signin } },
+  820: { file: "ModelPageTablet.dc.html", height: 1180, props: { start, signin } },
+  390: { file: "ModelPagePhone.dc.html", height: 844, props: { start, signin } },
+});
+const modelPageScenes: DesignScene[] = [
+  ["site models", "models", "模型列表", "没登录"],
+  ["site model", "model", "模型详情", "没登录"],
+  ["site models signed-in", "models-signed-in", "模型列表", "已登录"],
+].map(([name, scene, start, signin]) => ({
+  name: name as string,
+  suite: siteSuite,
+  scene: scene as string,
+  fonts: "site/models",
+  boards: modelBoards(start as string, signin as "没登录" | "已登录"),
+  schemes: { light: { theme: "浅色" }, dark: { theme: "深色" } },
+  textRasterization: "unhinted" as const,
+  prepareComparison: siteFaces,
+}));
 
 export const designScenes: DesignScene[] = [
   // The shell on its own: the page inside it is ruled out here and compared in the page's scene. 820px is the tablet
   // board, the wide board's markup with its sidebar folded.
   {
     name: "console shell",
+    account: consoleAccount("shell"),
     suite: consoleSuite,
     scene: "overview",
     fonts: "console",
@@ -557,17 +597,6 @@ export const designScenes: DesignScene[] = [
       await screenAt(sec, name)(board, page);
     },
   })),
-  {
-    name: "site models",
-    suite: siteSuite,
-    scene: "models",
-    fonts: "site/models",
-    boards: {
-      1440: { file: "Models.dc.html", height: 900 },
-      390: { file: "ModelsPhone.dc.html", height: 844 },
-    },
-    schemes: consoleSchemes,
-    languages: ["zh", "en"],
-    prepareComparison: prepareModelsComparison,
-  },
+  ...modelPageScenes,
+  ...adminDesignScenes,
 ];

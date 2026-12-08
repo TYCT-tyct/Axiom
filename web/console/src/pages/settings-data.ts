@@ -10,7 +10,7 @@ import { billingPreferenceChoice, billingPreferenceChoices } from "../billing-pr
 import { timeZones } from "../display-preferences";
 import { billingPreferenceQuery } from "../queries";
 import { ask, type Warm } from "../warm";
-import { type ThemeChoice, useBoardInputs } from "./account-board";
+import { useBoardInputs } from "./account-board";
 import "../locales/lazy/settings";
 
 export type DisplayNameState = {
@@ -74,6 +74,13 @@ export function initialGlyph(name: string, email: string): { glyph: string; titl
 type ProfileRows = Parameters<typeof DesktopProfile>[0]["rows"]["rows0"];
 type SessionCardRows = Parameters<typeof DesktopSecurity>[0]["rows"]["sessions0"];
 
+function profileInput(field: "name" | "email", label: string, value: string, hint: string | null): ProfileRows[number] {
+  const row = { key: field === "name" ? field : `email:${value}`, f0: "qrow", f1: "qrl", f2: label };
+  return hint
+    ? { ...row, kind: "2", f3: hint, f4: "qrc", f5: "qin", f6: field, f7: value, f8: label }
+    : { ...row, kind: "1", f3: "qrc", f4: "qin", f5: field, f6: value, f7: label };
+}
+
 export function buildProfileRows(opts: {
   t: TFunction;
   name: string;
@@ -84,9 +91,7 @@ export function buildProfileRows(opts: {
   formatDate: (date: Date) => string;
 }): ProfileRows {
   const { glyph, title } = initialGlyph(opts.name, opts.email);
-  const nameHint = opts.nameAvailable
-    ? (opts.nameFeedback ?? opts.t("settings.profile.nameHint"))
-    : opts.t("settings.profile.nameUnavailable");
+  const nameHint = opts.nameAvailable ? opts.nameFeedback : opts.t("settings.profile.nameUnavailable");
   return [
     {
       key: "avatar",
@@ -100,32 +105,8 @@ export function buildProfileRows(opts: {
       f6: title,
       f7: glyph,
     },
-    {
-      key: "name",
-      kind: "2",
-      f0: "qrow",
-      f1: "qrl",
-      f2: opts.t("settings.profile.name"),
-      f3: nameHint,
-      f4: "qrc",
-      f5: "qin",
-      f6: "name",
-      f7: opts.name,
-      f8: opts.t("settings.profile.name"),
-    },
-    {
-      key: `email:${opts.email}`,
-      kind: "2",
-      f0: "qrow",
-      f1: "qrl",
-      f2: opts.t("settings.profile.email"),
-      f3: opts.t("settings.profile.emailHint"),
-      f4: "qrc",
-      f5: "qin",
-      f6: "email",
-      f7: opts.email,
-      f8: opts.t("settings.profile.email"),
-    },
+    profileInput("name", opts.t("settings.profile.name"), opts.name, nameHint),
+    profileInput("email", opts.t("settings.profile.email"), opts.email, opts.t("settings.profile.emailHint")),
     ...(opts.registeredAt
       ? [
           {
@@ -158,7 +139,7 @@ export function buildProfileActionRows(opts: {
       kind: "1",
       f0: "qses",
       f1: opts.t("settings.profile.nameSaveAction"),
-      f2: opts.nameFeedback ?? opts.t("settings.profile.actionsNameHint"),
+      f2: opts.nameFeedback ?? opts.t("settings.profile.nameHint"),
       f3: "button",
       f4: "btn sec sm ",
       f5: opts.t("settings.save"),
@@ -177,29 +158,6 @@ export function buildProfileActionRows(opts: {
   return rows;
 }
 
-// buildChoiceRows is the rows of a card that picks one of a few choices kept in this browser: the chosen one shows a tag,
-// the others a button.
-export function buildChoiceRows(
-  t: TFunction,
-  choices: readonly { key: string; label: string; hint: string }[],
-  active: string,
-): SessionCardRows {
-  return choices.map(({ key, label, hint }) =>
-    key === active
-      ? { key, kind: "0", f0: "qses", f1: label, f2: hint, f3: "qtag ok", f4: t("settings.appearance.current") }
-      : {
-          key,
-          kind: "1",
-          f0: "qses",
-          f1: label,
-          f2: hint,
-          f3: "button",
-          f4: "btn sec sm ",
-          f5: t("settings.appearance.select"),
-        },
-  );
-}
-
 // zoneChoices is the system's zone first, then the zones the settings offer, each with the time it is there now.
 export function zoneChoices(t: TFunction, language: string, now: Date) {
   const at = (zone: string) =>
@@ -212,28 +170,9 @@ export function zoneChoices(t: TFunction, language: string, now: Date) {
     }).format(now);
   const system = new Intl.DateTimeFormat().resolvedOptions().timeZone;
   return [
-    { key: "", label: t("settings.appearance.zoneSystem", { zone: system }), hint: at("") },
-    ...timeZones.map((zone) => ({ key: zone, label: zone, hint: at(zone) })),
+    { key: "", label: `${t("settings.appearance.zoneSystem", { zone: system })} · ${at("")}` },
+    ...timeZones.map((zone) => ({ key: zone, label: `${zone} · ${at(zone)}` })),
   ];
-}
-
-export function buildThemeRows(t: TFunction, active: ThemeChoice): SessionCardRows {
-  return (["system", "light", "dark"] as const).map((theme) => {
-    const label = t(`settings.appearance.${theme}`);
-    const hint = t(`settings.appearance.${theme}Hint`);
-    return theme === active
-      ? { key: theme, kind: "0", f0: "qses", f1: label, f2: hint, f3: "qtag ok", f4: t("settings.appearance.current") }
-      : {
-          key: theme,
-          kind: "1",
-          f0: "qses",
-          f1: label,
-          f2: hint,
-          f3: "button",
-          f4: "btn sec sm ",
-          f5: t("settings.appearance.select"),
-        };
-  });
 }
 
 export function buildBillingRows(t: TFunction, data: Schemas["BillingPreference"]): SessionCardRows {

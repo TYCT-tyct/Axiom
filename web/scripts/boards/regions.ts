@@ -35,7 +35,10 @@ function change(original: Element, { tag, set = {}, unless }: Change, state: Ret
   if (tag === "link") state.links.add(original);
   const element = tag && tag !== "link" ? retag(original, tag) : original;
   if (unless) state.unless.set(element, unless);
-  for (const [name, value] of Object.entries(set)) element.setAttribute(name, value);
+  for (const [name, value] of Object.entries(set)) {
+    if (value === null) element.removeAttribute(name);
+    else element.setAttribute(name, value);
+  }
 }
 
 function edit(roots: Element[], state: ReturnType<typeof emitter>) {

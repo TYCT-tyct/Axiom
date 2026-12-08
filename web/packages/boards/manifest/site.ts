@@ -1,3 +1,4 @@
+import { type NavGroup, navGroups, navPath } from "../../ui/src/site-nav.ts";
 import type { Region } from "../regions.ts";
 
 // The website's frame and first screen (#747 S1), in the wide layout (Site) and the narrow one (SitePhone, whose markup
@@ -29,7 +30,6 @@ const siteEnglish: Record<string, string> = {
   m4144869c18: "Search languages",
   m9937e365aa: "简体中文",
   mcaf724c6bd: "Sign up and get an API key",
-  m980e5e70bd: "Sign in and get an API key",
   m2e2a3b1e5d: "One key for every model",
   m0d0cee5072: "Every route is tested. You pay for the route that served you.",
   m854975fac5: "On this page",
@@ -58,17 +58,16 @@ const menuLinks = (board: string) =>
   );
 // The phone's sheet folds the models and the rankings open in place (topbar design 「手机菜单」); the count of the
 // published models stands beside 全部模型.
-const folds = (board: string): Pick<Region, "classes" | "elements" | "text"> =>
-  board === "Site"
-    ? {}
-    : {
-        classes: { foldModels: ["on"], foldRankings: ["on"] },
-        elements: {
-          ".shl .hsx[data-fold=models]": { set: { "aria-expanded": "{{foldModelsOpen}}" } },
-          ".shl .hsx[data-fold=rankings]": { set: { "aria-expanded": "{{foldRankingsOpen}}" } },
-        },
-        text: { modelsCount: '.shl a[href="/models"] > em' },
-      };
+const sheetGroup = (group: NavGroup, button: string, hole: string) => {
+  const panel = `${button} + .hsxb`;
+  return {
+    [button]: { set: { class: `big hsx {{${hole}}}`, "data-fold": group, "aria-expanded": `{{${hole}Open}}` } },
+    [panel]: { set: { class: `hsxb {{${hole}}}` } },
+    ...Object.fromEntries(
+      navGroups[group].map((page, i) => [`${panel} .hsr2:nth-child(${i + 1})`, { set: { href: navPath[page] } }]),
+    ),
+  };
+};
 // The site's own logo and name go in the brand's places (docs/frontend.md「主题与自由度」): the page fills them, with the
 // board's mark (the Mark region) when the site has no logo or it fails to load.
 const brand = [".bar .brand > *", ".sheet .brand > *", ".isl .im > *"];
@@ -81,7 +80,16 @@ const siteRegions: Region[] = [
       roots: [".tr.site"],
       // the sign-in page and the transition are the console's (S3); the site has two languages; the board's tour is
       // left out: the page does not move the reader on its own
-      omit: [".tr > .lg", ".tr > .fly", ".tr > canvas.ui", ".tr .tour", ...brand, ...otherLanguages],
+      omit: [
+        ".tr > .lg",
+        ".tr > .fly",
+        ".tr > canvas.ui",
+        ".tr .tour",
+        ...brand,
+        ...otherLanguages,
+        // docs/frontend.md:19 keeps the route count empty until the API supplies it.
+        ...(board === "SitePhone" ? [".shl .hsr2:nth-child(2) > em"] : []),
+      ],
       children: ".hs",
       text: {
         search: ".bar .nav.mid .hsr > span",
@@ -90,7 +98,7 @@ const siteRegions: Region[] = [
         language: ".bar .lang [data-i18n]",
         signIn: ".bar .login > span",
         signUp: ".bar .btn.primary > span",
-        ...folds(board).text,
+        ...(board === "SitePhone" ? { modelsCount: '.shl a[href="/models"] > em' } : {}),
       },
       attributes: {
         home: { selector: ".bar .brand", attribute: "href" },
@@ -107,9 +115,18 @@ const siteRegions: Region[] = [
         barCls: ["away"],
         islCls: ["on", "hide", "open"],
         sheetCls: ["on"],
-        ...folds(board).classes,
+        ...(board === "SitePhone" ? { foldModels: ["on"], foldRankings: ["on"] } : {}),
       },
-      elements: folds(board).elements,
+      elements: {
+        "[data-hn=models]": { set: { "data-nav-group": "models" } },
+        "[data-hn=rank]": { set: { "data-nav-group": "rankings" } },
+        ...(board === "SitePhone"
+          ? {
+              ...sheetGroup("models", ".shl > button:first-of-type", "foldModels"),
+              ...sheetGroup("rankings", ".shl > button:nth-of-type(2)", "foldRankings"),
+            }
+          : {}),
+      },
       english: siteEnglish,
     }),
   ),
@@ -119,6 +136,8 @@ const siteRegions: Region[] = [
     roots: [".hs > main"],
     children: "h1 > [data-i18n]",
     // the strip's two names light when the whale or Clawd answers them (whale-egg.js, clawd-cast.js)
+    // docs/frontend.md:162 keeps this link on sign-in even when the language engine refreshes the bar.
+    elements: { ".cta .primary > span": { set: { "data-i18n": null } } },
     states: ["wh-lit", "cw-lit"],
     // Clawd's lit term uses the contrast-checked token (4.5:1 in light, board's #d97757 in dark)
     css: { ".ho .main .fam:not(.under *) > span.cw-lit": "color:var(--clawdT)" },

@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { useFormat } from "@axiom/ui";
+import { ActionButton, Menu } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -14,6 +14,9 @@ import { paymentOrderState, paymentOrderStates } from "./states";
 type Order = AdminSchemas["PaymentOrder"];
 type OrderFilter = "all" | AdminSchemas["PaymentOrderState"];
 
+const commonStates: readonly OrderFilter[] = ["all", "paid", "pending", "refunded"];
+const otherStates = paymentOrderStates.filter((state) => !commonStates.includes(state));
+
 const accountId = /^acct_[0-9a-hjkmnp-tv-z]{26}$/;
 const userId = /^user_[0-9a-hjkmnp-tv-z]{26}$/;
 
@@ -22,8 +25,6 @@ const userId = /^user_[0-9a-hjkmnp-tv-z]{26}$/;
 // carry. A row opens the order as a timeline.
 export function OrdersTab({ siteId }: { siteId: AdminSchemas["SiteId"] }) {
   const { t } = useTranslation();
-  const format = useFormat();
-  const navigate = useNavigate();
   const filters = useSearch({ from: "/app/orders" });
   const [selected, select] = useSelected();
   const [text, setText] = useState(filters.account_id ?? filters.user_id ?? "");
@@ -43,26 +44,15 @@ export function OrdersTab({ siteId }: { siteId: AdminSchemas["SiteId"] }) {
   const exact = accountId.test(word) || userId.test(word);
   const rows = loaded.filter((order) => exact || !word || matches(order, word.toLowerCase()));
   const open = loaded.find((order) => order.id === selected);
+  const status = useStatusFilter();
   return (
     <>
       <ListTable<Order, OrderFilter>
         label={t("orders.tabs.orders")}
         unit={t("orders.unit")}
         search={{ label: t("orders.search"), value: text, onChange: setText }}
-        filter={{
-          label: t("orders.filters.state"),
-          value: state ?? "all",
-          options: [
-            { value: "all", label: t("orders.filters.stateAny") },
-            ...paymentOrderStates.map((value) => ({ value, label: t(`orders.state.${value}`) })),
-          ],
-          onChange: (value) =>
-            void navigate({
-              to: "/orders",
-              search: { ...filters, state: paymentOrderState(value), selected: undefined },
-              replace: true,
-            }),
-        }}
+        filter={status.filter}
+        toolbarEnd={status.menu}
         query={query}
         rows={rows}
         loaded={loaded.length}
@@ -71,7 +61,7 @@ export function OrdersTab({ siteId }: { siteId: AdminSchemas["SiteId"] }) {
         onOpen={(order) => order.id && select(order.id)}
         narrowed={Boolean(word || state)}
         empty={{ title: t("orders.empty.title"), body: t("orders.empty.body") }}
-        columns={ordersColumns(t, format)}
+        columns={ordersColumns(t)}
       />
       {open ? (
         <OrderDrawer order={open} keys={rows.flatMap((order) => (order.id ? [order.id] : []))} select={select} />
@@ -85,3 +75,44 @@ const matches = (order: Order, word: string) =>
   [order.id, order.trade_no, order.account_id, order.merchant_name, order.method].some((value) =>
     value?.toLowerCase().includes(word),
   );
+
+function useStatusFilter() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const filters = useSearch({ from: "/app/orders" });
+  const state = paymentOrderState(filters.state);
+  const changeState = (value: OrderFilter) =>
+    void navigate({
+      to: "/orders",
+      search: { ...filters, state: paymentOrderState(value), selected: undefined },
+      replace: true,
+    });
+  const label = (value: OrderFilter) => (value === "all" ? t("orders.cash.filters.all") : t(`orders.state.${value}`));
+  const common = commonStates.includes(state ?? "all");
+  return {
+    filter: {
+      label: t("orders.filters.state"),
+      value: state ?? ("all" as const),
+      options: (common || !state ? commonStates : [...commonStates, state]).map((value) => ({
+        value,
+        label: label(value),
+      })),
+      onChange: changeState,
+    },
+    menu: (
+      <Menu
+        label={t("orders.filters.more")}
+        trigger={(props) => (
+          <ActionButton {...props} size="sm">
+            {t("orders.filters.more")}
+          </ActionButton>
+        )}
+        items={otherStates.map((value) => ({
+          label: label(value),
+          checked: value === state,
+          onSelect: () => changeState(value),
+        }))}
+      />
+    ),
+  };
+}

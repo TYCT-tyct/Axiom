@@ -26,7 +26,7 @@ export { BoardTable } from "./components/board-table";
 export { BrandSwatch } from "./components/brand-swatch";
 export { ButtonRow } from "./components/button-row";
 export { Card } from "./components/card";
-export { BarChart, LineChart, SeriesHeads } from "./components/chart";
+export { BarChart, ChartLegend, LineChart, SeriesHeads } from "./components/chart";
 export { ChipField } from "./components/chip-field";
 export { CodeBlock } from "./components/code-block";
 export {
@@ -48,13 +48,13 @@ export { CopyButton } from "./components/copy-button";
 export { DataTable } from "./components/data-table";
 export { Delta } from "./components/delta";
 export { Dialog, type PanelSteps, SidePanel } from "./components/dialog";
+export { DialogField, DialogFold } from "./components/dialog-field";
 export { type DiffRow, DiffRows } from "./components/diff-rows";
 export { Disclosure } from "./components/disclosure";
 export { DiscoverRow, DiscoverTop } from "./components/discover-board";
 export { DocumentText, type TextBlock } from "./components/document-text";
 export {
   DrawerFacts,
-  DrawerSection,
   Figure,
   QuotaMeter,
   SideBySide,
@@ -62,7 +62,6 @@ export {
   type TallyRow,
   Tick,
 } from "./components/drawer-parts";
-export { Facts } from "./components/facts";
 export { Field, Select, TextArea } from "./components/field";
 export { Fieldset } from "./components/fieldset";
 export { type Filter, FilterBar, filterDefaults } from "./components/filter-bar";
@@ -71,6 +70,7 @@ export { Glyph, type GlyphName } from "./components/glyph";
 export { Icon } from "./components/icon";
 export { Id, IdText } from "./components/id";
 export { ImageBox } from "./components/image-box";
+export { Initial } from "./components/initial";
 export { InlineError } from "./components/inline-error";
 export { type Ask, LanguagePanel, LanguageSelect } from "./components/language-list";
 export { LanguageToast } from "./components/language-toast";
@@ -78,11 +78,13 @@ export { Cluster, Grid, Stack } from "./components/layout";
 export { LinkButton } from "./components/link-button";
 export { List, ListItem } from "./components/list";
 export { ListDetail } from "./components/list-detail";
+export { ListTime, useListTime } from "./components/list-time";
 export { LoadMore } from "./components/load-more";
 export { Logo } from "./components/logo";
 export { Menu } from "./components/menu";
-export { Metric } from "./components/metric";
+export { Metric, MetricBar } from "./components/metric";
 export { MetricStrip, type StripItem } from "./components/metric-strip";
+export { ModelMark } from "./components/model-mark";
 export {
   ModelCatalog,
   ModelFilterForm,
@@ -106,21 +108,21 @@ export {
   Uptime,
 } from "./components/models-board";
 export { Mono } from "./components/mono";
+export { Named } from "./components/named";
 export { NavFold, NavIcon, NavMenus, NavPanel, NavRows, useNavMenu } from "./components/nav-menus";
 export { Note } from "./components/note";
 export { Notice } from "./components/notice";
 export { NoticeActions, NoticeList, NoticeNote, NoticeRow } from "./components/notice-row";
 export { NumberField } from "./components/number-field";
+export { OrderChips } from "./components/order-chips";
 export { PaceBar } from "./components/pace-bar";
-export { PageBody } from "./components/page-body";
 export { PageFrame } from "./components/page-frame";
 export { PageHead } from "./components/page-head";
 export { type PageTab, PageTabs } from "./components/page-tabs";
 export { usePageTitle } from "./components/page-title";
 export { Panel } from "./components/panel";
 export { Popover } from "./components/popover";
-export { Globe, SeaIcon, strokeFor24 } from "./components/pref-icons";
-export { PresetGroup, PresetRecommended } from "./components/preset-group";
+export { Globe, LookIcon, SeaIcon, strokeFor24 } from "./components/pref-icons";
 export { QrMatrix } from "./components/qr-matrix";
 export { ReasonPicks } from "./components/reason-picks";
 export { RingChart, type RingPart } from "./components/ring-chart";
@@ -141,7 +143,6 @@ export {
   RailNote,
   RailSection,
   RailTocItem,
-  SettingsFrame,
 } from "./components/settings-rail";
 export { shared } from "./components/shared";
 export { Loading, placeholderText } from "./components/skeleton";
@@ -159,8 +160,7 @@ export { StatusDot, successTone } from "./components/status-dot";
 export { StepList } from "./components/step-list";
 export { Switch } from "./components/switch";
 export { SwitchLine } from "./components/switch-line";
-export { Table, Td, Th } from "./components/table";
-export { TableToolbar } from "./components/table-toolbar";
+export { Table, TableDesign, Td, Th } from "./components/table";
 // Badge is the name pages were written with for a Tag (#747).
 export { Reminder, Tag as Badge, Tag } from "./components/tag";
 export { Text } from "./components/text";
@@ -170,8 +170,10 @@ export { Timeline, type TimelineStep } from "./components/timeline";
 export { Toast } from "./components/toast";
 export { Tooltip } from "./components/tooltip";
 export { TrendChart } from "./components/trend-chart";
+export { TrendFigure } from "./components/trend-figure";
 export { UnsavedBar } from "./components/unsaved-bar";
 export { LoadingSlot } from "./components/use-loading-timing";
+export { externalLink } from "./external-link";
 export { moneyInput, parseMoney, setViewerTimeZone, useFormat } from "./format";
 export { type CommonMessages, chooseLanguage, type Language, languageNames, locales, type Messages } from "./i18n";
 export { type GuideClient, type GuideProtocol, keyGuide } from "./key-guide";

@@ -3,7 +3,7 @@ import { mockConsole, signedInAs } from "./console-api.ts";
 import { knownPassword } from "./mock-auth.ts";
 
 test.describe("settings page (#747 C6)", () => {
-  test("edits display name, switches theme and language immediately and keeps them on reload", async ({ page }) => {
+  test("edits the display name and keeps it on reload", async ({ page }) => {
     const state = await mockConsole(page);
     signedInAs(state);
     await page.goto("/console/settings");
@@ -17,38 +17,47 @@ test.describe("settings page (#747 C6)", () => {
     await expect(page.getByText("名字已保存。").first()).toBeVisible();
     expect(state.displayName).toBe("陈安");
 
+    await page.reload();
+    await expect(page.getByLabel("名字")).toHaveValue("陈安");
+  });
+
+  // Appearance and language are the account level's fourth page, reached from the sidebar entry the board draws.
+  test("switches theme and language immediately on its own page and keeps them on reload", async ({ page }) => {
+    const state = await mockConsole(page);
+    signedInAs(state);
+    await page.goto("/console/settings");
+    await page.getByRole("link", { name: "外观和语言" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "外观和语言" })).toBeVisible();
+
     // Appearance: dark theme applies immediately and persists across reload.
-    const darkRow = page.locator(".qses", { hasText: "深色" });
-    await darkRow.getByRole("button", { name: "切换" }).click();
+    await page.getByRole("radiogroup", { name: "外观" }).getByText("深色").click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
     // Language: one select opening the language list; English updates headings immediately and persists across reload.
     await page.getByRole("button", { name: "选择语言，现在是简体中文" }).click();
     await page.getByRole("option", { name: /^English/ }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Appearance and language" })).toBeVisible();
 
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
-    await expect(page.getByLabel("Name")).toHaveValue("陈安");
+    await expect(page.getByRole("heading", { level: 1, name: "Appearance and language" })).toBeVisible();
   });
 
-  // The language card is the page's own among the board's cards: at every width it lines up with the cards around it.
-  for (const width of [360, 640, 768, 819, 820, 1440]) {
-    test(`the language card lines up with the theme card at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      const state = await mockConsole(page);
-      signedInAs(state);
-      await page.goto("/console/settings");
-      const edges = async (name: RegExp) => {
-        const card = page.locator(".qcard").filter({ hasText: name }).first();
-        const box = await card.boundingBox();
-        return box ? [Math.round(box.x), Math.round(box.x + box.width)] : null;
-      };
-      await expect(page.getByRole("button", { name: /^选择语言/ })).toBeVisible();
-      expect(await edges(/^语言/)).toEqual(await edges(/跟随系统/));
-    });
-  }
+  test("keeps the time zone, table density and path icons in this browser", async ({ page }) => {
+    const state = await mockConsole(page);
+    signedInAs(state);
+    await page.goto("/console/preferences");
+    await page.getByLabel("时区").selectOption("Asia/Tokyo");
+    await page.getByRole("radiogroup", { name: "表格密度" }).getByText("紧凑").click();
+    await page.getByRole("switch", { name: "顶栏路径显示图标" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
+    await expect(page.locator("html")).toHaveAttribute("data-path-icons", "off");
+
+    await page.reload();
+    await expect(page.getByLabel("时区")).toHaveValue("Asia/Tokyo");
+    await expect(page.getByRole("radio", { name: "紧凑" })).toBeChecked();
+    await expect(page.getByRole("switch", { name: "顶栏路径显示图标" })).toHaveAttribute("aria-checked", "false");
+  });
 
   test("requests an email change and confirms it from URL hash", async ({ page }) => {
     const state = await mockConsole(page);

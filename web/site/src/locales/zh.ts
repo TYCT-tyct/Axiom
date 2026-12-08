@@ -177,7 +177,6 @@ export default {
     },
     steps: {
       // after the screen's lede: what the demonstration shows is the board's, not an account's
-      sample: "演示中的 Key、耗时和金额是示例数据。",
       noKey: "还没有Key",
       creating: "创建中",
       created: "已创建",
@@ -192,7 +191,6 @@ export default {
       ok: "OK",
     },
     trust: {
-      sample: "演示中的价格、账单和额度是示例数据。",
       // who is not charged is the billing rule's (docs/domains/billing.md「免单规则」)
       ledgerNote:
         "模型、线路、token、金额一条一条记下，能按Key筛选，能导出CSV。没有内容交到你手里就失败的请求，不收模型用量。",
@@ -260,7 +258,7 @@ export default {
     showTop: "只看前 {{count}} 个",
     foot: "页面上的数字有误，或者有地方看不懂？",
     tell: "告诉我们",
-    copyright: "© 2026 Axiom",
+    copyright: "© 2026 Axiom · 本站中文使用了 MiSans 字体",
     line: {
       title: "线路",
       lede: "共 {{count}} 条线路。同一个模型会走其中几条，出错自动换下一条。",

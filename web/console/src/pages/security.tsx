@@ -346,7 +346,7 @@ function useSessionsControls(onBanner: (message: string) => void, closeConfirm: 
   return {
     query,
     otherCount,
-    formatDateTime: format.dateTime,
+    formatDateTime: format.shortDateTime,
     busy: revokeOne.isPending || revokeAll.isPending,
     actionError: revokeOne.error ?? revokeAll.error,
     revokeAll,

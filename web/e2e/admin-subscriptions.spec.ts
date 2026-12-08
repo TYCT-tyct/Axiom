@@ -68,6 +68,35 @@ test.describe("subscription plans", () => {
     await expect(page.getByText("$35.00")).toBeVisible();
   });
 
+  test("a plan's 在售 switch takes it off sale with a reason and keeps the rest of the plan", async ({ page }) => {
+    const state = await mockAdmin(page);
+    signedInAs(state, "mfa");
+    await page.goto("/subscriptions/plans");
+    const pro = subscriptionsOf(state).plans.find((plan) => plan.name === "Pro Monthly");
+    if (!pro) throw new Error("expected Pro Monthly in mock store");
+    const before = { ...pro };
+    const toggle = page.getByRole("switch", { name: "Pro Monthly 在售" });
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+
+    await toggle.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("停售 Pro Monthly");
+    const write = page.waitForRequest((request) => request.method() === "PUT" && request.url().includes(pro.id));
+    await dialog.getByLabel(words("change.reasonRequired")).fill("retire the monthly plan");
+    await dialog.locator("button[type=submit]").click();
+    const body = (await write).postDataJSON();
+    expect(body).toEqual({
+      name: before.name,
+      price: before.price,
+      quota: before.quota,
+      window_seconds: before.window_seconds,
+      term_seconds: before.term_seconds,
+      active: false,
+      rev: before.rev,
+      reason: "retire the monthly plan",
+    });
+  });
+
   test("shows empty state and hides write controls without pricing.manage", async ({ page }) => {
     const state = await mockAdmin(page, "empty");
     state.permissions = ["pricing.view"];

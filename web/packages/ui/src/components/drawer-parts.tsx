@@ -16,20 +16,6 @@ export function Figure({ value, caption }: { value: ReactNode; caption?: ReactNo
   );
 }
 
-// DrawerSection is a titled part of a drawer, with something small beside the title (adsec): a link, a count, a tag.
-// Parts are 24px apart; the first sits close under the drawer's head.
-export function DrawerSection({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <section className={s.section}>
-      <header className={s.sectionHead}>
-        <h3 className={s.sectionTitle}>{title}</h3>
-        {aside}
-      </header>
-      {children}
-    </section>
-  );
-}
-
 // DrawerFacts is what is known about the thing, label and value on a line with a hairline between lines (adfs), flat on
 // the drawer rather than in a card, so it sits in a drawer without nesting one box in another, which Facts would. A value may be as long as the contract allows, so it wraps anywhere. Rows are told
 // apart by their label, or by a key when two share one (two subscriptions to the same plan).

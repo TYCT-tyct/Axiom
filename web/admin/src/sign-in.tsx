@@ -1,9 +1,11 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
-import { ActionButton, Cluster, Field, SettingRow, StatusDot } from "@axiom/ui";
+import { SettingRow } from "@axiom/boards/ds";
+import { ActionButton, Cluster, Field, StatusDot } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "./change";
+import { Code } from "./parts";
 import { SettingsCard } from "./setting-rows";
 
 type Provider = AdminSchemas["SiteOAuthProvider"];
@@ -20,6 +22,7 @@ export function Providers({ siteId, providers }: { siteId: AdminSchemas["SiteId"
         scope="site"
         title={t("settings.pages.signIn.providers")}
         lede={t("settings.pages.signIn.providersLede")}
+        items={providers.length}
       >
         {providers.map((entry) => (
           <ProviderLine
@@ -54,17 +57,26 @@ function ProviderLine({
     <SettingRow
       title={t(`settings.signIn.providers.${provider.provider}`)}
       detail={
-        <StatusDot tone={provider.configured ? "ok" : "neutral"}>
-          {provider.configured ? provider.client_id : t("settings.signIn.providerOff")}
-        </StatusDot>
+        provider.configured ? (
+          <>
+            {t("settings.signIn.clientIdLine")} <Code>{provider.client_id}</Code>
+          </>
+        ) : (
+          t("settings.signIn.providerOff")
+        )
       }
     >
       <Cluster>
+        {provider.configured ? (
+          <StatusDot tone="ok" small>
+            {t("settings.signIn.providerOn")}
+          </StatusDot>
+        ) : null}
         <ActionButton size="sm" onClick={onEdit}>
           {provider.configured ? t("settings.signIn.providerEdit") : t("settings.signIn.providerConfigure")}
         </ActionButton>
         {provider.configured ? (
-          <ActionButton size="sm" onClick={onRemove}>
+          <ActionButton size="sm" variant="gho" onClick={onRemove}>
             {t("settings.signIn.providerRemove")}
           </ActionButton>
         ) : null}

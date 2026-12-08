@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { uuid } from "./admin-data.ts";
-import { close, dialog, done, open, send } from "./admin-page.ts";
+import { close, dialog, done, open, reviewButton, send } from "./admin-page.ts";
 import { apps } from "./apps.ts";
 import { freeze } from "./design/stage.ts";
 import { words, zhText } from "./words.ts";
@@ -65,33 +65,44 @@ test("exchange rates use exact terms and the current version and expose immutabl
   await send(page, "set the first EUR conversion");
   await expect(done(page)).toBeVisible();
   await close(page);
-  await expect(page.getByText("EUR / USD", { exact: true })).toBeVisible();
+  await expect(page.getByText("EUR → USD", { exact: true })).toBeVisible();
+  await expect(page.getByText("1.1000", { exact: true })).toBeVisible();
   if (process.env.AXIOM_ADMIN_SHOTS) {
     await freeze(page);
     await page.screenshot({ path: `${process.env.AXIOM_ADMIN_SHOTS}/exchange-rates.png` });
   }
 });
 
-test("selling policy saves an explicit zero fee and keeps read-only sessions read-only", async ({ page }) => {
+test("selling policy saves an explicit zero fee in place and keeps read-only sessions read-only", async ({ page }) => {
   const state = await open(page, "/pricing?tab=policy");
-  await page.getByRole("button", { name: words("pricePolicy.edit") }).click();
-  await dialog(page).locator("[name=byok_fee_bps]").fill("0");
+  // The rows hold the policy as percentages (the mock's 0.1 and 0.5 ratios, its 500 basis points).
+  const fee = page.getByLabel(words("setting.pricing.byok"));
+  await expect(page.getByLabel(words("setting.pricing.change"))).toHaveValue("10");
+  await expect(fee).toHaveValue("5");
+  await fee.fill("0");
+  await reviewButton(page).click();
+  const write = page.waitForRequest(
+    (request) => request.method() === "PUT" && request.url().endsWith("/pricing/policy"),
+  );
   await send(page, "zero fee during the launch");
-  await expect(done(page)).toBeVisible();
-  await close(page);
-  const policy = page.getByRole("region", { name: words("pricePolicy.title") });
-  await expect(policy.getByText("0%", { exact: true })).toBeVisible();
+  expect((await write).postDataJSON()).toMatchObject({
+    floor_multiplier: "1",
+    change_ratio: "0.1",
+    max_increase_ratio: "0.5",
+    byok_fee_bps: 0,
+  });
+  await expect(page.getByText(words("drafts.submitted_one"))).toBeVisible();
+  await expect(fee).toHaveValue("0");
   expect(state.log).toContain("PUT /pricing/policy");
 
   if (process.env.AXIOM_ADMIN_SHOTS) {
-    await policy.scrollIntoViewIfNeeded();
     await freeze(page);
     await page.screenshot({ path: `${process.env.AXIOM_ADMIN_SHOTS}/price-policy.png` });
   }
   state.permissions = ["pricing.view"];
   await page.reload();
-  await expect(policy.getByText("0%", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: words("pricePolicy.edit") })).toHaveCount(0);
+  await expect(fee).toHaveValue("0");
+  await expect(fee).toBeDisabled();
   await page.goto("/exchange-rates");
   await expect(page.getByRole("button", { name: words("exchangeRates.history") }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: words("exchangeRates.edit") })).toHaveCount(0);

@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { type SupplierView, supplierQuery } from "../queries";
 import { StatusDialog } from "../suppliers/dialogs";
 import { supplierTone } from "../suppliers/parts";
+import { supplierTypesQuery } from "../suppliers/queries";
 import { SyncNow } from "../suppliers/sync-now";
 import { Lazily } from "../suppliers/tabs";
 import { modeOf } from "../suppliers/upstream";
@@ -58,6 +59,8 @@ function Channel({ detail }: { detail: SupplierView }) {
   const search = useSearch({ from: "/app/suppliers/$supplierId" });
   const { supplier } = detail;
   const relay = modeOf(supplier) === "relay";
+  const types = useQuery(supplierTypesQuery);
+  const system = types.data?.data.find((type) => type.kind === supplier.kind)?.name ?? supplier.kind;
   const own = tabsOf(relay);
   const tab: Tab = own.find((one) => one.key === search.tab)?.key ?? "groups";
   const tabs = useTabs(
@@ -70,7 +73,7 @@ function Channel({ detail }: { detail: SupplierView }) {
     <TabbedPage
       title={supplier.name}
       tag={<StatusDot tone={supplierTone[supplier.status]}>{t(`suppliers.state.${supplier.status}`)}</StatusDot>}
-      lede={`${supplier.kind}　${supplier.origin}`}
+      lede={`${t(`upstream.mode.${modeOf(supplier)}`)}，${system}　${supplier.origin}`}
       label={t("upstream.detail.tabs.label")}
       tabs={tabs}
       actions={<Actions supplier={supplier} />}

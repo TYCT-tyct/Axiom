@@ -1,632 +1,195 @@
-/* The admin board's frame (adShell in admin_core.js, .gbar/.sbar/.otabs from the console board and the .ad rules in
-   admin_style.css). The document scrolls: the bar sticks to the top, the sidebar sticks under it and scrolls itself,
-   the phone's entries stick to the bottom. The root is the board's frame (.ax .fr), where a board dialog mounts its
-   overlay; it clips instead of hiding its overflow, which would make it the scroller the sticky parts stick in. */
-.root {
-  font-family: var(--family-ui);
-  color: var(--t1);
-  background: var(--page);
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
+/* The document owns scrolling and history restoration (docs/frontend.md). */
+.frame,
+.root,
+.panel,
+.main {
   overflow: clip;
 }
+.root {
+  position: relative;
+  height: auto;
+  min-height: 100dvh;
+}
 
-.bar {
+/* Navigation stays within reach while the document scrolls. */
+.bar,
+.sidebar,
+.tabs {
   position: sticky;
+}
+.bar {
   top: 0;
-  z-index: 56;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 56px;
-  padding: 0 16px 0 20px;
   background: var(--page);
 }
+.sidebar {
+  top: 56px;
+  height: calc(100dvh - 56px);
+}
+.tabs {
+  bottom: 0;
+}
 
-.logo {
+/* Phone navigation has no sidebar track and may have fewer tabs after permission filtering. */
+@media (max-width: 599px) {
+  .panel {
+    position: relative;
+  }
+  .tabs {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    height: auto;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
+
+/* More opens a dialog so it uses a button alongside the phone links. */
+.more {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  height: 36px;
-  padding-right: 8px;
-  border-radius: var(--r8);
-  color: var(--t1);
-}
-
-.mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--r6);
-  background: var(--priBg);
-  color: var(--priFg);
-  font-size: var(--fs12);
-  font-weight: 500;
-}
-
-.search {
-  display: flex;
-  flex: 0 1 320px;
-  align-items: center;
-  gap: 10px;
-  height: 34px;
-  margin: 0 auto 0 24px;
-  padding: 0 6px 0 12px;
-  border: 0;
-  border-radius: var(--r8);
-  background: var(--panel);
-  box-shadow: var(--sh1);
-  color: var(--t3);
-  font: inherit;
-  cursor: pointer;
-  transition: box-shadow var(--d-hover) var(--ease-in-water);
-}
-
-.search:hover {
-  --icon-hover: 1;
-  box-shadow: var(--shPop);
-}
-
-.hint,
-.short {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--fs14);
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.short {
-  display: none;
-}
-
-.kbd {
-  composes: code from "./shared.module.css";
-  padding: 0 6px;
-  line-height: 20px;
-  color: var(--t2);
-}
-
-.spacer {
-  flex: 1;
-}
-
-.tools {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.iconButton,
-.avatar {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
+  gap: 3px;
+  min-height: 44px;
   padding: 0;
   border: 0;
-  border-radius: var(--r8);
-  background: none;
-  color: var(--t2);
-  cursor: pointer;
-  transition: var(--tx-colour);
-}
-
-.avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--rPill);
-}
-
-.iconButton:hover,
-.iconButton[aria-expanded="true"] {
-  --icon-hover: 1;
-  background: var(--selected);
-  color: var(--t1);
-}
-
-.search:focus-visible,
-.iconButton:focus-visible,
-.avatar:focus-visible,
-.logo:focus-visible,
-.entry:focus-visible,
-.tab:focus-visible,
-.item:focus-visible,
-.alert:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-/* The bell's mark: there are unresolved alerts. */
-.ping {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--rPill);
-  background: var(--bad);
-  opacity: 0;
-  transform: scale(0.4);
-  transition: var(--tx-appear);
-}
-
-.ping[data-on] {
-  opacity: 1;
-  transform: none;
-}
-
-/* The bar's menus, inside the board's popover panel (.pm). */
-.menu {
-  display: flex;
-  flex-direction: column;
-  min-width: 240px;
-  max-width: calc(100vw - 32px);
-}
-
-.menu[data-wide] {
-  width: 300px;
-}
-
-.menuHead {
-  display: block;
-  padding: 8px 10px 6px;
-  color: var(--t3);
-  font-size: var(--fs12);
-}
-
-.item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: var(--r8);
-  background: none;
-  color: var(--t1);
-  font: inherit;
-  font-size: var(--fs14);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--d-hover) var(--ease-in-water);
-}
-
-.item:hover,
-.alert:hover {
-  --icon-hover: 1;
-  background: var(--hover);
-}
-
-.item svg {
-  color: var(--t2);
-}
-
-.quiet {
-  color: var(--t2);
-}
-
-.rule {
-  display: block;
-  height: var(--bw);
-  margin: 6px -6px;
-  background: var(--line);
-}
-
-.alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-height: 48px;
-  padding: 8px 10px;
-  border-radius: var(--r8);
-  color: var(--t1);
-  transition: background-color var(--d-hover) var(--ease-in-water);
-}
-
-.tone {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-top: 6px;
-  border-radius: var(--rPill);
-  background: var(--warn);
-}
-
-.tone[data-severe] {
-  background: var(--bad);
-}
-
-.alertText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.alertText b {
-  font-size: var(--fs14);
-  font-weight: 500;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-}
-
-.alertText span {
-  color: var(--t2);
-  font-size: var(--fs12);
-  line-height: 16px;
-  overflow-wrap: anywhere;
-}
-
-.none {
-  padding: 8px 10px 12px;
-  color: var(--t2);
-  font-size: var(--fs14);
-}
-
-.who {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-}
-
-.themes {
-  padding: 2px 6px 6px;
-}
-
-/* The sidebar and the page. */
-.body {
-  display: grid;
-  flex: 1 0 auto;
-  grid-template-columns: 240px minmax(0, 1fr);
-  transition: grid-template-columns var(--d-base) var(--ease-tide);
-}
-
-.root[data-rail] .body {
-  grid-template-columns: 68px minmax(0, 1fr);
-}
-
-.sidebar {
-  position: sticky;
-  top: 56px;
-  display: flex;
-  flex-direction: column;
-  height: calc(100dvh - 56px);
-  padding: 4px 12px 12px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  transition: padding var(--d-base) var(--ease-tide);
-}
-
-/* The rail's names show beside it, outside its box: it is short enough not to scroll. */
-.root[data-rail] .sidebar {
-  padding: 4px 14px 12px;
-  overflow: visible;
-}
-
-.nav {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 12px;
-  animation: nav-in var(--d-base) var(--ease-in-water);
-}
-
-@keyframes nav-in {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-}
-
-.main {
-  min-width: 0;
-}
-
-.main:focus {
-  outline: none;
-}
-
-/* A page only fades in, 200ms 入水, with no shift (POLISH.md「换页」): another page is a new element here. Dialogs keep
-   their own entrance. */
-.main > :not(dialog) {
-  animation: page-in var(--d-base) var(--ease-in-water) backwards;
-}
-
-@keyframes page-in {
-  from {
-    opacity: 0;
-  }
-}
-
-.entry {
-  --cut: var(--page);
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 34px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--r8);
   background: none;
   color: var(--t2);
   font: inherit;
-  font-size: var(--fs14);
-  cursor: pointer;
-  transition: var(--tx-colour);
-}
-
-.entry:hover {
-  --icon-hover: 1;
-  --cut: var(--hover);
-  background: var(--hover);
-  color: var(--t1);
-}
-
-.entry[aria-current="page"] {
-  --cut: var(--selected);
-  background: var(--selected);
-  color: var(--t1);
-}
-
-/* In the sidebar the sliding block draws the current entry's background (selection-block.ts). */
-.nav[data-selection] .entry[aria-current="page"] {
-  background: transparent;
-}
-
-.label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: opacity var(--d-base) var(--ease-in-water);
-}
-
-.count {
-  flex: none;
-  min-width: 20px;
-  height: 20px;
-  margin-left: auto;
-  padding: 0 6px;
-  box-sizing: border-box;
-  border-radius: var(--r6);
-  background: var(--selected);
-  color: var(--t1);
   font-size: var(--fs12);
-  line-height: 20px;
-  text-align: center;
-  transition: opacity var(--d-base) var(--ease-in-water);
+  cursor: pointer;
+}
+.more[data-on] {
+  color: var(--t1);
 }
 
-.entry[aria-current="page"] .count {
-  background: var(--line2);
-}
-
+/* Keep the accessible rail count in its hover label and expose it on keyboard focus. */
 .tipCount {
   display: block;
-  opacity: 0.7;
 }
-
-.chevron {
-  display: inline-flex;
-  margin-left: auto;
-  color: var(--t3);
-  transition: transform var(--d-base) var(--ease-tide);
-}
-
-.entry:hover .chevron {
-  transform: translateX(2px);
-}
-
-.foot {
-  margin-top: auto;
-  padding-top: 12px;
-}
-
-.back {
-  color: var(--t2);
-}
-
-.backArrow {
-  display: inline-flex;
-  justify-content: center;
-  width: 20px;
-  transition: transform var(--d-base) var(--ease-tide);
-}
-
-.back:hover .backArrow {
-  transform: translateX(-2px);
-}
-
-.fold {
-  flex: none;
-  width: 100%;
-  margin-top: 12px;
-  text-align: left;
-}
-
-.fold svg {
-  transition: transform var(--d-base) var(--ease-tide);
-}
-
-/* The more sheet's tiles: three to a row. */
-.tile {
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-  height: auto;
-  min-height: 64px;
-  padding: 12px 4px;
-  border-radius: var(--r12);
-  font-size: var(--fs12);
-}
-
-.tile .label {
-  white-space: normal;
-  text-align: center;
-}
-
-.entry.tile .count {
-  position: absolute;
-  top: 6px;
-  left: calc(50% + 8px);
-  min-width: 16px;
-  height: 16px;
-  margin: 0;
-  padding: 0 4px;
-  line-height: 16px;
-}
-
-/* The icon rail: the names become hover labels, a count becomes a cyan dot, a group's name a thin line. */
-.root[data-rail] .label {
-  position: absolute;
-  top: 50%;
-  left: calc(100% + 10px);
-  z-index: 5;
-  padding: 5px 9px;
-  overflow: visible;
-  border-radius: var(--r8);
-  background: var(--priBg);
-  color: var(--priFg);
-  font-size: var(--fs12);
-  line-height: 16px;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-4px, -50%);
-  transition: var(--tx-appear);
-}
-
-.root[data-rail] .entry:hover .label,
-.root[data-rail] .entry:focus-visible .label {
+.root[data-rail] .nav a:focus-visible > span:first-of-type {
   opacity: 1;
   transform: translate(0, -50%);
 }
 
-.root[data-rail] .count {
-  position: absolute;
-  top: 5px;
-  left: 25px;
-  width: 6px;
-  min-width: 0;
-  height: 6px;
-  padding: 0;
-  overflow: hidden;
-  border-radius: var(--rPill);
-  background: var(--accentSolid);
-  color: transparent;
+/* Transparent group names must not intercept clicks beyond the folded rail. */
+.root[data-rail] .nav [class~="adng"] {
+  overflow: clip;
 }
 
-.root[data-rail] .chevron {
-  display: none;
-}
-
-.root[data-rail] .fold svg {
-  transform: scaleX(-1);
-}
-
-/* The phone: its bottom entries over the page, glass like the console's. */
-.tabs {
-  position: sticky;
-  bottom: 0;
-  z-index: 9;
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  background: var(--glass);
-  box-shadow: inset 0 var(--bw) 0 var(--line);
-  backdrop-filter: blur(18px) saturate(1.4);
-}
-
-.tab {
-  --cut: var(--glass);
+/* The product positions its moving selection relative to the live navigation. */
+.nav {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: 52px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r8);
-  background: none;
-  color: var(--t2);
-  font: inherit;
-  font-size: var(--fs12);
-  cursor: pointer;
-  transition: color var(--d-hover) var(--ease-in-water);
+  isolation: isolate;
+}
+.nav[data-selection] a[aria-current="page"] {
+  background: transparent;
 }
 
-.tab[aria-current="page"],
-.tab[data-on] {
-  color: var(--t1);
+/* The product popover measures its live account and alert contents within the viewport. */
+.menu {
+  min-width: min(240px, 100%);
+}
+.menu[data-wide] {
+  width: min(300px, calc(100vw - 48px));
 }
 
-.tabCount {
-  position: absolute;
-  top: 4px;
-  left: calc(50% + 6px);
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  box-sizing: border-box;
-  border-radius: var(--r6);
-  background: var(--t1);
-  color: var(--page);
-  font-size: var(--fs12);
-  font-style: normal;
-  line-height: 16px;
-  text-align: center;
+/* The installed build version is informational. */
+.static {
+  cursor: default;
 }
 
-@media (max-width: 1099px) {
-  .search {
-    flex-basis: 240px;
+/* The preference switch includes the system theme alongside light and dark. */
+.themes {
+  padding: 2px 6px 6px;
+}
+
+@container ov (max-width: 599.98px) {
+  /* The board hides its example button after the count, but product actions have no other phone entry. */
+  .main [class~="adtool"] > [role="status"] + button {
+    display: inline-flex;
   }
+  /* The phone bar repeats the heading visually, while the page heading stays reachable by screen readers. */
+  .main [data-page-head] h1,
+  .main [data-title-only] {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    margin: 0;
+  }
+}
 
-  .hint {
+/* Keep settings drafts mounted as the board drops its desktop side column. */
+@container ov (max-width: 1099.98px) {
+  .main [class~="adsl"] {
+    display: block;
+  }
+  .main [class~="adrail"],
+  .main [class~="adsrch"] kbd {
     display: none;
   }
+}
 
-  .short {
-    display: block;
+/* Loaded-row counts and exact-filter buttons can be wider than the board examples. */
+.main [class~="adtool"] {
+  flex-wrap: wrap;
+}
+
+/* The board fixes phone menus to its frame; the product header scrolls with the document. */
+@container ov (max-width: 599.98px) {
+  .bar [aria-haspopup] + [role="dialog"] {
+    position: fixed;
+    top: auto;
+    bottom: 8px;
   }
 }
 
+/* Input and selection edges meet the product contrast requirement in docs/frontend.md. */
+.main [class~="adsrch"]:not(:focus-within) {
+  box-shadow: inset 0 0 0 1px var(--ctl-line);
+}
+.main [role="radiogroup"] > i {
+  box-shadow: 0 0 0 1px var(--ctl-line);
+}
+
+/* The product magnifier animates when any part of its search field is hovered. */
+.main [class~="adsrch"]:hover {
+  --icon-hover: 1;
+}
+
+/* Product desktop columns expose copyable request IDs from 1024px (docs/frontend.md). */
+@media (min-width: 1024px) {
+  .main :is(th, td)[class~="adtx"] {
+    display: table-cell;
+  }
+}
+
+/* The page head holds the refunds' and the differences' toolbar, whose own gap under it is the table's, not the head's. */
+.main [data-head-toolbar] > * {
+  margin-bottom: 0;
+}
+
+/* On a phone the head keeps the toolbar to one 36px row, the box beside the filter, and closes up under it, so the
+   tabs and the rows start as near the design's as a toolbar the design does not draw allows. */
 @media (max-width: 599px) {
-  .bar {
-    height: 52px;
-    padding: 0 8px 0 16px;
+  .main [data-page-head]:has([data-head-toolbar]) {
+    gap: 0;
+    margin-bottom: 8px;
   }
 
-  .body {
-    display: block;
+  .main [data-head-toolbar] > * {
+    flex-wrap: nowrap;
   }
 
-  .iconButton,
-  .avatar {
-    width: 44px;
-    height: 44px;
+  .main [data-head-toolbar] > * > label {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
   }
 
-  .logo {
-    min-height: 44px;
-  }
-
-  .item,
-  .alert {
-    min-height: 44px;
+  .main [data-head-toolbar] > * > :not(label) {
+    flex: none;
   }
 }

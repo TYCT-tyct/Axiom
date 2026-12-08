@@ -291,3 +291,31 @@ func code(err error) string {
 	}
 	return ""
 }
+
+// TestTargetNameRoundTrip exercises Record and the same SQL projection used by List, Get and Since.
+func TestTargetNameRoundTrip(t *testing.T) {
+	db := open(t)
+	for _, tc := range []struct{ label, name string }{
+		{"legacy detail", ""},
+		{"named detail", "Model A"},
+	} {
+		t.Run(tc.label, func(t *testing.T) {
+			e := event()
+			e.Target.ID, e.Target.Name = tc.label, tc.name
+			if err := db.Tx(t.Context(), platform, func(tx pg.Tx) error { return audit.Record(t.Context(), tx, e) }); err != nil {
+				t.Fatal(err)
+			}
+			rows := auditSearch(t, db, platform, audit.Search{TargetID: tc.label, Until: time.Now().Add(time.Hour), Limit: 1})
+			if len(rows) != 1 {
+				t.Fatalf("got %d entries", len(rows))
+			}
+			var want *string
+			if tc.name != "" {
+				want = &tc.name
+			}
+			if diff := cmp.Diff(want, rows[0].TargetName); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}

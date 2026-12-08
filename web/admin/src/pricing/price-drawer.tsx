@@ -1,5 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
-import { ActionButton, Card, Cluster, DataTable, Facts, Note, SidePanel, Stack } from "@axiom/ui";
+import { DataTable, Facts } from "@axiom/boards/ds";
+import { ActionButton, Card, Cluster, Note, SidePanel, Stack } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 import { Code } from "../parts";
 import { Margin, type PreviewRow, Price } from "./preview";

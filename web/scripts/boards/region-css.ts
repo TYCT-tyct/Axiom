@@ -186,10 +186,8 @@ function matcher(elements: Set<Element>, states: readonly string[]) {
       for (const name of ancestor.classList) available.add(name);
   }
   return (selector: string) => {
-    const test = potential(selector, states);
-    if (!/[+~]/.test(test) && requiredClasses(test).some((name) => !available.has(name))) return false;
-    const direct = subject(test).match(/^(?:[\w-]+|\*)?(?:\.[\w-]+)*/)?.[0] ?? "";
-    const keys = direct.match(/^[\w-]+|\.[\w-]+/g) ?? [];
+    const { test, required, keys } = prepared(selector, states);
+    if (required.some((name) => !available.has(name))) return false;
     const candidates = keys.map((key) => index.get(key) ?? []).sort((a, b) => a.length - b.length)[0] ?? [...elements];
     try {
       return candidates.some((element) => element.matches(test));
@@ -197,6 +195,25 @@ function matcher(elements: Set<Element>, states: readonly string[]) {
       throw new Error(`region CSS selector ${selector} became ${test}`, { cause: error });
     }
   };
+}
+
+// prepared is what matching needs of a selector, worked out once per selector and set of states: the admin's sheet tries
+// the same selectors against hundreds of views (scripts/boards/admin-sheet.ts), and the rewriting is most of the cost.
+const preparations = new Map<string, { test: string; required: string[]; keys: string[] }>();
+function prepared(selector: string, states: readonly string[]) {
+  const key = `${states.join(" ")}\n${selector}`;
+  let found = preparations.get(key);
+  if (!found) {
+    const test = potential(selector, states);
+    const direct = subject(test).match(/^(?:[\w-]+|\*)?(?:\.[\w-]+)*/)?.[0] ?? "";
+    found = {
+      test,
+      required: /[+~]/.test(test) ? [] : requiredClasses(test),
+      keys: direct.match(/^[\w-]+|\.[\w-]+/g) ?? [],
+    };
+    preparations.set(key, found);
+  }
+  return found;
 }
 
 function requiredClasses(selector: string) {

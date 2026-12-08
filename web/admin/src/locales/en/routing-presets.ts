@@ -1,8 +1,16 @@
 export default {
   title: "Routing",
-  tabs: { label: "Routing sections", presets: "Presets", defaults: "Defaults and limits", sources: "Source classes" },
+  tabs: {
+    label: "Routing sections",
+    models: "By model",
+    presets: "Presets",
+    defaults: "Defaults and limits",
+    sources: "Source classes",
+  },
+  arrow: "→",
+  search: "Search presets",
+  unit: "presets",
   scope: { label: "Scope", all: "All", platform: "Platform", site: "This site" },
-  open: "Open {{name}}",
   version: "Version {{version}}",
   drawer: { previous: "Previous preset", next: "Next preset" },
   order: {
@@ -51,6 +59,7 @@ export default {
     unknown: "Not given by the node",
   },
   disable: "Disable",
+  newPreset: "New preset",
   createTitle: { platform: "New platform preset", site: "New preset for this site" },
   editTitle: "Edit {{name}}",
   saved: "Saved “{{name}}”. Keys bound to it route by the new rules within 5 seconds.",
@@ -90,16 +99,18 @@ export default {
     create: "Create",
   },
   defaults: {
+    card: "Default preset",
+    lede: "The innermost layer that sets one wins: workspace, account, site, platform",
     title: { platform: "Platform: default preset for new keys", site: "This site: default preset for new keys" },
     label: "Default preset",
-    none: { platform: "None (new keys take the system allow-all preset)", site: "None (use the platform’s default)" },
+    none: { platform: "None (new keys take the system allow-all preset)", site: "Follow platform default" },
     hint: "New keys are bound to this when neither their account nor their workspace sets a default. Only keys made from now on take it; existing keys keep their presets.",
     edit: "Change default",
     save: "Save default",
     saved: "Saved. Keys made from now on are bound to it.",
   },
   limits: {
-    title: "Limits on routing presets",
+    title: "Limits",
     edit: "Change limits",
     intro:
       "How many presets each layer may hold (live, and in total with the disabled ones), how many rule versions a preset keeps, and the budget of all presets together. Leave a field empty for the default in code. Lowering a limit deletes no preset; it only refuses new ones. Every node holds all presets in memory: check the nodes’ headroom before raising the global budget.",
@@ -125,6 +136,7 @@ export default {
     saved: "Saved. The next preset made or changed is checked against them.",
   },
   suspension: {
+    card: "Failure handling",
     title: "Suspend routing presets",
     state: "State",
     running: "Presets apply",

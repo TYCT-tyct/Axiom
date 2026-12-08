@@ -54,7 +54,7 @@ func TestSetLimits(t *testing.T) {
 	// jsonb orders an object's members by length and then by bytes, so the entry is read member by member.
 	same(t, "the audit entry", "credential.limits|the key allows more|"+
 		"credential,max_concurrency_from,max_concurrency_to,requests_per_minute_from,requests_per_minute_to",
-		a.text(`SELECT action || '|' || reason || '|' || (SELECT string_agg(k, ',' ORDER BY k) FROM jsonb_object_keys(detail) k)
+		a.text(`SELECT action || '|' || reason || '|' || (SELECT string_agg(k, ',' ORDER BY k) FROM jsonb_object_keys(detail - 'target_name') k)
 			FROM platform.audit_log WHERE action = 'credential.limits'`))
 	same(t, "the values recorded", fmt.Sprintf("%s|4|8||60", bound.ID), a.text(
 		`SELECT (detail->>'credential') || '|' || (detail->>'max_concurrency_from') || '|' || (detail->>'max_concurrency_to') ||

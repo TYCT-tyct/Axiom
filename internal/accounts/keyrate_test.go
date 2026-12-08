@@ -174,7 +174,7 @@ func TestKeyRateIsAudited(t *testing.T) {
 	if len(got) != before+1 {
 		t.Fatalf("%d entries, want 1", len(got)-before)
 	}
-	if want := `{"after": {"rate_requests": 7}, "before": {"rate_requests": null}, "changed": ["rate_requests"]}`; got[before] != want {
+	if want := `{"after": {"rate_requests": 7}, "before": {"rate_requests": null}, "changed": ["rate_requests"], "target_name": "call"}`; got[before] != want {
 		t.Errorf("entry %s, want %s", got[before], want)
 	}
 }

@@ -1,4 +1,5 @@
-import { PageBody, PageHead, type PageTab, PageTabs } from "@axiom/ui";
+import { PageBody, PageTabs } from "@axiom/boards/ds";
+import type { PageTab } from "@axiom/ui";
 import { useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -37,6 +38,7 @@ export function TabbedPage({
   lede,
   actions,
   tag,
+  scope,
   label,
   tabs,
   children,
@@ -45,14 +47,21 @@ export function TabbedPage({
   lede?: string;
   actions?: ReactNode;
   tag?: ReactNode;
+  // How far the open tab's changes reach, when it is a tab of settings (PageHead's scope).
+  scope?: { label: string; tip: string };
   label: string;
   tabs: readonly PageTab[];
   children: ReactNode;
 }) {
   return (
-    <PageBody>
-      <PageHead title={title} lede={lede} actions={actions} tag={tag} />
-      <PageTabs label={label} items={tabs} />
+    <PageBody
+      title={title}
+      lede={lede}
+      actions={actions}
+      tag={tag}
+      scope={scope}
+      tabs={<PageTabs label={label} items={tabs} />}
+    >
       {children}
     </PageBody>
   );

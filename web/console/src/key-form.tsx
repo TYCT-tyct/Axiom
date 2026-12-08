@@ -18,6 +18,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CreateFields } from "./key-create";
 import { balanceQuery, workspacePresetQueries } from "./queries";
 import { useWorkspaceChoice, useWorkspaces, WorkspaceField } from "./workspaces";
 import "./locales/lazy/keys";
@@ -53,7 +54,7 @@ function lines(text: string | undefined) {
   return entries.length > 0 ? entries : undefined;
 }
 
-type Invalid = "name" | "limit" | "expires" | "rate" | null;
+export type Invalid = "name" | "limit" | "expires" | "rate" | null;
 
 // The expiry the field says. A field the user did not touch says the key's own, to the second and as the API gave it:
 // the field holds only minutes, and what it would round to may be a time already past, which the API refuses for a
@@ -123,10 +124,21 @@ function readValues(
 }
 
 // ResetField is when a limit's count starts again, which a key's spend limit and a workspace's budget share.
-export function ResetField({ value }: { value: Schemas["LimitReset"] | undefined }) {
+export function ResetField({
+  value,
+  onChange,
+}: {
+  value: Schemas["LimitReset"] | undefined;
+  onChange?: (value: Schemas["LimitReset"] | "") => void;
+}) {
   const { t } = useTranslation();
   return (
-    <SelectField label={t("keys.form.reset")} name="limit_reset" defaultValue={value ?? ""}>
+    <SelectField
+      label={t("keys.form.reset")}
+      name="limit_reset"
+      defaultValue={value ?? ""}
+      onChange={onChange && ((event) => onChange(event.currentTarget.value as Schemas["LimitReset"] | ""))}
+    >
       <option value="">{t("keys.form.resetNever")}</option>
       {resets.map((reset) => (
         <option key={reset} value={reset}>
@@ -368,6 +380,93 @@ function ExpiresField({ apiKey, error, invalid, management }: Section & { invali
   );
 }
 
+// Details is what a key has besides its name and limit; a new key's are folded away (key-create.tsx).
+function Details({
+  apiKey,
+  error,
+  invalid,
+  management,
+  presetScope,
+}: Section & { invalid: Invalid; management: boolean; presetScope: string | undefined }) {
+  return (
+    <>
+      {management ? null : <PresetField key={presetScope} apiKey={apiKey} error={error} scope={presetScope} />}
+      {management ? null : <RateField apiKey={apiKey} error={error} invalid={invalid} />}
+      <Restrictions apiKey={apiKey} error={error} />
+      <ExpiresField apiKey={apiKey} error={error} invalid={invalid} management={management} />
+    </>
+  );
+}
+
+// LimitAndDetails is the limit and what follows it: a new key's as the board's dialog folds them, a changed or
+// management key's in a line.
+function LimitAndDetails({
+  apiKey,
+  error,
+  invalid,
+  management,
+  creating,
+  presetScope,
+  currency,
+}: Section & {
+  invalid: Invalid;
+  management: boolean;
+  creating: boolean;
+  presetScope: string | undefined;
+  currency: ReturnType<typeof useCurrency>;
+}) {
+  const details = (
+    <Details apiKey={apiKey} error={error} invalid={invalid} management={management} presetScope={presetScope} />
+  );
+  if (creating) {
+    return (
+      <CreateFields
+        error={error}
+        invalid={invalid}
+        {...currency}
+        details={details}
+        resetField={(onChange) => <ResetField value={undefined} onChange={onChange} />}
+      />
+    );
+  }
+  return (
+    <>
+      <Limit apiKey={apiKey} error={error} invalid={invalid} management={management} {...currency} />
+      {details}
+    </>
+  );
+}
+
+// Footer holds the form's buttons; a new key's also says that Enter makes it, as the board's create dialog does.
+function Footer({
+  creating,
+  saving,
+  pending,
+  onCancel,
+}: {
+  creating: boolean;
+  saving: boolean;
+  pending: boolean;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Cluster justify={creating ? "between" : "end"}>
+      {creating ? (
+        <Text size="sm" tone="faint">
+          {t("keys.form.enter")}
+        </Text>
+      ) : null}
+      <Cluster justify="end">
+        <Button size="md" onClick={onCancel}>
+          {t("cancel", { ns: "common" })}
+        </Button>
+        <SubmitButton pending={pending}>{saving ? t("keys.form.save") : t("keys.form.create")}</SubmitButton>
+      </Cluster>
+    </Cluster>
+  );
+}
+
 // KeyForm is the settings of a key, for making one (no key) and for changing one (filled with its current settings,
 // because the contract replaces them all, the expiry among them: emptied, it is removed). The workspace is asked once,
 // when the key is made; workspace is the one the form starts on. The presets offered are those of the key's workspace,
@@ -397,6 +496,7 @@ export function KeyForm({
   const scope = useWorkspaces().scopeOf(apiKey?.workspace_id);
   const presetScope = apiKey ? scope : choice.scope;
   const management = (apiKey?.kind ?? kind) === "management";
+  const creating = !apiKey && !management;
   return (
     <form
       noValidate
@@ -413,6 +513,7 @@ export function KeyForm({
         {error ? <FormError>{errors.message(error)}</FormError> : null}
         <TextField
           label={t("keys.form.name")}
+          hint={creating ? t("keys.form.nameHint") : undefined}
           name="name"
           maxLength={100}
           defaultValue={apiKey?.name}
@@ -420,11 +521,15 @@ export function KeyForm({
           error={invalid === "name" ? t("keys.form.nameMissing") : errors.field(error, "name")}
         />
         {apiKey || management ? null : <WorkspaceField choice={choice} />}
-        <Limit apiKey={apiKey} error={error} invalid={invalid} management={management} {...currency} />
-        {management ? null : <PresetField key={presetScope} apiKey={apiKey} error={error} scope={presetScope} />}
-        {management ? null : <RateField apiKey={apiKey} error={error} invalid={invalid} />}
-        <Restrictions apiKey={apiKey} error={error} />
-        <ExpiresField apiKey={apiKey} error={error} invalid={invalid} management={management} />
+        <LimitAndDetails
+          apiKey={apiKey}
+          error={error}
+          invalid={invalid}
+          management={management}
+          creating={creating}
+          presetScope={presetScope}
+          currency={currency}
+        />
         {apiKey ? (
           <CheckField
             label={t("keys.form.disable")}
@@ -433,12 +538,7 @@ export function KeyForm({
             defaultChecked={apiKey.disabled}
           />
         ) : null}
-        <Cluster justify="end">
-          <Button size="md" onClick={onCancel}>
-            {t("cancel", { ns: "common" })}
-          </Button>
-          <SubmitButton pending={pending}>{apiKey ? t("keys.form.save") : t("keys.form.create")}</SubmitButton>
-        </Cluster>
+        <Footer creating={creating} saving={Boolean(apiKey)} pending={pending} onCancel={onCancel} />
       </Stack>
     </form>
   );

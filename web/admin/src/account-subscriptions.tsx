@@ -1,6 +1,7 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, DataState, DrawerFacts, DrawerSection, Text, useFormat } from "@axiom/ui";
+import { DrawerFacts, DrawerSection } from "@axiom/boards/ds";
+import { ActionButton, DataState, Text, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";

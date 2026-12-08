@@ -68,7 +68,6 @@
 :global(.ho button.ghost:not(.under *)):where(.scope){border:0;background:none;font:inherit;cursor:pointer}
 :global(.ho .lang:not(.under *)):where(.scope){gap:6px;padding:0 10px}
 :global(.ho .lang svg:not(.under *)):where(.scope),:global(.ho .theme svg:not(.under *)):where(.scope){flex:none}
-:global(.tr[data-eff=light] .theme .i-sun:not(.under *)):where(.scope),:global(.tr[data-eff=dark] .theme .i-moon:not(.under *)):where(.scope){display:none}
 :global(.ho .theme:not(.under *)):where(.scope){width:36px;padding:0;color:var(--text2)}
 :global(.ho .theme:hover:not(.under *)):where(.scope){color:var(--text1)}
 :global(.ho .tw:not(.under *)):where(.scope){position:relative;display:inline-flex}
@@ -162,10 +161,15 @@
 :global(.tr > canvas.cw:not(.under *)):where(.scope){position:absolute;inset:0;z-index:0;width:100%;height:100%;display:block;pointer-events:none}
 :global(.tr[data-enter=wait] > canvas.cw:not(.under *)):where(.scope){visibility:hidden}
 :global(.tr:focus):where(.scope){outline:none}
+:global(.ho .theme .tbsea):where(.scope){display:block;flex:none;width:20px;height:20px}
+:global(.ho .theme .tbsea .tbs-sun):where(.scope),:global(.ho .theme .tbsea .tbs-moon):where(.scope){transition:transform calc(var(--tbd,1400ms) * .58) var(--ease-tide)}
+:global(.tr[data-eff=light] .theme .tbs-moon):where(.scope){transform:translateY(13px);transition-delay:0s}
+:global(.tr[data-eff=light] .theme .tbs-sun):where(.scope){transform:none;transition-delay:calc(var(--tbd,1400ms) * .42)}
+:global(.tr[data-eff=dark] .theme .tbs-sun):where(.scope){transform:translateY(13px);transition-delay:0s}
+:global(.tr[data-eff=dark] .theme .tbs-moon):where(.scope){transform:none;transition-delay:calc(var(--tbd,1400ms) * .42)}
+:global(.tr[data-eff=light] .theme .tbs-gl):where(.scope){stroke:#5fc8df}
 :global(.site .ho .hnt):where(.scope){gap:4px}
 :global(.site .ho .hch):where(.scope){flex:none;width:12px;height:12px;margin:1px -4px 0 0;color:var(--text2);transition:transform var(--d-base) var(--ease-tide)}
-:global(.site .ho .hnt[aria-expanded="true"]):where(.scope){background:var(--hover);color:var(--text1)}
-:global(.site .ho .hnt[aria-expanded="true"] .hch):where(.scope){transform:rotate(180deg)}
 :global(.site .ho .hsr):where(.scope){gap:8px;width:208px;justify-content:flex-start;margin-right:8px;padding:0 8px 0 12px;box-shadow:inset 0 0 0 var(--bw) var(--lineStrong)}
 :global(.site .ho .hsr:hover):where(.scope){box-shadow:inset 0 0 0 var(--bw) var(--text2)}
 :global(.site .ho .hsr > span):where(.scope){flex:1;text-align:left}
@@ -173,17 +177,34 @@
 :global(.site .ho :is(.hsr,.hsp) kbd):where(.scope){font-family:'Axiom Mono','Axiom CJK',monospace;font-size:12px;line-height:18px;padding:0 5px;border-radius:4px;box-shadow:inset 0 0 0 var(--bw) var(--line);color:var(--text2)}
 :global(.site .ho .bar .ghost.icon.hsrb):where(.scope){margin-right:0}
 :global(.site .ho :is(.hnt,.hsr,.hsrb):focus-visible):where(.scope){outline:2px solid var(--focus);outline-offset:2px}
+:global(.site .ho .hnm):where(.scope){position:absolute;z-index:7;box-sizing:border-box;padding:6px;border-radius:12px;background:var(--surface);color:var(--text1);box-shadow:0 0 0 var(--bw) var(--lineStrong),0 12px 32px rgba(0,0,0,.12);overflow:hidden;
+  opacity:0;visibility:hidden;transform:translateY(-4px) scale(.97);transition:opacity var(--d-hover) var(--ease-out-water),transform var(--d-hover) var(--ease-out-water),visibility 0s var(--d-hover)}
+:global(.site .ho.dark .hnm):where(.scope),:global(.site .ho.dark .hsp):where(.scope){box-shadow:0 0 0 var(--bw) var(--lineStrong),0 12px 32px rgba(0,0,0,.5)}
+:global(.site .ho .hspk):where(.scope){position:absolute;inset:0;z-index:8;background:rgba(0,0,0,.32);opacity:0;visibility:hidden;transition:opacity var(--d-hover) var(--ease-out-water),visibility 0s var(--d-hover)}
+:global(.site .ho .hsp):where(.scope){position:absolute;left:50%;top:96px;z-index:9;display:flex;flex-direction:column;width:600px;max-height:calc(100% - 160px);box-sizing:border-box;border-radius:14px;background:var(--surface);color:var(--text1);box-shadow:0 0 0 var(--bw) var(--lineStrong),0 12px 32px rgba(0,0,0,.12);overflow:hidden;
+  opacity:0;visibility:hidden;transform:translateX(-50%) scale(.98);transition:opacity var(--d-hover) var(--ease-out-water),transform var(--d-hover) var(--ease-out-water),visibility 0s var(--d-hover)}
 :global(.site .sheet):where(.scope){overflow-y:auto}
 :global(.site .shl .hsx):where(.scope){display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer}
 :global(.site .shl .hsx .hch):where(.scope){width:20px;height:20px;color:var(--text2);transition:transform var(--d-base) var(--ease-tide)}
 :global(.site .shl .hsx.on .hch):where(.scope){transform:rotate(180deg)}
 :global(.site .shl .hsxb):where(.scope){display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--d-base) var(--ease-tide)}
 :global(.site .shl .hsxb.on):where(.scope){grid-template-rows:1fr}
-:global(.site .shl .hsxc):where(.scope){min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s var(--d-hover)}
+:global(.site .shl .hsxc):where(.scope){min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s}
 :global(.site .shl .hsxb.on .hsxc):where(.scope){visibility:visible;transition:visibility 0s}
 :global(.site .shl .hsr2):where(.scope){display:flex;align-items:center;gap:12px;height:48px;padding:0 4px;font-size:16px;line-height:24px;color:var(--text1);text-decoration:none}
 :global(.site .shl .hsr2:first-child):where(.scope){margin-top:4px}
 :global(.site .shl .hsr2:last-child):where(.scope){margin-bottom:8px}
 :global(.site .shl .hsr2 svg):where(.scope){flex:none;color:var(--text2)}
 :global(.site .shl .hsr2 em):where(.scope){margin-left:auto;font-style:normal;font-size:12px;color:var(--text2)}
+:global(.site .btn):where(.scope){transition-property:background-color,color,box-shadow,opacity,transform;transition-duration:var(--d-hover),var(--d-hover),var(--d-hover),var(--d-hover),var(--d-base);transition-timing-function:var(--ease-in-water),var(--ease-in-water),var(--ease-in-water),var(--ease-in-water),var(--ease-tide)}
+:global(.site .btn:active):where(.scope){transform:scale(.975);transition-duration:var(--d-press)}
+:global(.site .primary:active):where(.scope){opacity:1}
+:global(.site svg[viewBox="0 0 24 24"]:is([width="16"],[width="20"]):not(.tbsea)):where(.scope){ stroke-width:1.8 }
+:global(.site svg[viewBox="0 0 12 12"]:not(.rc-ar)):where(.scope){ stroke-width:1.25 }
+:global(.site .ho .lang svg):where(.scope){ transition:rotate var(--d-base) var(--ease-tide)}
+:global(.site .ho .lang:hover svg):where(.scope){ rotate:24deg }
+:global(.site .ho .hsr svg):where(.scope){ transform-origin:44% 44%;transition:rotate var(--d-base) var(--ease-tide)}
+:global(.site .ho .hsr:hover svg):where(.scope){ rotate:-12deg }
+:global(.site .ho .hch):where(.scope){ transition:transform var(--d-base) var(--ease-tide),translate var(--d-base) var(--ease-tide)}
+:global(.site .ho .hnt:hover:not(.open) .hch):where(.scope){ translate:0 1px }
 /* jscpd:ignore-end */

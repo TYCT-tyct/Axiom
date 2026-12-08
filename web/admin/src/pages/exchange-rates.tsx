@@ -1,27 +1,33 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, useErrors, useSession } from "@axiom/app";
-import { Dialog } from "@axiom/boards/ds";
+import { AdminCard, Dialog } from "@axiom/boards/ds";
 import {
   ActionButton,
-  Card,
+  boardMedia,
   DataState,
   EmptyState,
   Field,
+  LinkButton,
   LoadMore,
   Select,
   Stack,
   Table,
   Td,
   Text,
+  TrendFigure,
+  useBoardMedia,
   useFormat,
 } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CardGrid } from "../../../packages/boards/src/ds-admin-supply";
 import { ChangeDialog, type Problem, useSnapshot } from "../change";
 import { paymentCurrencies } from "../credit-read";
 import { exchangeHistoryQuery, exchangeRatesQuery } from "../finance-queries";
-import { Actions, Code, Head, Time } from "../parts";
+import { Code, Head, ListTime } from "../parts";
+import { below, rateText, type Way, way } from "../pricing/rate-text";
 
 type Rate = AdminSchemas["ExchangeRate"];
 type Input = Omit<AdminSchemas["ExchangeRateInput"], "reason">;
@@ -32,32 +38,50 @@ const samePair = (a: Pair, b: Pair) => a.base === b.base && a.quote === b.quote;
 const kinds = ["initial", "adjustment", "correction"] as const;
 const pairName = ({ base, quote }: Pair) => `${base} / ${quote}`;
 
-// ExchangeRates is the pricing page's tab of the rates costs in a foreign currency are turned into the site's with.
-export default function ExchangeRates() {
+const phone = boardMedia("(max-width: 599px)");
+
+// Whether 添加汇率 sits in the page's head: a phone's head would push the tabs down, where the board has none, so there
+// it follows the cards.
+export function useAddInHead() {
+  return !useBoardMedia(phone);
+}
+
+// ExchangeRates is the pricing page's tab of the rates costs in a foreign currency are turned into the site's with. The
+// page's head holds 添加汇率 (adding), which opens the dialog until it closes (onAdded).
+export default function ExchangeRates({
+  adding = false,
+  onAdded = () => undefined,
+}: {
+  adding?: boolean;
+  onAdded?: () => void;
+}) {
   const { t } = useTranslation();
   const manage = can(useSession(), "pricing.manage");
   const query = useQuery(exchangeRatesQuery);
-  const [panel, setPanel] = useState<Panel>();
-  const close = () => setPanel(undefined);
+  const addInHead = useAddInHead();
+  const [chosen, setPanel] = useState<Panel>();
+  const panel = chosen ?? (adding ? ({ kind: "add" } as const) : undefined);
+  const close = () => {
+    setPanel(undefined);
+    onAdded();
+  };
   const current = panel?.kind === "edit" ? query.data?.data.find((rate) => samePair(rate, panel.pair)) : undefined;
   return (
     <>
-      {manage && query.isSuccess ? (
-        <Actions>
+      <DataState
+        query={query}
+        isEmpty={(list) => list.data.length === 0}
+        empty={<EmptyState title={t("exchangeRates.empty")} />}
+      >
+        {({ data }) => <Rates rows={data} manage={manage} open={setPanel} />}
+      </DataState>
+      {manage && query.isSuccess && !addInHead ? (
+        <div>
           <ActionButton variant="pri" icon="plus" onClick={() => setPanel({ kind: "add" })}>
             {t("exchangeRates.add")}
           </ActionButton>
-        </Actions>
+        </div>
       ) : null}
-      <Card layout="flush">
-        <DataState
-          query={query}
-          isEmpty={(list) => list.data.length === 0}
-          empty={<EmptyState title={t("exchangeRates.empty")} />}
-        >
-          {({ data }) => <Rates rows={data} manage={manage} open={setPanel} />}
-        </DataState>
-      </Card>
       {panel?.kind === "history" ? <History pair={panel.pair} onClose={close} /> : null}
       {panel?.kind === "add" ? <EditRate onClose={close} /> : null}
       {current ? <EditRate live={current} onClose={close} /> : null}
@@ -65,48 +89,82 @@ export default function ExchangeRates() {
   );
 }
 
+// A card for each pair, as the board draws them (adPg_pricing's fx tab): the pair the way it reads, which version it is,
+// who set it when and from where, the rate itself with the line of its last ten versions and their range, and 设置汇率,
+// beside 历史 for every version with its reason.
 function Rates({ rows, manage, open }: { rows: Rate[]; manage: boolean; open: (panel: Panel) => void }) {
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <Table label={t("pricing.tabs.rates")}>
-      <Head
-        cols={[
-          [t("exchangeRates.pair"), { main: true }],
-          t("exchangeRates.rate"),
-          [t("exchangeRates.version"), { from: "sm" }],
-          [t("exchangeRates.source"), { from: "sm" }],
-        ]}
-        action
-      />
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.id}>
-            <Td main>
-              <Code>{pairName(row)}</Code>
-            </Td>
-            <Td>
-              <RateValue rate={row} />
-            </Td>
-            <Td from="sm">{format.number(row.version)}</Td>
-            <Td from="sm">
-              {row.source === "manual" || row.source === "ecb" ? t(`exchangeRates.sources.${row.source}`) : row.source}
-            </Td>
-            <Td actions>
-              <ActionButton size="sm" onClick={() => open({ kind: "history", pair: row })}>
-                {t("exchangeRates.history")}
-              </ActionButton>
-              {manage ? (
+    <CardGrid>
+      {rows.map((row) => {
+        const read = way(row);
+        return (
+          <AdminCard
+            key={row.id}
+            layout="exchange"
+            title={`${read.from} → ${read.to}`}
+            lede={t("exchangeRates.versionOf", {
+              version: format.number(row.version),
+              by: row.created_by,
+              at: format.shortDateTime(new Date(row.created_at)),
+              source: sourceName(t, row.source),
+            })}
+            actions={
+              manage && (
                 <ActionButton size="sm" onClick={() => open({ kind: "edit", pair: row })}>
                   {t("exchangeRates.edit")}
                 </ActionButton>
-              ) : null}
-            </Td>
-          </tr>
-        ))}
-      </tbody>
-    </Table>
+              )
+            }
+          >
+            <Recent rate={row} read={read} onHistory={() => open({ kind: "history", pair: row })} />
+          </AdminCard>
+        );
+      })}
+    </CardGrid>
   );
+}
+
+const recentCount = 10;
+
+// Recent is the rate in large figures beside the line of the pair's last ten versions, read the same way, and under
+// them how many versions the line has, 历史 for every version with its reason, and their lowest and highest. The line
+// and the range wait for the history, and say nothing when it could not be read.
+function Recent({ rate, read, onHistory }: { rate: Rate; read: ReturnType<typeof way>; onHistory: () => void }) {
+  const { t } = useTranslation();
+  const history = useInfiniteQuery(exchangeHistoryQuery({ base: rate.base, quote: rate.quote }));
+  const versions = (history.data?.pages[0]?.data ?? [])
+    .slice(0, recentCount)
+    .reverse()
+    .map((row) => way({ ...row, base: rate.base, quote: rate.quote }))
+    .map((one) => (one.from === read.from ? one : { ...one, numerator: one.denominator, denominator: one.numerator }));
+  const low = versions.reduce<Way | undefined>((a, b) => (a && !below(b, a) ? a : b), undefined);
+  const high = versions.reduce<Way | undefined>((a, b) => (a && !below(a, b) ? a : b), undefined);
+  return (
+    <TrendFigure
+      value={rateText(read.numerator, read.denominator)}
+      values={versions.map((one) => Number(one.numerator) / Number(one.denominator))}
+      start={
+        <>
+          {versions.length > 0 ? `${t("exchangeRates.recent", { count: versions.length })} · ` : null}
+          <LinkButton onClick={onHistory}>{t("exchangeRates.history")}</LinkButton>
+        </>
+      }
+      end={
+        low && high
+          ? t("exchangeRates.range", {
+              low: rateText(low.numerator, low.denominator),
+              high: rateText(high.numerator, high.denominator),
+            })
+          : undefined
+      }
+    />
+  );
+}
+
+function sourceName(t: TFunction<"admin">, source: string) {
+  return source === "manual" || source === "ecb" ? t(`exchangeRates.sources.${source}`) : source;
 }
 
 function RateValue({ rate }: { rate: Rate }) {
@@ -149,7 +207,7 @@ function HistoryTable({ rows }: { rows: Rate[] }) {
             <tr key={row.id}>
               <Td main>
                 <Text medium>{row.version}</Text>
-                <Time at={row.created_at} />
+                <ListTime at={row.created_at} />
               </Td>
               <Td>
                 <RateValue rate={row} />

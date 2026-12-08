@@ -22,6 +22,8 @@ export default ["AxApp", "AxAppPhone"].map(
     name: "Profile",
     roots: [".p-profile"],
     page: "profile",
+    // docs/frontend.md:37: the page composes these cards with account data and live controls.
+    omit: ["section.qcard:not(:first-of-type):not(.danger)"],
     render: {
       root: ".p-profile",
       actions: [["go", "profile"]],

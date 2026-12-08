@@ -7,7 +7,8 @@ import {
   useSession,
   useSignOut,
 } from "@axiom/app";
-import { ActionButton, Card, Cluster, FormError, PageHead, SettingRow, StatusDot, Text, useFormat } from "@axiom/ui";
+import { AdminCard as Card, SettingRow } from "@axiom/boards/ds";
+import { ActionButton, Cluster, FormError, StatusDot, Text, useFormat } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import en from "../locales/en/me";
@@ -27,8 +28,7 @@ const fewCodes = 4;
 export default function Me() {
   const { t } = useTranslation();
   return (
-    <PageBody>
-      <PageHead title={t("shell.myLogin")} />
+    <PageBody route="me" title={t("shell.myLogin")}>
       <AccountCard />
       <TwoStepCard />
     </PageBody>
@@ -48,11 +48,11 @@ function AccountCard() {
   const detail =
     signed_in_at && idle_timeout_seconds && max_expires_at
       ? t("me.session.since", {
-          at: format.dateTime(new Date(signed_in_at)),
+          at: format.shortDateTime(new Date(signed_in_at)),
           minutes: Math.round(idle_timeout_seconds / 60),
-          until: format.dateTime(new Date(max_expires_at)),
+          until: format.shortDateTime(new Date(max_expires_at)),
         })
-      : t("me.session.detail", { at: format.dateTime(new Date(session.expires_at)) });
+      : t("me.session.detail", { at: format.shortDateTime(new Date(session.expires_at)) });
   return (
     <Card title={t("me.account.title")} layout="rows">
       <SettingRow title={email.split("@")[0] ?? email} detail={email}>

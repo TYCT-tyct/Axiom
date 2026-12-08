@@ -16,7 +16,7 @@ type Key = "signin.domain" | "signin.passkeys";
 export default function SignInSettings() {
   const { t } = useTranslation();
   return (
-    <SiteContentPage title={t("shell.nav.signIn")} scope="site">
+    <SiteContentPage route="s-signin" title={t("shell.nav.signIn")} scope="site">
       {(siteId) => <Loaded siteId={siteId} />}
     </SiteContentPage>
   );

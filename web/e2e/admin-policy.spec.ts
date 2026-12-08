@@ -16,17 +16,18 @@ async function snapshot(page: Page, name: string) {
 
 test("alert events show delivery receipts and resolve with a reason", async ({ page }) => {
   const state = await open(page, "/alert-events");
-  await page
-    .getByRole("button", { name: words("alertEvents.details") })
-    .first()
-    .click();
-  await expect(page.getByText("email-delivery")).toBeVisible();
+  // The row tells its notifications from the receipts: the one sent went through.
+  await expect(
+    page.getByRole("cell", { name: zhText("alertEvents.deliveredCount").replace("{{count}}", "1") }),
+  ).toBeVisible();
+  await page.getByRole("row").nth(1).locator("td").first().getByRole("button").click();
+  await expect(page.getByRole("dialog", { name: /node_unhealthy/ }).getByText("email-delivery")).toBeVisible();
   await snapshot(page, "alert-events");
   await page.getByRole("button", { name: words("alertEvents.resolve"), exact: true }).click();
   await send(page, "incident mitigated");
   await expect(done(page)).toBeVisible();
   await close(page);
-  await expect(page.getByText(words("alertEvents.state.resolved")).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: words("alertEvents.closed"), exact: true })).toBeVisible();
   expect(state.log).toContain(`POST /alerts/events/${uuid(31, 1)}/resolve`);
 });
 
@@ -115,16 +116,32 @@ test("the announcements page lists every announcement with where it stands, prev
 test("the legal page reads history and publishes a version in the chosen language", async ({ page }) => {
   const state = await open(page, "/legal-documents");
   await expect(page.getByText(words("legalDocs.version")).first()).toBeVisible();
-  await page.getByRole("button", { name: words("legalDocs.publish") }).click();
+  // A row's own button opens the dialog on that row's document and language; the one in the head opens it on the first.
+  // The current versions' last row is the privacy policy in English.
+  await page
+    .getByRole("row")
+    .nth(4)
+    .getByRole("button", { name: words("legalDocs.publish") })
+    .click();
+  await expect(dialog(page).locator("[name=kind]")).toHaveValue("privacy");
+  await expect(dialog(page).locator("[name=locale]")).toHaveValue("en");
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: words("legalDocs.publish") })
+    .first()
+    .click();
   await dialog(page).locator("[name=kind]").selectOption("privacy");
   await dialog(page).locator("[name=locale]").selectOption("en");
   await dialog(page).locator("[name=body]").fill("## Privacy\n\nVersion reviewed for publication.");
   await send(page, "publish the reviewed translation");
   await expect(done(page)).toBeVisible();
   await close(page);
+  // The version just published is the newest of its document in the history, where a version's text is read.
   await page
+    .getByRole("table", { name: words("legalDocs.history") })
+    .getByRole("row")
+    .nth(1)
     .getByRole("button", { name: words("legalDocs.read") })
-    .first()
     .click();
   await expect(page.getByText("Version reviewed for publication.", { exact: false })).toBeVisible();
   await snapshot(page, "legal-documents");

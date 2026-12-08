@@ -1,7 +1,8 @@
 export default {
   cardTitle: "Separate limits",
-  cardLede: "Set requests per minute for one account or one key, which wins over the default",
+  cardLede: "Takes precedence over the site-wide default",
   target: "Target type",
+  col: { object: "Target", type: "Type", perMinute: "Requests per minute" },
   targets: {
     tier: "Tier",
     account: "Account",
@@ -18,7 +19,10 @@ export default {
   effective: "Effective limit",
   inherits: "Inherited",
   unlimited: "Unlimited",
-  edit: "Edit limit",
+  remove: "Remove",
+  removed: "Removed. It follows the level above again.",
+  edit: "Change",
+  editTitle: "Edit limit",
   save: "Save limit",
   hint: "Requests per minute. Leave blank to inherit. Zero is unlimited.",
   invalid: "Enter a whole number from 0 to 1,000,000,000, or leave it blank.",

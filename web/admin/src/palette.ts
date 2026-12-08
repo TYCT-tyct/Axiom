@@ -81,7 +81,8 @@ function useSettingItems(open: boolean): PaletteItem[] {
         meta: t(`shell.nav.${page.nav}`),
         icon: "settings",
         keywords: setting.detail,
-        onSelect: () => void navigate({ to: page.to, search: setting.search }),
+        onSelect: () =>
+          void navigate({ to: page.to, search: { ...("search" in page ? page.search : {}), ...setting.search } }),
       },
     ];
   });

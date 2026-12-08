@@ -39,6 +39,12 @@
   cursor: pointer;
 }
 
+/* A question carries the model's name, which may be one long word: it wraps instead of widening the page. */
+.question > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .question:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;

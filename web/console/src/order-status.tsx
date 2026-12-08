@@ -101,7 +101,7 @@ function PendingPayment({
         </Button>
       </Cluster>
       <Text size="sm" tone="faint">
-        {t("topup.expires", { at: format.dateTime(new Date(order.expires_at)) })}
+        {t("topup.expires", { at: format.shortDateTime(new Date(order.expires_at)) })}
       </Text>
     </>
   );

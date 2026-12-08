@@ -147,7 +147,8 @@ func (a *Admin) lineExit(ctx context.Context, tx pg.Tx, p *CloudPlan) error {
 // passed nothing changes and Connected has no supplier. Calls in flight end with the credential they hold. The models a
 // region lists get endpoints, and the line's endpoints it lists by another name are served by it (mapLine).
 func (a *Admin) ReplaceCloud(ctx context.Context, tx pg.Tx, actor audit.Actor, snap *catalog.Snapshot, p *CloudPlan) (Connected, error) {
-	if _, err := a.locked(ctx, tx, p.supplier); err != nil {
+	locked, err := a.locked(ctx, tx, p.supplier)
+	if err != nil {
 		return Connected{}, err
 	}
 	if err := takeStoreTurn(ctx, tx); err != nil {
@@ -177,7 +178,7 @@ func (a *Admin) ReplaceCloud(ctx context.Context, tx pg.Tx, actor audit.Actor, s
 	}
 	detail := cloudAudit(p)
 	detail["erased_regions"] = erased
-	if err := a.record(ctx, tx, actor, "supplier.cloud_credential_replace", p.supplier, p.r.Reason, detail); err != nil {
+	if err := a.record(ctx, tx, actor, "supplier.cloud_credential_replace", supplierTarget(p.supplier, locked.Name), p.r.Reason, detail); err != nil {
 		return Connected{}, err
 	}
 	if err := persist.ObserveInbox(ctx, tx, p.supplier, a.now(), persist.InboxKeys, false); err != nil {

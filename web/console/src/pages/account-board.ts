@@ -1,8 +1,6 @@
 import { type RefCallback, useCallback, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
-export type ThemeChoice = "system" | "light" | "dark";
-
 // Match Shell's 820px wide/phone switch in layout.tsx so page and frame stay on the same board family.
 const wideQuery = "(min-width: 820px)";
 

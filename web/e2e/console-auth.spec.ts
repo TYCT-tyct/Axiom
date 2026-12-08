@@ -156,7 +156,7 @@ test.describe("signing in", () => {
     await signIn(page);
     await page.getByRole("link", { name: "API Keys" }).click();
     await expect(page.getByText("Laptop")).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "还没有 key" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "还没有 API Key" })).toBeVisible();
   });
 
   test("a session that passes to another account shows none of what the first one loaded", async ({ page }) => {
@@ -164,10 +164,10 @@ test.describe("signing in", () => {
     signedInAs(state);
     await page.goto("/console/keys");
     await expect(page.getByText("Laptop")).toBeVisible();
-    await page.getByRole("button", { name: "创建 key" }).click();
-    await page.getByRole("dialog", { name: "创建 key" }).getByLabel("名称").fill("Deploy bot");
+    await page.getByRole("button", { name: "新建 Key" }).click();
+    await page.getByRole("dialog", { name: "新建 Key" }).getByLabel("名称").fill("Deploy bot");
     await page.getByRole("button", { name: "创建", exact: true }).click();
-    const secret = page.getByRole("dialog", { name: "复制你的 key" });
+    const secret = page.getByRole("dialog", { name: "复制你的 Key" });
     await expect(secret).toBeVisible();
 
     // Another tab ends this account's session and starts another's. The cookie is the browser's, so the next time this
@@ -180,7 +180,7 @@ test.describe("signing in", () => {
     await page.getByRole("button", { name: "账号设置" }).click();
     await expect(page.getByRole("banner").getByText("other@example.com")).toBeVisible();
     await expect(secret).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "还没有 key" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "还没有 API Key" })).toBeVisible();
     await expect(page.getByText("Laptop")).toHaveCount(0);
     await expect(page.getByText("Deploy bot")).toHaveCount(0);
   });

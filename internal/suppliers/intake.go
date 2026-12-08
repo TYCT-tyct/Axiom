@@ -96,7 +96,8 @@ func (a *Admin) SetIntakeRule(ctx context.Context, tx pg.Tx, actor audit.Actor, 
 	if err != nil {
 		return IntakeRule{}, err
 	}
-	if _, err := a.locked(ctx, tx, supplier); err != nil {
+	locked, err := a.locked(ctx, tx, supplier)
+	if err != nil {
 		return IntakeRule{}, err
 	}
 	if err := synced(ctx, tx, supplier); err != nil {
@@ -119,7 +120,7 @@ func (a *Admin) SetIntakeRule(ctx context.Context, tx pg.Tx, actor audit.Actor, 
 	}); err != nil {
 		return IntakeRule{}, fmt.Errorf("write the intake rule: %w", err)
 	}
-	if err := a.record(ctx, tx, actor, "supplier.intake_rule", supplier, reason, map[string]any{
+	if err := a.record(ctx, tx, actor, "supplier.intake_rule", supplierTarget(supplier, locked.Name), reason, map[string]any{
 		"from": current.Mode, "to": rule.Mode, "include": rule.Include, "exclude": rule.Exclude, "rev": rule.Rev,
 	}); err != nil {
 		return IntakeRule{}, err

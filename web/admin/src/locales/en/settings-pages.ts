@@ -13,18 +13,19 @@ export default {
     about: "About",
     id: "Site ID",
     idDetail: "Needed when you contact support or connect an operations agent",
-    copyId: "Copy the site ID",
+    version: "Version",
+    copyId: "Copy",
   },
   signIn: {
     domain: "Domain and passkeys",
     providers: "Third-party sign-in",
-    providersLede: "People can sign in with these accounts directly; an account is made the first time",
+    providersLede: "An account is made the first time someone signs in",
   },
   registration: {
     entry: "Sign-up",
     bot: "Preventing bulk sign-up",
     domains: "Email domains",
-    domainsLede: "Limit bulk sign-ups from one domain, or allow only the emails of given domains",
+    verification: "Email verification",
     codes: "Registration codes",
     codesLede: "When sign-up is invite only, a valid code is needed to register",
   },
@@ -43,7 +44,6 @@ export default {
   },
   mail: {
     service: "Mail service",
-    serviceLede: "Verification codes, balance reminders, alerts and plan-expiry notices are all sent from here",
   },
   gateway: {
     reserve: "Credit reserve",

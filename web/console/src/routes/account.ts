@@ -4,7 +4,7 @@ import { inboxUnreadQuery, notificationPreferencesQuery } from "../queries";
 import { asking, warming } from "../warm";
 import { app } from "./shell";
 
-// The account's own pages: security, notifications and settings.
+// The account's own pages: security, notifications, appearance and language, and settings.
 export const accountRoutes = [
   createRoute({
     getParentRoute: () => app,
@@ -23,6 +23,11 @@ export const accountRoutes = [
     path: "/notifications/inbox",
     loader: asking(inboxUnreadQuery, siteQuery),
     component: lazyRouteComponent(() => import("../pages/inbox")),
+  }),
+  createRoute({
+    getParentRoute: () => app,
+    path: "/preferences",
+    component: lazyRouteComponent(() => import("../pages/preferences")),
   }),
   createRoute({
     getParentRoute: () => app,

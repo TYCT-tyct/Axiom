@@ -24,6 +24,11 @@ export function pricePolicy(state: AdminState) {
   );
 }
 
+// usePricePolicy puts a policy in place of the default, as a scene that shows the board's own values does.
+export function usePricePolicy(state: AdminState, policy: Schemas["PricePolicy"]) {
+  policies.set(state, policy);
+}
+
 function updatePricePolicy({ body, state }: Ctx<"/api/admin/v1/pricing/policy", "put">) {
   const previous = pricePolicy(state);
   if (previous.rev !== body.rev) return fail(409, "stale_revision");
@@ -80,6 +85,17 @@ export function startFinance(state: AdminState, data: MockData) {
     discrepancies: data === "empty" ? [] : [fixtureDiscrepancy(state, data)],
     grants: new Map(),
   });
+}
+
+// useDiscrepancies puts these payment differences in place of the fixture's (a design scene's board data).
+export function useDiscrepancies(state: AdminState, rows: Discrepancy[]) {
+  finance(state).discrepancies = rows;
+}
+
+// useExchangeRates puts rates in place of the fixture's, newest version first within a pair, as a scene that shows the
+// board's own does.
+export function useExchangeRates(state: AdminState, rates: Rate[]) {
+  finance(state).rates = rates;
 }
 
 function finance(state: AdminState) {

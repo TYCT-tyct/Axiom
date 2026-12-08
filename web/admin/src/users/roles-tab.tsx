@@ -1,54 +1,120 @@
 import { can, useSession } from "@axiom/app";
-import { DrawerSection, ForbiddenState, Text, useFormat } from "@axiom/ui";
+import { DrawerSection } from "@axiom/boards/ds";
+import { ActionButton, ForbiddenState, Text } from "@axiom/ui";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Columns, Format } from "../list-table";
+import { type Columns, ListTable } from "../list-table";
+import { ListTime, Named } from "../parts";
 import { PlatformGrants } from "../platform-grants";
-import { RowDrawer } from "../row-drawer";
+import { usersQuery } from "../queries";
+import { RowDrawer, useAddressParam, useSelected } from "../row-drawer";
 import { RoleMatrix } from "./role-matrix";
-import { createdColumn, personColumn, standingColumn } from "./user-columns";
-import type { User } from "./user-list";
-import { UserTable } from "./user-table";
+import { roleCell } from "./user-columns";
+import { holdsRole, type User } from "./user-list";
 
-function roleColumns(t: TFunction, format: Format): Columns<User> {
-  return [personColumn(t("users.col.user")), standingColumn(t), createdColumn(t, format)];
+type Holding = "holders" | "all";
+const holdings = ["holders", "all"] as const satisfies readonly Holding[];
+
+// The design's columns (用户管理, 平台角色): the person, the roles they hold, when they were last active, and the button
+// that opens their roles (not your own: an operator's own grants are refused by the server).
+function roleColumns(t: TFunction, self: string, open: (user: User) => void): Columns<User> {
+  return [
+    {
+      key: "user",
+      header: t("users.col.user"),
+      cell: (user) => <Named name={user.display_name || user.email} sub={user.display_name ? user.email : undefined} />,
+    },
+    {
+      key: "roles",
+      header: t("users.col.roleNames"),
+      cell: roleCell(t),
+    },
+    {
+      key: "active",
+      header: t("users.col.lastActive"),
+      from: "sm",
+      muted: true,
+      cell: (user) => <ListTime at={user.last_active_at} />,
+    },
+    {
+      key: "edit",
+      header: "",
+      align: "end",
+      cell: (user) => (
+        <ActionButton
+          size="sm"
+          deniedReason={user.id === self ? t("users.roles.selfGrant") : undefined}
+          onClick={() => open(user)}
+        >
+          {t("users.roles.edit")}
+        </ActionButton>
+      ),
+    },
+  ];
 }
 
-// The platform roles tab: who may enter the admin and what they may do. No operation lists who holds a role, so a person
-// is found by email and the roles they hold are in their drawer, where each can be revoked or restored; a new grant is
-// made by the operator on the command line (docs/domains/accounts.md). Below the people, what each role may do.
+// The platform roles tab: who may enter the admin and what they may do. No operation lists who holds a role, but a user's
+// list says which they hold, so the people with a role are those among the users loaded; the box finds anyone by name or
+// email (on the server), and "all" lists them too, as a person whose roles were all revoked has none to be listed by. A
+// row opens the person's grants, where each can be revoked or restored; a new grant is made by the operator on the command
+// line (docs/domains/accounts.md). Below the people, what each role may do.
 export function RolesTab() {
   const { t } = useTranslation();
-  const format = useFormat();
-  if (!can(useSession(), "platform_grants.manage")) {
+  const session = useSession();
+  const { address: search, text, setText } = useAddressParam("q");
+  const [selected, select] = useSelected();
+  const [holding, setHolding] = useState<Holding>("holders");
+  const query = useInfiniteQuery(usersQuery({ search }));
+  if (!can(session, "platform_grants.manage")) {
     return <ForbiddenState />;
   }
+  const loaded = query.data?.pages.flatMap((page) => page.data) ?? [];
+  const rows = holding === "holders" ? loaded.filter(holdsRole) : loaded;
+  const open = rows.find((user) => user.id === selected);
   return (
-    <UserTable
-      label={t("users.tabs.roles")}
-      unit={t("users.unit")}
-      keyOf={(user) => user.id}
-      columns={roleColumns(t, format)}
-      after={<RoleMatrix />}
-    >
-      {({ open, keys, select }) =>
-        open ? (
-          <RowDrawer
-            title={open.email}
-            subtitle={t("users.roles.drawerSubtitle")}
-            keys={keys}
-            selected={open.id}
-            select={select}
-          >
-            <DrawerSection title={t("users.tabs.roles")}>
-              <PlatformGrants owner={{ id: open.id, email: open.email }} />
-            </DrawerSection>
-            <Text size="sm" tone="muted">
-              {t("users.roles.grantNote")}
-            </Text>
-          </RowDrawer>
-        ) : null
-      }
-    </UserTable>
+    <>
+      <ListTable<User, Holding>
+        label={t("users.tabs.roles")}
+        headToolbar
+        title={t("users.roles.holdersTitle")}
+        lede={t("users.roles.holdersLede")}
+        unit={t("users.unit")}
+        search={{ label: t("users.search"), value: text, onChange: setText }}
+        filter={{
+          label: t("users.roles.holdingLabel"),
+          value: holding,
+          options: holdings.map((value) => ({ value, label: t(`users.roles.holding.${value}`) })),
+          onChange: setHolding,
+        }}
+        query={query}
+        rows={rows}
+        loaded={loaded.length}
+        columns={roleColumns(t, session.user.id, (user) => select(user.id))}
+        rowKey={(user) => user.id}
+        selected={selected}
+        onOpen={(user) => select(user.id)}
+        narrowed={Boolean(search) || holding !== "holders"}
+        empty={{ title: t("users.roles.emptyTitle"), body: t("users.roles.emptyBody") }}
+      />
+      <RoleMatrix />
+      {open ? (
+        <RowDrawer
+          title={open.email}
+          subtitle={t("users.roles.drawerSubtitle")}
+          keys={rows.map((user) => user.id)}
+          selected={open.id}
+          select={select}
+        >
+          <DrawerSection title={t("users.tabs.roles")}>
+            <PlatformGrants owner={{ id: open.id, email: open.email }} />
+          </DrawerSection>
+          <Text size="sm" tone="muted">
+            {t("users.roles.grantNote")}
+          </Text>
+        </RowDrawer>
+      ) : null}
+    </>
   );
 }

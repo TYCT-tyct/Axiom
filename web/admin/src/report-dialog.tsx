@@ -1,6 +1,6 @@
 import { useSession } from "@axiom/app";
-import { Dialog, TextAreaField } from "@axiom/boards/ds";
-import { Facts, Stack, useFormat } from "@axiom/ui";
+import { Dialog, Facts, TextAreaField } from "@axiom/boards/ds";
+import { Stack, useFormat } from "@axiom/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { reportText } from "./report-text";

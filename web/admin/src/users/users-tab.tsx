@@ -1,16 +1,6 @@
 import { can, useSession } from "@axiom/app";
-import {
-  ActionButton,
-  Avatar,
-  Cluster,
-  DrawerFacts,
-  DrawerSection,
-  Reminder,
-  StatusDot,
-  Text,
-  TextLink,
-  useFormat,
-} from "@axiom/ui";
+import { DrawerFacts, DrawerSection } from "@axiom/boards/ds";
+import { ActionButton, StatusDot, Tag, TextLink, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -20,12 +10,12 @@ import { SignInAction } from "../account-actions";
 import { GrantButton } from "../credit-dialog";
 import type { Columns, Format } from "../list-table";
 import { shortId } from "../orders/states";
-import { SubLine } from "../parts";
+import { ListTime, Named } from "../parts";
 import { PlatformGrants } from "../platform-grants";
 import { accountQuery } from "../queries";
 import { RowDrawer } from "../row-drawer";
 import { BulkSignIn } from "./bulk-sign-in";
-import { accountColumn } from "./user-columns";
+import { accountColumn, roleCell } from "./user-columns";
 import { signInOff, type User } from "./user-list";
 import { UserTable } from "./user-table";
 
@@ -40,16 +30,11 @@ export function userColumns(t: TFunction, format: Format): Columns<User> {
       key: "user",
       header: t("users.col.user"),
       cell: (user) => (
-        <Cluster>
-          <Avatar name={user.display_name || user.email} size="sm" />
-          <div>
-            <Cluster>
-              {user.display_name || user.email}
-              {signInOff(user) ? <Reminder kind="disabled" /> : null}
-            </Cluster>
-            {user.display_name ? <SubLine>{user.email}</SubLine> : null}
-          </div>
-        </Cluster>
+        <Named
+          name={user.display_name || user.email}
+          tags={signInOff(user) ? <Tag>{t("users.account.signInDisabled")}</Tag> : null}
+          sub={user.display_name ? user.email : undefined}
+        />
       ),
     },
     accountColumn(t),
@@ -73,20 +58,13 @@ export function userColumns(t: TFunction, format: Format): Columns<User> {
       header: t("users.col.lastActive"),
       from: "lg",
       muted: true,
-      cell: (user) => (user.last_active_at ? format.dateTimeMinute(new Date(user.last_active_at)) : "—"),
+      cell: (user) => <ListTime at={user.last_active_at} />,
     },
     {
       key: "roles",
       header: t("users.col.roles"),
       from: "lg",
-      cell: (user) =>
-        user.platform_roles?.length ? (
-          user.platform_roles
-            .map((role) => t(`users.roles.names.${role}`, { defaultValue: role }))
-            .join(t("users.roleSeparator"))
-        ) : (
-          <Text tone="faint">{t("users.noRole")}</Text>
-        ),
+      cell: roleCell(t),
     },
   ];
 }
@@ -131,7 +109,7 @@ function UserStatus({ user }: { user: User }) {
   if (user.deactivated_at) {
     return (
       <StatusDot tone="neutral">
-        {t("users.deactivated", { date: format.dateTime(new Date(user.deactivated_at)) })}
+        {t("users.deactivated", { date: format.shortDateTime(new Date(user.deactivated_at)) })}
       </StatusDot>
     );
   }

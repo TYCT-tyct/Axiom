@@ -1,4 +1,4 @@
-import { PresetGroup, SegmentedControl } from "@axiom/ui";
+import { AdminSegment, PresetGroup } from "@axiom/boards/ds";
 import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -75,13 +75,13 @@ export function PresetCard<K extends SettingKey>({
   };
   const offered: Level[] = [...choices, "custom"];
   return (
-    <SettingsCard scope={scope} title={title} lede={lede} note={t(`presets.level.${level}`)}>
+    <SettingsCard preset scope={scope} title={title} lede={lede} note={t(`presets.level.${level}`)}>
       {top}
       <PresetGroup
-        ruled={Boolean(top)}
         dimmed={dimmed}
         levels={
-          <SegmentedControl
+          <AdminSegment
+            preset
             label={title}
             value={level}
             options={offered.map((value) => ({ value, label: t(`presets.level.${value}`) }))}

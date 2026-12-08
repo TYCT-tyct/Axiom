@@ -1,10 +1,12 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Card, Cluster, DataState, DataTable, EmptyState, LinkButton, Text } from "@axiom/ui";
+import { AdminCard, DataTable } from "@axiom/boards/ds";
+import { ActionButton, DataState, EmptyState, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ModelMark } from "../parts";
 import { listedModelsQuery, previewLimit, publicationsQuery } from "../queries";
 import { Margin, type PreviewRow, Price, usePreview } from "./preview";
 import { PriceDrawer } from "./price-drawer";
@@ -62,19 +64,16 @@ export function PricesTab({ selected, onRules }: { selected: string | undefined;
       >
         {(data) =>
           data.data ? (
-            <>
-              <Summary rows={data.data} />
-              <Card layout="flush">
-                <PricesTable
-                  rows={data.data}
-                  slugOf={slugOf}
-                  previewOf={previewOf}
-                  manage={manage}
-                  onOpen={(row) => open(publicationKey(row))}
-                  onPublish={(row) => setPublishing(publicationKey(row))}
-                />
-              </Card>
-            </>
+            <AdminCard layout="table" foot={t("pricing.sale.unit")}>
+              <PricesTable
+                rows={data.data}
+                slugOf={slugOf}
+                previewOf={previewOf}
+                manage={manage}
+                onOpen={(row) => open(publicationKey(row))}
+                onPublish={(row) => setPublishing(publicationKey(row))}
+              />
+            </AdminCard>
           ) : (
             <Text tone="faint">{t("pricing.publish.unavailable")}</Text>
           )
@@ -127,30 +126,34 @@ function PricesTable({
       label={t("pricing.publish.title")}
       rows={rows}
       rowKey={publicationKey}
+      onOpen={onOpen}
       columns={[
         {
           key: "model",
           width: 260,
           header: t("pricing.publish.model"),
-          cell: (row) => <ModelCell row={row} name={slugOf(row)} onOpen={() => onOpen(row)} />,
+          cell: (row) => <ModelCell row={row} name={slugOf(row)} />,
         },
         {
           key: "cost",
+          align: "end",
           from: "lg",
           width: 160,
           header: t("pricing.sale.cost"),
-          cell: (row) => <OneOf rows={previewOf(row)}>{(found) => <Price schedule={found.cost} />}</OneOf>,
+          cell: (row) => <OneOf rows={previewOf(row)}>{(found) => <Price compact schedule={found.cost} />}</OneOf>,
         },
         {
           key: "current",
+          align: "end",
           from: "sm",
           width: 160,
           header: t("pricing.sale.current"),
-          cell: (row) => <Price schedule={row.current_schedule} />,
+          cell: (row) => <Price compact schedule={row.current_schedule} />,
         },
-        { key: "new", width: 160, header: t("pricing.sale.new"), cell: (row) => <NewPrice row={row} /> },
+        { key: "new", width: 160, align: "end", header: t("pricing.sale.new"), cell: (row) => <NewPrice row={row} /> },
         {
           key: "margin",
+          align: "end",
           from: "lg",
           width: 110,
           header: t("pricing.sale.margin"),
@@ -169,37 +172,21 @@ function PricesTable({
           width: 90,
           header: "",
           align: "end",
-          cell: (row) =>
-            manage && standingOf(row) === "waiting" && row.candidate_id ? (
-              <ActionButton size="sm" onClick={() => onPublish(row)}>
-                {t("pricing.publish.short")}
-              </ActionButton>
-            ) : null,
+          cell: (row) => (manage ? <PublishButton row={row} onPublish={onPublish} /> : null),
         },
       ]}
     />
   );
 }
 
-// What waits, in a line under the title's: how many models have a new price to publish, how many a price below the floor
-// to settle. A new price does not apply before it is published.
-function Summary({ rows }: { rows: readonly Publication[] }) {
+// 发布 on a row whose price waits as it is, with something to publish.
+function PublishButton({ row, onPublish }: { row: Publication; onPublish: (row: Publication) => void }) {
   const { t } = useTranslation();
-  const standings = rows.map(standingOf);
-  const waiting = standings.filter((standing) => standing === "waiting").length;
-  const low = standings.filter((standing) => standing === "floor").length;
-  return (
-    <Text tone="muted">
-      {waiting + low === 0
-        ? t("pricing.sale.allCurrent")
-        : [
-            waiting > 0 ? t("pricing.sale.waiting", { count: waiting }) : null,
-            low > 0 ? t("pricing.sale.low", { count: low }) : null,
-          ]
-            .filter((part) => part !== null)
-            .join(t("pricing.sale.join")) + t("pricing.sale.notYet")}
-    </Text>
-  );
+  return standingOf(row) === "waiting" && row.candidate_id ? (
+    <ActionButton size="sm" onClick={() => onPublish(row)}>
+      {t("pricing.publish.short")}
+    </ActionButton>
+  ) : null;
 }
 
 // A cost or a margin is of one endpoint. A model that runs on several has one for each, which its drawer lists; here
@@ -219,23 +206,23 @@ function NewPrice({ row }: { row: Publication }) {
       {t("pricing.sale.unchanged")}
     </Text>
   ) : (
-    <Price schedule={row.schedule} />
+    <Price compact schedule={row.schedule} />
   );
 }
 
-// A model's name, which opens its price, and the audience when the price is not for everyone.
-function ModelCell({ row, name, onOpen }: { row: Publication; name: string; onOpen: () => void }) {
+// A model as the board draws it, and the audience when the price is not for everyone. The row opens its price.
+function ModelCell({ row, name }: { row: Publication; name: string }) {
   const { t } = useTranslation();
   return (
-    <Cluster gap={8}>
-      <LinkButton label={t("pricing.sale.open", { model: name })} onClick={onOpen}>
-        {name}
-      </LinkButton>
-      {row.audience && row.audience.kind !== "all" ? (
-        <Text as="span" size="sm" tone="faint">
-          {t(`pricing.audience.${row.audience.kind}`)}
-        </Text>
-      ) : null}
-    </Cluster>
+    <ModelMark
+      slug={name}
+      tags={
+        row.audience && row.audience.kind !== "all" ? (
+          <Text as="span" size="sm" tone="faint">
+            {t(`pricing.audience.${row.audience.kind}`)}
+          </Text>
+        ) : null
+      }
+    />
   );
 }

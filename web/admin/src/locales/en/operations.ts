@@ -3,7 +3,6 @@ import type zh from "../zh/operations";
 
 export default {
   credentials: {
-    cardLede: "One credential per agent, which decides what it can read and propose",
     unavailableTitle: "Operations credentials are not available on this node",
     unavailableBody: "This node does not serve the operations credentials API yet.",
     listTitle: "Credentials",
@@ -11,10 +10,11 @@ export default {
     emptyTitle: "No operations credentials yet",
     emptyBody: "Issue a credential so the operations agent can call allowed endpoints within its scope.",
     col: {
-      name: "Credential",
-      state: "Status",
-      scope: "Permissions & scope",
-      expiry: "Expiry",
+      name: "Name",
+      rights: "May do",
+      scope: "Scope",
+      expiry: "Expires",
+      used: "Last used",
     },
     state: {
       active: "Active",
@@ -26,7 +26,6 @@ export default {
     allSites: "All sites",
     siteCount: "{{count}} sites",
     vendors: "Proposer vendors: {{list}}",
-    lastUsed: "Last used: {{at}}",
     neverUsed: "Never used",
     rotatingUntil: "Previous token valid until {{at}}",
     idLabel: "Credential ID",
@@ -79,7 +78,7 @@ export default {
     unavailable: "This setting is not available on this node.",
     rev: "Rev {{rev}}",
     cap: {
-      title: "Money cap policies",
+      title: "Money caps",
       description:
         "Autonomous and hard limits for supplier top-ups, credit grants and refunds. Proposals above autonomous caps need approval; hard caps refuse outright.",
       new: "New cap policy",
@@ -96,14 +95,15 @@ export default {
         "money.refund": "Order refund",
       },
       col: {
-        scope: "Scope & category",
-        autonomous: "Autonomous caps",
-        hard: "Hard caps",
+        scope: "Category",
+        single: "Per transaction",
+        daily: "Daily",
+        weekly: "Weekly",
         state: "Status",
       },
-      autoSummary: "Single {{single}} · Day {{daily}} · Week {{weekly}}",
+      autonomous: "Autonomous · {{period}} {{amount}}",
       autoDetail: "Object/day {{object}} · {{count}} / day",
-      hardSummary: "Single {{single}} · Day {{daily}} · Week {{weekly}}",
+      hard: "Hard limit {{amount}}",
       normal: "Active",
       paused: "Paused",
       pausedSince: "Paused {{at}}",
@@ -153,10 +153,11 @@ export default {
       invalid: "Check that each field is within its allowed range.",
     },
     stop: {
+      active: "Operations agent is running",
+      none: "Operations agent is stopped",
       title: "Emergency stop operations agent",
       description:
         "Immediately revoke every live operations credential and cancel all pending proposals. Issue fresh credentials to resume.",
-      cardNote: "Requires a typed confirmation word and an audit reason. This cannot be undone.",
       open: "Emergency stop",
       dialogTitle: "Confirm emergency stop",
       dialogIntro:

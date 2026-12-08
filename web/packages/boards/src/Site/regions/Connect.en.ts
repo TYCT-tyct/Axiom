@@ -7,7 +7,7 @@ export default {
   "me2c2f3d5e7": "Choose a tool",
   "mda83883e17": "Other tools",
   "m89e8fb3a55": "Get a key",
-  "mc1259c84e3": "",
-  "m95aa50a5d2": ""
+  "m8c54593801": "",
+  "mcebccd31e1": ""
 } satisfies Record<keyof typeof zh, string>;
 /* jscpd:ignore-end */

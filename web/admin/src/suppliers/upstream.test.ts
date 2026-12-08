@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { costShare, modelView, tokenPrice } from "./by-model";
 import { categoryOf, mismatch } from "./inbox";
 import { readDeployments } from "./key-fields";
-import { credentialName, pastedKeys, serviceAccount, trafficOf } from "./upstream";
+import { credentialName, detectionOutcome, pastedKeys, serviceAccount, trafficOf } from "./upstream";
 
 type Row = AdminSchemas["PricingPreviewRow"];
 const schedule = (input?: string, output?: string): AdminSchemas["PriceSchedule"] => ({
@@ -113,4 +113,14 @@ describe("Azure deployments", () => {
   ])("reads %j", (text, deployments) => {
     expect(readDeployments({ deployments: text })).toEqual(deployments);
   });
+});
+
+it.each([
+  ["newapi", "1", "same"],
+  ["newapi", "2", "changed"],
+  ["sub2api", "1", "changed"],
+  ["newapi", undefined, "changed"],
+  [undefined, undefined, "unrecognised"],
+] as const)("compares the probed system %s and version %s", (kind, detected_version, outcome) => {
+  expect(detectionOutcome({ kind: "newapi", detected_version: "1" }, { kind, detected_version })).toBe(outcome);
 });

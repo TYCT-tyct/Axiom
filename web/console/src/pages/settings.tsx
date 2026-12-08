@@ -6,47 +6,36 @@ import DesktopProfileZh from "@axiom/boards/AxApp/regions/Profile.zh";
 import PhoneProfile from "@axiom/boards/AxAppPhone/regions/Profile";
 import PhoneProfileEn from "@axiom/boards/AxAppPhone/regions/Profile.en";
 import PhoneProfileZh from "@axiom/boards/AxAppPhone/regions/Profile.zh";
-import { siteQuery } from "@axiom/login";
 import {
   Button,
-  Card,
   Cluster,
   DataState,
   Dialog,
   Field,
   FormError,
-  LanguageSelect,
   Notice,
-  PageFrame,
-  SettingRow,
   Stack,
   SubmitButton,
   useFormat,
   usePageTitle,
-  usePreferences,
 } from "@axiom/ui";
 import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type SyntheticEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { billingPreferenceChoices, useSaveBillingPreference } from "../billing-preference";
-import { chooseDisplay, densities, useDisplayPreferences } from "../display-preferences";
-import { helpLinkValues } from "../help-links";
 import { billingPreferenceQuery } from "../queries";
 import { boardPageStyle, clickedRowIndex, makeBoardT, useEnglish, useWide } from "./account-board";
 import { AccountActionCard } from "./account-cards";
 import { type EmailConfirmStatus, useEmailConfirm } from "./settings-confirm";
 import {
   buildBillingRows,
-  buildChoiceRows,
   buildProfileActionRows,
   buildProfileRows,
-  buildThemeRows,
   type DisplayNameState,
   displayNameQuery,
   useProfileActions,
   validateEmailChange,
-  zoneChoices,
 } from "./settings-data";
 import { DeactivationCard } from "./settings-deactivation";
 import "../locales/lazy/settings";
@@ -55,7 +44,6 @@ import "../locales/lazy/workspaces";
 // the route's loader asks for the page's first screen with its code (warm.ts)
 export { warmSettings as warm } from "./settings-data";
 
-const themes = ["system", "light", "dark"] as const;
 const emailIssueKeys = {
   invalid: "settings.profile.emailInvalid",
   unchanged: "settings.profile.emailUnchanged",
@@ -97,7 +85,6 @@ export default function Settings() {
         email={session.user.email}
         profile={profile}
       />
-      <AppearanceSection wide={wide} english={english} />
       <BillingAndWorkspaces
         wide={wide}
         english={english}
@@ -145,7 +132,6 @@ function BillingAndWorkspaces({
       <BillingSection
         wide={wide}
         english={english}
-        hasWorkspaces={workspacesVisible}
         preference={preference}
         saving={saveBilling.isPending}
         onBillingClick={(event) => {
@@ -158,7 +144,6 @@ function BillingAndWorkspaces({
           wide={wide}
           english={english}
           title={t("workspaces.settings.title")}
-          last
           onRowAction={() => void navigate({ to: "/workspaces" })}
           rows={[
             {
@@ -281,88 +266,15 @@ function SettingsAlerts({
   );
 }
 
-function AppearanceSection({ wide, english }: { wide: boolean; english: boolean }) {
-  const { t, i18n } = useTranslation();
-  const { theme, chooseTheme } = usePreferences();
-  const display = useDisplayPreferences();
-  const onOff = [
-    { key: "on", label: t("settings.appearance.pathIconsOn"), hint: t("settings.appearance.pathIconsOnHint") },
-    { key: "off", label: t("settings.appearance.pathIconsOff"), hint: t("settings.appearance.pathIconsOffHint") },
-  ];
-  const zones = zoneChoices(t, i18n.language, new Date());
-  return (
-    <>
-      <AccountActionCard
-        wide={wide}
-        english={english}
-        title={t("settings.appearance.themeTitle")}
-        onRowAction={(event) => {
-          const picked = themes[clickedRowIndex(event.target)];
-          if (picked) chooseTheme(picked);
-        }}
-        rows={buildThemeRows(t, theme)}
-      />
-      <LanguageCard />
-      <AccountActionCard
-        wide={wide}
-        english={english}
-        title={t("settings.appearance.zoneTitle")}
-        onRowAction={(event) => chooseDisplay({ timeZone: zones[clickedRowIndex(event.target)]?.key ?? "" })}
-        rows={buildChoiceRows(t, zones, display.timeZone)}
-      />
-      <AccountActionCard
-        wide={wide}
-        english={english}
-        title={t("settings.appearance.densityTitle")}
-        onRowAction={(event) => chooseDisplay({ density: densities[clickedRowIndex(event.target)] ?? "comfortable" })}
-        rows={buildChoiceRows(
-          t,
-          densities.map((key) => ({
-            key,
-            label: t(`settings.appearance.${key}`),
-            hint: t(`settings.appearance.${key}Hint`),
-          })),
-          display.density,
-        )}
-      />
-      <AccountActionCard
-        wide={wide}
-        english={english}
-        title={t("settings.appearance.pathIconsTitle")}
-        onRowAction={(event) => chooseDisplay({ pathIcons: clickedRowIndex(event.target) === 0 })}
-        rows={buildChoiceRows(t, onOff, display.pathIcons ? "on" : "off")}
-      />
-    </>
-  );
-}
-
-// The language is one select opening the same list as the account menu's (topbar design 「语言列表」), on a card of
-// its own in the place of the board's cards; the list's last line asks the site's contact for a missing language.
-function LanguageCard() {
-  const { t } = useTranslation();
-  const site = useQuery(siteQuery);
-  return (
-    <PageFrame between>
-      <Card layout="rows">
-        <SettingRow title={t("settings.appearance.languageTitle")}>
-          <LanguageSelect ask={helpLinkValues(site.data, window.location.origin).to_contact || undefined} />
-        </SettingRow>
-      </Card>
-    </PageFrame>
-  );
-}
-
 function BillingSection({
   wide,
   english,
-  hasWorkspaces,
   preference,
   saving,
   onBillingClick,
 }: {
   wide: boolean;
   english: boolean;
-  hasWorkspaces: boolean;
   preference: UseQueryResult<Schemas["BillingPreference"]>;
   saving: boolean;
   onBillingClick: (event: SyntheticEvent) => void;
@@ -380,7 +292,6 @@ function BillingSection({
       wide={wide}
       english={english}
       title={t("settings.billing.title")}
-      last={!hasWorkspaces}
       rowDisabled={saving}
       onRowAction={onBillingClick}
       rows={buildBillingRows(t, preference.data)}

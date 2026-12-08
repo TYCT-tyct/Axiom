@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { board } from "../board-classes";
+import { adminBoard, board } from "../board-classes";
 import { classes } from "../classes";
 import { ActionButton } from "./action-button";
 import s from "./dialog.module.css";
@@ -123,17 +123,19 @@ function ModalShell({
 // non-dismissible dialog ignores Escape and the backdrop and hides its close button.
 export function Dialog({
   title,
+  subtitle,
   onClose,
   dismissible = true,
   children,
 }: {
   title: string;
+  subtitle?: string;
   onClose: () => void;
   dismissible?: boolean;
   children: ReactNode;
 }) {
   return (
-    <ModalShell title={title} look={boardLook(false)} dismissible={dismissible} onClose={onClose}>
+    <ModalShell title={title} subtitle={subtitle} look={boardLook(false)} dismissible={dismissible} onClose={onClose}>
       {children}
     </ModalShell>
   );
@@ -178,7 +180,7 @@ export function SidePanel({
   subtitle?: string;
   onClose: () => void;
   dismissible?: boolean;
-  drawer?: boolean;
+  drawer?: boolean | "more-sheet";
   wide?: boolean;
   steps?: PanelSteps;
   saveState?: SaveState;
@@ -206,8 +208,14 @@ export function SidePanel({
     <ModalShell
       title={title}
       subtitle={subtitle}
-      look={drawer ? drawerLook(wide) : boardLook(true)}
-      drawer={drawer}
+      look={
+        drawer === "more-sheet"
+          ? { ...drawerLook(false), root: adminBoard.sheet, body: undefined }
+          : drawer
+            ? drawerLook(wide)
+            : boardLook(true)
+      }
+      drawer={Boolean(drawer)}
       dismissible={dismissible}
       onClose={onClose}
       onKeyDown={(event) => {

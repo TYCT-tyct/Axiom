@@ -134,23 +134,24 @@ const scenes: Scene[] = [
   { name: "call", signedIn: true, open: (page) => goto(page, "calls/00000000-0000-4000-8000-000000000001") },
   { name: "security", signedIn: true, open: (page) => goto(page, "security") },
   { name: "settings", signedIn: true, open: (page) => goto(page, "settings") },
-  dialogScene("key-create", "keys", (page) => page.getByRole("button", { name: /^(创建 key|Create key)$/ }).click()),
+  { name: "preferences", signedIn: true, open: (page) => goto(page, "preferences") },
+  dialogScene("key-create", "keys", (page) => page.getByRole("button", { name: /^(新建 Key|New key)$/ }).click()),
   // A key opens from its row in the list, as the board draws it; its settings, and the way to delete it, are there. The
   // first row is a key in every data set the scenes run with, from the usual account to the worst one.
   dialogScene("key-edit", "keys", (page) => page.locator(".p-keys tbody tr").first().click()),
   dialogScene("key-delete", "keys", async (page) => {
     await page.locator(".p-keys tbody tr").first().click();
     await page
-      .getByRole("dialog", { name: /^(修改 key|Edit key)$/ })
+      .getByRole("dialog", { name: /^(修改 Key|Edit key)$/ })
       .getByRole("button", { name: /^(删除|Delete) / })
       .click();
-    await page.getByRole("dialog", { name: /^(删除 key|Delete key)$/ }).waitFor();
+    await page.getByRole("dialog", { name: /^(删除 Key|Delete key)$/ }).waitFor();
   }),
   dialogScene("key-secret", "keys", async (page) => {
-    await page.getByRole("button", { name: /^(创建 key|Create key)$/ }).click();
+    await page.getByRole("button", { name: /^(新建 Key|New key)$/ }).click();
     await page.getByRole("dialog").locator("input[name=name]").fill("Deploy bot");
     await page.getByRole("dialog").locator("button[type=submit]").click();
-    await page.getByRole("dialog", { name: /^(复制你的 key|Copy your key)$/ }).waitFor();
+    await page.getByRole("dialog", { name: /^(复制你的 Key|Copy your key)$/ }).waitFor();
   }),
   {
     name: "model-details",

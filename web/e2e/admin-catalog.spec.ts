@@ -9,6 +9,16 @@ import { words, zhText } from "./words.ts";
 // The catalog and pricing pages against the mocked API (admin-api.ts): models, their names, specs and reference prices,
 // authors, and the pricing rules with their preview.
 
+// The first rule's row opens its dialog from its first cell, the row's own button.
+const openFirstRule = (page: Page) =>
+  page
+    .getByRole("table", { name: words("pricing.rules.title") })
+    .locator("tbody tr")
+    .first()
+    .getByRole("button")
+    .first()
+    .click();
+
 test.use({ baseURL: apps[2].url, timezoneId: "Asia/Shanghai" });
 
 async function open(page: Page, path: string) {
@@ -45,22 +55,28 @@ test.describe("the model catalog", () => {
   test("models are filtered by state, author and the start of the slug, and the filters stay in the address", async ({
     page,
   }) => {
-    await open(page, "/models");
+    const state = await open(page, "/models");
+    await expect(models(page).getByRole("columnheader", { name: words("models.col.sale") })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(state.log.filter((request) => /^GET \/models\/[0-9a-f-]+$/.test(request))).toEqual([]);
     await expect(h1(page, zhText("nav.models"))).toBeVisible();
-    await page.getByLabel(words("models.col.status")).selectOption("draft");
-    await page.getByRole("button", { name: zhText("filter.apply") }).click();
+    await page.getByRole("radio", { name: zhText("models.state.draft") }).check({ force: true });
     await expect(models(page).getByRole("row")).toHaveCount(2);
     await expect(page.getByText("deepseek/model-3")).toBeVisible();
     expect(new URL(page.url()).searchParams.get("status")).toBe("draft");
     await page.reload();
     await expect(models(page).getByRole("row")).toHaveCount(2);
-    await page.getByRole("button", { name: zhText("filter.reset") }).click();
-    await page.getByLabel(words("models.slugPrefix")).fill("google/");
-    await page.getByRole("button", { name: zhText("filter.apply") }).click();
+    await page.getByRole("radio", { name: zhText("models.anyStatus") }).check({ force: true });
+    await page.getByRole("searchbox", { name: zhText("models.search") }).fill("google/");
     await expect(models(page).getByRole("row").nth(1)).toContainText("google/");
-    await page.getByLabel(words("models.slugPrefix")).fill("nothing/");
+    expect(new URL(page.url()).searchParams.get("q")).toBe("google/");
+    await page.getByRole("searchbox", { name: zhText("models.search") }).fill("nothing/");
+    await expect(page.getByRole("heading", { name: zhText("list.noMatch.title") })).toBeVisible();
+    await page.getByRole("searchbox", { name: zhText("models.search") }).fill("");
+    await page.getByRole("button", { name: zhText("models.more") }).click();
+    await page.getByLabel(words("models.col.author")).selectOption("google");
     await page.getByRole("button", { name: zhText("filter.apply") }).click();
-    await expect(page.getByRole("heading", { name: zhText("models.noMatch.title") })).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("author")).toBe("google");
   });
 
   test("a draft is reviewed: what is missing is listed, then it gets a name and a price and goes on sale", async ({
@@ -172,9 +188,7 @@ test.describe("the model catalog", () => {
     // five suppliers offer it; three of them can take a request now
     await expect(row.getByText(zhText("models.lines.inUse_other").replace("{{count}}", "3"))).toBeVisible();
     await expect(row.getByText(zhText("models.lines.total").replace("{{count}}", "5"))).toBeVisible();
-    await page
-      .getByRole("button", { name: zhText("models.open").replace("{{slug}}", "openai/model-1"), exact: true })
-      .click();
+    await page.getByRole("button", { name: "openai/model-1", exact: true }).click();
     const lines = drawer(page).getByRole("table", { name: zhText("models.lines.title") });
     await expect(lines.getByRole("row")).toHaveCount(6);
     await expect(lines.getByRole("cell", { name: "Example US", exact: true })).toBeVisible();
@@ -251,6 +265,47 @@ test.describe("pricing", () => {
     await expect(row.getByText(zhText("pricing.sale.standing.current"))).toBeVisible();
   });
 
+  test("发布 N 个新售价 publishes the waiting proposals in one dialog, a request each, and the badge keeps the one under the floor", async ({
+    page,
+  }) => {
+    await open(page, "/pricing");
+    const tab = page.getByRole("tab", { name: new RegExp(zhText("pricing.tabs.prices")) });
+    await expect(tab).toContainText("2");
+    const all = page.getByRole("button", { name: zhText("pricing.publish.allTitle").replace("{{count}}", "1") });
+    await all.click();
+    await expect(dialog(page).getByText(zhText("pricing.publish.allRaises"))).toBeVisible();
+    const sent = page.waitForRequest(
+      (request) => request.method() === "POST" && /\/pricing\/publications\//.test(request.url()),
+    );
+    await send(page, "the vendor's prices went up");
+    expect((await sent).postDataJSON()).toMatchObject({
+      candidate_id: uuid(10, 0),
+      confirmed: true,
+      override_floor: false,
+    });
+    await expect(page.getByText(zhText("pricing.publish.allDone").replace("{{count}}", "1"))).toBeVisible();
+    await expect(all).toHaveCount(0);
+    await expect(tab).toContainText("1");
+  });
+
+  test("leaving the policy tab with a change asks first, and staying keeps the change", async ({ page }) => {
+    await open(page, "/pricing?tab=policy");
+    const fee = page.getByLabel(words("setting.pricing.byok"));
+    await fee.fill("7");
+    await page.getByRole("tab", { name: new RegExp(zhText("pricing.tabs.prices")) }).click();
+    await expect(dialog(page).getByText(zhText("drafts.leaveBody"))).toBeVisible();
+    await dialog(page)
+      .getByRole("button", { name: words("drafts.stay") })
+      .click();
+    await expect(page).toHaveURL(/tab=policy/);
+    await expect(fee).toHaveValue("7");
+    await page.getByRole("tab", { name: new RegExp(zhText("pricing.tabs.prices")) }).click();
+    await dialog(page)
+      .getByRole("button", { name: words("drafts.leave") })
+      .click();
+    await expect(page).not.toHaveURL(/tab=policy/);
+  });
+
   test("a price the rule asks below the floor is marked, and goes to the rules or out at the floor", async ({
     page,
   }) => {
@@ -259,9 +314,7 @@ test.describe("pricing", () => {
     const low = table.getByRole("row").filter({ hasText: "google/model-2" });
     await expect(low.getByText(zhText("pricing.sale.standing.floor"))).toBeVisible();
     await expect(low.getByRole("button", { name: words("pricing.publish.short") })).toHaveCount(0);
-    await page
-      .getByRole("button", { name: zhText("pricing.sale.open").replace("{{model}}", "google/model-2") })
-      .click();
+    await low.getByRole("button").first().click();
     await expect(drawer(page).getByText(zhText("pricing.sale.floorTitle"))).toBeVisible();
     await drawer(page)
       .getByRole("button", { name: words("pricing.publish.atFloor") })
@@ -283,7 +336,7 @@ test.describe("pricing", () => {
     await expect(h1(page, zhText("nav.pricing"))).toBeVisible();
     const rules = page.getByRole("table", { name: words("pricing.rules.title") });
     await expect(rules.getByRole("row")).toHaveCount(state.rules.length + 1);
-    await expect(page.getByText(zhText("pricing.off")).first()).toBeVisible();
+    await expect(rules.getByRole("switch", { checked: false }).first()).toBeVisible();
 
     await press(page, "pricing.rule.new").click();
     await dialog(page).getByLabel(words("pricing.rule.target")).selectOption("author");
@@ -320,10 +373,7 @@ test.describe("pricing", () => {
 
   test("a rule is changed as of the revision read and can be turned off", async ({ page }) => {
     const state = await open(page, "/pricing?tab=rules");
-    await page
-      .getByRole("button", { name: /修改“.*”规则/ })
-      .first()
-      .click();
+    await openFirstRule(page);
     await dialog(page).getByLabel(words("pricing.rule.enabled")).uncheck();
     // someone else changed the rule after this dialog read it
     const rule = state.rules[0];
@@ -354,10 +404,7 @@ test.describe("pricing", () => {
     await expect(dialog(page).getByText(zhText("pricing.constraints.stored"))).toHaveCount(0);
     await close(page);
 
-    await page
-      .getByRole("button", { name: /修改“.*”规则/ })
-      .first()
-      .click();
+    await openFirstRule(page);
     await expect(dialog(page).getByLabel(words("pricing.constraints.minMargin"))).toBeDisabled();
     await expect(dialog(page).getByText(zhText("pricing.constraints.stored"))).toBeVisible();
     const sent = page.waitForRequest((request) => request.method() === "PUT");
@@ -374,10 +421,7 @@ test.describe("pricing", () => {
     const existing = structuredClone(state.rules[0]);
     if (!existing) throw new Error("the pricing fixture needs a rule to retire");
     expect(existing.constraints).not.toEqual({});
-    await page
-      .getByRole("button", { name: /修改“.*”规则/ })
-      .first()
-      .click();
+    await openFirstRule(page);
     await dialog(page).getByLabel(words("pricing.rule.enabled")).uncheck();
     const sent = page.waitForRequest((request) => request.method() === "PUT");
     await send(page);
@@ -395,6 +439,7 @@ test.describe("pricing", () => {
 
   test("the preview prices chosen models for a tier and says what it cannot price", async ({ page }) => {
     await open(page, "/pricing?tab=rules");
+    await page.getByRole("button", { name: words("pricing.preview.open") }).click();
     await page.getByLabel(words("pricing.preview.tier")).selectOption({ label: "Pro" });
     await page.getByRole("button", { name: words("pricing.preview.run") }).click();
     await expect(page.getByRole("cell", { name: /openai\/model-1/ }).first()).toBeVisible();
@@ -405,7 +450,7 @@ test.describe("pricing", () => {
   });
 });
 
-test("the preview's lists are asked for with the rules', not after the rules above answer", async ({ page }) => {
+test("the preview's lists are asked for with the rules', not after the rules answer", async ({ page }) => {
   signedInAs(await mockAdmin(page), "mfa");
   let release = () => {};
   const held = new Promise<void>((resolve) => {
@@ -421,27 +466,10 @@ test("the preview's lists are asked for with the rules', not after the rules abo
   ]);
   await page.goto("/pricing?tab=rules");
   await asked;
-  await expect(page.getByLabel(words("pricing.preview.account"))).toHaveCount(0);
   release();
-  await expect(page.getByLabel(words("pricing.preview.account"))).toBeVisible();
-});
-
-test("a retry of the rules above keeps what the preview below holds", async ({ page }) => {
-  signedInAs(await mockAdmin(page), "mfa");
-  let down = true;
-  await page.route("**/api/admin/v1/pricing/rules", (route) =>
-    down
-      ? route.fulfill({ status: 503, json: { error: { code: "unavailable", message: "unavailable" } } })
-      : route.fallback(),
-  );
-  await page.goto("/pricing?tab=rules");
-  const account = page.getByLabel(words("pricing.preview.account"));
-  const held = `acct_${"1".repeat(26)}`;
-  await account.fill(held);
-  down = false;
-  await page.getByRole("button", { name: "重试" }).first().click();
   await expect(page.getByRole("table", { name: words("pricing.rules.title") })).toBeVisible();
-  await expect(account).toHaveValue(held);
+  await page.getByRole("button", { name: words("pricing.preview.open") }).click();
+  await expect(page.getByLabel(words("pricing.preview.account"))).toBeVisible();
 });
 
 test("the admin works in English too: credit is added and the result is read in English", async ({ page }) => {

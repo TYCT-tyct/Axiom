@@ -52,7 +52,15 @@ export const initial = {
   },
   shell,
   drawerSteps: { previous: "Previous", next: "Next" },
-  signIn: { description: "The admin is for operators. After signing in you also complete two-step verification." },
+  signIn: {
+    enroll: "Set up an authenticator",
+    title: "Sign in to the admin",
+    description: "The admin and the user console have separate sign-ins.",
+    submit: "Continue",
+    note: "After signing in you also complete two-step verification. After too many wrong tries, this email waits 15 minutes.",
+    colophon: "{{name}} admin",
+    colophonVersion: "{{name}} admin · version {{version}}",
+  },
   overview: {
     targets: {
       month: "Target month",
@@ -84,7 +92,9 @@ export const initial = {
       saved: "The targets for this month are saved.",
     },
   },
-  list: { noMatch: { title: "No record matches", body: "Try another word, or clear the filter." } },
+  list: {
+    noMatch: { title: "No record matches", body: "Try another word, or clear the filter." },
+  },
   filter: { apply: "Filter", reset: "Clear" },
   change: {
     reasonOptional: "Reason (optional)",

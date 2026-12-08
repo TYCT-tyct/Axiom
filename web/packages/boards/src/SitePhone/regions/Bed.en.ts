@@ -31,8 +31,9 @@ export default {
   "m86a63f23a0": "Appearance",
   "maa0819dfc4": "Light",
   "ma6b75d0680": "Dark",
-  "m96a055f345": "",
+  "m47c6ec490e": "",
+  "mba440f367f": "",
   "mcaf724c6bd": "",
-  "m4ab0ec9fb8": ""
+  "me84c9a4876": ""
 } satisfies Record<keyof typeof zh, string>;
 /* jscpd:ignore-end */

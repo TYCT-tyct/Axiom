@@ -76,10 +76,10 @@ test("register, sign in with two steps, key, top-up, calls, their charges, and a
   await expect(page.getByText(/^已设置 ·/)).toBeVisible();
 
   await page.goto(`${node.console}/console/keys`);
-  await page.getByRole("button", { name: "创建 key", exact: true }).click();
+  await page.getByRole("button", { name: "新建 Key", exact: true }).click();
   await page.getByLabel("名称", { exact: true }).fill("Journey");
   await page.getByRole("button", { name: "创建", exact: true }).click();
-  const shown = page.getByRole("dialog", { name: "复制你的 key" });
+  const shown = page.getByRole("dialog", { name: "复制你的 Key" });
   const key = (await shown.locator("code").first().textContent()) ?? "";
   await shown.getByRole("button", { name: "我已保存" }).click();
   await expect(page.getByRole("row", { name: /Journey/ })).toBeVisible();
@@ -142,8 +142,8 @@ test("register, sign in with two steps, key, top-up, calls, their charges, and a
   // A key switched off is refused from its next call on.
   await page.goto(`${node.console}/console/keys`);
   await page.getByRole("row", { name: /^Journey / }).click();
-  const edit = page.getByRole("dialog", { name: "修改 key" });
-  await edit.getByLabel("停用这个 key").check();
+  const edit = page.getByRole("dialog", { name: "修改 Key" });
+  await edit.getByLabel("停用这个 Key").check();
   await edit.getByRole("button", { name: "保存" }).click();
   await expect(edit).toHaveCount(0);
   const refused = await page.request.post(`${node.api}/v1/messages`, { headers: auth, data: messagesCall });

@@ -1,8 +1,8 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { can, readForm, useErrors, useSession } from "@axiom/app";
+import { DataTable } from "@axiom/boards/ds";
 import {
   ActionButton,
-  Card,
   Cluster,
   DataState,
   EmptyState,
@@ -10,26 +10,27 @@ import {
   ForbiddenState,
   FormError,
   Grid,
-  PageHead,
   Select,
   Stack,
   useFormat,
 } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChangeDialog } from "../change";
 import en from "../locales/en/rate-limits";
 import settingWords from "../locales/settings";
 import zh from "../locales/zh/rate-limits";
-import { Code, Facts, PageBody } from "../parts";
+import { Code, PageBody } from "../parts";
 import { type RateTarget, rateLimitQuery, rateTargets } from "../policy-queries";
-import { PageScope, useCardScope, usePageScope } from "../setting-rows";
+import { PageScope, SettingsCard, usePageScope } from "../setting-rows";
+import { useSettingDrafts } from "../settings-drafts";
+import { SettingsLayout } from "../settings-layout";
 
-// The scope label of the card is a word of the settings.
+// The settings' words: the card's scope and the side column.
 export const messages = {
-  zh: { rateLimits: zh, scope: settingWords.zh.scope },
-  en: { rateLimits: en, scope: settingWords.en.scope },
+  zh: { rateLimits: zh, ...settingWords.zh },
+  en: { rateLimits: en, ...settingWords.en },
 };
 
 export default function RateLimits() {
@@ -37,16 +38,28 @@ export default function RateLimits() {
   const allowed = can(useSession(), "sites.manage");
   const reach = usePageScope("platform");
   return (
-    <PageBody>
-      <PageHead title={t("shell.nav.rateLimits")} scope={reach} />
+    <PageBody route="s-rate" title={t("shell.nav.rateLimits")} scope={reach}>
       {allowed ? (
         <PageScope.Provider value="platform">
-          <Lookup />
+          <Frame>
+            <Lookup />
+          </Frame>
         </PageScope.Provider>
       ) : (
         <ForbiddenState />
       )}
     </PageBody>
+  );
+}
+
+// The page sits in the settings' frame, whose side column lists its cards and what was changed last; it has no rows
+// to draft.
+function Frame({ children }: { children: ReactNode }) {
+  const drafts = useSettingDrafts<never>({ scope: "settings:rate-limits", saved: {}, writes: {} });
+  return (
+    <SettingsLayout drafts={drafts} page="rateLimits">
+      {children}
+    </SettingsLayout>
   );
 }
 
@@ -58,12 +71,11 @@ const ids = {
 
 function Lookup() {
   const { t } = useTranslation();
-  const cardScope = useCardScope("platform");
   const [selected, setSelected] = useState<RateTarget>();
   const [invalid, setInvalid] = useState(false);
   return (
     <>
-      <Card title={t("rateLimits.cardTitle")} lede={t("rateLimits.cardLede")} scope={cardScope}>
+      <SettingsCard scope="platform" title={t("rateLimits.cardTitle")} lede={t("rateLimits.cardLede")}>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -99,7 +111,7 @@ function Lookup() {
             </Cluster>
           </Stack>
         </form>
-      </Card>
+      </SettingsCard>
       {selected ? (
         <Allowance key={`${selected.target}/${selected.id}`} path={selected} />
       ) : (
@@ -126,25 +138,51 @@ function Allowance({ path }: { path: RateTarget }) {
 function Current({ path, view }: { path: RateTarget; view: AdminSchemas["RateLimitView"] }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<"edit" | "remove">();
   const count = (value: number | null | undefined) =>
     value == null ? t("rateLimits.inherits") : value === 0 ? t("rateLimits.unlimited") : format.number(value);
   return (
     <>
-      <Facts
-        title={t("rateLimits.allowance")}
-        actions={
-          <ActionButton icon="pencil" onClick={() => setEditing(true)}>
-            {t("rateLimits.edit")}
-          </ActionButton>
-        }
-        rows={[
-          [t("rateLimits.id"), <Code key="id">{path.id}</Code>],
-          [t("rateLimits.own"), count(view.requests)],
-          [t("rateLimits.effective"), count(view.effective_requests)],
-        ]}
-      />
-      {editing ? <Edit path={path} own={view.requests} onClose={() => setEditing(false)} /> : null}
+      <SettingsCard scope="platform" title={t("rateLimits.allowance")} layout="flush" lines={1}>
+        <DataTable
+          label={t("rateLimits.allowance")}
+          rows={[view]}
+          rowKey={() => path.id}
+          columns={[
+            { key: "object", header: t("rateLimits.col.object"), cell: () => <Code>{path.id}</Code> },
+            { key: "type", header: t("rateLimits.col.type"), cell: () => t(`rateLimits.targets.${path.target}`) },
+            { key: "override", header: t("rateLimits.own"), align: "end", cell: (row) => count(row.requests) },
+            {
+              key: "rate",
+              header: t("rateLimits.col.perMinute"),
+              align: "end",
+              cell: (row) => count(row.effective_requests),
+            },
+            {
+              key: "actions",
+              header: "",
+              align: "end",
+              cell: (row) => (
+                <Cluster justify="end">
+                  <ActionButton size="sm" onClick={() => setEditing("edit")}>
+                    {t("rateLimits.edit")}
+                  </ActionButton>
+                  <ActionButton
+                    size="sm"
+                    variant="gho"
+                    disabled={row.requests == null}
+                    onClick={() => setEditing("remove")}
+                  >
+                    {t("rateLimits.remove")}
+                  </ActionButton>
+                </Cluster>
+              ),
+            },
+          ]}
+        />
+      </SettingsCard>
+      {editing === "edit" ? <Edit path={path} own={view.requests} onClose={() => setEditing(undefined)} /> : null}
+      {editing === "remove" ? <Remove path={path} own={view.requests} onClose={() => setEditing(undefined)} /> : null}
     </>
   );
 }
@@ -163,7 +201,7 @@ function Edit({ path, own, onClose }: { path: RateTarget; own?: number | null; o
   return (
     <ChangeDialog
       operation={`rate-limit:${path.target}:${path.id}`}
-      title={t("rateLimits.edit")}
+      title={t("rateLimits.editTitle")}
       action={t("rateLimits.save")}
       intro={<Code>{path.id}</Code>}
       fields={(error) => (
@@ -186,6 +224,32 @@ function Edit({ path, own, onClose }: { path: RateTarget; own?: number | null; o
       done={() => <p>{t("rateLimits.saved")}</p>}
       toast={() => t("rateLimits.saved")}
       // the inverse of a limit is the one it replaced
+      undo={(_, context) => put(path, own ?? null, context)}
+      onClose={onClose}
+    />
+  );
+}
+
+// Remove drops the limit set on the object, so it follows the one above it again; putting the old number back undoes it.
+function Remove({ path, own, onClose }: { path: RateTarget; own?: number | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <ChangeDialog
+      operation={`rate-limit:${path.target}:${path.id}:remove`}
+      title={t("rateLimits.remove")}
+      action={t("rateLimits.remove")}
+      intro={<Code>{path.id}</Code>}
+      diff={[
+        {
+          label: t("rateLimits.own"),
+          before: own === undefined || own === null ? "" : String(own),
+          after: t("rateLimits.inherits"),
+        },
+      ]}
+      read={() => ({})}
+      send={(_, context) => put(path, null, context)}
+      done={() => <p>{t("rateLimits.removed")}</p>}
+      toast={() => t("rateLimits.removed")}
       undo={(_, context) => put(path, own ?? null, context)}
       onClose={onClose}
     />

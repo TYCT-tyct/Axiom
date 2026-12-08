@@ -24,7 +24,7 @@ type Key =
   | "registration.deny";
 type NumberKey = "registration.bits" | "registration.burst" | "registration.perHour";
 
-const modes: readonly Mode[] = ["open", "invite", "closed"];
+const modes: readonly Mode[] = ["closed", "invite", "open"];
 // The bounds the contract gives each number (api/admin.yaml RegistrationPolicy).
 const bounds: Record<NumberKey, { min: number; max: number }> = {
   "registration.bits": { min: 12, max: 24 },
@@ -132,13 +132,6 @@ function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; vi
           setting="registration.mode"
           options={modes.map((mode) => ({ value: mode, label: t(`settings.registration.modes.${mode}`) }))}
         />
-        <SwitchSetting
-          drafts={drafts}
-          setting="registration.emailVerification"
-          // Without mail the code cannot be sent, so it cannot be turned on; one that is saved on can still be turned
-          // off, and back on in the same draft.
-          disabled={view.mail_configured !== true && view.policy.email_verification !== true}
-        />
       </SettingsCard>
       <PresetCard
         id="registrationBot"
@@ -152,11 +145,7 @@ function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; vi
         <RegistrationNumber drafts={drafts} setting="registration.burst" unit={t("unit.count")} />
         <RegistrationNumber drafts={drafts} setting="registration.perHour" unit={t("unit.count")} />
       </PresetCard>
-      <SettingsCard
-        scope="site"
-        title={t("settings.pages.registration.domains")}
-        lede={t("settings.pages.registration.domainsLede")}
-      >
+      <SettingsCard scope="site" title={t("settings.pages.registration.domains")}>
         <ChipSetting
           drafts={drafts}
           setting="registration.allow"
@@ -166,6 +155,16 @@ function RegistrationRows({ siteId, view }: { siteId: AdminSchemas["SiteId"]; vi
           drafts={drafts}
           setting="registration.deny"
           placeholder={t("settings.registration.denyPlaceholder")}
+        />
+      </SettingsCard>
+      {/* The product's own card, after the board's three so they line up with it. */}
+      <SettingsCard scope="site" title={t("settings.pages.registration.verification")}>
+        <SwitchSetting
+          drafts={drafts}
+          setting="registration.emailVerification"
+          // Without mail the code cannot be sent, so it cannot be turned on; one that is saved on can still be turned
+          // off, and back on in the same draft.
+          disabled={view.mail_configured !== true && view.policy.email_verification !== true}
         />
       </SettingsCard>
       <RegistrationCodes siteId={siteId} />

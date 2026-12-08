@@ -194,7 +194,7 @@ func (a *Admin) Connect(ctx context.Context, tx pg.Tx, actor audit.Actor, r Conn
 	}); err != nil {
 		return Supplier{}, fmt.Errorf("seal the login: %w", err)
 	}
-	if err := a.record(ctx, tx, actor, "supplier.connect", id, r.Reason, map[string]any{
+	if err := a.record(ctx, tx, actor, "supplier.connect", supplierTarget(id, r.Name), r.Reason, map[string]any{
 		"kind": r.Kind, "origin": r.Origin, "native_unit": o.NativeUnit(), "settlement_currency": r.SettlementCurrency.String(),
 	}); err != nil {
 		return Supplier{}, err
@@ -243,7 +243,7 @@ func (a *Admin) ReplaceLogin(ctx context.Context, tx pg.Tx, actor audit.Actor, i
 	if err := q.ClearKeyErrors(ctx, tx, id); err != nil {
 		return Supplier{}, fmt.Errorf("clear the key errors: %w", err)
 	}
-	if err := a.record(ctx, tx, actor, "supplier.replace_login", id, reason, map[string]any{"from": row.Status}); err != nil {
+	if err := a.record(ctx, tx, actor, "supplier.replace_login", supplierTarget(id, row.Name), reason, map[string]any{"from": row.Status}); err != nil {
 		return Supplier{}, err
 	}
 	return a.view(ctx, tx, id, EveryOwner)

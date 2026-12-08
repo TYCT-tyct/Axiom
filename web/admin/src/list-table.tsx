@@ -1,6 +1,8 @@
 import { LoadMore } from "@axiom/app";
-import { Card, DataState, DataTable, EmptyState, TableToolbar, type useFormat } from "@axiom/ui";
-import type { ComponentProps, Key } from "react";
+import { AdminCard, DataTable, TableToolbar } from "@axiom/boards/ds";
+import { ActionButton, DataState, EmptyState, type useFormat } from "@axiom/ui";
+import { type ComponentProps, type Key, type ReactNode, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 // What a table's columns are, and the formats a column's cells write dates and amounts with.
@@ -14,6 +16,8 @@ type Query = ComponentProps<typeof LoadMore>["list"] & ComponentProps<typeof Dat
 // so the toolbar can say "3 / 10". With onOpen a row opens its drawer, and selected is the open one's key.
 export function ListTable<T, V extends string = string>({
   label,
+  title,
+  lede,
   unit,
   search,
   filter,
@@ -24,10 +28,21 @@ export function ListTable<T, V extends string = string>({
   rowKey,
   selected,
   onOpen,
+  select,
+  dim,
   empty,
   narrowed,
+  toolbarEnd,
+  panel,
+  notice,
+  foot,
+  headToolbar = false,
+  toolbarIn,
 }: {
   label: string;
+  // A heading for the card the rows are in, when the page has more than one card.
+  title?: string;
+  lede?: string;
   unit: string;
   search: { label: string; value: string; onChange: (value: string) => void };
   filter?: ComponentProps<typeof TableToolbar<V>>["filter"];
@@ -38,21 +53,44 @@ export function ListTable<T, V extends string = string>({
   rowKey: (row: T) => Key;
   selected?: string;
   onOpen?: (row: T) => void;
+  // A tick on each row, for a list the page does bulk work on.
+  select?: ComponentProps<typeof DataTable<T>>["select"];
+  dim?: ComponentProps<typeof DataTable<T>>["dim"];
   empty: { title: string; body: string };
   // Whether a search or a filter is on, which is why a list with nothing in it has nothing in it.
   narrowed: boolean;
+  // What the toolbar has at its end (a button), what opens under it, what the card says over its rows and under them.
+  toolbarEnd?: ReactNode;
+  panel?: ReactNode;
+  notice?: ReactNode;
+  foot?: ReactNode;
+  // The toolbar sits in the card's head, for a page whose design draws the card bare (the platform roles).
+  headToolbar?: boolean;
+  // The toolbar sits in this element instead, for a list whose design draws none, so the rows start where the design's
+  // do (a page head's actions: useToolbarSlot); null while the element is not there yet.
+  toolbarIn?: Element | null;
 }) {
   const { t } = useTranslation();
+  // The toolbar and what is under it are one block, so the page's gap does not come between them: the design's toolbar is 12px
+  // over its table.
+  const bar = (
+    <TableToolbar<V>
+      label={label}
+      search={search}
+      filter={filter}
+      count={query.status === "success" ? { shown: rows.length, total: loaded } : undefined}
+      unit={unit}
+    >
+      {toolbarEnd}
+    </TableToolbar>
+  );
   return (
     <>
-      <TableToolbar<V>
-        label={label}
-        search={search}
-        filter={filter}
-        count={query.status === "success" ? { shown: rows.length, total: loaded } : undefined}
-        unit={unit}
-      />
-      <Card layout="flush">
+      {toolbarIn !== undefined ? toolbarIn && createPortal(bar, toolbarIn) : headToolbar ? null : bar}
+
+      {panel}
+      <AdminCard layout="table" title={title} lede={lede} foot={foot} actions={headToolbar ? bar : undefined}>
+        {notice}
         <DataState
           query={query}
           isEmpty={() => rows.length === 0}
@@ -73,11 +111,28 @@ export function ListTable<T, V extends string = string>({
               rowKey={rowKey}
               selected={selected}
               onOpen={onOpen}
+              select={select}
+              dim={dim}
             />
           )}
         </DataState>
         <LoadMore list={query} />
-      </Card>
+      </AdminCard>
     </>
   );
+}
+
+// The exact conditions a list takes beyond its box and segment, folded behind a button at the toolbar's end (the design's
+// toolbar has the box and the segment only): end goes in the toolbar, panel under it. It starts open when the address
+// already carries conditions, so a link that names some shows them.
+export function useMoreConditions(label: string, form: ReactNode, open: boolean) {
+  const [shown, setShown] = useState(open);
+  return {
+    toolbarEnd: (
+      <ActionButton variant="gho" size="sm" aria-expanded={shown} onClick={() => setShown(!shown)}>
+        {label}
+      </ActionButton>
+    ),
+    panel: shown ? form : null,
+  };
 }

@@ -60,8 +60,7 @@ export default {
     cost: { title: "Confirm the cost", note: "Costs follow the provider's published price list" },
   },
   groups: {
-    title: "Groups",
-    lede: "Each group switched on is a line. The others stay here, to switch on whenever you like",
+    title: "Zones and groups",
     inUse: "{{count}} / {{all}} in use",
     col: {
       on: "On",
@@ -69,7 +68,7 @@ export default {
       ratio: "Ratio",
       models: "Models",
       token: "Token",
-      rate: "Success",
+      rate: "State",
       share: "Traffic",
     },
     notTaken: "Not taken in",
@@ -80,7 +79,7 @@ export default {
     paste: "Paste a token",
     switchOn: "Take in {{name}}",
     switchOff: "Stop {{name}}",
-    foot: "The system makes a token for each group at the supplier and keeps track of which is which. Where the supplier does not let it, the row asks you to paste one.",
+    foot: "Each group switched on is a line. The others stay here, to switch on whenever you like. The system makes a token for each group at the supplier and keeps track of which is which. Where the supplier does not let it, the row asks you to paste one.",
   },
   groupsBulk: {
     unit: "groups",
@@ -158,6 +157,7 @@ export default {
     },
   },
   names: {
+    onSale: "On sale",
     title: "The upstream's models",
     count: "{{shown}} of {{all}} listed",
     filter: "State",
@@ -173,7 +173,13 @@ export default {
       withdrawn: "Withdrawn upstream",
       outdated: "Old version",
     },
-    col: { name: "Upstream's name", model: "In the catalog", state: "State", act: "Action" },
+    col: {
+      cost: "Cost per million tokens",
+      name: "Upstream's name",
+      model: "Catalog model",
+      state: "State",
+      act: "Action",
+    },
     act: {
       inRoute: "See routing",
       listedOff: "Add to routing",
@@ -214,7 +220,7 @@ export default {
     partly: "{{listed}} listed, {{rest}} not: see what they lack under Models",
   },
   sync: {
-    title: "Sync",
+    title: "Sync history",
     lede: {
       relay: "The groups, ratios, models and balance are read again every hour",
       direct: "The model list is read once, when connected",
@@ -222,7 +228,7 @@ export default {
     },
     last: "{{what}}; it last worked {{at}}",
     never: "{{what}}; it has not worked yet",
-    now: "Sync now",
+    now: "Sync",
     nowTitle: "Sync {{name}} now",
     nowBody:
       "Every part of the sync is queued at once and starts within 15 seconds. What changed shows below once it has run.",
@@ -248,6 +254,8 @@ export default {
     },
     events: "{{count}} changes",
     reconcile: "Cost reconciliation",
+    noChange: "No changes",
+    noRecords: "No recorded charges in this period.",
     reconcileLede: "What the ratios say it should charge, against what it charged, day by day",
     reconcileRow: "Estimated {{estimated}}, charged {{charged}}",
     above: "{{percent}} over",
@@ -256,7 +264,16 @@ export default {
     noEstimate: "Nothing estimated",
   },
   settings: {
-    account: "Upstream account",
+    detectAgain: "Detect again",
+    same: "Still {{kind}}, version unchanged",
+    changed: "Detected {{kind}} · version {{version}}",
+    mapping: "Model name mapping",
+    connection: "Connection",
+    origin: "Site address",
+    money: "Money",
+    name: "Name",
+
+    account: "Account",
     login: "Sign-in",
     loginNote: "{{account}}, used to read the balance, groups and models",
     loginAction: "Update the sign-in",
@@ -272,7 +289,7 @@ export default {
     credential: "Credential",
     credentialNote: "{{account}}, {{count}} regions",
     replace: "Replace the credential",
-    remove: "Remove the upstream account",
+    remove: "Remove this account",
     removeNote: "Its lines, endpoints and upstream keys go with it, for good. Usage records and cost entries stay",
     removeAction: "Remove",
     facts: "About",

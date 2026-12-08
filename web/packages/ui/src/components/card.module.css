@@ -41,3 +41,15 @@
     padding: 10px 16px;
   }
 }
+
+/* A list's toolbar in a card's head (ListTable headToolbar) takes a row of its own under the title and lede below a wide
+   desktop, so the lede keeps its one line. */
+@media (max-width: 1099px) {
+  .head:has(> .actions > search) {
+    flex-wrap: wrap;
+  }
+
+  .actions:has(> search) {
+    flex-basis: 100%;
+  }
+}

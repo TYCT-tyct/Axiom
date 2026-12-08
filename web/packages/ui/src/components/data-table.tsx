@@ -108,6 +108,7 @@ export function DataTable<Row>({
   detail,
   expanded,
   select,
+  dim,
   loading,
 }: {
   label: string;
@@ -120,6 +121,8 @@ export function DataTable<Row>({
   detail?: (row: Row) => ReactNode;
   expanded?: Key;
   select?: Select<Row>;
+  // Which rows are of something that is off, drawn muted.
+  dim?: (row: Row) => boolean;
   // How many rows to stand in with placeholder values while the rows are read, for DataState's skeleton.
   loading?: number;
 } & ({ rows: readonly Row[]; sections?: never } | { sections: readonly TableSection<Row>[]; rows?: never })) {
@@ -152,11 +155,13 @@ export function DataTable<Row>({
         detail={detail}
         expanded={expanded}
         select={select}
+        dim={dim?.(row)}
       />
     ));
   const all = sections ? sections.flatMap((part) => part.rows) : (rows ?? []);
+  const cols = select ? [{ width: 32 }, ...columns] : columns;
   return (
-    <Table label={label} fixed={fixed} cols={select ? [{ width: 32 }, ...columns] : columns}>
+    <Table interactive={Boolean(onOpen)} label={label} fixed={fixed} cols={cols}>
       <HeadRow
         columns={columns}
         sorting={sorting}
@@ -242,6 +247,7 @@ function BodyRow<Item>({
   detail,
   expanded,
   select,
+  dim,
 }: {
   row: Item;
   id: Key;
@@ -253,6 +259,7 @@ function BodyRow<Item>({
   detail?: (row: Item) => ReactNode;
   expanded?: Key;
   select?: Select<Item>;
+  dim?: boolean;
 }) {
   const { t } = useTranslation("common");
   const open = detail !== undefined && expanded === id;
@@ -265,6 +272,7 @@ function BodyRow<Item>({
         onOpen={onOpen && (() => onOpen(row))}
         selected={selected === id || open}
         picked={picked}
+        dim={dim}
       >
         {select ? (
           <TickCell>

@@ -11,11 +11,15 @@ lang?: string | number;
 vars?: string | number;
 seaCanvas?: RefCallback<Element>;
 brandStyle?: string | number;
-noKern?: boolean; };  text: { pitch0: string;
+noKern?: boolean;
+contact?: string | number;
+contactTarget?: string | number;
+contactRel?: string | number;
+noContact?: boolean; };  text: { pitch0: string;
 pitch1: string;
 lede: string;
 home: string; }; brand?: import("react").ReactNode; languages?: import("react").ReactNode; };
 export default function LoginShell({ t, values: v = {}, text, children, brand, languages }: Props & { children?: import("react").ReactNode }) {
-return <><div className={("lg " + String(v.modeCls ?? "")) + " " + styles.scope} lang={String(v.lang ?? "")} style={boardStyle(String(v.vars ?? ""))}><div className={("lg-sea") + " " + styles.scope}><canvas className={("sea") + " " + styles.scope} aria-hidden={"true"} ref={v.seaCanvas} /><a href={text.home} className={("brand") + " " + styles.scope} style={boardStyle(String(v.brandStyle ?? ""))}>{brand}</a><div className={("lg-pitch") + " " + styles.scope}><p className={("h lens") + " " + styles.scope}>{text.pitch0}<span className={("k") + " " + styles.scope}>{"key"}</span>{!v.noKern && (<span className={("kern") + " " + styles.scope}>{"，"}</span>)}{text.pitch1}</p><p className={("s lens") + " " + styles.scope}>{text.lede}</p></div></div><nav className={("lg-top") + " " + styles.scope} aria-label={t("m9f6fee1aba")}>{languages}</nav><main className={("lg-side") + " " + styles.scope} id={"main"} tabIndex={Number("-1")}><div className={("lg-form") + " " + styles.scope}>{children}</div></main></div></>;
+return <><div className={("lg " + String(v.modeCls ?? "")) + " " + styles.scope} lang={String(v.lang ?? "")} style={boardStyle(String(v.vars ?? ""))}><div className={("lg-sea") + " " + styles.scope}><canvas className={("sea") + " " + styles.scope} aria-hidden={"true"} ref={v.seaCanvas} /><a href={text.home} className={("brand") + " " + styles.scope} style={boardStyle(String(v.brandStyle ?? ""))}>{brand}</a><div className={("lg-pitch") + " " + styles.scope}><p className={("h lens") + " " + styles.scope}>{text.pitch0}<span className={("k") + " " + styles.scope}>{"key"}</span>{!v.noKern && (<span className={("kern") + " " + styles.scope}>{"，"}</span>)}{text.pitch1}</p><p className={("s lens") + " " + styles.scope}>{text.lede}</p></div></div><nav className={("lg-top") + " " + styles.scope} aria-label={t("m9f6fee1aba")}>{languages}</nav><main className={("lg-side") + " " + styles.scope} id={"main"} tabIndex={Number("-1")}><div className={("lg-form") + " " + styles.scope}>{children}</div>{!v.noContact && (<p className={("lg-foot") + " " + styles.scope}>{t("m9120faff1e")}<a href={String(v.contact ?? "")} target={String(v.contactTarget ?? "")} rel={String(v.contactRel ?? "")} className={styles.scope}>{t("mc044f887b3")}</a></p>)}</main></div></>;
 }
 /* jscpd:ignore-end */

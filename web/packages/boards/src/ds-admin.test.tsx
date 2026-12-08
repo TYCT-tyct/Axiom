@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, type ReactNode, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   ActionButton,
@@ -13,6 +14,7 @@ import {
   SuggestionField,
   TestProgress,
 } from "./ds.tsx";
+import { DrawerSection } from "./ds-admin-page.tsx";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -252,4 +254,14 @@ it("updates elapsed time, caps the deadline meter, and keeps the waiting announc
   expect(meter.getAttribute("aria-valuenow")).toBe("5");
   expect(meter.getAttribute("aria-valuetext")).toBe("7s");
   expect(element("[role=status]").textContent).toBe("Running test");
+});
+
+it("names a section by its title and keeps what sits at its end", () => {
+  const html = renderToStaticMarkup(
+    <DrawerSection title="Money" aside={<b>{"tag"}</b>}>
+      <p>{"body"}</p>
+    </DrawerSection>,
+  );
+  expect(html).toMatch(/<h3[^>]*>Money<\/h3><b>tag<\/b>/);
+  expect(html).toContain("<p>body</p>");
 });

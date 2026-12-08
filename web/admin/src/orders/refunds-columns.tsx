@@ -1,14 +1,17 @@
 import type { AdminSchemas } from "@axiom/api";
+import { CellTitle } from "@axiom/boards/ds";
 import { Text } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import type { Columns, Format } from "../list-table";
-import { ShortId, State, SubLine } from "../parts";
+import { ListTime, ShortId, State, SubLine } from "../parts";
+
 import { refundStateText } from "./refunds";
 import { refundTone } from "./states";
 
 type Refund = AdminSchemas["PaymentRefund"];
 
-// The refunds tab's columns: the refund and its order, the account, what was asked for, why, when, and where it stands.
+// The refunds tab's columns, as the design's: the refund, the account, what was asked for, why, when, and where it
+// stands; the refund keeps its order and channel under it, and the amount the cash, each cell two lines in the row.
 export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
   return [
     {
@@ -26,7 +29,6 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
     },
     {
       key: "account",
-      from: "sm",
       header: t("orders.refund.col.account"),
       cell: (refund) => <ShortId id={refund.account_id} />,
     },
@@ -36,7 +38,7 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
       align: "end",
       cell: (refund) => (
         <>
-          {refund.credits ? format.money(refund.credits) : "—"}
+          <CellTitle>{refund.credits ? format.money(refund.credits) : "—"}</CellTitle>
           {refund.amount ? <SubLine>{format.pay(refund.amount)}</SubLine> : null}
         </>
       ),
@@ -44,9 +46,9 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
     {
       key: "reason",
       from: "lg",
-      header: t("orders.refund.col.reason"),
+      header: t("orders.refund.col.reasonColumn"),
       cell: (refund) => (
-        <Text lines={2} title={refund.reason}>
+        <Text as="span" lines={2} title={refund.reason}>
           {refund.reason ?? "—"}
         </Text>
       ),
@@ -54,15 +56,19 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
     {
       key: "asked",
       from: "sm",
-      header: t("orders.refund.col.requested"),
+      header: t("orders.refund.col.askedColumn"),
       muted: true,
-      cell: (refund) => (refund.created_at ? format.dateTime(new Date(refund.created_at)) : "—"),
+      cell: (refund) => <ListTime at={refund.created_at} />,
       sort: (refund) => (refund.created_at ? Date.parse(refund.created_at) : null),
     },
     {
       key: "state",
       header: t("orders.refund.col.state"),
-      cell: (refund) => <State tone={refundTone(refund)}>{refundStateText(t, refund)}</State>,
+      cell: (refund) => (
+        <State tone={refundTone(refund)} tinted>
+          {refundStateText(t, refund)}
+        </State>
+      ),
     },
   ];
 }

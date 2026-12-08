@@ -1,18 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import {
-  ActionButton,
-  Card,
-  DataTable,
-  EmptyState,
-  LinkButton,
-  Note,
-  Reminder,
-  Switch,
-  Text,
-  useFormat,
-  useSelection,
-} from "@axiom/ui";
+import { AdminCard, DataTable } from "@axiom/boards/ds";
+import { ActionButton, EmptyState, LinkButton, Note, Reminder, Switch, Text, useFormat, useSelection } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -82,11 +71,10 @@ function GroupTable({ detail }: { detail: SupplierView }) {
     paste: () => setOpen({ kind: "paste" }),
   });
   return (
-    <Card
-      layout="flush"
+    <AdminCard
+      layout="table"
       foot={t("upstream.groups.foot")}
       title={t("upstream.groups.title")}
-      lede={t("upstream.groups.lede")}
       actions={
         groups.length === 0 ? undefined : (
           <Text as="span" size="sm" tone="faint" numeric>
@@ -110,7 +98,7 @@ function GroupTable({ detail }: { detail: SupplierView }) {
       )}
       <GroupDialogs detail={detail} open={open} onClose={() => setOpen(null)} />
       {manage ? <GroupsPicked detail={detail} selection={selection} /> : null}
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -138,8 +126,8 @@ type Columns = {
   paste: () => void;
 };
 
-// The groups table's columns (adPg_supplier's adgt): the switch, the name, the ratio and its change, the models, the
-// token, how it does and its traffic, which only a session that may read the monitor has.
+// The groups table's columns (adPg_supplier's adgt): the name, the ratio and its change, the models, the token, how it
+// does and its traffic, which only a session that may read the monitor has, and the switch at the end.
 function groupColumns({ t, format, traffic, credentials, manage, toggle, paste }: Columns) {
   const share = traffic
     ? [
@@ -153,18 +141,6 @@ function groupColumns({ t, format, traffic, credentials, manage, toggle, paste }
       ]
     : [];
   return [
-    {
-      key: "on",
-      header: t("upstream.groups.col.on"),
-      cell: (group: Group) => (
-        <Switch
-          label={t(group.selected ? "upstream.groups.switchOff" : "upstream.groups.switchOn", { name: group.name })}
-          checked={group.selected}
-          disabled={!manage || (!group.selected && !group.present)}
-          onChange={() => toggle(group)}
-        />
-      ),
-    },
     { key: "name", header: t("upstream.groups.col.name"), cell: (group: Group) => <GroupName group={group} /> },
     {
       key: "ratio",
@@ -200,6 +176,18 @@ function groupColumns({ t, format, traffic, credentials, manage, toggle, paste }
       cell: (group: Group) => <GroupState group={group} rate={traffic?.ofGroup(group.id).rate} />,
     },
     ...share,
+    {
+      key: "on",
+      header: t("upstream.groups.col.on"),
+      cell: (group: Group) => (
+        <Switch
+          label={t(group.selected ? "upstream.groups.switchOff" : "upstream.groups.switchOn", { name: group.name })}
+          checked={group.selected}
+          disabled={!manage || (!group.selected && !group.present)}
+          onChange={() => toggle(group)}
+        />
+      ),
+    },
   ];
 }
 
@@ -280,8 +268,8 @@ function LineTable({ detail }: { detail: SupplierView }) {
   const { byGroup } = useLines();
   const line = detail.groups.find((group) => group.selected);
   return (
-    <Card
-      layout="flush"
+    <AdminCard
+      layout="table"
       title={t("upstream.lines.title")}
       lede={t("upstream.lines.lede")}
       actions={line ? <EditCostRatio supplier={detail.supplier} ratio={line.ratio} /> : undefined}
@@ -332,7 +320,7 @@ function LineTable({ detail }: { detail: SupplierView }) {
           ]}
         />
       )}
-    </Card>
+    </AdminCard>
   );
 }
 

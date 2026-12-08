@@ -43,7 +43,7 @@ func (a *Admin) ConfirmUnitValue(ctx context.Context, tx pg.Tx, actor audit.Acto
 	if err := store.New().InsertUnitValue(ctx, tx, store.InsertUnitValueParams{SupplierID: id, Value: value, Actor: actor.String(), Reason: reason}); err != nil {
 		return Supplier{}, fmt.Errorf("keep the unit value: %w", err)
 	}
-	if err := a.record(ctx, tx, actor, "supplier.unit_value", id, reason, map[string]any{"value": value, "status": row.Status}); err != nil {
+	if err := a.record(ctx, tx, actor, "supplier.unit_value", supplierTarget(id, row.Name), reason, map[string]any{"value": value, "status": row.Status}); err != nil {
 		return Supplier{}, err
 	}
 	return a.view(ctx, tx, id, EveryOwner)
@@ -52,7 +52,8 @@ func (a *Admin) ConfirmUnitValue(ctx context.Context, tx pg.Tx, actor audit.Acto
 // SelectGroup chooses whether a supplier's group is used. The first time it is selected it gets its code name, which
 // never changes; unselecting takes it out of routing and keeps the name. The sync makes the endpoints of the models.
 func (a *Admin) SelectGroup(ctx context.Context, tx pg.Tx, actor audit.Actor, supplier, group uuid.UUID, selected bool, reason string) (Group, error) {
-	if _, err := a.locked(ctx, tx, supplier); err != nil {
+	locked, err := a.locked(ctx, tx, supplier)
+	if err != nil {
 		return Group{}, err
 	}
 	q := store.New()
@@ -76,7 +77,7 @@ func (a *Admin) SelectGroup(ctx context.Context, tx pg.Tx, actor audit.Actor, su
 		if selected {
 			action = "supplier_group.select"
 		}
-		if err := a.record(ctx, tx, actor, action, supplier, reason, map[string]any{"group": group.String()}); err != nil {
+		if err := a.record(ctx, tx, actor, action, supplierTarget(supplier, locked.Name), reason, map[string]any{"group": group.String()}); err != nil {
 			return Group{}, err
 		}
 	}
@@ -127,7 +128,8 @@ const defaultMaxConcurrency = 4
 // sync makes the keys a group needs by itself. The credential is `binding` until the sync has read the key's text from
 // the supplier, sealed it and activated it. A key is bound once.
 func (a *Admin) BindKey(ctx context.Context, tx pg.Tx, actor audit.Actor, supplier, group uuid.UUID, keyRef, reason string) (Credential, error) {
-	if _, err := a.locked(ctx, tx, supplier); err != nil {
+	locked, err := a.locked(ctx, tx, supplier)
+	if err != nil {
 		return Credential{}, err
 	}
 	g, err := a.group(ctx, tx, supplier, group)
@@ -150,7 +152,7 @@ func (a *Admin) BindKey(ctx context.Context, tx pg.Tx, actor audit.Actor, suppli
 	if err := store.New().BumpConfigGen(ctx, tx, supplier); err != nil {
 		return Credential{}, fmt.Errorf("raise the generation: %w", err)
 	}
-	if err := a.record(ctx, tx, actor, "credential.bind", supplier, reason, map[string]any{"group": group.String(), "credential": id.String(), "upstream_key_ref": keyRef}); err != nil {
+	if err := a.record(ctx, tx, actor, "credential.bind", supplierTarget(supplier, locked.Name), reason, map[string]any{"group": group.String(), "credential": id.String(), "upstream_key_ref": keyRef}); err != nil {
 		return Credential{}, err
 	}
 	return Credential{
@@ -190,7 +192,8 @@ func (a *Admin) SetLimits(ctx context.Context, tx pg.Tx, actor audit.Actor, supp
 	if !limits.valid() {
 		return Credential{}, ErrLimits
 	}
-	if _, err := a.locked(ctx, tx, supplier); err != nil {
+	locked, err := a.locked(ctx, tx, supplier)
+	if err != nil {
 		return Credential{}, err
 	}
 	concurrency, perMinute := limits.columns()
@@ -218,7 +221,7 @@ func (a *Admin) SetLimits(ctx context.Context, tx pg.Tx, actor audit.Actor, supp
 	if changed == 0 { // the row was there a moment ago, and the supplier's lock is held
 		return Credential{}, ErrNoCredential
 	}
-	if err := a.record(ctx, tx, actor, "credential.limits", supplier, reason, map[string]any{
+	if err := a.record(ctx, tx, actor, "credential.limits", supplierTarget(supplier, locked.Name), reason, map[string]any{
 		"credential":               row.ID.String(),
 		"max_concurrency_from":     int(row.MaxConcurrency),
 		"max_concurrency_to":       int(concurrency),
@@ -263,7 +266,7 @@ func (a *Admin) afterMapping(ctx context.Context, tx pg.Tx, q *store.Queries, ac
 		return err
 	}
 	detail["alias"], detail["revision"] = m.ID.String(), m.Revision
-	if err := a.record(ctx, tx, actor, action, supplier, reason, detail); err != nil {
+	if err := a.record(ctx, tx, actor, action, supplierTarget(supplier, ""), reason, detail); err != nil {
 		return err
 	}
 	return nil

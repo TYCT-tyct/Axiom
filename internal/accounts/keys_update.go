@@ -37,7 +37,7 @@ func (s *Service) UpdateKey(ctx context.Context, tx pg.Tx, actor audit.Actor, id
 	}); err != nil {
 		return Key{}, fmt.Errorf("update an API key: %w", err)
 	}
-	if err := recordKey(ctx, tx, actor, "api_key.update", id, before.SiteID, before.AccountID, keyChange(before, k)); err != nil {
+	if err := recordKey(ctx, tx, actor, "api_key.update", id, k.Name, before.SiteID, before.AccountID, keyChange(before, k)); err != nil {
 		return Key{}, err
 	}
 	return s.GetKey(ctx, tx, id)
@@ -71,7 +71,7 @@ func (s *Service) SetKeyExpiry(ctx context.Context, tx pg.Tx, actor audit.Actor,
 		return Key{}, fmt.Errorf("change an API key's expiry: %w", err)
 	}
 	change := map[string]any{"before": before.ExpiresAt, "after": expires}
-	if err := recordKey(ctx, tx, actor, "api_key.expiry", id, before.SiteID, before.AccountID, change); err != nil {
+	if err := recordKey(ctx, tx, actor, "api_key.expiry", id, before.Name, before.SiteID, before.AccountID, change); err != nil {
 		return Key{}, err
 	}
 	return s.GetKey(ctx, tx, id)

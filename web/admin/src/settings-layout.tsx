@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { SettingsFrame } from "@axiom/ui";
+import { SettingsFrame } from "@axiom/boards/ds";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CardsContext, useCardRegistry } from "./settings-cards";

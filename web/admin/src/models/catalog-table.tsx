@@ -1,9 +1,11 @@
 import type { AdminSchemas } from "@axiom/api";
-import { DataTable, LinkButton, Tooltip } from "@axiom/ui";
+import { Tag, Tooltip } from "@axiom/ui";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { Lines } from "../lines";
-import { Code } from "../parts";
-import { ModelState } from "./parts";
+import type { Columns } from "../list-table";
+import { Price } from "../models/schedule-price";
+import { Code, ModelMark } from "../parts";
 
 type Summary = AdminSchemas["ModelSummary"];
 
@@ -36,82 +38,89 @@ function ModelLines({ lines, modelId }: { lines: Lines; modelId: string }) {
   );
 }
 
-// A column that is there only when its data is.
-// A column of words, at a width.
-const text = (key: string, width: number, header: string, cell: (row: Summary) => string) => ({
-  key,
-  width,
-  header,
-  cell,
-});
+type Sales = ReadonlyMap<string | undefined, AdminSchemas["PriceSchedule"] | undefined> | undefined;
 
-const when = <Column,>(on: boolean, column: Column): Column[] => (on ? [column] : []);
+function saleColumn(t: TFunction, sales: Sales): Columns<Summary> {
+  return sales
+    ? [
+        {
+          key: "sale",
+          header: t("models.col.sale"),
+          align: "end" as const,
+          cell: (row: Summary) => <Price compact schedule={sales.get(row.id)} />,
+        },
+      ]
+    : [];
+}
 
-// CatalogTable lists the models a page has read: each opens its drawer from its name, and the lines it runs on show at
-// the end where the session may read the suppliers.
-export function CatalogTable({
+// CatalogColumns are the columns of the models a page has read, as the board's (adPg_models): the model, tagged when it
+// is not on sale, its author, where its reference price comes from and, where the session may read the suppliers, the
+// lines it runs on. The family and the billing units are columns only when some model has one. The row opens the
+// model's drawer, which says how its version is kept.
+export function catalogColumns({
+  t,
   rows,
   authors,
+  sales,
   lines,
-  onOpen,
 }: {
+  t: TFunction;
   rows: readonly Summary[];
+  sales: Sales;
   authors: ReadonlyMap<string, string>;
   lines: Lines;
-  onOpen: (id: string) => void;
-}) {
-  const { t } = useTranslation();
+}): Columns<Summary> {
   const named = rows.some((row) => row.family !== undefined);
   const billed = rows.some((row) => row.billing_units?.length);
-  return (
-    <DataTable
-      fixed
-      label={t("nav.models")}
-      rows={rows}
-      rowKey={(row) => row.id}
-      columns={[
-        {
-          key: "slug",
-          width: 260,
-          header: t("models.col.slug"),
-          cell: (row) => (
-            <LinkButton label={t("models.open", { slug: row.slug })} onClick={() => onOpen(row.id)}>
-              <Code>{row.slug}</Code>
-            </LinkButton>
-          ),
-        },
-        { ...text("author", 140, t("models.col.author"), (row) => authors.get(row.author) ?? row.author), from: "lg" },
-        ...when(named, {
-          key: "family",
-          width: 140,
-          from: "lg" as const,
-          header: t("models.col.family"),
-          cell: (row: Summary) => (row.family ? <Code>{row.family}</Code> : "—"),
-        }),
-        {
-          key: "status",
-          width: 110,
-          header: t("models.col.status"),
-          cell: (row) => <ModelState status={row.status} />,
-        },
-        ...when(billed, {
-          key: "units",
-          width: 130,
-          from: "lg" as const,
-          header: t("models.col.units"),
-          muted: true,
-          cell: (row: Summary) => row.billing_units?.map((unit) => t(`models.unit.${unit}`)).join(", ") || "—",
-        }),
-        { ...text("basis", 120, t("models.col.basis"), (row) => t(`models.basis.${row.version_basis}`)), from: "lg" },
-        { ...text("source", 140, t("models.col.source"), (row) => t(`models.source.${row.price_source}`)), from: "sm" },
-        ...when(lines.allowed, {
-          key: "lines",
-          width: 150,
-          from: "sm" as const,
-          header: t("models.col.lines"),
-          cell: (row: Summary) => <ModelLines lines={lines} modelId={row.id} />,
-        }),
-      ]}
-    />
-  );
+  return [
+    {
+      key: "slug",
+      header: t("models.col.slug"),
+      cell: (row) => (
+        <ModelMark
+          slug={row.slug}
+          tags={row.status === "listed" ? null : <Tag>{t(`models.state.${row.status}`)}</Tag>}
+        />
+      ),
+    },
+    { key: "author", header: t("models.col.author"), from: "lg", cell: (row) => authors.get(row.author) ?? row.author },
+    ...saleColumn(t, sales),
+    ...(named
+      ? [
+          {
+            key: "family",
+            from: "lg" as const,
+            header: t("models.col.family"),
+            cell: (row: Summary) => (row.family ? <Code>{row.family}</Code> : "—"),
+          },
+        ]
+      : []),
+    ...(billed
+      ? [
+          {
+            key: "units",
+            from: "lg" as const,
+            header: t("models.col.units"),
+            muted: true,
+            cell: (row: Summary) => row.billing_units?.map((unit) => t(`models.unit.${unit}`)).join(", ") || "—",
+          },
+        ]
+      : []),
+    {
+      key: "source",
+      header: t("models.col.source"),
+      from: "sm",
+      cell: (row) => t(`models.source.${row.price_source}`),
+    },
+    ...(lines.allowed
+      ? [
+          {
+            key: "lines",
+            from: "sm" as const,
+            header: t("models.col.lines"),
+            cell: (row: Summary) => <ModelLines lines={lines} modelId={row.id} />,
+          },
+        ]
+      : []),
+  ];
 }

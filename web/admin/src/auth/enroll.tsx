@@ -1,6 +1,8 @@
 import { EnrollPage } from "@axiom/app";
-import { useAdminBrand } from "../brand";
+import { useTranslation } from "react-i18next";
+import { useAdminBrand, useAuthColophon } from "../brand";
 
 export default function Enroll() {
-  return <EnrollPage brand={useAdminBrand()} />;
+  const { t } = useTranslation();
+  return <EnrollPage title={t("signIn.enroll")} brand={useAdminBrand()} colophon={useAuthColophon()} />;
 }

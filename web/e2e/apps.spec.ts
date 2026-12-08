@@ -45,13 +45,21 @@ for (const app of apps) {
 
 test("the website reaches the models on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await mockConsole(page);
+  const { models: published } = await mockConsole(page);
   await page.goto(apps[0].url);
   // a phone's header has no room for the pages: they are in the menu sheet
   await page.getByRole("banner").getByRole("link", { name: "菜单" }).click();
-  // 模型 folds its pages open in place
-  await page.locator(".sheet").getByRole("button", { name: "模型", exact: true }).click();
-  await page.locator(".sheet").getByRole("link", { name: "全部模型" }).click();
+  const sheet = page.locator(".sheet");
+  const rankings = sheet.getByRole("button", { name: "排行榜", exact: true });
+  await rankings.click();
+  await expect(rankings).toHaveAttribute("aria-expanded", "true");
+  await expect(sheet.getByRole("link", { name: "速度排行" })).toHaveAttribute("href", "/rankings/speed");
+  await rankings.click();
+  await expect(rankings).toHaveAttribute("aria-expanded", "false");
+  await sheet.getByRole("button", { name: "模型", exact: true }).click();
+  const models = sheet.getByRole("link", { name: /全部模型/ });
+  await expect(models.locator("em")).toHaveText(String(published.length));
+  await models.click();
   await expect(page).toHaveURL(/\/models$/);
   await expect(page.getByRole("heading", { level: 1, name: "模型", exact: true })).toBeVisible();
 });

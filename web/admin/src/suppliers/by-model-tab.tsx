@@ -1,12 +1,12 @@
 import { type AdminSchemas, adminApi, unwrap } from "@axiom/api";
 import { accountKey, can, useSession } from "@axiom/app";
+import { AdminCard, DataTable } from "@axiom/boards/ds";
 import {
-  Card,
   Cluster,
   DataState,
-  DataTable,
   EmptyState,
   LinkButton,
+  MetricStrip,
   PaceBar,
   Reminder,
   RowList,
@@ -15,17 +15,18 @@ import {
   useFormat,
 } from "@axiom/ui";
 import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEveryPage } from "../every-page";
 import { type Line, type Lines, useLines } from "../lines";
 import { showRate } from "../models/price-fields";
-import { Code } from "../parts";
+import { ModelMark } from "../parts";
 import { costShare, type ModelView, modelView, tokenPrice } from "./by-model";
 import { EndpointEnabledDialog } from "./dialogs";
-import { EndpointDrawer } from "./endpoint-drawer";
 import { Rate, useTraffic } from "./parts";
 import { listedModelsQuery } from "./queries";
+
+const EndpointDrawer = lazy(() => import("./endpoint-drawer").then((m) => ({ default: m.EndpointDrawer })));
 
 type Model = AdminSchemas["ModelSummary"];
 type Endpoint = AdminSchemas["SupplierEndpoint"];
@@ -46,45 +47,99 @@ export default function ByModelTab() {
   useEveryPage(models);
   const rows = models.data?.pages.flatMap((page) => page.data) ?? [];
   const lines = useLines();
-  const views = useViews(rows, lines);
+  const { views, ready } = useViews(rows, lines);
   const [expanded, setExpanded] = useState<string>();
   const [opened, setOpened] = useState<Opened | null>(null);
   return (
-    <Card layout="flush" foot={t("upstream.byModel.foot")}>
-      <DataState
-        query={models}
-        isEmpty={() => rows.length === 0}
-        empty={<EmptyState title={t("upstream.byModel.empty.title")}>{t("upstream.byModel.empty.body")}</EmptyState>}
-      >
-        {() => (
-          <>
-            <DataTable
-              label={t("upstream.tabs.models")}
-              rows={rows}
-              rowKey={(row) => row.id}
-              onOpen={(row) => setExpanded((was) => (was === row.id ? undefined : row.id))}
-              expanded={expanded}
-              detail={(row) => (
-                <ModelLines served={lines.endpointsOf(row.id)} view={views.get(row.id)} onOpen={setOpened} />
-              )}
-              columns={columns(
-                {
-                  model: t("upstream.byModel.col.model"),
-                  lines: t("upstream.byModel.col.lines"),
-                  cost: t("upstream.byModel.col.cost"),
-                  sale: t("upstream.byModel.col.sale"),
-                  margin: t("upstream.byModel.col.margin"),
-                  cheapest: t("upstream.byModel.col.cheapest"),
-                },
-                lines,
-                views,
-              )}
-            />
-          </>
-        )}
-      </DataState>
-      {opened ? <Opened opened={opened} onClose={() => setOpened(null)} /> : null}
-    </Card>
+    <>
+      {rows.length > 0 ? <Strip rows={rows} lines={lines} views={ready ? views : undefined} /> : null}
+      <AdminCard layout="table" foot={t("upstream.byModel.foot")}>
+        <DataState
+          query={models}
+          isEmpty={() => rows.length === 0}
+          empty={<EmptyState title={t("upstream.byModel.empty.title")}>{t("upstream.byModel.empty.body")}</EmptyState>}
+        >
+          {() => (
+            <>
+              <DataTable
+                label={t("routingPresets.tabs.models")}
+                rows={rows}
+                rowKey={(row) => row.id}
+                onOpen={(row) => setExpanded((was) => (was === row.id ? undefined : row.id))}
+                expanded={expanded}
+                detail={(row) => (
+                  <ModelLines served={lines.endpointsOf(row.id)} view={views.get(row.id)} onOpen={setOpened} />
+                )}
+                columns={columns(
+                  {
+                    model: t("upstream.byModel.col.model"),
+                    lines: t("upstream.byModel.col.lines"),
+                    cost: t("upstream.byModel.col.cost"),
+                    sale: t("upstream.byModel.col.sale"),
+                    margin: t("upstream.byModel.col.margin"),
+                    cheapest: t("upstream.byModel.col.cheapest"),
+                  },
+                  lines,
+                  views,
+                )}
+              />
+            </>
+          )}
+        </DataState>
+        {opened ? <Opened opened={opened} onClose={() => setOpened(null)} /> : null}
+      </AdminCard>
+    </>
+  );
+}
+
+// Three of the board's four figures (adPg_routing's strip): the models on sale, those whose cheapest line leaves a
+// margin under 15%, and those with a single line to serve them. The margin waits for every preview to be in. 第一梯队不稳
+// needs a route per model, which the product does not have (routing is by preset).
+function Strip({
+  rows,
+  lines,
+  views,
+}: {
+  rows: readonly Model[];
+  lines: Lines;
+  views: Map<string, ModelView> | undefined;
+}) {
+  const { t } = useTranslation();
+  const live = (model: Model) =>
+    lines.endpointsOf(model.id).filter(({ endpoint, line }) => endpoint.enabled && line?.usable);
+  const thin = views ? rows.filter((model) => (margin(views.get(model.id)) ?? thinMargin) < thinMargin) : [];
+  const single = rows.filter((model) => live(model).length === 1);
+  const names = (of: readonly Model[]) =>
+    of
+      .slice(0, 3)
+      .map((model) => model.slug)
+      .join("、");
+  return (
+    <MetricStrip
+      label={t("upstream.byModel.strip.label")}
+      items={[
+        {
+          key: "listed",
+          label: t("upstream.byModel.strip.listed"),
+          value: String(rows.length),
+          suffix: t("upstream.byModel.strip.unit"),
+        },
+        {
+          key: "thin",
+          label: t("upstream.byModel.strip.thin"),
+          value: views ? String(thin.length) : "—",
+          suffix: views ? t("upstream.byModel.strip.unit") : undefined,
+          note: views ? (thin.length > 0 ? names(thin) : t("upstream.byModel.strip.thinNone")) : undefined,
+        },
+        {
+          key: "single",
+          label: t("upstream.byModel.strip.single"),
+          value: String(single.length),
+          suffix: t("upstream.byModel.strip.unit"),
+          note: single.length > 0 ? names(single) : t("upstream.byModel.strip.singleNone"),
+        },
+      ]}
+    />
   );
 }
 
@@ -103,7 +158,7 @@ function useViews(models: readonly Model[], lines: Lines) {
     })),
   });
   const rows = previews.flatMap((preview) => preview.data?.data ?? []);
-  return new Map(
+  const views = new Map(
     models.map((model) => [
       model.id,
       modelView(
@@ -112,6 +167,7 @@ function useViews(models: readonly Model[], lines: Lines) {
       ),
     ]),
   );
+  return { views, ready: allowed && previews.every((preview) => preview.isSuccess) };
 }
 
 const inUse = (lines: Lines, modelId: string, endpointId: string) =>
@@ -141,7 +197,7 @@ function columns(headers: Headers, lines: Lines, views: Map<string, ModelView>) 
     {
       key: "model",
       header: headers.model,
-      cell: (row: Model) => <Code>{row.slug}</Code>,
+      cell: (row: Model) => <ModelMark slug={row.slug} />,
     },
     {
       key: "lines",
@@ -308,5 +364,11 @@ function Opened({ opened, onClose }: { opened: Opened; onClose: () => void }) {
   if (opened.kind === "switch") {
     return <EndpointEnabledDialog supplier={line.supplier} endpoint={endpoint} group={line.name} onClose={onClose} />;
   }
-  return <EndpointDrawer supplier={line.supplier} endpoint={endpoint} line={line.name} onClose={onClose} />;
+  return (
+    <Suspense fallback={null}>
+      <EndpointDrawer supplier={line.supplier} endpoint={endpoint} line={line.name} onClose={onClose} />
+    </Suspense>
+  );
 }
+
+export { default as messages } from "../locales/suppliers";

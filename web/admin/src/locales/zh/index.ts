@@ -51,12 +51,20 @@ export const initial = {
   },
   shell,
   drawerSteps: { previous: "上一条", next: "下一条" },
-  signIn: { description: "管理后台只对运营人员开放，登录后还要完成两步验证。" },
+  signIn: {
+    enroll: "绑定验证器",
+    title: "登录管理后台",
+    description: "管理后台和用户控制台分开登录。",
+    submit: "继续",
+    note: "登录之后还要做两步验证。连续输错多次，这个邮箱要等 15 分钟。",
+    colophon: "{{name}} 管理后台",
+    colophonVersion: "{{name}} 管理后台　版本 {{version}}",
+  },
   overview: {
     targets: {
       month: "目标月份",
       monthHint: "按 UTC 自然月选择；页面上的时间按你的时区（{{zone}}）显示。",
-      edit: "设置目标",
+      edit: "修改目标",
       title: "{{month}}的目标",
       intro:
         "设置这个月的目标。留空的项会清除该目标；仪表盘的「本月目标」把收入、付费账户、毛利率和留存率与这个月到现在的实际数字对照。",
@@ -83,7 +91,9 @@ export const initial = {
       saved: "这个月的目标已保存。",
     },
   },
-  list: { noMatch: { title: "没有符合条件的记录", body: "换一个关键词，或者清除筛选。" } },
+  list: {
+    noMatch: { title: "没有符合条件的记录", body: "换一个关键词，或者清除筛选。" },
+  },
   filter: { apply: "筛选", reset: "清除" },
   change: {
     reasonOptional: "理由（选填）",

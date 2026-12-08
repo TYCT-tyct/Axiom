@@ -32,6 +32,8 @@ export default {
   "mc98e118e0a": "Model",
   "m6320b4a872": "Status",
   "m7fe8603c08": "Cost",
+  "m4e509cd35b": "Site announcements",
+  "m2cea1d1d31": " New",
   "mfa10f1a884": "+23% vs the same days of September",
   "m3680acf4d7": "¥0.062 per request on average",
   "m7b1ed4bf77": "99.76% succeeded",

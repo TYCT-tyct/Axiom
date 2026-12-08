@@ -29,6 +29,15 @@
   font-size: var(--fs24);
 }
 
+@media (width < 640px) {
+  .lg {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: var(--fs16);
+  }
+}
+
 .badge {
   flex: none;
   padding: 0 6px;
@@ -49,6 +58,8 @@
   line-height: var(--lh14);
   color: var(--t2);
   text-wrap: pretty;
+  /* It names the model, which may be one long word. */
+  overflow-wrap: anywhere;
 }
 
 .fine {
@@ -124,6 +135,11 @@
   font-weight: 400;
   text-align: left;
   font-variant-numeric: tabular-nums;
+}
+
+/* A header keeps its own line at every width (docs/frontend.md「表格与标识符」). */
+.head .cell {
+  white-space: nowrap;
 }
 
 .right {

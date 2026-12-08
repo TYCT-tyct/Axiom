@@ -7,9 +7,10 @@ import { formatJSON } from "./lossless";
 import { shortId } from "./orders/states";
 
 export { toInstant, toLocalInput } from "@axiom/app";
+export { Facts, PageBody } from "@axiom/boards/ds";
 // Under the names the admin's pages use: a row of the things a page offers (Actions), what is known about one thing
 // (Facts), and an identifier or name the system gives (Code).
-export { Cluster as Actions, Facts, Mono as Code, PageBody } from "@axiom/ui";
+export { Cluster as Actions, ListTime, ModelMark, Mono as Code, Named, useListTime } from "@axiom/ui";
 
 // SubLine is a cell's second line: when, through which merchant, the quote beside an amount, a provider's reference.
 export function SubLine({ children }: { children: ReactNode }) {
@@ -45,8 +46,13 @@ export function Json({ value, label }: { value: unknown; label: string }) {
 // A state in words behind its dot (the design's 状态和标签): the tone says how much attention it needs, never alone.
 const tones = { neutral: "neutral", good: "ok", warn: "warn", bad: "bad" } as const;
 
-export function State({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) {
-  return <StatusDot tone={tones[tone]}>{children}</StatusDot>;
+// tinted colours the words by the tone too, as the design's tables do (StatusDot tinted).
+export function State({ tone, tinted, children }: { tone: keyof typeof tones; tinted?: boolean; children: ReactNode }) {
+  return (
+    <StatusDot tone={tones[tone]} tinted={tinted}>
+      {children}
+    </StatusDot>
+  );
 }
 
 // FilterBar narrows a list by what is typed; the filters live in the address, so a reload, the back button and a link
@@ -137,14 +143,17 @@ export function ChoiceFilter({
   );
 }
 
-// NewButton is the button that opens a dialog for making a thing, shown to a session that may make it.
+// NewButton is the button that opens a dialog for making a thing, shown to a session that may make it. In a card's head
+// it is the card's small secondary button (adCard's right), not the page's primary one.
 export function NewButton({
   permission,
   label,
+  inCard = false,
   children,
 }: {
   permission: string;
   label: string;
+  inCard?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const allowed = can(useSession(), permission);
@@ -154,21 +163,15 @@ export function NewButton({
   }
   return (
     <>
-      <ActionButton variant="pri" icon="plus" onClick={() => setOpen(true)}>
+      <ActionButton
+        variant={inCard ? "sec" : "pri"}
+        size={inCard ? "sm" : "md"}
+        icon="plus"
+        onClick={() => setOpen(true)}
+      >
         {label}
       </ActionButton>
       {open ? children(() => setOpen(false)) : null}
     </>
   );
-}
-
-// Whether a section may appear: once what is above it has first had an answer, and from then on, so a retry or a new
-// filter above it never unmounts the section and loses what it holds. Sections that appeared before the answer came
-// were pushed down the screen when it grew (#747).
-export function useShownAfter(pending: boolean) {
-  const [shown, setShown] = useState(false);
-  if (!shown && !pending) {
-    setShown(true);
-  }
-  return shown;
 }

@@ -1,5 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Id, Mono, PageHead, Text, Tooltip, useFormat } from "@axiom/ui";
+import { CellTitle } from "@axiom/boards/ds";
+import { IdText, Mono, Text, Tooltip } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -7,15 +8,15 @@ import { useTranslation } from "react-i18next";
 import { AuditDrawer } from "../audit-drawer";
 import { useEventLabel } from "../audit-events";
 import { AuditExactFilters } from "../audit-filters";
-import { type Actors, actors, auditMatches } from "../audit-search";
-import { type Columns, ListTable } from "../list-table";
+import { type Actors, actors, auditMatches, auditTarget } from "../audit-search";
+import { type Columns, ListTable, useMoreConditions } from "../list-table";
 import { emptyOf } from "../loaded-search";
 import en from "../locales/en/audit";
 import enEvents from "../locales/en/audit-events";
 import zh from "../locales/zh/audit";
 import zhEvents from "../locales/zh/audit-events";
 import { usePanelSteps } from "../panel-steps";
-import { PageBody, SubLine } from "../parts";
+import { ListTime, PageBody } from "../parts";
 import { adminAuditQuery } from "../queries";
 
 // The page's words, and the words for the actions, are loaded with it: they would otherwise weigh on the first screen.
@@ -49,11 +50,14 @@ export default function Audit() {
   const open = rows.find((entry) => entry.id === selected);
   const steps = usePanelSteps(rows, selected ?? "", (entry) => entry.id, select);
   const columns = useColumns();
+  const more = useMoreConditions(
+    t("audit.more"),
+    <AuditExactFilters filters={filters} />,
+    Object.values(filters).some(Boolean),
+  );
   return (
     <>
-      <PageBody>
-        <PageHead title={t("shell.nav.audit")} />
-        <AuditExactFilters filters={filters} />
+      <PageBody route="audit" title={t("shell.nav.audit")}>
         <ListTable<Entry, Actors>
           label={t("shell.nav.audit")}
           unit={t(audit.hasNextPage ? "audit.unitLoaded" : "audit.unit")}
@@ -77,6 +81,7 @@ export default function Audit() {
               : { title: t("audit.empty.title"), body: t("audit.empty.body") }
           }
           narrowed={empty === "noMatch"}
+          {...more}
         />
       </PageBody>
       {open ? <AuditDrawer entry={open} steps={steps} onClose={() => select(undefined)} /> : null}
@@ -89,7 +94,7 @@ function Action({ entry }: { entry: Entry }) {
   const label = useEventLabel()(entry.action);
   return (
     <>
-      <b>{label.text}</b>
+      <CellTitle>{label.text}</CellTitle>
       {label.raw ? (
         <Text as="div" size="sm" tone="faint">
           <Mono>{label.raw}</Mono>
@@ -103,45 +108,36 @@ function Action({ entry }: { entry: Entry }) {
 const kinds = ["user", "operations_agent", "system", "management_key"] as const;
 const named = (kind: string): kind is (typeof kinds)[number] => (kinds as readonly string[]).includes(kind);
 
-// Who made the change: its kind in words (a person, an operations agent), and its ID under it.
+// Who made the change, on one line as the design's row: its kind in words (a person, an operations agent), and its ID.
+// The entry has no name for it.
 function Actor({ entry }: { entry: Entry }) {
   const { t } = useTranslation();
   if (!entry.actor_id) return "—";
   const kind = entry.actor_kind;
-  return (
-    <>
-      {kind && named(kind) ? t(`audit.actorKind.${kind}`) : kind}
-      <SubLine>
-        <Id value={entry.actor_id} />
-      </SubLine>
-    </>
-  );
+  return <IdText value={entry.actor_id} label={kind && named(kind) ? t(`audit.actorKind.${kind}`) : (kind ?? "")} />;
 }
 
 function useColumns(): Columns<Entry> {
   const { t } = useTranslation();
-  const format = useFormat();
   return [
-    { key: "at", header: t("audit.col.at"), cell: (entry) => (entry.at ? format.dateTime(new Date(entry.at)) : "—") },
+    { key: "at", header: t("audit.col.at"), from: "sm", muted: true, cell: (entry) => <ListTime at={entry.at} /> },
+    { key: "actor", header: t("audit.col.actor"), cell: (entry) => <Actor entry={entry} /> },
     { key: "action", header: t("audit.col.action"), cell: (entry) => <Action entry={entry} /> },
-    { key: "actor", header: t("audit.col.actor"), from: "lg", cell: (entry) => <Actor entry={entry} /> },
     {
       key: "target",
       header: t("audit.col.target"),
-      from: "md",
-      cell: (entry) =>
-        entry.target_id ? (
-          <Tooltip text={[entry.target_kind, entry.target_id].filter(Boolean).join(" ")} width={180} />
-        ) : (
-          "—"
-        ),
+      from: "sm",
+      cell: (entry) => {
+        const target = auditTarget(entry);
+        return target ? <Tooltip text={target} /> : "—";
+      },
     },
     {
       key: "reason",
       header: t("audit.col.reason"),
-      from: "xl",
+      from: "lg",
       muted: true,
-      cell: (entry) => (entry.reason ? <Tooltip text={entry.reason} width={240} /> : "—"),
+      cell: (entry) => (entry.reason ? <Tooltip text={entry.reason} width={220} /> : null),
     },
   ];
 }

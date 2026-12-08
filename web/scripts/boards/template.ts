@@ -2,7 +2,10 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 export const { JSDOM } = require("jsdom") as {
-  JSDOM: new (html: string) => { window: { document: Document; close(): void } };
+  JSDOM: new (
+    html: string,
+    options?: { runScripts?: "outside-only"; pretendToBeVisual?: boolean },
+  ) => { window: Window & typeof globalThis };
 };
 export const events: Record<string, string> = {
   onclick: "onClick",

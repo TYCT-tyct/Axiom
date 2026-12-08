@@ -54,7 +54,7 @@ test.describe("users and credit", () => {
     await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("USER1");
     await expect(page.getByRole("row")).toHaveCount(12);
     await page.getByRole("searchbox", { name: zhText("users.search") }).fill("nobody");
-    await expect(page.getByRole("heading", { name: zhText("users.noMatch.title") })).toBeVisible();
+    await expect(page.getByRole("heading", { name: zhText("list.noMatch.title") })).toBeVisible();
   });
 
   test("an account's key limits show where they come from, and a change sets the account's own over the site's", async ({
@@ -142,7 +142,7 @@ test.describe("users and credit", () => {
     // with the way back, taking the dialog and the key it made with it.
     state.level = "none";
     await send(page);
-    await expect(h1(page, "登录")).toBeVisible();
+    await expect(h1(page, "登录管理后台")).toBeVisible();
     expect(new URL(page.url()).searchParams.get("next")).toBe(`/users/accounts?selected=${acct(1)}`);
     expect(keys).toHaveLength(1);
 
@@ -150,8 +150,8 @@ test.describe("users and credit", () => {
     state.mfaEnabled = true;
     await page.getByLabel("邮箱").fill(mfaEmail);
     await page.getByLabel("密码").fill(knownPassword);
-    await page.getByRole("button", { name: "登录", exact: true }).click();
-    await page.getByLabel("验证码或恢复码").fill("123456");
+    await page.getByRole("button", { name: "继续", exact: true }).click();
+    await page.getByLabel("6 位数字").fill("123456");
     await page.getByRole("button", { name: "验证" }).click();
     await expect(drawerOf(page, "user1@example.com")).toBeVisible();
     expect(new URL(page.url()).pathname).toBe("/users/accounts");

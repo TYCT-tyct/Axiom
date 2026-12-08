@@ -1,6 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Card, DataTable, EmptyState, PaceBar, StatusDot, Text, TextLink, useFormat } from "@axiom/ui";
+import { DataTable } from "@axiom/boards/ds";
+import { ActionButton, Card, EmptyState, PaceBar, StatusDot, Text, TextLink, useFormat } from "@axiom/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";

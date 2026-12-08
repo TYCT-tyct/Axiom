@@ -1,12 +1,11 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
+import { DrawerFacts, SettingRow } from "@axiom/boards/ds";
 import {
   ActionButton,
   Cluster,
-  DrawerFacts,
   type PanelSteps,
   QuotaMeter,
-  SettingRow,
   SidePanel,
   Switch,
   Text,

@@ -17,3 +17,20 @@
 :root[data-path-icons="off"] .qbci {
   display: none;
 }
+
+@container ov (max-width: 600px) {
+  .p-prefs .qrc > .pw:has(> button.qin) {
+    width: 100%;
+  }
+
+  .p-prefs .qrc > label:has(> select),
+  .p-prefs .qrc > .pw > button.qin {
+    --field-height: 44px;
+    height: var(--field-height);
+  }
+}
+
+/* These pages split one board region into siblings. Its cards already supply the gaps. */
+.ov :is(.pg-profile, .pg-notify) .pin.qpages {
+  gap: 0;
+}

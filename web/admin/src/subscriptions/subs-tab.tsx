@@ -1,10 +1,10 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Cluster, EmptyState, moneyInput, PaceBar, Text, useFormat } from "@axiom/ui";
+import { Cluster, EmptyState, moneyInput, PaceBar, Text } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type Columns, type Format, ListTable } from "../list-table";
+import { type Columns, ListTable } from "../list-table";
 import { ShortId, State } from "../parts";
 import { useAddressParam, useSelected } from "../row-drawer";
 import { isNotImplemented, platformSubscriptionsQuery } from "../subscription-queries";
@@ -17,7 +17,7 @@ type Standing = "all" | AdminSchemas["SubscriptionStanding"];
 const standings = ["all", "active", "expired"] as const satisfies readonly Standing[];
 
 const accountId = /^acct_[0-9a-hjkmnp-tv-z]{26}$/;
-function subscriptionColumns(t: TFunction, format: Format, now: number): Columns<Subscription> {
+function subscriptionColumns(t: TFunction, now: number): Columns<Subscription> {
   return [
     {
       key: "account",
@@ -55,13 +55,6 @@ function subscriptionColumns(t: TFunction, format: Format, now: number): Columns
         </State>
       ),
     },
-    {
-      key: "started",
-      from: "lg",
-      header: t("subscriptions.col.started"),
-      muted: true,
-      cell: (sub) => format.dayFull(new Date(sub.starts_at)),
-    },
   ];
 }
 
@@ -85,7 +78,6 @@ function useSubscriptionList() {
 // itself. A row opens a drawer. A node whose list is not there yet (501) shows the tab as having none.
 export function SubsTab() {
   const { t } = useTranslation();
-  const format = useFormat();
   const list = useSubscriptionList();
   const [selected, select] = useSelected();
   const [now] = useState(() => Date.now());
@@ -115,7 +107,7 @@ export function SubsTab() {
           onOpen={(sub) => select(sub.id)}
           narrowed={list.narrowed}
           empty={none}
-          columns={subscriptionColumns(t, format, now)}
+          columns={subscriptionColumns(t, now)}
         />
       )}
       {open ? <SubscriptionDrawer sub={open} keys={list.rows.map((sub) => sub.id)} select={select} now={now} /> : null}

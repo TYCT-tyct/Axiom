@@ -232,12 +232,13 @@ func (q *Queries) DefaultWorkspace(ctx context.Context, db DBTX, accountID uuid.
 }
 
 const deleteKey = `-- name: DeleteKey :many
-UPDATE accounts.api_keys SET deleted_at = now() WHERE id = $1 RETURNING site_id, account_id
+UPDATE accounts.api_keys SET deleted_at = now() WHERE id = $1 RETURNING site_id, account_id, name
 `
 
 type DeleteKeyRow struct {
 	SiteID    uuid.UUID
 	AccountID uuid.UUID
+	Name      string
 }
 
 // A deleted key is final: the table's policy updates only keys not yet deleted.
@@ -250,7 +251,7 @@ func (q *Queries) DeleteKey(ctx context.Context, db DBTX, id uuid.UUID) ([]Delet
 	var items []DeleteKeyRow
 	for rows.Next() {
 		var i DeleteKeyRow
-		if err := rows.Scan(&i.SiteID, &i.AccountID); err != nil {
+		if err := rows.Scan(&i.SiteID, &i.AccountID, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

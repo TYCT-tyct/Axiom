@@ -1,27 +1,54 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"maps"
+	"slices"
 
 	"axiom/internal/platform/adminapi"
 	"axiom/internal/platform/pg"
 	"axiom/internal/quality"
+	"axiom/internal/routing"
+	"axiom/internal/suppliers"
 )
 
 func (a adminAPI) ListSourceClasses(ctx context.Context, _ adminapi.ListSourceClassesRequestObject) (adminapi.ListSourceClassesResponseObject, error) {
+	counts := a.router.LineClassCounts()
+	var profiles []suppliers.LineProfile
 	var classes []quality.SourceClass
 	if err := a.db.ReadTx(ctx, callOf(ctx).scope, func(tx pg.Tx) (err error) {
 		classes, err = quality.ReadSourceClasses(ctx, tx)
+		if err == nil && len(counts) != 0 {
+			profiles, err = suppliers.LineProfiles(ctx, tx)
+		}
 		return err
 	}); err != nil {
 		return nil, err
 	}
+	return adminapi.ListSourceClasses200JSONResponse(sourceClassList(classes, counts, profiles)), nil
+}
+
+func sourceClassList(classes []quality.SourceClass, counts map[routing.Class]map[string]int, profiles []suppliers.LineProfile) adminapi.SourceClassList {
+	names := make(map[string]string, len(profiles))
+	for _, p := range profiles {
+		names[p.Codename] = p.Name
+	}
 	out := adminapi.SourceClassList{Classes: make([]adminapi.SourceClass, len(classes))}
 	for i, c := range classes {
 		out.Classes[i] = sourceClassView(c)
+		if counts == nil {
+			continue
+		}
+		byLine := counts[routing.Class(c.Slug)]
+		lines := make([]adminapi.SourceClassLine, 0, len(byLine))
+		for _, code := range slices.Sorted(maps.Keys(byLine)) {
+			lines = append(lines, adminapi.SourceClassLine{Codename: code, Name: cmp.Or(names[code], code), Endpoints: byLine[code]})
+		}
+		out.Classes[i].Lines = &lines
 	}
-	return adminapi.ListSourceClasses200JSONResponse(out), nil
+	return out
 }
 
 func (a adminAPI) CreateSourceClass(ctx context.Context, r adminapi.CreateSourceClassRequestObject) (adminapi.CreateSourceClassResponseObject, error) {

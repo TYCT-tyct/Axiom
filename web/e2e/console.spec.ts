@@ -215,10 +215,10 @@ test("a key's secret, shown once, stays while the window crosses from the phone 
   await openConsole(page, built);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/console/keys");
-  await page.getByRole("button", { name: "创建 key" }).click();
-  await page.getByRole("dialog", { name: "创建 key" }).getByLabel("名称").fill("Deploy bot");
+  await page.getByRole("button", { name: "新建 Key" }).click();
+  await page.getByRole("dialog", { name: "新建 Key" }).getByLabel("名称").fill("Deploy bot");
   await page.getByRole("button", { name: "创建", exact: true }).click();
-  const secret = page.getByRole("dialog", { name: "复制你的 key" });
+  const secret = page.getByRole("dialog", { name: "复制你的 Key" });
   await expect(secret).toBeVisible();
   const text = await secret.textContent();
   for (const width of [820, 390]) {

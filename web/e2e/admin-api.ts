@@ -1,11 +1,12 @@
 import type { Page } from "@playwright/test";
+import { listAccounts } from "./admin-accounts-api.ts";
 import { catalogHandlers } from "./admin-catalog.ts";
 import { type AdminState, emptyState, type Schemas, usualState, worstState } from "./admin-data.ts";
 import { financeHandlers, startFinance } from "./admin-finance-api.ts";
 import { monitorHandlers, overviewExtras, ranked } from "./admin-monitor-api.ts";
 import { operationsHandlers, startOperations } from "./admin-operations.ts";
 import { opsControlHandlers, startOpsControl } from "./admin-ops-control-api.ts";
-import { listPaidBatches } from "./admin-paid-batches-api.ts";
+import { listCashMovements, listPaidBatches } from "./admin-paid-batches-api.ts";
 import { pluginHandlers, startPlugins } from "./admin-plugins-api.ts";
 import { policyHandlers, startPolicies } from "./admin-policies-api.ts";
 import { pricingHandlers } from "./admin-pricing.ts";
@@ -119,6 +120,7 @@ function listCalls({ query, state }: Ctx<"/api/admin/v1/calls", "get">) {
     ...(site ? { site_filter: site } : {}),
     since: query.get("since") ?? "2026-10-29T00:00:00.000Z",
     until: query.get("until") ?? "2026-10-30T23:59:59.000Z",
+    incomplete: false,
   });
 }
 
@@ -429,35 +431,45 @@ const handlers: Handler<AdminState>[] = [
     ofSite(state, params.site_id, { name: "Axiom", registration: "invite", name_editable: true }),
   ),
   route("get", `${base}/sites/{site_id}/system-settings/payments`, reads("sites.manage"), ({ params, state }) =>
-    ofSite(state, params.site_id, {
-      open: true,
-      credits_min: { amount: "1000000000", currency: "USD" },
-      credits_max: { amount: "10000000000000", currency: "USD" },
-      top_up_buffer_ppm: 20000,
-    }),
+    ofSite(
+      state,
+      params.site_id,
+      state.paymentSettings ?? {
+        open: true,
+        credits_min: { amount: "1000000000", currency: "USD" },
+        credits_max: { amount: "10000000000000", currency: "USD" },
+        top_up_buffer_ppm: 20000,
+      },
+    ),
   ),
   route("get", `${base}/sites/{site_id}/sign-in`, reads("sites.manage"), ({ params, state }) =>
-    ofSite(state, params.site_id, {
-      login_domain: "login.example.com",
-      passkeys: true,
-      providers: [
-        { provider: "github", client_id: "Iv1.0123456789abcdef", configured: true },
-        { provider: "google", configured: false },
-        { provider: "linuxdo", configured: false },
-      ],
-    }),
+    ofSite(
+      state,
+      params.site_id,
+      state.signIn ?? {
+        login_domain: "login.example.com",
+        passkeys: true,
+        providers: [
+          { provider: "github", client_id: "Iv1.0123456789abcdef", configured: true },
+          { provider: "google", configured: false },
+          { provider: "linuxdo", configured: false },
+        ],
+      },
+    ),
   ),
-  route("get", `${base}/settings/mail`, reads("sites.manage"), () =>
-    ok({
-      enabled: true,
-      host: "smtp.example.com",
-      port: 465,
-      username: "mailer@example.com",
-      from: "Axiom <noreply@example.com>",
-      has_password: true,
-      restart_required: false,
-      source: "database",
-    }),
+  route("get", `${base}/settings/mail`, reads("sites.manage"), ({ state }) =>
+    ok(
+      state.mail ?? {
+        enabled: true,
+        host: "smtp.example.com",
+        port: 465,
+        username: "mailer@example.com",
+        from: "Axiom <noreply@example.com>",
+        has_password: true,
+        restart_required: false,
+        source: "database",
+      },
+    ),
   ),
   route("get", `${base}/settings/admin-actions`, reads("sites.manage"), () => ok({ reason_required: true })),
   route("get", `${base}/tiers`, reads("users.view"), ({ state }) => ok({ data: state.tiers })),
@@ -468,9 +480,7 @@ const handlers: Handler<AdminState>[] = [
   route("get", `${base}/payments/paid-batches`, reads("sites.manage"), listPaidBatches),
   route("get", `${base}/payments/refunds`, reads("sites.manage"), listPaymentRefunds),
   route("get", `${base}/payments/redeem-codes`, reads("sites.manage"), listRedeemCodes),
-  route("get", `${base}/payments/cash`, reads("sites.manage"), ({ query, state }) =>
-    query.get("site_id") === state.siteId ? ok({ data: [], next_cursor: null }) : fail(404, "not_found"),
-  ),
+  route("get", `${base}/payments/cash`, reads("sites.manage"), listCashMovements),
   route("post", `${base}/payments/refunds/{refund_id}/approve`, changes("sites.manage"), (ctx) =>
     decideRefund("approve", ctx),
   ),
@@ -478,6 +488,7 @@ const handlers: Handler<AdminState>[] = [
     decideRefund("reject", ctx),
   ),
   route("get", `${base}/users`, reads("users.view"), listUsers),
+  route("get", `${base}/accounts`, reads("users.view"), listAccounts),
   route("get", `${base}/accounts/{account_id}`, reads("users.view"), getAccount),
   route("put", `${base}/accounts/{account_id}/key-limits`, changes("sites.manage"), putAccountKeyLimits),
   route("put", `${base}/accounts/{account_id}/suspension`, changes("users.manage"), putSuspension),

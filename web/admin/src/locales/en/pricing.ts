@@ -23,6 +23,14 @@ export default {
     atFloor: "Publish at the floor",
     floorWarn: "The rule’s price is below the site’s floor; this publishes it at the floor.",
     raisesWarn: "A rise applies to every user at once; requests already running are settled at the old price.",
+    allTitle: "Publish {{count}} new sale prices",
+    allIntro:
+      "These new prices apply to every user at once. Those under the floor are not here; publish them at the floor from their own rows.",
+    allAction: "Publish all",
+    allRaises: "A price goes up for every user at once; requests already running are settled at the old price.",
+    allDone: "{{count}} new sale prices published",
+    allRefused: "Not published: {{names}}",
+    allWhy: "{{name}} ({{why}})",
     saved: "The price version has been published.",
   },
   tabs: {
@@ -34,7 +42,6 @@ export default {
   },
   sale: {
     empty: "No model can be priced yet",
-    open: "Open the price of {{model}}",
     cost: "Cost",
     current: "Current price",
     new: "New price",
@@ -50,13 +57,6 @@ export default {
     floorBody: "The price the rule asks is under the floor. Publish it at the floor, or change the rule first.",
     previous: "Previous model",
     next: "Next model",
-    allCurrent: "Every model’s price is up to date.",
-    waiting_one: "{{count}} model has a new price to publish",
-    waiting_other: "{{count}} models have a new price to publish",
-    low_one: "{{count}} is below the floor and needs settling",
-    low_other: "{{count}} are below the floor and need settling",
-    join: ", ",
-    notYet: ". A new price does not apply until it is published.",
     standing: {
       current: "Up to date",
       waiting: "New price",
@@ -77,8 +77,9 @@ export default {
     audience: "For",
     method: "Method",
     state: "State",
+    enabled: "Enabled",
     updated: "Updated",
-    edit: "Edit the “{{target}}” rule",
+    toggle: "Enable the {{target}} rule",
   },
   target: {
     all: "All models",
@@ -89,7 +90,7 @@ export default {
     endpoint: "One endpoint",
     source_type: "One source type",
   },
-  audience: { all: "Everyone", tier: "One tier", account: "One account" },
+  audience: { all: "All accounts", tier: "One tier", tierNamed: "Tier {{name}}", account: "One account" },
   describe: {
     markup: "Cost plus {{percent}}%",
     margin: "{{percent}}% margin",
@@ -101,6 +102,16 @@ export default {
     new: "New rule",
     newTitle: "New pricing rule",
     editTitle: "Edit pricing rule",
+    enable: {
+      title: "Enable this pricing rule",
+      body: "From the next publication, new sale prices are made by this rule.",
+      action: "Enable",
+    },
+    disable: {
+      title: "Disable this pricing rule",
+      body: "From the next publication, new sale prices are no longer made by this rule; published prices stay. The rule is kept and can be enabled again.",
+      action: "Disable",
+    },
     intro:
       "A rule says what it prices, for whom, how, and within what limits. Two rules with the same target and audience can’t both exist, so change the one there is. A rule is never deleted, only turned off, so the history stays.",
     create: "Create",
@@ -155,6 +166,7 @@ export default {
     refMax: "At most this multiple of the reference",
   },
   preview: {
+    open: "Preview prices",
     current: "Published serving price",
     title: "Preview",
     intro:

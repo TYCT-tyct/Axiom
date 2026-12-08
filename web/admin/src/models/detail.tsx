@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
-import { CodeBlock } from "@axiom/boards/ds";
-import { Card, DataTable, StatusDot, Text } from "@axiom/ui";
+import { CodeBlock, DataTable } from "@axiom/boards/ds";
+import { Card, StatusDot, Text } from "@axiom/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Lines } from "../lines";

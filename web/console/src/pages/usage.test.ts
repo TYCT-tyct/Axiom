@@ -25,16 +25,20 @@ import {
 } from "./usage-model";
 import { buildCalendarView, buildMoversView, buildTableView, buildTokenView } from "./usage-view";
 
+const money: Formatters["money"] = ({ amount, currency }) => {
+  const v = BigInt(amount);
+  const whole = v / 1_000_000_000n;
+  const frac9 = (v % 1_000_000_000n).toString().padStart(9, "0");
+  const tail = frac9.slice(2).replace(/0+$/, "");
+  const sym = currency === "CNY" ? "¥" : "$";
+  return `${sym}${whole}.${frac9.slice(0, 2)}${tail}`;
+};
+
+// The average's rounding is format.ts's own (format.test.ts); here it writes the exact amount so the sums stay checkable.
 const fmt: Formatters = {
   number: (n) => BigInt(n).toLocaleString("en-US"),
-  money: ({ amount, currency }) => {
-    const v = BigInt(amount);
-    const whole = v / 1_000_000_000n;
-    const frac9 = (v % 1_000_000_000n).toString().padStart(9, "0");
-    const tail = frac9.slice(2).replace(/0+$/, "");
-    const sym = currency === "CNY" ? "¥" : "$";
-    return `${sym}${whole}.${frac9.slice(0, 2)}${tail}`;
-  },
+  money,
+  average: money,
   day: (d) => `${d.getUTCMonth() + 1}/${d.getUTCDate()}`,
   dayFull: (d) => `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`,
   hour: (d) => `${String(d.getUTCHours()).padStart(2, "0")}:00`,

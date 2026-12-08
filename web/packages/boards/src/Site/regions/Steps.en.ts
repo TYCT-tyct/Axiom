@@ -3,7 +3,7 @@
 import type zh from "./Steps.zh.ts";
 export default {
   "m660c2c2cea": "Three steps from sign-up to your first request",
-  "mac86e0f670": "Keep the SDK you use now and change two lines of configuration.",
+  "m626d9702e9": "Keep the SDK you use now and change two lines of configuration. The key, timings and amounts in the demo are sample data.",
   "mcaf724c6bd": "Sign up and get an API key",
   "md006830a9e": "Read the docs",
   "m099fc1e8b6": "Create key",

@@ -2,7 +2,7 @@ import { DataState, EmptyState } from "@axiom/ui";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { type ComponentType, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { wideWidth } from "./board-interaction";
+import { tabletWidth, wideWidth } from "./board-interaction";
 
 export { pressBoardButton as pressKey } from "@axiom/ui";
 
@@ -13,6 +13,12 @@ export { pressBoardButton as pressKey } from "@axiom/ui";
 // itself as the wide board for a moment and the focus lands on a heading that is then replaced.
 export function useWide() {
   return useSyncExternalStore(wideWidth.subscribe, wideWidth.matches, () => true);
+}
+
+// The overview's year card is the wide board's from 820px, as the tablet board draws it (the phone's is a smaller card of
+// the last 17 weeks); the rest of the wide board's page keeps to 1024px.
+export function useTabletUp() {
+  return useSyncExternalStore(tabletWidth.subscribe, tabletWidth.matches, () => true);
 }
 
 // One board slice in its two forms, with the words each has in both languages.

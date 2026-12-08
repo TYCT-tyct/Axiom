@@ -26,6 +26,7 @@ export const supply: readonly NavEntry[] = [
     icon: "route",
     permission: "sites.manage",
     also: [
+      { to: "/routing?tab=presets", label: "routingPresets" },
       { to: "/routing?tab=defaults", label: "routingDefaults" },
       { to: "/routing?tab=sources", label: "sourceClasses" },
     ],

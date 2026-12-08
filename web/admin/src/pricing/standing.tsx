@@ -17,6 +17,14 @@ export function standingOf(publication: Publication): Standing {
   return belowFloor(publication) ? "floor" : "waiting";
 }
 
+// The proposals that wait as they are: not under the floor, which are settled one by one, and with something to publish.
+export const waitingOf = (rows: readonly Publication[]) =>
+  rows.filter((row) => standingOf(row) === "waiting" && row.model_id && row.candidate_id);
+
+// What the sale tab's badge counts: a price to publish or to settle.
+export const openCount = (rows: readonly Publication[]) =>
+  rows.filter((row) => ["waiting", "floor"].includes(standingOf(row))).length;
+
 const tones = { current: "ok", waiting: "warn", floor: "bad", blocked: "bad", unpriced: "warn" } as const;
 
 // Standings is the state of a row, and the reason the server gives when it has one: why a proposal cannot be made.

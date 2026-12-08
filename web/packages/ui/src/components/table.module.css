@@ -139,6 +139,12 @@
   cursor: pointer;
 }
 
+/* The admin board draws the cell that opens its row in the cell's own colour (.adt), muted in a muted column or a
+   dimmed row: the whole row is what is pressed. */
+.opener:where([data-admin] *) {
+  color: inherit;
+}
+
 .opener:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -230,6 +236,12 @@
   background: var(--selected);
 }
 
+/* The board's tr.addim: the row's text, its names too, in --t2. */
+.dim > td,
+.dim > td :is(b, button) {
+  color: var(--t2);
+}
+
 /* A header with a tip on how it is worked out: its words underlined in dashes (the design's 列名下有一条虚线). */
 .hint {
   text-decoration: underline dashed var(--line3);
@@ -279,4 +291,10 @@
 .sectionAction {
   flex: none;
   margin-left: auto;
+}
+
+/* Its row is the board's 52 with no padding above or below (.qtbl td), where a wrapping cell keeps its 8
+   (table.module.css): the 46 of the two lines, 47 with a tag in the name's line, fit in it. */
+.box td:has([data-named]) {
+  padding-block: 0;
 }

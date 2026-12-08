@@ -6,7 +6,7 @@ export default {
   "me2c2f3d5e7": "选择工具",
   "mda83883e17": "其他工具",
   "m89e8fb3a55": "获取key",
-  "mc1259c84e3": "所有模型都能用",
-  "m95aa50a5d2": "把工具的接口地址换成Axiom，填入key。命令、代码和工作流都不用改。"
+  "m8c54593801": "Key允许的模型都能用",
+  "mcebccd31e1": "把工具的接口地址换成Axiom的，填入key，其余照常使用。"
 } as const;
 /* jscpd:ignore-end */

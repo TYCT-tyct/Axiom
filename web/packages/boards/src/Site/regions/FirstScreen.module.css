@@ -91,5 +91,8 @@
 :global(.ho .main .fam:not(.under *) > span.cw-lit):where(.scope){color:#d97757}
 :global(.ho .main .fam:not(.under *) > span.wh-lit):where(.scope){color:var(--accent)}
 :global(.tr .lens):where(.scope)::before{transition:background-color 600ms var(--ease-in-water),backdrop-filter 600ms var(--ease-in-water),-webkit-backdrop-filter 600ms var(--ease-in-water)}
+:global(.site .btn):where(.scope){transition-property:background-color,color,box-shadow,opacity,transform;transition-duration:var(--d-hover),var(--d-hover),var(--d-hover),var(--d-hover),var(--d-base);transition-timing-function:var(--ease-in-water),var(--ease-in-water),var(--ease-in-water),var(--ease-in-water),var(--ease-tide)}
+:global(.site .btn:active):where(.scope){transform:scale(.975);transition-duration:var(--d-press)}
+:global(.site .primary:active):where(.scope){opacity:1}
 :global(.ho .main .fam:not(.under *) > span.cw-lit):where(.scope){color:var(--clawdT)}
 /* jscpd:ignore-end */

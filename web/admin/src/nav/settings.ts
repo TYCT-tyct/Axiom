@@ -2,8 +2,7 @@ import type shell from "../locales/zh/shell";
 import type { Group, NavEntry } from "../nav";
 import type { SettingsPage } from "../settings-registry";
 
-// The route of each settings page whose rows are registered (settings-registry.ts), and the name it has in the
-// navigation: the palette sends a setting there, with its row to flash.
+// The route of each settings page with a side column (settings-registry.ts), and the name it has in the navigation: the palette sends a setting there, with its row to flash.
 export const settingsRoutes = {
   site: { to: "/settings/site", nav: "site" },
   signin: { to: "/settings/sign-in", nav: "signIn" },
@@ -15,7 +14,12 @@ export const settingsRoutes = {
   gateway: { to: "/settings/gateway", nav: "gateway" },
   alerts: { to: "/alert-configuration", nav: "alertRules" },
   agent: { to: "/settings/agent", nav: "agent" },
-} as const satisfies Record<SettingsPage, { to: string; nav: keyof typeof shell.nav }>;
+  pricing: { to: "/pricing", nav: "pricing", search: { tab: "policy" } },
+  routing: { to: "/routing", nav: "routing", search: { tab: "defaults" } },
+  plugins: { to: "/plugins/file", nav: "plugins" },
+  legal: { to: "/legal-documents", nav: "legal" },
+  rateLimits: { to: "/rate-limits", nav: "rateLimits" },
+} as const satisfies Record<SettingsPage, { to: string; nav: keyof typeof shell.nav; search?: { tab: string } }>;
 
 export const settingsEntry: NavEntry = {
   key: "settings",
@@ -30,7 +34,7 @@ export const settingsGroups: readonly Group<keyof typeof shell.settingsGroups>[]
     key: "site",
     entries: [
       { key: "site", to: settingsRoutes.site.to, icon: "spaces", permission: "sites.manage" },
-      { key: "legal", to: "/legal-documents", icon: "docs", permission: "sites.manage" },
+      { key: "legal", to: settingsRoutes.legal.to, icon: "docs", permission: "sites.manage" },
     ],
   },
   {
@@ -45,7 +49,7 @@ export const settingsGroups: readonly Group<keyof typeof shell.settingsGroups>[]
     key: "limits",
     entries: [
       { key: "keysAndWorkspaces", to: settingsRoutes.limits.to, icon: "mkey", permission: "sites.manage" },
-      { key: "rateLimits", to: "/rate-limits", icon: "budget", permission: "sites.manage" },
+      { key: "rateLimits", to: settingsRoutes.rateLimits.to, icon: "budget", permission: "sites.manage" },
       { key: "payments", to: settingsRoutes.payments.to, icon: "wallet", permission: "sites.manage" },
     ],
   },

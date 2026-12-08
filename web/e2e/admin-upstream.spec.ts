@@ -16,9 +16,9 @@ const press = (page: Page, key: string, nth = 0) => page.getByRole("button", { n
 const tab = (page: Page, key: string) => page.getByRole("tab", { name: zhText(key) }).click();
 
 test.describe("suppliers", () => {
-  test("adding keys offers every direct API, not only the first page's, from any tab", async ({ page }) => {
-    // A direct API listed after the first page of suppliers (50) is still one to add keys to, and the queue's tab, which
-    // does not page the suppliers itself, opens the same dialog.
+  test("adding keys offers every direct API, not only the first page's, after leaving the inbox", async ({ page }) => {
+    // A direct API listed after the first page of suppliers (50) is still one to add keys to, including when
+    // the operator starts from the inbox and switches to the account list.
     const suppliers = Array.from({ length: 55 }, (_, i) => ({
       supplier: aSupplier(i + 1, i === 54 ? { name: "Far Direct", mode: "direct", kind: "openai" } : {}),
       groups: [],
@@ -27,6 +27,7 @@ test.describe("suppliers", () => {
       endpoints: [],
     }));
     await open(page, "/suppliers?tab=inbox", "usual", { suppliers });
+    await page.getByRole("tab", { name: words("upstream.tabs.channels") }).click();
     await press(page, "upstream.add").click();
     // OpenAI is a cloud vendor; the search finds the one type by its kind, as other types' lines also say OpenAI
     await dialog(page)
@@ -44,7 +45,7 @@ test.describe("suppliers", () => {
   // The list's status is a dot (its reason is on the supplier's page); the longest address is what a row may wrap.
   test("the longest address takes two lines in the list and is whole on the title", async ({ page }) => {
     const state = await open(page, "/suppliers", "worst");
-    const host = page.locator("p[title]").filter({ hasText: "a-very-long-host-" }).first();
+    const host = page.locator("[title]").filter({ hasText: "a-very-long-host-" }).first();
     await expect(host).toBeVisible();
     expect(await host.getAttribute("title")).toBe(state.suppliers[0]?.supplier.origin);
     const lines = await host.evaluate(

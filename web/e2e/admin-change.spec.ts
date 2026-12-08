@@ -221,12 +221,12 @@ test.describe("a grant left unsettled", () => {
     // the session ends before the request is sent again: the page goes to sign in, and the dialog goes with it
     state.level = "none";
     await resend(page).click();
-    await expect(page.getByRole("heading", { level: 1, name: "登录" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "登录管理后台" })).toBeVisible();
     state.mfaEnabled = true;
     await page.getByLabel("邮箱").fill(mfaEmail);
     await page.getByLabel("密码").fill(knownPassword);
-    await page.getByRole("button", { name: "登录", exact: true }).click();
-    await page.getByLabel("验证码或恢复码").fill("123456");
+    await page.getByRole("button", { name: "继续", exact: true }).click();
+    await page.getByLabel("6 位数字").fill("123456");
     await page.getByRole("button", { name: "验证" }).click();
     await expect(page).toHaveURL(new RegExp(`/users/accounts\\?selected=${acct(1)}$`));
     await expectOffered(page);

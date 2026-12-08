@@ -1,7 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { accountKey } from "@axiom/app";
 import { CodeBlock } from "@axiom/boards/ds";
-import { ActionButton, Card, DataState, Icon, Id, PageHead, Stack, Text } from "@axiom/ui";
+import { ActionButton, Card, DataState, Icon, Id, Stack, Text } from "@axiom/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
@@ -26,8 +26,7 @@ export default function ApprovalPage() {
     <DataState query={query} page>
       {(approval) => (
         <>
-          <PageBody>
-            <PageHead title={t(`approvals.risk.${approval.risk}`)} lede={t("approvals.description")} />
+          <PageBody title={t(`approvals.risk.${approval.risk}`)} lede={t("approvals.description")}>
             <Decide approval={approval} />
             <WhyAsked approval={approval} />
             <ApprovalFacts approval={approval} />

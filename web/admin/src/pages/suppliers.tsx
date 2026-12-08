@@ -16,8 +16,6 @@ import { say } from "../toasts";
 const Channels = lazy(() => import("../suppliers/channels-tab"));
 const Inbox = lazy(() => import("../suppliers/inbox-tab"));
 const Keys = lazy(() => import("../suppliers/keys-tab"));
-// 按模型 moves to 路由; until it does, it stays here as the last tab.
-const ByModel = lazy(() => import("../suppliers/by-model-tab"));
 const AddUpstream = lazy(() => import("../suppliers/add-dialog"));
 
 // 上游 (adPg_suppliers): every upstream account in one table, what wants a decision from any of them, and every key
@@ -25,7 +23,9 @@ const AddUpstream = lazy(() => import("../suppliers/add-dialog"));
 export default function Upstream() {
   const { t } = useTranslation();
   const search = useSearch({ from: "/app/suppliers" });
-  const tab: "channels" | "inbox" | "keys" | "models" = search.tab ?? "channels";
+  // "models" is an address the route sends on to 路由 before this page opens (routes/supply.ts).
+  const tab: "channels" | "inbox" | "keys" =
+    search.tab === undefined || search.tab === "models" ? "channels" : search.tab;
   const inbox = useQuery(inboxSummaryQuery);
   const tabs = useTabs(
     "/suppliers",
@@ -33,7 +33,6 @@ export default function Upstream() {
       { key: "channels", label: t("upstream.tabs.channels") },
       { key: "inbox", label: t("upstream.tabs.inbox"), count: inbox.data?.total || undefined },
       { key: "keys", label: t("upstream.tabs.keys") },
-      { key: "models", label: t("upstream.tabs.models") },
     ],
     tab,
   );
@@ -43,23 +42,24 @@ export default function Upstream() {
       label={t("upstream.tabs.label")}
       tabs={tabs}
       actions={
-        <>
-          <SyncAll />
-          <NewButton permission="suppliers.manage" label={t("upstream.add")}>
-            {(close) => (
-              <Suspense fallback={null}>
-                <AddUpstream onClose={close} />
-              </Suspense>
-            )}
-          </NewButton>
-        </>
+        tab !== "inbox" && (
+          <>
+            <SyncAll />
+            <NewButton permission="suppliers.manage" label={t("upstream.add")}>
+              {(close) => (
+                <Suspense fallback={null}>
+                  <AddUpstream onClose={close} />
+                </Suspense>
+              )}
+            </NewButton>
+          </>
+        )
       }
     >
       <Lazily>
         {tab === "channels" ? <Channels /> : null}
         {tab === "inbox" ? <Inbox /> : null}
         {tab === "keys" ? <Keys credential={search.credential} /> : null}
-        {tab === "models" ? <ByModel /> : null}
       </Lazily>
     </TabbedPage>
   );

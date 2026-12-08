@@ -418,6 +418,31 @@ type Snapshot struct {
 	failover   map[AccountID]Failover
 }
 
+// LineClassCounts counts platform-owned snapshot endpoints by source class and line codename. A nil result
+// means this node has not published a snapshot yet.
+func (r *Router) LineClassCounts() map[Class]map[string]int {
+	if r == nil {
+		return nil
+	}
+	s := r.snap.Load()
+	if s == nil {
+		return nil
+	}
+	counts := make(map[Class]map[string]int)
+	for _, endpoints := range s.byModel {
+		for _, e := range endpoints {
+			if !e.Owner.Platform() {
+				continue
+			}
+			if counts[e.Class] == nil {
+				counts[e.Class] = make(map[string]int)
+			}
+			counts[e.Class][e.Codename]++
+		}
+	}
+	return counts
+}
+
 // AccountRule is an account's choice the snapshot holds apart from the endpoints: a ByokRule or a FailoverRule.
 type AccountRule interface{ addTo(s *Snapshot) }
 

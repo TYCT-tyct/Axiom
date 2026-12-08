@@ -136,7 +136,7 @@ UPDATE accounts.api_keys SET updated_at = statement_timestamp(), expires_at = @e
 
 -- name: DeleteKey :many
 -- A deleted key is final: the table's policy updates only keys not yet deleted.
-UPDATE accounts.api_keys SET deleted_at = now() WHERE id = @id RETURNING site_id, account_id;
+UPDATE accounts.api_keys SET deleted_at = now() WHERE id = @id RETURNING site_id, account_id, name;
 
 -- name: GetKeyInfo :one
 -- What a key shows of itself: its name, the text a client may see (the prefix and the last four characters), and when

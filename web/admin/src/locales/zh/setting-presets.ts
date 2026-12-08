@@ -56,6 +56,8 @@ export default {
     changedCount_other: "改了 {{count}} 项",
     items_one: "{{count}} 项",
     items_other: "{{count}} 项",
+    lines_one: "{{count}} 行",
+    lines_other: "{{count}} 行",
     noRecent: "{{days}} 天内没有人改过",
     failed: "最近的修改没有读到：{{message}}",
     forbidden: "你没有查看操作日志的权限",
@@ -63,6 +65,8 @@ export default {
     // The actions the settings pages write, by the audit log's own name (kept whole as the key, as in audit-events.ts).
     // The audit log's full list is the audit page's; these few are here so a settings page does not load all of it.
     events: {
+      "site_legal_document.publish": "发布法律文档",
+      "rate_limit.update": "修改请求限流",
       "site_system.update": "修改站点信息",
       "site_brand.update": "修改站点品牌",
       "site_settings.update": "修改站点设置",
@@ -81,6 +85,7 @@ export default {
       "alert_configuration.update": "修改告警规则",
       "agent_limits.set": "设置运营 agent 的上限",
       "price_envelope.set": "设置价格包络",
+      "price_policy.update": "修改定价策略",
       "site_oauth_provider.set": "设置第三方登录",
       "site_oauth_provider.delete": "移除第三方登录",
       "site_logo.update": "修改站点 logo",
@@ -96,6 +101,12 @@ export default {
       "operations_agent.stop": "停止运营 agent",
       "cap_policy.set": "设置上限策略",
       "cap_counters.repair": "修复上限计数",
+      "file_parser_config.update": "修改文件解析",
+      "search_engines.update": "修改搜索引擎",
+      "routing.default.update": "修改路由默认预设",
+      "routing.presets.suspend": "暂停路由预设",
+      "routing.presets.resume": "恢复路由预设",
+      "routing.limits.update": "修改路由预设的上限",
     },
     actor: { user: "人", operations_agent: "运营 agent", system: "系统任务", management_key: "管理密钥" },
   },

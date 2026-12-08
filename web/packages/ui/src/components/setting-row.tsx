@@ -10,22 +10,30 @@ import s from "./setting-row.module.css";
 // A row edited in place on a settings page (adRow in admin_set.js) passes dirty, and shows with the cyan dot that it
 // holds a change nobody has submitted; reset undoes just that row and is live only while it is dirty. flash marks a row
 // once when it is reached from search: it is scrolled to the middle and lit for a moment, and lights again only after
-// flash has gone false and come back.
+// flash has gone false and come back. wrap puts the control under the words at the row's full width, for a control that
+// grows with what it holds (a list of chips: .adwrap).
 export function SettingRow({
   title,
   detail,
+  meta,
   as: Element = "div",
+  design = s,
   dirty,
   reset,
   flash = false,
+  wrap = false,
   children,
 }: {
-  title: string;
+  design?: Readonly<Record<string, string | undefined>>;
+  title: ReactNode;
   detail?: ReactNode;
+  // A fainter line under the detail: when something was last done, or a state beside where it goes (.admeta).
+  meta?: ReactNode;
   as?: "div" | "li";
   dirty?: boolean;
   reset?: { label: string; name: string; onReset: () => void };
   flash?: boolean;
+  wrap?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement & HTMLLIElement>(null);
@@ -39,18 +47,18 @@ export function SettingRow({
   return (
     <Element
       ref={ref}
-      className={classes(board.qrow, s.root, dirty && s.dirty, lit && s.flash)}
+      className={classes(board.qrow, design.root, dirty && design.dirty, lit && design.flash, wrap && design.wrap)}
       // the flash is the row's own ::before; its children's animations end on themselves
       onAnimationEnd={(event) => event.target === event.currentTarget && setLit(false)}
     >
-      <div className={classes(board.qrl, edited && s.words)}>
-        <b className={classes(edited && s.title)}>
+      <div className={classes(board.qrl, edited && design.words)}>
+        <b className={classes(edited && design.title)}>
           {title}
-          {edited ? <i className={s.mark} aria-hidden="true" /> : null}
+          {edited ? <i className={design.mark} aria-hidden="true" /> : null}
           {reset ? (
             <button
               type="button"
-              className={s.reset}
+              className={design.reset}
               aria-label={reset.name}
               tabIndex={dirty ? undefined : -1}
               aria-hidden={dirty ? undefined : true}
@@ -60,7 +68,8 @@ export function SettingRow({
             </button>
           ) : null}
         </b>
-        {detail ? <span className={s.detail}>{detail}</span> : null}
+        {detail ? <span className={design.detail}>{detail}</span> : null}
+        {meta ? <span className={design.meta}>{meta}</span> : null}
       </div>
       <div className={board.qrc}>{children}</div>
     </Element>

@@ -89,6 +89,10 @@ const longCurve = (given: string) => (given === "linear" ? given : /in-out/.test
 function transitionItem(item: string, siblings: string[], context: Context, leaving: boolean): string {
   const tokens = splitTop(item, /\s/);
   const at = tokens.findIndex(isDuration);
+  // The theme icon travels on the tide's calculated clock. Keep its duration and normalize its curve.
+  if (at < 0 && tokens.some((token) => token.startsWith("calc("))) {
+    return tokens.map((token) => (token.startsWith("cubic-bezier(") ? tide : token)).join(" ");
+  }
   if (at < 0 || tokens[0] === "none") return item;
   const property = tokens.slice(0, at).find((t) => !isCurve(t)) ?? "all";
   if (property === "visibility") return hold(leaving, context);
@@ -148,19 +152,35 @@ function animation(value: string): string {
   return items.map(animationItem).join(",") + important;
 }
 
+// docs/frontend.md:222 reserves the spring for ActionButton. Board transforms settle on the tide curve.
 function curveOnly(value: string): string {
   return splitTop(value, /,/)
     .map((curve) =>
-      /^(ease|ease-out|var\(--ease(?:B)?\))$/.test(curve) ? arrive : /in-out/.test(curve) ? tide : curve,
+      /^(ease|ease-out|var\(--ease(?:B)?\)|cubic-bezier\(\.16,1,\.3,1\))$/.test(curve)
+        ? arrive
+        : /in-out|^cubic-bezier\(/.test(curve)
+          ? tide
+          : curve,
     )
     .join(",");
 }
 
-// A duration written alone: off (0, 1ms) and the long ones stay, any other is the base length.
+// A duration list can time each transitioned property separately. Preserve calculated lengths and long choreography.
+const shortDurations = new Map([
+  [60, press],
+  [120, hover],
+  [320, slow],
+]);
 function lone(value: string): string {
-  const [length = ""] = value.split(/\s/);
-  const known = duration(length);
-  return known === undefined || known <= 1 || known >= 600 ? value : value.replace(length, base);
+  return splitTop(value, /,/)
+    .map((part) =>
+      part.replace(/^(-?(?:\d*\.)?\d+m?s)(?=\s*!important$|$)/, (length) => {
+        const n = ms(length);
+        if (n <= 1 || n >= 600) return length;
+        return shortDurations.get(n) ?? base;
+      }),
+    )
+    .join(",");
 }
 
 function declarations(body: string, selector: string): string {

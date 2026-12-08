@@ -25,6 +25,7 @@ const english = {
   md972ccb2cd: "Every Monday morning",
   md5ddf0326f: "Weekly usage summary email",
   mbb747c8c9d: "Weekly usage summary in-app",
+  m6f7cc1f576: "Inbox",
   m4b6ded8a7f: "Notifications",
   m512b281f73: "When and how you are notified.",
   m3d708e8e8b: "Email",
@@ -38,6 +39,8 @@ export default ["AxApp", "AxAppPhone"].map(
     name: "Notify",
     roots: [".p-notify"],
     page: "notify",
+    // docs/frontend.md:40: the page composes these cards with account data and live controls.
+    omit: ["section.qcard ~ section.qcard"],
     render: {
       root: ".p-notify",
       actions: [["go", "notify"]],
@@ -45,6 +48,7 @@ export default ["AxApp", "AxAppPhone"].map(
     },
     repeats: { notifications: ".qnt:not(.hd)" },
     elements: {
+      ".qph .qpa button": { tag: "a", set: { href: "/console/notifications/inbox" } },
       ".p-notify": { set: { style: "{{pageStyle}}" } },
       ".qph": { unless: "hideHead" },
       ".qnt": { set: { style: "{{rowStyle}}" } },

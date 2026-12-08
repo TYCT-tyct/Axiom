@@ -17,7 +17,8 @@ test("the frame keeps its place whether the page scrolls or a dialog is open", a
   signedInAs(state);
   await page.goto("/console/calls");
   await expect(page.getByRole("heading", { level: 1, name: "调用记录" })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight)).toBe(true);
+  // The heading comes before the list it heads: the page scrolls once the calls are in.
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight > innerHeight)).toBe(true);
   const scrolling = await edges(page);
 
   await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "API Keys" }).click();
@@ -29,7 +30,7 @@ test("the frame keeps its place whether the page scrolls or a dialog is open", a
 
   await page.setViewportSize({ width: 1280, height: 400 });
   const before = await edges(page);
-  await page.getByRole("button", { name: "创建 key" }).click();
-  await expect(page.getByRole("dialog", { name: "创建 key" })).toBeVisible();
+  await page.getByRole("button", { name: "新建 Key" }).click();
+  await expect(page.getByRole("dialog", { name: "新建 Key" })).toBeVisible();
   expect(await edges(page)).toEqual(before);
 });

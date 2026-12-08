@@ -198,14 +198,9 @@ export function typedWord(word: string, then: () => void, skip?: (target: EventT
 }
 
 // useBoardWords gives a screen its region's own words in the page's language: they come with the screen's code, not
-// with the page's messages, which the first screen loads. after adds the page's words to some of them, as the sample
-// data notes that say what a demonstration is.
-export function useBoardWords<K extends string>(
-  zh: Record<K, string>,
-  en: Record<K, string>,
-  after: Partial<Record<K, string>> = {},
-) {
+// with the page's messages, which the first screen loads.
+export function useBoardWords<K extends string>(zh: Record<K, string>, en: Record<K, string>) {
   const { i18n } = useTranslation();
   const words = i18n.language === "en" ? en : zh;
-  return (key: K) => (after[key] ? `${words[key]}${after[key]}` : words[key]);
+  return (key: K) => words[key];
 }

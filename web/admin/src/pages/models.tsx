@@ -1,21 +1,25 @@
-import { can, LoadMore, useSession } from "@axiom/app";
-import { ActionButton, Card, Cluster, DataState, EmptyState, Field } from "@axiom/ui";
+import type { AdminSchemas } from "@axiom/api";
+import { can, useSession } from "@axiom/app";
+import { ActionButton, Cluster } from "@axiom/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLines } from "../lines";
-import { Authors } from "../models/authors";
+import { ListTable, useMoreConditions } from "../list-table";
+import { Authors, NewAuthorButton } from "../models/authors";
 import { modelStatus, modelStatuses } from "../models/catalog";
-import { CatalogTable } from "../models/catalog-table";
+import { catalogColumns } from "../models/catalog-table";
 import { DraftDialog } from "../models/draft-dialog";
 import { ModelDrawer } from "../models/drawer";
 import { ImportDialog } from "../models/library-dialogs";
 import { ChoiceFilter, FilterBar, NewButton, text } from "../parts";
-import { authorsQuery, type ModelFilters, modelsQuery } from "../queries";
+import { authorsQuery, type ModelFilters, modelsQuery, publicationsQuery } from "../queries";
+import { useAddressParam } from "../row-drawer";
 import { TabbedPage, useTabs } from "../tabbed-page";
 
 type Search = { status?: string; author?: string; q?: string; model?: string };
+type Summary = AdminSchemas["ModelSummary"];
 
 // The catalog and the authors of its models (adPg_models in admin_pages_a.js). A model opens in a drawer over the
 // catalog, which the address names (`?model=`), so a link to a model is a link to the catalog with it open.
@@ -45,6 +49,8 @@ export default function Models() {
               {(close) => <DraftDialog onClose={close} />}
             </NewButton>
           </Cluster>
+        ) : tab === "authors" ? (
+          <NewAuthorButton />
         ) : undefined
       }
     >
@@ -64,36 +70,70 @@ function ImportButton() {
   );
 }
 
+type Status = "all" | AdminSchemas["ModelStatus"];
+const statuses = ["all", ...modelStatuses] as const satisfies readonly Status[];
+
+function useCatalogSales() {
+  const pricing = can(useSession(), "pricing.view");
+  const publications = useQuery({ ...publicationsQuery, enabled: pricing });
+  return pricing
+    ? new Map(
+        publications.data?.data
+          ?.filter((row) => row.audience?.kind === "all")
+          .map((row) => [row.model_id, row.current_schedule]),
+      )
+    : undefined;
+}
+
+// The catalog the server narrows: by the start of the slug (the box), by status (the segment) and by author (behind 更多条件).
+// They live in the address, so a link keeps them, and a model's own address opens its drawer over the list.
 function Catalog({ search }: { search: Search }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const filters: ModelFilters = { status: modelStatus(search.status), author: search.author, slug_prefix: search.q };
+  const { address: slug_prefix, text, setText } = useAddressParam("q");
+  const filters: ModelFilters = { status: modelStatus(search.status), author: search.author, slug_prefix };
   const models = useInfiniteQuery(modelsQuery(filters));
   const authors = useQuery(authorsQuery);
   const lines = useLines();
+  const sales = useCatalogSales();
   const rows = models.data?.pages.flatMap((page) => page.data) ?? [];
-  const filtered = Object.values(filters).some(Boolean);
   const names = new Map((authors.data?.data ?? []).map((author) => [author.slug, author.name]));
   const selected = (id: string | undefined, replace = false) =>
     void navigate({ to: "/models", search: { ...search, model: id }, replace });
   const index = rows.findIndex((row) => row.id === search.model);
+  const more = useMoreConditions(t("models.more"), <Filter search={search} />, Boolean(search.author));
   return (
     <>
-      <Filter search={search} />
-      <Card layout="flush">
-        <DataState
-          query={models}
-          isEmpty={() => rows.length === 0}
-          empty={
-            <EmptyState title={filtered ? t("models.noMatch.title") : t("models.empty.title")}>
-              {filtered ? t("models.noMatch.body") : t("models.empty.body")}
-            </EmptyState>
-          }
-        >
-          {() => <CatalogTable rows={rows} authors={names} lines={lines} onOpen={selected} />}
-        </DataState>
-        <LoadMore list={models} />
-      </Card>
+      <ListTable<Summary, Status>
+        label={t("nav.models")}
+        unit={t("models.rowsUnit")}
+        search={{ label: t("models.search"), value: text, onChange: setText }}
+        filter={{
+          label: t("models.col.status"),
+          value: filters.status ?? "all",
+          options: statuses.map((value) => ({
+            value,
+            label: value === "all" ? t("models.anyStatus") : t(`models.state.${value}`),
+          })),
+          onChange: (value) =>
+            void navigate({
+              to: "/models",
+              search: { ...search, status: value === "all" ? undefined : value, model: undefined },
+              replace: true,
+            }),
+        }}
+        query={models}
+        rows={rows}
+        loaded={rows.length}
+        columns={catalogColumns({ t, rows, authors: names, lines, sales })}
+        rowKey={(row) => row.id}
+        onOpen={(row) => selected(row.id)}
+        selected={search.model}
+        dim={(row) => row.status !== "listed"}
+        narrowed={Object.values(filters).some(Boolean)}
+        empty={{ title: t("models.empty.title"), body: t("models.empty.body") }}
+        {...more}
+      />
       {search.model ? (
         <ModelDrawer
           id={search.model}
@@ -110,41 +150,24 @@ function Catalog({ search }: { search: Search }) {
   );
 }
 
+// The author, which the server filters on, as the one condition folded behind 更多条件.
 function Filter({ search }: { search: Search }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const authors = useQuery(authorsQuery);
   return (
     <FilterBar
-      values={{ status: search.status, author: search.author, q: search.q }}
+      values={{ author: search.author }}
       onApply={(values) =>
-        navigate({
-          to: "/models",
-          search: { status: modelStatus(values.status), author: text(values.author), q: text(values.q) },
-        })
+        navigate({ to: "/models", search: { ...search, author: text(values.author), model: undefined } })
       }
     >
-      <ChoiceFilter
-        label={t("models.col.status")}
-        name="status"
-        value={search.status}
-        any={t("models.anyStatus")}
-        options={modelStatuses.map((value) => ({ value, label: t(`models.state.${value}`) }))}
-      />
       <ChoiceFilter
         label={t("models.col.author")}
         name="author"
         value={search.author}
         any={t("models.anyAuthor")}
         options={(authors.data?.data ?? []).map((author) => ({ value: author.slug, label: author.name }))}
-      />
-      <Field
-        label={t("models.slugPrefix")}
-        name="q"
-        maxLength={200}
-        defaultValue={search.q}
-        autoComplete="off"
-        spellCheck={false}
       />
     </FilterBar>
   );

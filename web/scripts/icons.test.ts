@@ -71,10 +71,10 @@ describe("search fields", () => {
 
   it.each([
     ["language-list.module.css", ".search:hover"],
-    ["table-toolbar.module.css", ".search:hover"],
+    ["admin-shell.module.css", '.main [class~="adsrch"]:hover'],
     ["command-palette.module.css", ".field:hover"],
   ])("%s lets the hovered field move its magnifier", (file, selector) => {
-    const block = css(file).match(new RegExp(`${selector.replace(".", "\\.")} \\{[^}]*\\}`));
-    expect(block?.[0]).toContain("--icon-hover: 1");
+    const block = css(file).split(`${selector} {`)[1]?.split("}")[0];
+    expect(block).toContain("--icon-hover: 1");
   });
 });

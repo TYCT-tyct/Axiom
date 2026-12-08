@@ -1,5 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
-import { DataState, DrawerFacts, Figure, TextLink, useFormat } from "@axiom/ui";
+import { DrawerFacts } from "@axiom/boards/ds";
+import { DataState, Figure, TextLink, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";

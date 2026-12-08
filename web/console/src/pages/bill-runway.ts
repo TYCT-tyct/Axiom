@@ -59,7 +59,7 @@ export function useBalanceRunway(balance: Money) {
   };
   const date = runwayDate(runway.date, spend.today, format);
   const daily = (spend.total + BigInt(Math.floor(SPEND_DAYS / 2))) / BigInt(SPEND_DAYS);
-  const amount = format.money({ amount: daily.toString(), currency: spend.currency });
+  const amount = format.average({ amount: daily.toString(), currency: spend.currency });
   const text = {
     runwayLine0: t("statement.bill.runway.lead", { amount }),
     runwayLine1: t("statement.bill.runway.end"),

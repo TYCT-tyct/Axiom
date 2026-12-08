@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { board } from "../board-classes";
 import { classes } from "../classes";
 import { Glyph, type GlyphName } from "./glyph";
@@ -15,7 +15,8 @@ export function SegmentedControl<T extends string>({
 }: {
   label: string;
   value: T;
-  options: readonly { value: T; label: string; icon?: GlyphName }[];
+  // mark is a small picture drawn before the visible label, as the board's appearance choices carry theirs
+  options: readonly { value: T; label: string; icon?: GlyphName; mark?: ReactNode }[];
   onChange: (value: T) => void;
 }) {
   const name = useId();
@@ -41,6 +42,7 @@ export function SegmentedControl<T extends string>({
             onChange={() => onChange(option.value)}
             className={s.input}
           />
+          {option.mark}
           {option.icon ? <Glyph name={option.icon} selected={option.value === value} /> : null}
           <span className={option.icon ? s.hidden : undefined}>{option.label}</span>
         </label>

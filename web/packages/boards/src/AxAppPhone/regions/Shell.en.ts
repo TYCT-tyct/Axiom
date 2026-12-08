@@ -2,7 +2,7 @@
 /* jscpd:ignore-start */
 import type zh from "./Shell.zh.ts";
 export default {
-  "me4caeeb097": "",
+  "me63abb0c86": "",
   "m15dec50795": "Personal",
   "m1eaba8087e": "Production",
   "m7ea2dbe244": "Evaluation",
@@ -18,6 +18,7 @@ export default {
   "m38844b135c": "More",
   "mb9670c85a4": "Routing",
   "mf1de1e2621": "Presets",
+  "m105079aa39": "Models and pricing",
   "me806fbbe8e": "Plugins",
   "m58aeb636ad": "Bring your own key",
   "mbf13911816": "Guardrails and budgets",

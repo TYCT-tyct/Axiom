@@ -25,7 +25,7 @@ export function startRouting(state: AdminState, data: MockData) {
   states.set(state, data === "worst" ? worstRouting() : usualRouting());
 }
 
-function routingOf(state: AdminState) {
+export function routingOf(state: AdminState) {
   const routing = states.get(state) ?? usualRouting();
   states.set(state, routing);
   return routing;
@@ -148,6 +148,19 @@ const sourceClasses = ["official", "cloud", "relay"].map((slug, position) => ({
   updated_at: at,
 }));
 
+// The presets a scene puts in place of the mocked ones, with the platform's default among them.
+export function useRoutingPresets(state: AdminState, presets: Preset[], platformDefault: string) {
+  const routing = routingOf(state);
+  routing.presets = presets;
+  routing.defaults = new Map([["platform", { preset_id: platformDefault, version: 1 }]]);
+}
+
+// The classes a scene puts in place of the three built-in ones, as one that shows the board's own does.
+const classesOf = new WeakMap<AdminState, Schemas["SourceClass"][]>();
+export function useSourceClasses(state: AdminState, classes: Schemas["SourceClass"][]) {
+  classesOf.set(state, classes);
+}
+
 const layerOf = (state: AdminState, scope: "platform" | "site") => ({
   data: routingOf(state)
     .presets.filter((preset) => preset.scope === scope)
@@ -223,7 +236,9 @@ function setDefault(state: AdminState, layer: string, body: Schemas["LayerRoutin
 const ofSite = (id: string | undefined) => id === siteId;
 
 export const routingHandlers: Handler<AdminState>[] = [
-  route("get", `${base}/source-classes`, reads("sites.manage"), () => ok({ classes: sourceClasses })),
+  route("get", `${base}/source-classes`, reads("sites.manage"), ({ state }) =>
+    ok({ classes: classesOf.get(state) ?? sourceClasses }),
+  ),
   route("get", `${base}/routing-presets`, reads("sites.manage"), ({ state }) => ok(layerOf(state, "platform"))),
   route("post", `${base}/routing-presets`, changes("sites.manage"), ({ body, state }) =>
     create(state, "platform", body),

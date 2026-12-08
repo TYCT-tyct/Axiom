@@ -10,18 +10,12 @@ export default {
   windowLabel: "时间范围",
   window: { "1h": "近 1 小时", "24h": "近 24 小时" },
   none: "—",
-  empty: {
-    title: "还没有请求",
-    body: "这段时间没有请求。有了请求之后，这里会出现请求量、延迟和失败的情况。",
-    action: "查看上游账号",
-  },
   notBuilt: {
     title: "运维汇总还不能用",
     body: "这个节点还没有提供运维监控的汇总。更新到新版本之后，这里会出现健康分、请求量和失败原因。",
   },
   health: {
     title: "健康分",
-    lede: "从线路成功率、上游余额、告警和并发算出来",
     ring: "健康分 {{score}}，{{verdict}}",
     deductions: "扣分的地方",
     none: "没有扣分的地方。",
@@ -58,7 +52,7 @@ export default {
   },
   firstTokenChart: {
     title: "首字时间",
-    unit: "毫秒",
+    unit: "秒",
     p50: "中位数",
     p95: "95% 的请求在这以内",
   },
@@ -74,9 +68,9 @@ export default {
   },
   spread: {
     title: "完成耗时分布",
-    lede: "从收到请求到回完最后一个字",
     none: "这段时间没有完成的请求。",
-    between: "{{from}}–{{to}} 秒",
+    under: "{{to}} 秒内",
+    between: "{{from}} 到 {{to}} 秒",
     over: "{{from}} 秒以上",
   },
   failed: {

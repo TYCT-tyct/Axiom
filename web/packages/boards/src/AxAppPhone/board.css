@@ -1287,7 +1287,7 @@ a{color:inherit;text-decoration:none}
 .ov .qbci em{font-style:normal;font-size:12px;color:var(--t3)}
 .ov .qbcs{margin:0 2px;font-size:16px;font-weight:400;color:var(--t3);opacity:0.55}
 .ov .qbct{padding:0 6px;font-size:14px;font-weight:500}
-.ov .qbcw{animation:qbcIn var(--d-base) var(--ease-in-water) 250ms both}
+.ov .qbcw{animation:qbcIn var(--d-base) var(--ease-in-water) 200ms both}
 .ov .wsk0 .qbcw .qbci{animation:qbcA var(--d-base) var(--ease-in-water) both}
 .ov .wsk1 .qbcw .qbci{animation:qbcB var(--d-base) var(--ease-in-water) both}
 @keyframes qbcIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
@@ -1953,7 +1953,7 @@ a{color:inherit;text-decoration:none}
 .ov .pg-profile .qpg.p-profile{display:block}
 .ov .pg-security .qpg.p-security{display:block}
 .ov .pg-notify .qpg.p-notify{display:block}
-.ov .pg-prefs .qpg.p-prefs{display:block}
+.ov .pg-prefs .qpg.p-prefs{display:block}.ov .pg-orders .qpg.p-orders{display:block}.ov .pg-receipt .qpg.p-receipt{display:block}.ov .pg-statement .qpg.p-statement{display:block}.ov .pg-redeem .qpg.p-redeem{display:block}.ov .pg-wslist .qpg.p-wslist{display:block}.ov .pg-inbox .qpg.p-inbox{display:block}.ov .pg-models .qpg.p-models{display:block}.ov details[data-announcements]{padding:16px 20px}.ov details[data-announcements] summary{cursor:pointer;font-size:14px;color:var(--t1)}.ov details[data-announcements] [data-unread]{color:var(--accentT)}.ov .qsw[disabled]{opacity:.45;pointer-events:none}
 .ov .pg-budget .qgh.g-guard{display:block}
 .ov .pg-gdef .qgh.g-guard{display:block}
 .ov .pg-classify .qgh.g-guard{display:block}
@@ -3132,19 +3132,14 @@ a{color:inherit;text-decoration:none}
 .ov .stb .stbw b{font-weight:500;color:var(--t1)}
 
 /* ---- loading: every card keeps its size and shows a placeholder of its own shape */
-.ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst){position:relative;pointer-events:none;overflow:hidden}
-.ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst) > *{visibility:hidden}
-.ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst)::before{content:'';position:absolute;left:20px;top:20px;width:min(34%,160px);height:12px;border-radius:6px;background:var(--sk);animation:stPulse 1.4s var(--ease-tide) infinite alternate}
-.ov .pstL .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst)::after{content:'';position:absolute;left:20px;right:20px;top:52px;bottom:16px;
-  background:linear-gradient(to bottom,var(--sk) 0 8px,transparent 8px) 0 0 / 100% 96px repeat-y,
-             linear-gradient(to bottom,var(--sk) 0 8px,transparent 8px) 0 32px / 72% 96px repeat-y,
-             linear-gradient(to bottom,var(--sk) 0 8px,transparent 8px) 0 64px / 48% 96px repeat-y;
-  -webkit-mask:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);mask:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);
-  animation:stPulse 1.4s var(--ease-tide) .2s infinite alternate}
-.ov .pstL .qpg :is(.tmk > button,.qdst)::after{top:44px;background:linear-gradient(var(--sk),var(--sk)) 0 0 / 48% 20px no-repeat,linear-gradient(var(--sk),var(--sk)) 0 32px / 30% 8px no-repeat}
-@keyframes stPulse{from{opacity:.55}to{opacity:1}}
-.ov .pstIn .qpg :is(.qcard,.tmk > button,.qwk,.qpre,.qdst) > *{animation:stFade var(--d-base) var(--ease-in-water) both}
-@keyframes stFade{from{opacity:0}}
+
+
+
+
+
+
+
+
 .ov{--sk:color-mix(in srgb,var(--t1) 7%,transparent)}
 
 @container ov (max-width: 600px){
@@ -3382,5 +3377,201 @@ a{color:inherit;text-decoration:none}
 .ov .fnctx em{font-style:normal;color:var(--t2)}
 .ov .fnctx span{color:var(--t1);overflow-wrap:anywhere}
 .ov .fnctx .mono{font-family:'Axiom Mono','Axiom CJK',monospace}
+
+
+/* ================================================================ top bar decisions (2026-12) */
+/* 模型 and 文档 sit in the bar, before the balance */
+.ov .tbql{display:inline-flex;align-items:center;height:32px;padding:0 10px;border-radius:8px;font-size:14px;color:var(--t2);text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water),color var(--d-hover) var(--ease-in-water)}
+.ov .tbql:hover{background:var(--hover);color:var(--t1)}
+.ov .tbql:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.ov .g11r .tbql + .tbql{margin-left:-6px}
+.ov .g11r .tbql + .pw{margin-left:4px}
+
+/* account menu: language row, appearance row with the sunset icon, three-way switch with icons */
+.ov button.pmi.tblr{appearance:none;-webkit-appearance:none;border:0;margin:0;width:100%;background:none;font:inherit;font-size:14px;color:var(--t1);text-align:left}
+.ov button.pmi.tblr:hover,.ov button.pmi.tblr:focus-visible{background:var(--hover);outline:none}
+.ov .tblr > span{flex:1;min-width:0}
+.ov .tblr em{font-style:normal;color:var(--t2);white-space:nowrap}
+.ov .tblr svg{flex:none;color:var(--t2)}
+.ov .tbrth{display:flex;align-items:center;gap:10px;min-height:36px;padding:6px 10px 4px;font-size:14px;color:var(--t1)}
+.ov .tbrth svg{flex:none;color:var(--t2)}
+.ov .tbglobe{display:block;flex:none;overflow:visible}
+.ov .tseg.tbth3{margin-top:0}
+.ov .tbth3 button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0;white-space:nowrap}
+.ov .tbth3 button span{overflow:hidden;text-overflow:ellipsis}
+.ov .tbmi{flex:none;display:block}
+
+/* the sunset icon: in light the sun sits on the sea, in dark the moon does; it turns with the tide */
+.ov .tbsea{display:block;flex:none}
+.ov .tbsea .tbs-sun{transform:translateY(var(--tbSunY,0px));transition:transform var(--d-base) var(--ease-tide) 520ms}
+.ov .tbsea .tbs-moon{transform:translateY(var(--tbMoonY,13px));transition:transform var(--d-base) var(--ease-tide) 520ms}
+.ov .tbsea .tbs-gl{stroke:var(--tbGl,#5fc8df)}
+
+/* the language view replaces the menu's items in place */
+.ov .qme.lv > :not(.tbml){display:none}
+.ov .qme:not(.lv) > .tbml{display:none}
+.ov .tbah{display:flex;align-items:center;gap:4px;height:40px;margin-bottom:4px;font-size:14px;font-weight:500;color:var(--t1)}
+.ov .tbbk,.ov .tbx{all:unset;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;color:var(--t2);cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water)}
+.ov .tbbk:hover,.ov .tbbk:focus-visible,.ov .tbx:hover,.ov .tbx:focus-visible{background:var(--hover);color:var(--t1);outline:none}
+.ov .tblps{display:flex;align-items:center;gap:8px;height:36px;margin-bottom:2px;padding:0 10px;border-radius:8px;box-shadow:inset 0 0 0 var(--bw) var(--line2);color:var(--t2);transition:box-shadow var(--d-hover) var(--ease-in-water)}
+.ov .tblps:focus-within{box-shadow:inset 0 0 0 1px var(--focus)}
+.ov .tblps .ic{width:16px;height:16px;flex:none}
+.ov .tblps input{all:unset;flex:1;min-width:0;height:100%;font-size:14px;color:var(--t1)}
+.ov .tblps input::placeholder{color:var(--t2)}
+.ov .tblpl{max-height:300px;overflow:auto;scrollbar-width:thin}
+.ov .tblpg{display:block;padding:10px 10px 4px;font-size:12px;line-height:18px;color:var(--t2)}
+.ov .tblpr{display:grid;grid-template-columns:minmax(0,1fr) 16px;align-items:center;column-gap:8px;min-height:44px;padding:4px 10px;box-sizing:border-box;border-radius:8px;cursor:pointer;transition:background-color var(--d-hover) var(--ease-in-water)}
+.ov .tblpr.tbon{background:var(--hover)}
+.ov .tblpw{display:flex;flex-direction:column;min-width:0}
+.ov .tblpn{font-size:14px;line-height:20px;color:var(--t1)}
+.ov .tblpt{font-size:12px;line-height:18px;color:var(--t2)}
+.ov .tblpr svg{color:var(--t1)}
+.ov .tblpe{margin:0;padding:12px 10px;font-size:14px;line-height:22px;color:var(--t2)}
+.ov .tblpa{display:block;margin:4px -6px -6px;padding:12px 16px;border-radius:0 0 12px 12px;box-shadow:inset 0 var(--bw) 0 var(--line);font-size:14px;line-height:20px;color:var(--t2);text-decoration:none;cursor:pointer;transition:color var(--d-hover) var(--ease-in-water)}
+.ov .tblpa:hover,.ov .tblpa:focus-visible{color:var(--t1);outline:none}
+.ov .qme .tblpa{margin:4px -6px -6px}
+/* Traditional Chinese and Japanese names use the system's fonts, so one word never mixes two typefaces */
+.ov [lang="ja"],.ov [lang="zh-TW"]{font-family:'Axiom Sans','PingFang TC','Hiragino Sans','Noto Sans CJK JP','Noto Sans CJK TC',sans-serif}
+
+/* the same list as a panel under 外观和语言 */
+.ov .tblp{position:absolute;z-index:40;width:300px;box-sizing:border-box;padding:6px;border-radius:12px;background:var(--pop);color:var(--t1);box-shadow:var(--shPop);opacity:0;transform:translateY(-4px);transition:opacity var(--d-base) var(--ease-in-water),transform var(--d-base) var(--ease-in-water)}
+.ov .tblp.in{opacity:1;transform:none}
+.ov .thD ~ .tblp{box-shadow:var(--shPop),0 0 0 var(--bw) color-mix(in srgb,var(--t1) 16%,transparent)}
+.ov .tbscrim{position:absolute;inset:0;z-index:39;background:rgba(0,0,0,.32);opacity:0;transition:opacity var(--d-base) var(--ease-in-water)}
+.ov .tbscrim.in{opacity:1}
+.ov .tblp.sheet{left:0;right:0;bottom:0;width:auto;padding:4px 12px 28px;border-radius:16px 16px 0 0;transform:translateY(100%);transition:transform var(--d-base) var(--ease-in-water),opacity var(--d-base) var(--ease-in-water)}
+.ov .tblp.sheet.in{transform:none}
+.ov .tblp.sheet .tblpl{max-height:360px}
+.ov .tblp.sheet .tblpa{margin:6px -12px -28px;padding:14px 22px 28px;border-radius:0}
+.ov .tblph{display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 0 0 10px;font-size:16px;font-weight:500}
+.ov .tblp.sheet .tbx{width:44px;height:44px}
+.ov .tblp.sheet .tblps{height:44px}
+
+/* phone: the account menu is a sheet, so rows and the switch get 44-point targets */
+.ov .phn .qme{width:auto}
+.ov .phn .qme .tblr,.ov .phn .qme .tbrth{min-height:44px}
+.ov .phn .qme .tbth3 button{height:40px;font-size:14px}
+.ov .phn .qme .tbbk{width:44px;height:44px}
+.ov .phn .qme .tbah{height:48px;font-size:16px}
+.ov .phn .qme .tblps{height:44px}
+.ov .phn .qme .tblpl{max-height:360px}
+.ov .phn .qme .tblpa{margin:6px -8px -16px;padding:14px 18px 16px;border-radius:0 0 16px 16px}
+
+/* the tide: a frozen copy of the old look, cut away by a wavy water line */
+.ov .tbtd{position:absolute;inset:0;z-index:200;pointer-events:none;overflow:hidden}
+.ov .tbtd .tbtg{position:absolute;inset:0;overflow:hidden;background:var(--bg)}
+.ov .tbtd .tbtg *{pointer-events:none}
+.ov .tbcrest{position:absolute;left:0;top:0;overflow:visible}
+.ov .tbcrest path{fill:none;stroke:#5fc8df;stroke-width:1;vector-effect:non-scaling-stroke}
+
+/* phone: the bar's controls, the switches and the 语言 / 时区 boxes get 44-point hit areas (looks unchanged) */
+.ov .phn .gbar :is(.glogo,.qbcp,.gsi,.ghlp,.qgav){position:relative}
+.ov .phn .gbar :is(.glogo,.qbcp,.gsi,.ghlp,.qgav)::before{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:44px;transform:translateY(-50%)}
+.ov .phn .gbar .glogo::before{left:-16px}
+.ov .phn .gbar .qgav::before{right:-10px}
+.ov .phn :is(.qseg,.tseg) button::before{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+.ov .phn .p-prefs button.qin{height:44px}
+
+/* tablet: 模型 and 文档 take room in the bar, so the search box gives some back (and drops the ⌘K hint) */
+@container ov (max-width: 1100px){ .ov .gbar.g11{grid-template-columns:minmax(0,1fr) minmax(160px,240px) max-content} .ov .g11 .gsr kbd{display:none} }
+
+
+/* ---- 模型 ▾ and 排行榜 ▾ (2026-12): the chevron says it opens and turns while it is open */
+.ov .g11r .cfnw{z-index:61}
+.ov .g11r .cfnw + .cfnw,.ov .g11r .cfnw + .tbql{margin-left:-6px}
+.ov .tbql.cfnt{gap:4px;border:0;background:none;font:inherit;font-size:14px}
+.ov .cfnt .tbchev{flex:none;width:12px;height:12px;margin-right:-2px;color:var(--t3);transition:transform var(--d-base) var(--ease-tide)}
+.ov .pw:has(> .pm.open) > .cfnt{background:var(--hover);color:var(--t1)}
+.ov .pw:has(> .pm.open) > .cfnt .tbchev{transform:rotate(180deg)}
+.ov .pm.cfnm{min-width:220px;transform-origin:top left}
+.ov .pm.cfnm.nmM{min-width:236px}
+.ov .cfnr{color:var(--t1);text-decoration:none;outline:none}
+.ov .cfnr:focus-visible{background:var(--hover)}
+.ov .cfnr em{margin-left:auto;font-style:normal;font-size:12px;color:var(--t3)}
+.ov .cfi{width:16px;height:16px;flex:none;color:var(--t2);fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+/* phone: they fold open inside 更多 */
+.ov .pmi.cfnx .tbchev{width:16px;height:16px;margin-left:auto;color:var(--t3);transition:transform var(--d-base) var(--ease-tide)}
+.ov .pmi.cfnx.ex .tbchev{transform:rotate(180deg)}
+.ov .cfnxb{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--d-base) var(--ease-tide)}
+.ov .cfnxb.ex{grid-template-rows:1fr}
+.ov .cfnxc{min-height:0;overflow:hidden;visibility:hidden;padding-left:26px;transition:visibility 0s}
+.ov .cfnxb.ex .cfnxc{visibility:visible;transition:visibility 0s}
+.ov .cfnxc .pmi{min-height:44px;color:var(--t1)}
+
+/* ================================================================ 动效与细节（全站打磨）
+   时长和曲线照「设计规范，动效规则」：颜色 120，出现 200 入水，弹窗抽屉 320，离开约为出现的 60% 出水，原地换位 200 潮汐；
+   唯一的回弹是按钮松手。这一段写在最后，盖过前面各处的旧时长 */
+@keyframes axFade { from { opacity:0 } }
+/* 换页：内容只淡入，不位移，不错开 */
+.ov .qpg { animation:axFade var(--d-base) var(--ease-in-water) both}
+.ov .adapp .adpg.adin > *,.ov .adapp .adpg.adin > :nth-child(2),.ov .adapp .adpg.adin > :nth-child(3) { animation:axFade var(--d-base) var(--ease-in-water) both;animation-delay:0ms }
+.ov .adapp .adpg.adint > .adbody { animation:axFade var(--d-base) var(--ease-in-water) both}
+/* 选中块：一块底色在选项之间滑过去（JS 里 axSlide 管位置，200ms 潮汐，中途再点会从当前位置改道）；选项本身不再各自变底色 */
+.ov .axsel { position:absolute;top:0;left:0;pointer-events:none;opacity:0;transition:opacity var(--d-base) var(--ease-in-water)}
+.ov .axsel.axv { opacity:1 }
+.ov .qsl > .qpn > .axsel { right:0;height:34px;border-radius:8px;background:var(--selected) }
+.ov .qsl > .qpn.axs .ni.on,.ov .qsl > .qpn.axs .ni.on:hover { background:transparent }
+.ov .adapp .adtabs,.ov .mdtabs { position:relative;isolation:isolate }
+.ov .adapp .adtabs > .axsel,.ov .mdtabs > .axsel { z-index:-1;border-radius:8px }
+.ov .adapp .adtabs > .axsel { background:var(--selected) }
+.ov .adapp .adtabs.axs button.on { background:transparent }
+.ov .mdtabs > .axsel { background:var(--phv) }
+.ov .mdtabs.axs .mdtab.on { background:transparent }
+/* 离开比出现快：抽屉收回 200 出水（打开 320 入水），提示条 120 出水离开，侧栏收起时的名字提示 120 出水消失 */
+.ov .qdr { transition:transform var(--d-base) var(--ease-tide)}
+.ov .qdr.on { transition:transform var(--d-base) var(--ease-tide)}
+.ov .fxt.out { transition:transform var(--d-hover) var(--ease-out-water),opacity var(--d-hover) var(--ease-out-water)}
+.ov .cold .sbar .ni > .nl,.ov .cold .scol .nl { transition:opacity var(--d-base) var(--ease-in-water),transform var(--d-base) var(--ease-in-water)}
+.ov .cold .sbar .ni:hover > .nl,.ov .cold .scol:hover .nl { transition:opacity var(--d-hover) var(--ease-in-water) 80ms,transform var(--d-hover) var(--ease-in-water) 80ms}
+/* 状态：只有「正常」会呼吸，3 秒一次 */
+.ov .qlvd i { animation-duration:3s}
+/* 按下 60ms 缩到 0.975，松手 450ms 带一点回弹（张力，全站唯一的回弹） */
+.ax .btn,.ax .ghost,.ax .outline,.ov .ib { transition-property:background-color,color,box-shadow,opacity,transform;transition-duration:var(--d-hover),var(--d-hover),var(--d-hover),var(--d-hover),var(--d-base);transition-timing-function:var(--ease-in-water),var(--ease-in-water),var(--ease-in-water),var(--ease-in-water),var(--ease-tide)}
+.ax .btn:active,.ax .ghost:active,.ax .outline:active,.ov .ib:active { transform:scale(.975);transition-duration:var(--d-press)}
+.ax .primary:active { opacity:1 }
+/* 图标：只在交互时动。悬停时做一个和意思有关的小动作（200ms 入水），选中时变实心，不做入场动画。
+   这几个原来悬停不动：订阅转一下、兑换码歪一下、公告抬一下、插件的加号放大一点、邮件封口往下、反馈的感叹号跳一下、
+   帮助的问号歪头、放大镜晃一下、下拉箭头往下点一下 */
+.ax .ic-subs :is(.a1,.a2),.ax .ic-ticket :is(.a1,.a2),.ax .ic-speak :is(.a1,.a2),.ax .ic-help :is(.a2,.a3) { transform-box:view-box;transform-origin:10px 10px }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-subs :is(.a1,.a2) { transform:rotate(45deg) }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-ticket :is(.a1,.a2) { transform:rotate(-8deg) }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-speak :is(.a1,.a2) { transform:rotate(-8deg) }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-plugin .a2 { transform:scale(1.2) }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-mail .a2 { transform:translateY(1px) }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-report :is(.a2,.a3) { transform:translateY(-1px) }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-help :is(.a2,.a3) { transform:rotate(-14deg) }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-search .a1 { transform:rotate(-12deg) }
+.ax :is(a,button,.ni,.pmi,.kit,.qmi,.icc,.inp,.adli,[role=button]):hover .ic-chev .a1 { transform:translateY(1px) }
+/* 顶栏和菜单里 24 格的线条图标按显示大小换算线宽，和 20 格图标一样粗（16px 时约 1.2px，20px 时 1.5px）；12px 的下拉箭头 1.25 */
+.ov svg[viewBox="0 0 24 24"]:is([width="16"],[width="20"]):not(.tbsea) { stroke-width:1.8 }
+.ov svg[viewBox="0 0 24 24"][width="14"] { stroke-width:2 }
+.ov svg.tbchev { stroke-width:1.25 }
+/* 顶栏：地球转一下，下拉箭头往下点一下（打开时照旧翻过来） */
+.ov .tbglobe { transition:rotate var(--d-base) var(--ease-tide)}
+.ov :is(.tblang,.tblr,.tbrow):hover .tbglobe { rotate:24deg }
+.ov :is(.tbnmt,.cfnt) .tbchev { transition:transform var(--d-base) var(--ease-tide),translate var(--d-base) var(--ease-tide)}
+.ov .tbnmt:hover:not(.open) .tbchev,.ov .cfnt:hover .tbchev { translate:0 1px }
+/* ---- 加载中：骨架照真实版式画。每行字变成和字一样宽的淡条（字越大条越粗），图表区是一整块淡底，头像和图标是淡色圆块；
+   整张卡的内容一起慢慢明暗（2.4 秒一次，最暗 60%），卡片本身不动；数据到了，内容 200ms 淡入 */
+.ov .pstL .qpg { --skc:color-mix(in srgb,var(--t1) 7%,var(--cardBg,var(--page))) }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) { pointer-events:none;text-decoration:line-through var(--skc)!important;text-decoration-thickness:.62em!important;text-decoration-skip-ink:none!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) *,.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) *::before,.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) *::after { color:transparent!important;-webkit-text-fill-color:transparent;caret-color:transparent;background-color:transparent!important;background-image:none!important;animation:none!important;transition:none!important}
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :not(span,em,i,small,sub,sup,s,u,code,kbd,abbr,time,mark) { text-decoration:line-through var(--skc)!important;text-decoration-thickness:.62em!important;text-decoration-skip-ink:none!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) *::before,.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) *::after { visibility:hidden!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) ::placeholder { color:transparent!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) .qbig * { font-size:inherit!important;vertical-align:baseline!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(svg,img,canvas,.qav,.adav) { background-color:var(--skc)!important;border-radius:6px }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(svg,.qlvbars,.adcb,.adplx,.adhbt,.adrtbar,.adring,.qlvd) * { visibility:hidden!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(.qlvbars,.adcb,.adplx,.adhbt,.adrtbar) { background-color:var(--skc)!important;border-radius:8px }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(.adring,.qlvd) { background-color:var(--skc)!important;border-radius:50% }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(.adcg) { visibility:hidden!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(i,s):empty { background-color:var(--skc)!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) :is(.on,.cur,[aria-selected="true"],[aria-checked="true"],[aria-pressed="true"]) { box-shadow:inset 0 0 0 var(--bw,.5px) var(--line2,var(--line))!important }
+.ov .pstL .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) > * { animation:axBreath 2.4s var(--ease-tide) infinite!important}
+@keyframes axBreath { 0%,100% { opacity:1 } 50% { opacity:.6 } }
+.ov .pstIn .qpg :is(.qcard,.qkpi,.qlivec,.tmk > button,.qwk,.qpre,.qdst,.adapl,.adrail) > * { animation:axFade var(--d-base) var(--ease-in-water) both}
+
+/* a phone field is 16px so focusing it does not zoom the page */
+@container ov (max-width: 600px){.ov input:not([type=checkbox]):not([type=radio]):not([type=range]),.ov textarea,.ov select{font-size:16px !important}}
 
 /* jscpd:ignore-end */

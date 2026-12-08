@@ -1,0 +1,221 @@
+import { adminListsRulings, listsScenes } from "./admin-lists-rulings.ts";
+import { adminSettingsRulings } from "./admin-settings-rulings.ts";
+import { adminSupplyRulings, supplyScenes } from "./admin-supply-rulings.ts";
+import type { Ruling } from "./rulings.ts";
+
+// The admin's frame (web/e2e/design-admin.ts), at every width: what in it is the API's data or this computer's, not the
+// board's demo. A page's scene compares the page, so it excuses the same frame the same way.
+const counts: Omit<Ruling, "scene"> = {
+  basis:
+    "the waiting counts are the mocked queues' (docs/frontend.md:40), and a phone's bar under its entries is the device's safe area (env(safe-area-inset-bottom)), where the board draws an iPhone's 30px",
+  board: { selector: ".adnb, .adtb, .otabs" },
+  page: { selector: "[data-admin] nav [role=img], [data-admin] nav[data-shell=tabs]" },
+};
+const account: Omit<Ruling, "scene"> = {
+  basis:
+    "the account is the session's, and the palette's keys are named as this computer names them, Ctrl K off a Mac (admin-shell.tsx searchKeys)",
+  board: { selector: ".qgav, .gsr kbd" },
+  page: { selector: "[data-admin] header button[aria-label='我的账号'], [data-admin] header kbd" },
+};
+const adminFrame = (scene: string): Ruling[] => [counts, account].map((ruling) => ({ scene, ...ruling }));
+
+// The settings pages swap the sidebar for the settings' own, which has no counts, and the breadcrumb is 管理后台 and the
+// page (docs/frontend.md:41), where the board adds 系统设置 between them.
+const settingsFrame = (scene: string): Ruling[] => [
+  { scene, ...account },
+  {
+    scene,
+    basis: "docs/frontend.md:41: the breadcrumb is 管理后台 / the page; the board adds 系统设置 between them",
+    board: { selector: ".adbc" },
+    page: { selector: "[data-admin] header nav[aria-label], [data-admin] header [class*='_title_']" },
+  },
+  {
+    scene,
+    basis:
+      "a phone's bar under its entries is the device's safe area (env(safe-area-inset-bottom)), where the board draws an iPhone's 30px",
+    // Only a phone has the bar; elsewhere the selector falls back to the document's head, which has no box.
+    board: { selector: ".otabs, head" },
+    page: { selector: "[data-admin] nav[data-shell=tabs], head" },
+  },
+];
+
+// A level's segmented control is edged on its thumb in --ctl-line, where the board's thumb is a raised white pill.
+const levelThumb = (scene: string): Ruling => ({
+  scene,
+  basis:
+    "docs/frontend.md:198,208: a component's boundary is at least 3:1 against what it sits on, so the selected thumb is outlined",
+  board: { selector: ".qseg > i" },
+  page: { selector: "[role=radiogroup] > i" },
+});
+
+// Form controls are edged in the control's own 1px line, where the boards draw a lighter 0.5px one (docs/frontend.md
+// 「对比度令牌」, --ctl-line).
+const controlEdges = (scene: string, board: string, page: string): Ruling => ({
+  scene,
+  basis: "docs/frontend.md:201: controls are edged in --ctl-line, darker than the board's 0.5px line",
+  board: { selector: board },
+  page: { selector: page },
+});
+
+// The sign-in card's words that are the product's, not the board's: the build's version under the card, a lockout the
+// page cannot know before a session (docs/frontend.md:40), the authenticator's issuer and the console's own sentence for
+// signing in as someone else (packages/ui/src/locales/zh.ts auth.mfa).
+const authCard = (scene: string): Ruling[] => [
+  controlEdges(scene, ".adinp", "#main label:has(> input), #main input"),
+  {
+    scene,
+    basis: "docs/frontend.md:277: a signed-out page has the theme and language switches in its top corner",
+    page: { selector: "body header" },
+  },
+  {
+    scene,
+    basis: "the version is the build's stamp (__AXIOM_VERSION__), not the board's 1.8.2",
+    board: { selector: ".adauf" },
+    page: { selector: "#main > p" },
+  },
+];
+
+// A board with a toolbar (a box and a segment) draws them in the 0.5px line, the page in the control's own.
+const toolbar = (scene: string): Ruling =>
+  controlEdges(scene, ".adsrch, .adseg", "#main search label, #main [role=radiogroup]");
+
+const tiersTab = (scene: string): Ruling => ({
+  scene,
+  basis: "docs/frontend.md:46: the 等级 tab is a feature of the product the board lacks",
+  page: { selector: "#main [role=tablist] > :nth-child(4)" },
+});
+
+// The board tints each person's or account's avatar with one of its five demo colours; the API has no colour for either,
+// so the product's avatar is the accent wash.
+const avatarTint = (scene: string): Ruling => ({
+  scene,
+  basis: "the board's avatar colour is its demo's choice per row; the API has none, so every avatar is the accent wash",
+  board: { selector: ".qtw tbody .qav" },
+  page: { selector: "#main tbody .qav" },
+});
+
+// A name is data: its characters outside the admin's own words are not in the Axiom CJK Admin subset, and Chinese at 500
+// is drawn at 400, until the coverage crawl (docs/frontend.md:189). Only the glyphs are excused, each where the board's is.
+const nameGlyphs = (scene: string): Ruling => ({
+  scene,
+  basis:
+    "docs/frontend.md:189: a name's Chinese outside the admin's own words is not in its subset, and 500 is drawn at 400",
+  board: { selector: ".qtw tbody .qkn > b" },
+  page: { selector: "#main tbody [class*='_name_']" },
+  glyphs: true,
+});
+
+const pageRulings: Ruling[] = [
+  {
+    scene: "admin user-accounts",
+    basis:
+      "AccountSummary carries no subscription (api/admin.yaml AccountSummary), so the line under a name is its kind without the board's 团队月包",
+    board: { selector: ".qtw tbody tr:is(:nth-child(-n+3), :nth-child(5)) .qkn > span" },
+    page: { selector: "#main tbody tr:is(:nth-child(-n+3), :nth-child(5)) [class*='_sub_']" },
+  },
+  {
+    scene: "admin user-accounts",
+    basis:
+      "no rule says when a balance is low (AccountSummary has the balance only), so the product does not tag an account 余额偏低",
+    // The tag stands a pixel taller than the name's line, so the lines under it sit half a pixel lower on the board.
+    board: { selector: ".qtw tbody tr:nth-child(6) .qkn" },
+    page: { selector: "#main tbody tr:nth-child(6) [class*='_lines_']" },
+  },
+  avatarTint("admin users"),
+  avatarTint("admin user-accounts"),
+  nameGlyphs("admin users"),
+  nameGlyphs("admin user-accounts"),
+  {
+    scene: "admin users",
+    basis:
+      "docs/frontend.md:275: a list writes a time older than an hour as 11-23 12:57, where the board writes 1 小时前, 32 天前, 今天 10:02 and 昨天",
+    board: { selector: ".qtw tbody tr:is(:nth-child(3), :nth-child(n+5)) > :nth-child(6)" },
+    page: { selector: "#main tbody tr:is(:nth-child(3), :nth-child(n+5)) > :nth-child(6)" },
+  },
+  {
+    scene: "admin users",
+    basis:
+      "docs/frontend.md:46: the roles are the built-in ones of the accounts migration, and the viewer does not read the audit log, so it is 只读, not 只读审计",
+    board: { selector: ".qtw tbody tr:nth-child(6) > :nth-child(7)" },
+    page: { selector: "#main tbody tr:nth-child(6) > :nth-child(7)" },
+  },
+  {
+    scene: "admin users",
+    basis:
+      "UserSummary names the user's own account by its ID only (api/admin.yaml UserSummary), where the board writes the name of the team the person is in",
+    board: { selector: ".qtw tr > :nth-child(3)" },
+    page: { selector: "#main tr > :nth-child(3)" },
+    columns: true,
+  },
+  tiersTab("admin users"),
+  tiersTab("admin user-accounts"),
+];
+
+// The routing and plugins tabs sit in the normal sidebar; the settings pages in the settings' own (design-admin.ts).
+const tabScenes = ["admin routing-defaults", "admin plugins-web", "admin plugins-file"];
+const settingsPages = [
+  "admin legal-documents",
+  "admin settings-sign-in",
+  "admin settings-registration",
+  "admin settings-limits",
+  "admin rate-limits",
+  "admin settings-payments",
+  "admin settings-mail",
+  "admin alert-configuration",
+  "admin settings-agent",
+];
+
+export const adminRulings: Ruling[] = [
+  ...pageRulings,
+  ...[
+    "admin pricing-policy",
+    "admin users",
+    "admin user-accounts",
+    ...listsScenes,
+    ...supplyScenes,
+    ...tabScenes,
+  ].flatMap(adminFrame),
+  ...["admin users", "admin user-accounts"].map(toolbar),
+  ...settingsPages.flatMap(settingsFrame),
+  ...["admin settings-registration", "admin settings-limits", "admin alert-configuration", "admin settings-agent"].map(
+    levelThumb,
+  ),
+  {
+    scene: "admin routing-defaults",
+    basis:
+      "docs/domains/routing.md:10,71-74: a default binds only the keys made after it and a deeper layer's wins, which the rows' words say where the board says the preset is used when none is chosen",
+    board: { selector: ".adscr .qcard:nth-of-type(1) .qrl" },
+    page: { selector: "#main section:nth-of-type(1) .qrl" },
+  },
+  {
+    scene: "admin routing-defaults",
+    basis:
+      "docs/domains/routing.md:82: suspending refuses calls on keys bound to a preset (503), where the board says requests fall back to the platform default; the row is named for all presets",
+    board: { selector: ".adscr .qcard:nth-of-type(2) .qrl" },
+    page: { selector: "#main section:nth-of-type(2) .qrl" },
+  },
+  {
+    scene: "admin routing-defaults",
+    basis:
+      "docs/domains/routing.md:32: the limits record also holds a total per layer and the global budget, six rows the board does not draw",
+    page: { selector: "#main section:nth-of-type(3) .qrow:nth-child(n+7)" },
+  },
+  ...authCard("admin sign-in"),
+  {
+    scene: "admin sign-in",
+    basis:
+      "docs/frontend.md:40: the card does not say after how many tries an email is locked, a site setting unknown before a session",
+    board: { selector: ".adan" },
+    page: { selector: "#main form + p" },
+  },
+  ...adminSupplyRulings,
+  ...adminListsRulings,
+  ...adminSettingsRulings,
+  ...authCard("admin mfa"),
+  {
+    scene: "admin mfa",
+    basis: "the authenticator lists Axiom (the TOTP issuer); 账户 is the console's word for signing in as someone else",
+    board: { selector: ".adauc > p, .adal" },
+    page: { selector: "#main > div > p, #main button[type=button]" },
+  },
+];

@@ -1,28 +1,33 @@
-import type { AdminSchemas } from "@axiom/api";
+import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Card, Text } from "@axiom/ui";
-import { useQuery } from "@tanstack/react-query";
+import { ActionButton, Card } from "@axiom/ui";
+import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { agentStatus } from "../agent-status";
+import { useClock } from "../announcement-clock";
 import operations from "../locales/operations";
 import settings from "../locales/settings";
 import { CapPoliciesCard } from "../operations-caps-card";
 import { CredentialsCard } from "../operations-credentials-card";
-import { StopAgentDialog } from "../operations-exec-dialogs";
 import { AgentLimitsRows } from "../operations-limit-rows";
 import {
   operationsAgentLimitsQuery,
   operationsCapPoliciesQuery,
+  operationsCredentialsQuery,
   operationsPriceEnvelopesQuery,
 } from "../operations-queries";
 import { OptionalView, useCardScope } from "../setting-rows";
 import { SiteContentPage } from "../site-content-page";
 
+const StopAgentDialog = lazy(() => import("../operations-exec-dialogs").then((m) => ({ default: m.StopAgentDialog })));
+
 export default function AgentSettings() {
   const { t } = useTranslation();
   return (
     <SiteContentPage
+      route="s-agent"
       title={t("shell.nav.agent")}
       scope="platform"
       permission="operations.manage"
@@ -37,30 +42,40 @@ export default function AgentSettings() {
   );
 }
 
+// A view the page can draw with: read, or missing on a node of the release before (OptionalView).
+const settled = (query: UseQueryResult) =>
+  query.data !== undefined || (query.error instanceof ApiError && query.error.status === 404);
+
+// The cards above the agent's limits sit in the limits' settings frame, beside its side column, once the limits are read;
+// until then, or when they fail, the stop, the credentials and the caps are drawn on their own so they are always there.
 function Sections({ siteId, currency }: { siteId: AdminSchemas["SiteId"]; currency: string }) {
   const session = useSession();
   const caps = useQuery(operationsCapPoliciesQuery);
   const limits = useQuery(operationsAgentLimitsQuery);
   const envelopes = useQuery(operationsPriceEnvelopesQuery);
-  return (
+  const top = (
     <>
       {can(session, "operations.manage") ? <StopCard /> : null}
       <CredentialsCard />
       <CapPoliciesCard query={caps} siteId={siteId} currency={currency} />
-      <OptionalView query={limits}>
-        {(limitsView) => (
-          <OptionalView query={envelopes}>
-            {(envelopesView) => (
-              <AgentLimitsRows
-                siteId={siteId}
-                limits={limitsView}
-                envelope={envelopesView?.data.find((entry) => entry.site_id === siteId)}
-                envelopesKnown={envelopesView !== undefined}
-              />
-            )}
-          </OptionalView>
-        )}
-      </OptionalView>
+    </>
+  );
+  if (settled(limits) && settled(envelopes)) {
+    return (
+      <AgentLimitsRows
+        siteId={siteId}
+        limits={limits.data}
+        envelope={envelopes.data?.data.find((entry) => entry.site_id === siteId)}
+        envelopesKnown={envelopes.data !== undefined}
+      >
+        {top}
+      </AgentLimitsRows>
+    );
+  }
+  return (
+    <>
+      {top}
+      <OptionalView query={limits}>{() => <OptionalView query={envelopes}>{() => null}</OptionalView>}</OptionalView>
     </>
   );
 }
@@ -69,23 +84,31 @@ function Sections({ siteId, currency }: { siteId: AdminSchemas["SiteId"]; curren
 // the name is typed first and there is no undo.
 function StopCard() {
   const { t } = useTranslation();
+  const credentials = useInfiniteQuery(operationsCredentialsQuery);
+  const rows = credentials.data?.pages.flatMap((page) => page.data);
+  const now = useClock(rows?.map((row) => Date.parse(row.expires_at)) ?? []);
+  const status = agentStatus(rows, credentials.hasNextPage, now);
   const cardScope = useCardScope("platform");
   const [open, setOpen] = useState(false);
   return (
     <>
       <Card
-        title={t("operations.limits.stop.title")}
+        title={t(status.kind === "unknown" ? "operations.limits.stop.title" : `operations.limits.stop.${status.kind}`)}
         lede={t("operations.limits.stop.description")}
         scope={cardScope}
         actions={
-          <ActionButton variant="sec" onClick={() => setOpen(true)}>
+          <ActionButton variant="dan" onClick={() => setOpen(true)}>
             {t("operations.limits.stop.open")}
           </ActionButton>
         }
       >
-        <Text tone="muted">{t("operations.limits.stop.cardNote")}</Text>
+        {null}
       </Card>
-      {open ? <StopAgentDialog onClose={() => setOpen(false)} /> : null}
+      {open ? (
+        <Suspense fallback={null}>
+          <StopAgentDialog onClose={() => setOpen(false)} />
+        </Suspense>
+      ) : null}
     </>
   );
 }

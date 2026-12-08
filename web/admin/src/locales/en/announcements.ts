@@ -1,4 +1,6 @@
 export default {
+  byId: "Withdraw by ID",
+  id: "Announcement ID",
   listTitle: "All announcements",
   empty: {
     title: "No announcement has been published",
@@ -30,6 +32,7 @@ export default {
     lede: "At the top of the console",
     none: "No announcement is showing now.",
     noneHint: "Once you publish one, every signed-in user sees it here.",
+    autoWithdraw: "Automatic withdrawal",
     until: "Taken down by itself at {{at}}, in {{left}}.",
     more: "{{count}} more are showing at the same time; the banners show in the order they were published.",
     moreAtLeast:

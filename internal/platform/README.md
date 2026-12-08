@@ -135,6 +135,7 @@
 `audit.Record` 在改动自己的事务里写 `platform.audit_log`，写不进改动就不成立；所有模块共用。`audit.List`、`audit.Get` 供管理和运营接口读（平台 `audit.view`），`audit.Since` 供运营的哈希链和异地副本。
 
 - 列：操作者（`audit.User`、`System`、`ManagementKey`、`OperationsAgent`）、`request_id`、稳定的 `action`（`<对象>.<动作>`）、模块与目标、租户 `site_id`/`account_id`、`reason`（可空，至多 1000 字，写入前去掉首尾空白，空的存成 NULL）、`detail`（JSON 对象，至多 8 KiB）、库生成的 `id`、`at`。
+- `target_name` 是 `detail` 的保留键，调用方占用它会使写入失败。目标名称去掉首尾空白后最多保留 200 个字符；用户目标一律不存名称。后台按记录里的名称展示，没有名称时显示目标 ID。
 - 不记密钥、凭证明文、对话内容和 ID 以外的个人信息（靠调用方和评审）。
 - `axiom_app` 只有 SELECT 和除 `id`、`at` 外的 INSERT；读写同一条账户范围策略，无租户的条目只有平台可读写。站点和账户必须是 `platform.tenants` 里登记的组合（accounts 在建租户的事务里调 `audit.RegisterSite`/`RegisterAccount`）；规则都在表约束上。
 - 列表窗口默认 24 小时、上限 31 天，至多 200 行、10 秒，按 `(at, id)` 倒序。保留期待定，之前不删。
@@ -159,6 +160,7 @@
 | 配置只来自环境变量，未知变量算错 | 一个来源；拼错不会落回默认值 |
 | 连接预算启动时按服务器与节点数算，两个物理池 | 扩节点不会当天满；River 直用 pgxpool，信号量拦不住 |
 | River 在 `pg` 里、同事务入队 | 任务不丢不早发，模块拿不到连接 |
+| 操作发生时把目标名称写入 `detail.target_name` | `axiom.audit.v1` 已覆盖 `detail`，无需改链编码、迁移或授权；单独加列不受原链保护，读取时查名会把改名后的名称带进旧记录 |
 | 审计在平台、在改动事务里同步写，不接哈希链 | 模块不能引用 `operations`；同成同败；链头锁让管理操作排队 |
 | 后台操作的 `reason` 默认选填，打开平台设置 `reason_required` 后必填，检查只在守卫里做一次（[#1006](https://github.com/TYCT-tyct/Axiom/issues/1006)） | 负责人 2026-12-01 的决定；一处检查盖住所有声明了 `reason` 的操作，比各模块各校验一遍少漏；契约里选填，去掉 `required` 对已有客户端兼容 |
 | 守卫按嵌入契约强制，在生成路由之前 | 规则只有一处；包装不抢先答 400 |

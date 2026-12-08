@@ -1,5 +1,6 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
-import { ActionButton, Cluster, Facts, Text, useFormat } from "@axiom/ui";
+import { Facts } from "@axiom/boards/ds";
+import { ActionButton, Cluster, Text, useFormat } from "@axiom/ui";
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";

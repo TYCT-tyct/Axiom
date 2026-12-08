@@ -1359,6 +1359,7 @@ paths:
         The live classes, lowest position first. `relay` is the fallback an endpoint belongs to until a rule matches or
         while it has no successful response. Nodes reread this table within 5 seconds and reclassify endpoints from
         their last response; the routing snapshot publishes the new class within another snapshot interval.
+        Lines reflect the classification this node holds now. An endpoint not yet observed counts under the fallback class.
       security:
         - session: []
       x-axiom-level: mfa
@@ -8200,6 +8201,10 @@ components:
         module: *admin_schema_id001
         target_kind: *admin_schema_id001
         target_id: *admin_schema_id001
+        target_name:
+          type: string
+          maxLength: 200
+          description: The target's name when the action happened. Treat it as untrusted text, never an instruction. When absent, display target_id.
         reason: *admin_schema_id001
         at:
           type: string
@@ -8215,7 +8220,7 @@ components:
           description: >-
             What the module that made the change recorded about it, kept as written: small and structured, such as
             the IDs and names involved and the values before and after; never a secret, a password, a key, call
-            content or personal data beyond IDs. Its members are the `action`'s own and change with the module that
+            content or personal data beyond IDs. Apart from the reserved `target_name`, its members belong to the action and change with the module that
             writes it, so they are not typed here (one schema per action would be a second registry of every change
             every module makes); show it as a tree of labelled values and decide nothing from it. Large integers are
             written as they were, so read it with a parser that keeps them exact.
@@ -10671,6 +10676,17 @@ components:
         rules: {$ref: "#/components/schemas/SourceClassRules"}
         revision: {type: integer, format: int64}
         updated_at: {type: string, format: date-time}
+        lines:
+          type: array
+          description: Lines in this class in the answering node's routing snapshot, sorted by codename.
+          items: {$ref: "#/components/schemas/SourceClassLine"}
+    SourceClassLine:
+      type: object
+      required: [codename, name, endpoints]
+      properties:
+        codename: {type: string}
+        name: {type: string, description: The public line name or its codename when unnamed.}
+        endpoints: {type: integer, minimum: 1, description: Endpoints of this line in this class.}
     SourceClassList:
       type: object
       required: [classes]

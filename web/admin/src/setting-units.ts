@@ -41,3 +41,11 @@ export function scaledText(value: number, scale: number): string {
 
 export const within = (value: number | undefined, min: number, max: number): value is number =>
   value !== undefined && value >= min && value <= max;
+
+export function currencyPrefix(currency: string, locale: string) {
+  return (
+    new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol" })
+      .formatToParts(0)
+      .find((part) => part.type === "currency")?.value ?? currency
+  );
+}

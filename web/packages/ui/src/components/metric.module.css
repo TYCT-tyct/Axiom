@@ -45,3 +45,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--t2);
 }
+
+.bar {
+  height: var(--height);
+}

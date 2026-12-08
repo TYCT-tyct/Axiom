@@ -57,8 +57,8 @@ function summaryWindowItems(
   const base = buildSummaryItems(data, loadedCalls, loadedReady, format, t);
   if (!data.since || !data.until) return base;
   const label = t("callsBoard.summary.window", {
-    since: format.dateTime(new Date(data.since)),
-    until: format.dateTime(new Date(data.until)),
+    since: format.shortDateTime(new Date(data.since)),
+    until: format.shortDateTime(new Date(data.until)),
   });
   return [...base, { key: "sum-win", kind: "1" as const, f0: label, f1: "" }];
 }

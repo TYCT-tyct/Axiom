@@ -13,18 +13,12 @@ export default {
   windowLabel: "Time range",
   window: { "1h": "Last hour", "24h": "Last 24 hours" },
   none: "—",
-  empty: {
-    title: "No requests yet",
-    body: "There were no requests in this period. Once there are, the request volume, latency and failures show up here.",
-    action: "View upstream accounts",
-  },
   notBuilt: {
     title: "The monitor summary is not available yet",
     body: "This node does not provide the monitor's summary. After it is updated, the health score, request volume and failure causes appear here.",
   },
   health: {
     title: "Health score",
-    lede: "Worked out from line success, upstream balances, alerts and concurrency",
     ring: "Health score {{score}}, {{verdict}}",
     deductions: "Where points were lost",
     none: "No points were lost.",
@@ -61,7 +55,7 @@ export default {
   },
   firstTokenChart: {
     title: "Time to first token",
-    unit: "Milliseconds",
+    unit: "Seconds",
     p50: "Median",
     p95: "95% of requests within",
   },
@@ -77,8 +71,8 @@ export default {
   },
   spread: {
     title: "How long calls took",
-    lede: "From the request arriving to the last word sent",
     none: "No call completed in this period.",
+    under: "Under {{to}} s",
     between: "{{from}}–{{to}} s",
     over: "Over {{from}} s",
   },

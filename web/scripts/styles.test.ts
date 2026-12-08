@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { board } from "../packages/ui/src/board-classes.ts";
+import { board, consoleBoard } from "../packages/ui/src/board-classes.ts";
 import { type Baseline, baselinePath, check, tree } from "./styles.ts";
 
 const tokens = readFileSync(join(import.meta.dirname, "../packages/ui/src/css/tokens.css"), "utf8");
@@ -31,13 +31,28 @@ describe("app code", () => {
     expect(run(page('<Card layout="flush" style={{ "--i": 2 }} />'))).toEqual([]);
   });
 
-  it("allows the generated AxApp stylesheet only in the console and admin shells", () => {
+  it("allows the generated AxApp stylesheet only in the console shell", () => {
     const sheet = 'import "@axiom/boards/AxApp/regions.css";\nexport const L = () => <div />;\n';
-    expect(run({ "console/src/layout.tsx": sheet, "admin/src/layout.tsx": sheet })).toEqual([]);
+    expect(run({ "console/src/layout.tsx": sheet })).toEqual([]);
+    expect(run({ "admin/src/layout.tsx": sheet }).join("\n")).toContain("admin/src/layout.tsx:1: css-import");
     expect(run({ "console/src/pages/a.tsx": sheet }).join("\n")).toContain("console/src/pages/a.tsx:1: css-import");
     expect(run({ "console/src/layout.tsx": 'import "./extra.css";\n' }).join("\n")).toContain(
       "console/src/layout.tsx:1: css-import",
     );
+  });
+
+  it("allows the generated AxAdmin stylesheet only in the admin layout", () => {
+    const sheet = 'import "@axiom/boards/AxAdmin/admin.css";';
+    expect(run({ "admin/src/layout.tsx": sheet })).toEqual([]);
+    for (const path of ["console/src/layout.tsx", "admin/src/pages/audit.tsx"]) {
+      expect(run({ [path]: sheet }).join("\n")).toContain(`${path}:1: css-import`);
+    }
+  });
+
+  it("allows board markup in the admin design parts and still checks inline styles", () => {
+    const part = 'export const Part = () => <section className="qpg adpg" style={{ color: "red" }} />;';
+    expect(run({ "packages/boards/src/ds-admin-page.tsx": part })).toEqual([expect.stringContaining("style:")]);
+    expect(run({ "admin/src/pages/audit.tsx": part })).toHaveLength(2);
   });
 
   it("keeps a baselined use and refuses one more", () => {
@@ -220,8 +235,11 @@ it("allows board-classes inside packages/ui/src/components but not in app code",
   ).toEqual([expect.stringContaining("console/src/page.tsx:1: class-name:")]);
 });
 
-it("keeps every class listed in packages/ui/src/board-classes.ts in AxApp/regions.css", () => {
-  const css = readFileSync(join(import.meta.dirname, "../packages/boards/src/AxApp/regions.css"), "utf8");
-  const missing = Object.values(board).filter((name) => !new RegExp(`\\.${name}(?![\\w-])`).test(css));
+it.each([
+  ["AxApp/regions.css", { ...board, ...consoleBoard }],
+  ["AxAdmin/admin.css", board],
+])("keeps every class packages/ui/src/board-classes.ts lists for it in %s", (sheet, classes) => {
+  const css = readFileSync(join(import.meta.dirname, "../packages/boards/src", sheet), "utf8");
+  const missing = Object.values(classes).filter((name) => !new RegExp(`\\.${name}(?![\\w-])`).test(css));
   expect(missing).toEqual([]);
 });

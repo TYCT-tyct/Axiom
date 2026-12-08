@@ -1,4 +1,6 @@
-import "@axiom/boards/AxApp/regions.css";
+// The admin's board rules are its own board's (AxAdmin/admin.css), which carries the shared parts' rules too: the console's
+// sheet comes from a newer console board and would restyle the admin's shell.
+import "@axiom/boards/AxAdmin/admin.css";
 import { can, Gate, NewVersionNotice, SignOutError, useSession, useSignOut } from "@axiom/app";
 import { useWaiting } from "@axiom/app/tanstack";
 import {
@@ -16,7 +18,7 @@ import {
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAdminBrand } from "./brand";
+import { buildVersion, useAdminBrand } from "./brand";
 import { useConsoleHref } from "./console-link";
 import { groups, type NavEntry, phoneTabs, settingsEntry, settingsGroups } from "./nav";
 import { useBell, usePending } from "./pending";
@@ -99,6 +101,8 @@ function useShellText(): AdminShellText {
     navigation: t("shell.navigation"),
     settingsNavigation: t("shell.settingsNavigation"),
     home: t("shell.home"),
+    root: t("shell.root"),
+    location: t("shell.location"),
     search: t("shell.search"),
     searchHint: t("shell.searchHint"),
     alerts: t("shell.alerts"),
@@ -110,6 +114,7 @@ function useShellText(): AdminShellText {
     help: t("shell.help"),
     shortcuts: t("shell.shortcuts"),
     reportProblem: t("shell.reportProblem"),
+    version: (version) => t("shell.version", { version }),
     account: t("shell.account"),
     myLogin: t("shell.myLogin"),
     openConsole: t("shell.openConsole"),
@@ -199,6 +204,7 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
         { keys: "esc", label: t("shell.keys.close") },
       ]}
       onSearch={() => openPalette(true)}
+      version={buildVersion()}
       onReport={() => report(null)}
       onSignOut={signOut}
       link={RouterLink}

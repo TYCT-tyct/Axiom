@@ -57,11 +57,11 @@ type Result struct {
 
 // outcome is what an operation's body reports for the history.
 type outcome struct {
-	targetKind      string // the audit log's target kind: model or author
-	subject         string
-	before, after   any
-	evidence        any
-	changesSnapshot bool // raises the revision
+	targetKind          string // the audit log's target kind: model or author
+	subject, targetName string
+	before, after       any
+	evidence            any
+	changesSnapshot     bool // raises the revision
 }
 
 func (c *Catalog) apply(ctx context.Context, op Op, kind string, do func(tx pg.Tx) (outcome, error)) (Result, error) {
@@ -150,7 +150,7 @@ func record(ctx context.Context, tx pg.Tx, op Op, kind string, o outcome) (uuid.
 		return uuid.UUID{}, fmt.Errorf("%s: record the change: %w", kind, err)
 	}
 	err = audit.Record(ctx, tx, audit.Event{
-		Actor: op.Actor, Action: kind, Target: audit.Target{Module: "catalog", Kind: o.targetKind, ID: o.subject},
+		Actor: op.Actor, Action: kind, Target: audit.Target{Module: "catalog", Kind: o.targetKind, ID: o.subject, Name: o.targetName},
 		Reason: op.Reason, Detail: map[string]any{"change_id": id.String()},
 	})
 	return id, err
@@ -239,7 +239,7 @@ func (c *Catalog) CreateModel(ctx context.Context, r CreateModelRequest) (Result
 			Author: author, Slug: r.Slug, VersionBasis: string(r.VersionBasis), PriceSource: string(r.PriceSource), Spec: r.Spec,
 			Family: r.Family,
 		})
-		return outcome{targetKind: "model", subject: ModelID(row.ID).String(), after: summary(row)}, err
+		return outcome{targetKind: "model", targetName: row.Slug, subject: ModelID(row.ID).String(), after: summary(row)}, err
 	})
 }
 
@@ -278,7 +278,7 @@ func (c *Catalog) AddName(ctx context.Context, r AddNameRequest) (Result, error)
 			Name: r.Name, Norm: norm, Visibility: string(r.Visibility), ModelID: row.ID,
 		})
 		return outcome{
-			targetKind: "model", subject: r.Model.String(), changesSnapshot: Status(row.Status) == StatusListed,
+			targetKind: "model", targetName: row.Slug, subject: r.Model.String(), changesSnapshot: Status(row.Status) == StatusListed,
 			after: map[string]any{"name": r.Name, "norm": norm, "visibility": r.Visibility},
 		}, err
 	})
@@ -346,7 +346,7 @@ func (c *Catalog) UpdateSpec(ctx context.Context, r UpdateSpecRequest) (Result, 
 				return outcome{}, err
 			}
 		}
-		o := outcome{targetKind: "model", subject: r.Model.String(), before: summary(row), changesSnapshot: Status(row.Status) == StatusListed}
+		o := outcome{targetKind: "model", targetName: row.Slug, subject: r.Model.String(), before: summary(row), changesSnapshot: Status(row.Status) == StatusListed}
 		row.Spec = r.Spec
 		saved, err := saveModel(ctx, tx, row)
 		o.after = summary(saved)
@@ -376,7 +376,7 @@ func (c *Catalog) ListModel(ctx context.Context, r ModelRequest) (Result, error)
 		if err := requireListable(ctx, tx, row); err != nil {
 			return outcome{}, fmt.Errorf("%w: %w", ErrNotReady, err)
 		}
-		o := outcome{targetKind: "model", subject: r.Model.String(), before: summary(row), changesSnapshot: true}
+		o := outcome{targetKind: "model", targetName: row.Slug, subject: r.Model.String(), before: summary(row), changesSnapshot: true}
 		row.Status = string(StatusListed)
 		saved, err := saveModel(ctx, tx, row)
 		o.after = summary(saved)
@@ -394,7 +394,7 @@ func (c *Catalog) Retire(ctx context.Context, r ModelRequest) (Result, error) {
 		if Status(row.Status) != StatusListed {
 			return outcome{}, fmt.Errorf("%w: it is %s, not listed", ErrWrongStatus, row.Status)
 		}
-		o := outcome{targetKind: "model", subject: r.Model.String(), before: summary(row), changesSnapshot: true}
+		o := outcome{targetKind: "model", targetName: row.Slug, subject: r.Model.String(), before: summary(row), changesSnapshot: true}
 		row.Status = string(StatusRetired)
 		saved, err := saveModel(ctx, tx, row)
 		o.after = summary(saved)

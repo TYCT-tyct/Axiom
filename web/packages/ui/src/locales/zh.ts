@@ -99,6 +99,7 @@ export default {
   dialog: { close: "关闭" },
   sidePanel: { done: "完成", liveHint: "改动立刻生效", saved: "已保存", saveFailed: "没保存成功" },
   filters: { clear: "清除筛选" },
+  listTime: { now: "刚刚", minutes: "{{count}} 分钟前" },
   chart: { time: "时间" },
   month: { month: "月份", year: "年份" },
   cancel: "取消",
@@ -117,6 +118,12 @@ export default {
     missing: "请填写邮箱和密码。",
     signIn: { title: "登录", submit: "登录", ended: "上一次登录已经失效，请重新登录。" },
     mfa: {
+      useRecovery: "手机不在身边，用恢复码",
+      useApp: "用验证器上的数字",
+      appDescription: "打开验证器 App，输入 Axiom 现在显示的 6 位数字。",
+      recoveryDescription: "输入一个没用过的恢复码。",
+      digits: "6 位数字",
+      recoveryCode: "恢复码",
       title: "两步验证",
       description: "输入验证器 App 里的 6 位验证码，或一条恢复码。",
       code: "验证码或恢复码",
@@ -130,7 +137,8 @@ export default {
     enroll: {
       title: "先开启两步验证",
       description: "这里的操作都需要两步验证。用验证器 App 设置一次，之后登录时输入它的验证码。",
-      start: "开启两步验证",
+      code: "验证器上显示的 6 位数字",
+      bind: "绑定",
     },
   },
   security: {

@@ -361,7 +361,7 @@ func (a *Admin) CreateDirect(ctx context.Context, tx pg.Tx, actor audit.Actor, s
 	if err := a.insertDirectKeys(ctx, tx, q, id, group, snap, p); err != nil {
 		return Connected{}, err
 	}
-	if err := a.record(ctx, tx, actor, "supplier.direct_connect", id, p.r.Reason, directAudit(p, models, priced)); err != nil {
+	if err := a.record(ctx, tx, actor, "supplier.direct_connect", supplierTarget(id, p.r.Name), p.r.Reason, directAudit(p, models, priced)); err != nil {
 		return Connected{}, err
 	}
 	s, err := a.view(ctx, tx, id, EveryOwner)

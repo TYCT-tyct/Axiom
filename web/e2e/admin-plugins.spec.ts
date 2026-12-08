@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { open } from "./admin-page.ts";
+import { open, send } from "./admin-page.ts";
 import { apps } from "./apps.ts";
 import { words, zhText } from "./words.ts";
 
@@ -36,7 +36,7 @@ test("the overview counts each plugin, lists the requests that used one, and ope
   await expect(page.getByRole("dialog").getByText(zhText("calls.drawer.paid"))).toBeVisible();
 });
 
-test("the cards show what was charged and what it cost when the stats give it, and a dash when they do not", async ({
+test("the cards show what was charged and what it cost when the stats give it, and no zero when they do not", async ({
   page,
 }) => {
   await open(page, "/plugins");
@@ -45,11 +45,11 @@ test("the cards show what was charged and what it cost when the stats give it, a
       .getByRole("region", { name: zhText(card) })
       .locator("dl > div")
       .filter({ hasText: zhText(label) });
-  // The web search has both amounts; the parser's are unknown, which is a dash and never a zero.
-  await expect(fact("calls.plugin.web", "plugins.cost")).toContainText("0.60");
+  // The web search has both amounts in one row, the charge and its cost beside it; the parser charges nothing of its
+  // own, so its card has no such row, and never a zero.
   await expect(fact("calls.plugin.web", "plugins.revenue")).toContainText("1.50");
-  await expect(fact("calls.plugin.file-parser", "plugins.cost")).toContainText("—");
-  await expect(fact("calls.plugin.file-parser", "plugins.revenue")).toContainText("—");
+  await expect(fact("calls.plugin.web", "plugins.revenue")).toContainText("0.60");
+  await expect(fact("calls.plugin.file-parser", "plugins.revenue")).toHaveCount(0);
 });
 
 test("the two tabs of settings are the pages that left the settings", async ({ page }) => {
@@ -59,7 +59,7 @@ test("the two tabs of settings are the pages that left the settings", async ({ p
   await expect(page.getByText("searxng-main")).toBeVisible();
   await page.getByRole("tab", { name: zhText("plugins.tabs.file") }).click();
   await expect(page).toHaveURL(/\/plugins\/file$/);
-  await expect(page.getByText("parser.example.com")).toBeVisible();
+  await expect(page.getByLabel(words("setting.parser.url"))).toHaveValue(/parser\.example\.com/);
   await page.goto("/settings");
   await expect(page).toHaveURL(/\/settings\/site$/);
   await expect(h1(page, words("shell.nav.site"))).toBeVisible();
@@ -90,4 +90,23 @@ test("my sign-in shows the session, regenerates recovery codes once, and has no 
   await page.locator("dialog button[type=submit]").click();
   await expect(page.getByRole("dialog").getByText("abcd-efgh-ijkl-1009")).toBeVisible();
   expect(state.log).toContain("POST /auth/recovery-codes");
+});
+
+// An engine is a row with its switch: turning it off replaces the list with that one engine's flag changed and no key, so
+// the saved key stays.
+test("an engine's switch sends the list with that engine off and its key left out", async ({ page }) => {
+  await open(page, "/plugins/web");
+  const toggle = page.getByRole("switch", {
+    name: zhText("settings.search.enableNamed").replace("{{name}}", "searxng-main"),
+  });
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await toggle.click();
+  const write = page.waitForRequest(
+    (request) => request.method() === "PUT" && request.url().endsWith("/settings/search"),
+  );
+  await send(page, "retire the engine");
+  const { engines } = (await write).postDataJSON() as { engines: Record<string, unknown>[] };
+  expect(engines).toHaveLength(1);
+  expect(engines[0]).toMatchObject({ name: "searxng-main", enabled: false });
+  expect(engines[0]).not.toHaveProperty("key");
 });

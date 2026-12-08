@@ -1,11 +1,10 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
+import { DrawerFacts, DrawerSection } from "@axiom/boards/ds";
 import {
   CopyButton,
   DataState,
   Disclosure,
-  DrawerFacts,
-  DrawerSection,
   Id,
   Mono,
   type PanelSteps,

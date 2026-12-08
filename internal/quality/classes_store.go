@@ -335,16 +335,13 @@ func rulesJSON(r Rules) ([]byte, error) {
 }
 
 func recordClass(ctx context.Context, tx pg.Tx, actor audit.Actor, action string, before, after *SourceClass, reason string) error {
-	id := ""
-	switch {
-	case after != nil:
-		id = after.Slug
-	case before != nil:
-		id = before.Slug
+	target := after
+	if target == nil {
+		target = before
 	}
 	return audit.Record(ctx, tx, audit.Event{
 		Actor: actor, Action: action, Reason: reason,
-		Target: audit.Target{Module: "quality", Kind: "source_class", ID: id},
+		Target: audit.Target{Module: "quality", Kind: "source_class", ID: target.Slug, Name: target.Name},
 		Detail: map[string]any{"before": classDetail(before), "after": classDetail(after)},
 	})
 }

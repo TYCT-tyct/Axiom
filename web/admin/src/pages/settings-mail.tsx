@@ -1,6 +1,7 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { useErrors } from "@axiom/app";
-import { ActionButton, DataState, Field, PageHead, SettingRow, Text } from "@axiom/ui";
+import { SettingRow } from "@axiom/boards/ds";
+import { ActionButton, DataState, Field, Text } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -30,8 +31,7 @@ export default function MailSettings() {
   const query = useQuery(mailSettingsQuery);
   if (query.data === undefined) {
     return (
-      <PageBody>
-        <PageHead title={t("shell.nav.mail")} scope={reach} />
+      <PageBody route="s-mail" title={t("shell.nav.mail")} scope={reach}>
         <DataState query={query}>{() => null}</DataState>
       </PageBody>
     );
@@ -103,22 +103,18 @@ function Rows({ view }: { view: Settings }) {
   };
   return (
     <PageScope.Provider value="platform">
-      <PageBody>
-        <PageHead
-          title={t("shell.nav.mail")}
-          scope={reach}
-          actions={
-            <ActionButton icon="mail" onClick={test}>
-              {t("settings.mail.test")}
-            </ActionButton>
-          }
-        />
+      <PageBody
+        route="s-mail"
+        title={t("shell.nav.mail")}
+        scope={reach}
+        actions={
+          <ActionButton icon="mail" onClick={test}>
+            {t("settings.mail.test")}
+          </ActionButton>
+        }
+      >
         <SettingsLayout drafts={drafts} page="mail">
-          <SettingsCard
-            scope="platform"
-            title={t("settings.pages.mail.service")}
-            lede={t("settings.pages.mail.serviceLede")}
-          >
+          <SettingsCard scope="platform" title={t("settings.pages.mail.service")}>
             <SwitchSetting drafts={drafts} setting="mail.enabled" />
             <TextSetting drafts={drafts} setting="mail.host" width={240} mono />
             <NumberSetting drafts={drafts} setting="mail.port" min={1} max={65_535} />

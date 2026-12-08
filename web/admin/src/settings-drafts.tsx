@@ -1,7 +1,7 @@
 import type { AdminOperation } from "@axiom/api";
 import { accountKey, useErrors } from "@axiom/app";
-import { Dialog } from "@axiom/boards/ds";
-import { SettingRow, Stack, Text, UnsavedBar } from "@axiom/ui";
+import { Dialog, SettingRow } from "@axiom/boards/ds";
+import { Stack, Text, UnsavedBar } from "@axiom/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useSearch } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -384,12 +384,16 @@ function Outcomes<K extends SettingKey>({ drafts }: { drafts: SettingDrafts<K> }
   return <Stack gap={8}>{lines}</Stack>;
 }
 
+const searchTab = (location: { search: unknown }) => (location.search as { tab?: string }).tab;
+
 // LeaveGuard asks before the page is left while it holds drafts: by a link of the admin, through the router, or by
-// closing or reloading the tab, through the browser's own question. A change of the page's own search is not leaving.
+// closing or reloading the tab, through the browser's own question. A change of the page's own search is not leaving,
+// except to another tab of it: the tab's drafts are gone with it.
 function LeaveGuard({ dirty }: { dirty: boolean }) {
   const { t } = useTranslation();
   const blocker = useBlocker({
-    shouldBlockFn: ({ current, next }) => dirty && current.pathname !== next.pathname,
+    shouldBlockFn: ({ current, next }) =>
+      dirty && (current.pathname !== next.pathname || searchTab(current) !== searchTab(next)),
     enableBeforeUnload: () => dirty,
     withResolver: true,
   });
@@ -413,12 +417,15 @@ export function DraftRow<K extends SettingKey>({
   drafts,
   setting,
   note,
+  wrap,
   children,
 }: {
   drafts: SettingDrafts<K>;
   setting: K;
   // A line under the row's words, such as the preset's 推荐 for it.
   note?: ReactNode;
+  // The control under the words, at the row's width (SettingRow).
+  wrap?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -446,6 +453,7 @@ export function DraftRow<K extends SettingKey>({
         onReset: () => drafts.revert(setting),
       }}
       flash={drafts.flash(setting)}
+      wrap={wrap}
     >
       {children}
     </SettingRow>

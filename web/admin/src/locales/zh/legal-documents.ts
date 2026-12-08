@@ -1,8 +1,10 @@
 export default {
+  current: "当前版本",
+  unpublished: "还没有发布",
   history: "发布记录",
   empty: "还没有发布法律文档",
   document: "{{kind}} · 第 {{version}} 版",
-  kind: "文档类型",
+  kind: "文档",
   locale: "语言",
   version: "版本",
   publishedAt: "发布时间",
@@ -17,7 +19,7 @@ export default {
     privacy: "隐私政策",
   },
   languages: {
-    zh: "中文",
-    en: "英文",
+    zh: "简体中文",
+    en: "English",
   },
 };

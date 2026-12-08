@@ -155,6 +155,16 @@ describe("the board stylesheets' conversion onto the scale", () => {
       want: ".a{animation:rlRun 1400ms linear infinite}",
     },
     { name: "keyframes are left alone", css: "@keyframes k{from{opacity:0}}", want: "@keyframes k{from{opacity:0}}" },
+    {
+      name: "button transitions keep their separate durations and settle without a spring",
+      css: ".btn{transition-duration:120ms,450ms;transition-timing-function:cubic-bezier(.16,1,.3,1),cubic-bezier(.3,1.25,.55,1)}",
+      want: ".btn{transition-duration:var(--d-hover),var(--d-base);transition-timing-function:var(--ease-in-water),var(--ease-tide)}",
+    },
+    {
+      name: "the theme icon keeps its calculated duration",
+      css: ".sun{transition:transform calc(var(--tbd,1400ms) * .58) cubic-bezier(0.5,0,0.3,1)}",
+      want: ".sun{transition:transform calc(var(--tbd,1400ms) * .58) var(--ease-tide)}",
+    },
     { name: "a lone duration", css: ".a{animation-duration:300ms}", want: ".a{animation-duration:var(--d-base)}" },
     {
       name: "off stays off",

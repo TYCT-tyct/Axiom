@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { uuid } from "./admin-data.ts";
-import { close, dialog, done, open, send } from "./admin-page.ts";
+import { siteId } from "./admin-fixtures.ts";
+import { close, dialog, done, open, reviewButton, send } from "./admin-page.ts";
 import { apps } from "./apps.ts";
 import { words, zhText } from "./words.ts";
 
@@ -21,15 +22,20 @@ function writes(page: Page) {
   return sent;
 }
 
-// The preset's drawer, opened from its name in the list.
+// The preset's drawer, opened from its row: the row's own button is its first cell, which starts with the name.
 const openPreset = (page: Page, name: string) =>
-  page.getByRole("button", { name: zhText("routingPresets.open").replace("{{name}}", name) }).click();
+  page
+    .getByRole("row")
+    .filter({ hasText: name })
+    .getByRole("button", { name: new RegExp(`^${name}`) })
+    .first()
+    .click();
 const press = (page: Page, key: string) => page.getByRole("button", { name: words(key) });
 
 test("an edit of a platform preset keeps the run-time settings the editor does not show", async ({ page }) => {
   // The page's old address lands on the page.
   await open(page, "/routing-presets");
-  await expect(page).toHaveURL(/\/routing$/);
+  await expect(page).toHaveURL(/\/routing\?tab=presets$/);
   const sent = writes(page);
   await openPreset(page, "Official only");
   await press(page, "routingPresets.order.rules").click();
@@ -84,33 +90,39 @@ test("a platform preset's line order is changed in its drawer, and only a change
   ]);
 });
 
-test("a new platform preset that limits a price names its currency, and one that does not names none", async ({
-  page,
-}) => {
-  await open(page, "/routing");
+test("new presets default to platform and submit to the chosen scope with its price currency", async ({ page }) => {
+  await open(page, "/routing?tab=presets");
   const sent = writes(page);
-  for (const [slug, price] of [
-    ["cheap-eur", "2.5"],
-    ["any", ""],
+  for (const [slug, price, scope] of [
+    ["cheap-eur", "2.5", "platform"],
+    ["any", "", "platform"],
+    ["site-preset", "", "site"],
   ] as const) {
-    await press(page, "routingPresets.createTitle.platform").click();
+    if (scope === "site") await page.getByRole("radio", { name: words("routingPresets.scope.site") }).click();
+    await press(page, "routingPresets.newPreset").click();
+    await expect(dialog(page).getByRole("radio", { name: words("routingPresets.scope.platform") })).toBeChecked();
+    if (scope === "site")
+      await dialog(page)
+        .getByRole("radio", { name: words("routingPresets.scope.site") })
+        .click();
     await dialog(page).getByLabel(words("routingPresets.form.slug")).fill(slug);
     await dialog(page).getByLabel(words("routingPresets.form.name")).fill(slug);
-    await dialog(page).getByLabel(words("routingPresets.form.currency")).fill("eur");
+    if (scope === "platform") await dialog(page).getByLabel(words("routingPresets.form.currency")).fill("eur");
     await dialog(page).getByLabel(words("presetRules.prices.prompt")).first().fill(price);
     await send(page);
     await expect(done(page)).toBeVisible();
     await close(page);
   }
-  expect(sent.map(({ body }) => [body.slug, body.currency, body.rules])).toEqual([
-    ["cheap-eur", "EUR", { default: { max_price: { prompt: "2.5" } } }],
-    ["any", undefined, { default: {} }],
+  expect(sent.map(({ path, body }) => [path, body.slug, body.currency, body.rules])).toEqual([
+    ["/api/admin/v1/routing-presets", "cheap-eur", "EUR", { default: { max_price: { prompt: "2.5" } } }],
+    ["/api/admin/v1/routing-presets", "any", undefined, { default: {} }],
+    [`/api/admin/v1/sites/${siteId}/routing-presets`, "site-preset", undefined, { default: {} }],
   ]);
 });
 
 test("one vendor rule reads in the singular, and the key count has its own column", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("axiom.language", "en"));
-  await open(page, "/routing");
+  await open(page, "/routing?tab=presets");
   await page.setViewportSize({ width: 1280, height: 900 });
   // The site preset has one rule by vendor or model, and the summary under the name counts it as one.
   await expect(page.getByText(words("presetRules.summary.overrides_one")).first()).toBeVisible();
@@ -125,7 +137,7 @@ test("one vendor rule reads in the singular, and the key count has its own colum
 
 test("the key count keeps the same number format in Chinese", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("axiom.language", "zh"));
-  await open(page, "/routing");
+  await open(page, "/routing?tab=presets");
   await page.setViewportSize({ width: 1280, height: 900 });
   const counted = page.getByRole("row").filter({ hasText: "Cheapest, in dollars" });
   await expect(counted.getByRole("cell", { name: "12,345", exact: true })).toBeVisible();
@@ -142,5 +154,21 @@ test("the source classes and the defaults are tabs of the page, and the old addr
   );
   await page.getByRole("tab", { name: zhText("routingPresets.tabs.defaults") }).click();
   await expect(page).toHaveURL(/\/routing\?tab=defaults$/);
-  await expect(page.getByRole("button", { name: words("routingPresets.limits.edit") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: words("routingPresets.limits.title") })).toBeVisible();
+});
+
+// The limits are rows of the page: a submit sends the numbers the server holds beside the one changed, so a field nobody
+// set stays left to the default in code.
+test("a limit row is submitted with the record's held values and nothing else", async ({ page }) => {
+  const read = page.waitForResponse((r) => r.request().method() === "GET" && r.url().endsWith("/routing-limits"));
+  await open(page, "/routing?tab=defaults");
+  const held = (await (await read).json()) as { limits: Record<string, unknown> };
+  await page.getByLabel(words("setting.routing.kept")).fill("60");
+  await reviewButton(page).click();
+  const write = page.waitForRequest(
+    (request) => request.method() === "PUT" && request.url().endsWith("/routing-limits"),
+  );
+  await send(page, "keep more versions");
+  const { limits } = (await write).postDataJSON() as { limits: Record<string, unknown> };
+  expect(limits).toEqual({ ...held.limits, kept_versions: 60 });
 });

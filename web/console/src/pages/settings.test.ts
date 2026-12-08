@@ -1,14 +1,7 @@
 import { stripEmailChangeToken } from "@axiom/app";
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
-import {
-  buildChoiceRows,
-  buildProfileRows,
-  initialGlyph,
-  validateDisplayName,
-  validateEmailChange,
-  zoneChoices,
-} from "./settings-data";
+import { buildProfileRows, initialGlyph, validateDisplayName, validateEmailChange, zoneChoices } from "./settings-data";
 
 describe("display name validation", () => {
   it("counts Unicode code points after trimming whitespace", () => {
@@ -67,12 +60,9 @@ describe("profile and appearance rows", () => {
     expect(dated.at(-1)).toMatchObject({ key: "registered", f2: "settings.profile.registered", f7: "2026-05-01" });
   });
 
-  it("offers the system zone first, each choice with its local time, and tags the chosen one", () => {
+  it("offers the system zone first, each choice with its local time", () => {
     const choices = zoneChoices(t, "en", new Date("2026-11-06T03:14:00Z"));
     expect(choices[0]?.key).toBe("");
-    expect(choices.find((choice) => choice.key === "Asia/Tokyo")?.hint).toBe("12:14 GMT+9");
-    const rows = buildChoiceRows(t, choices, "Asia/Tokyo");
-    expect(rows.filter((row) => row.kind === "0").map((row) => row.key)).toEqual(["Asia/Tokyo"]);
-    expect(rows.filter((row) => row.kind === "1")).toHaveLength(choices.length - 1);
+    expect(choices.find((choice) => choice.key === "Asia/Tokyo")?.label).toBe("Asia/Tokyo · 12:14 GMT+9");
   });
 });

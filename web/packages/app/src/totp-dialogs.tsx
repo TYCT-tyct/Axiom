@@ -108,7 +108,7 @@ export function useShowRecoveryCodes() {
 
 // A factor change replaces the session it was asked under before its answer is read, so its codes belong to the person
 // who asked, claimed when the request starts; an answer that lands after another person signed in is dropped.
-function useFactorCodes<TVariables>(change: (variables: TVariables) => Promise<Change>, onClose: () => void) {
+function useFactorCodes<TVariables>(change: (variables: TVariables) => Promise<Change>, onClose?: () => void) {
   const client = useQueryClient();
   const show = useShowCodes();
   return useMutation({
@@ -119,7 +119,7 @@ function useFactorCodes<TVariables>(change: (variables: TVariables) => Promise<C
         return;
       }
       show(codes, claim.identity);
-      onClose();
+      onClose?.();
     },
   });
 }
@@ -136,15 +136,18 @@ function SecretToScan({
   setup,
   manual,
   copyLabel,
+  inline,
 }: {
   setup: Schemas["TotpSetup"];
   manual: string;
   copyLabel?: string;
+  inline?: boolean;
 }) {
   const { t } = useTranslation("common");
+  const Layout = inline ? Stack : Cluster;
   return (
-    <Cluster gap={16}>
-      <QrCode value={setup.uri} label={t("security.setup.qr")} />
+    <Layout gap={inline ? 12 : 16}>
+      <QrCode compact={inline} value={setup.uri} label={t("security.setup.qr")} />
       <Stack gap={8}>
         <Text size="sm" tone="faint">
           {manual}
@@ -152,57 +155,76 @@ function SecretToScan({
         <CodeBlock>{setup.secret}</CodeBlock>
         {copyLabel ? <CopyButton text={setup.secret} label={copyLabel} /> : null}
       </Stack>
-    </Cluster>
+    </Layout>
   );
 }
 
 // Enabling takes three steps in one dialog: scan the secret, prove it with the password and a code, keep the codes.
 export function TotpSetupDialog({ setup, onClose }: { setup: Schemas["TotpSetup"]; onClose: () => void }) {
+  return <TotpSetup setup={setup} onClose={onClose} />;
+}
+
+// Without a dialog the same confirmation form belongs to the admin's mandatory enrollment page.
+export function TotpSetup({ setup, onClose }: { setup: Schemas["TotpSetup"]; onClose?: () => void }) {
   const { t } = useTranslation("common");
   const errors = useErrors();
   const { api } = useAuth();
   const confirm = useFactorCodes(api.confirmTotpSetup, onClose);
-  return (
-    <Dialog title={t("security.setup.title")} onClose={onClose} dismissible={!confirm.isPending}>
-      <Stack>
-        <Text tone="muted">{t("security.setup.scan")}</Text>
-        <SecretToScan setup={setup} manual={t("security.setup.manual")} />
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            const { password = "", code = "" } = readForm(event.currentTarget);
-            if (!confirm.isPending) {
-              confirm.mutate({ secret: setup.secret, password, code: code.trim() });
-            }
-          }}
-        >
-          <Stack>
-            {confirm.isError ? <FormError>{errors.message(confirm.error)}</FormError> : null}
-            <TextField
-              label={t("auth.password")}
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              error={errors.field(confirm.error, "password")}
-            />
-            <TextField
-              label={t("security.setup.code")}
-              name="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              error={errors.field(confirm.error, "code")}
-            />
-            <Cluster justify="end">
+  const form = (
+    <Stack>
+      {onClose && <Text tone="muted">{t("security.setup.scan")}</Text>}
+      <SecretToScan
+        setup={setup}
+        inline={!onClose}
+        manual={onClose ? t("security.setup.manual") : t("security.replace.manual")}
+      />
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          const { password = "", code = "" } = readForm(event.currentTarget);
+          if (!confirm.isPending) {
+            confirm.mutate({ secret: setup.secret, password, code: code.trim() });
+          }
+        }}
+      >
+        <Stack>
+          {confirm.isError ? <FormError>{errors.message(confirm.error)}</FormError> : null}
+          <TextField
+            label={t("auth.password")}
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            error={errors.field(confirm.error, "password")}
+          />
+          <TextField
+            label={onClose ? t("security.setup.code") : t("auth.enroll.code")}
+            placeholder={onClose ? undefined : "000000"}
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            error={errors.field(confirm.error, "code")}
+          />
+          <Cluster justify="end">
+            {onClose && (
               <Button size="md" onClick={onClose} disabled={confirm.isPending}>
                 {t("cancel")}
               </Button>
-              <SubmitButton pending={confirm.isPending}>{t("security.setup.enable")}</SubmitButton>
-            </Cluster>
-          </Stack>
-        </form>
-      </Stack>
+            )}
+            <SubmitButton pending={confirm.isPending} wide={!onClose}>
+              {onClose ? t("security.setup.enable") : t("auth.enroll.bind")}
+            </SubmitButton>
+          </Cluster>
+        </Stack>
+      </form>
+    </Stack>
+  );
+  return onClose ? (
+    <Dialog title={t("security.setup.title")} onClose={onClose} dismissible={!confirm.isPending}>
+      {form}
     </Dialog>
+  ) : (
+    form
   );
 }
 

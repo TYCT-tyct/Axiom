@@ -126,7 +126,7 @@ func (a *Admin) CreateByok(ctx context.Context, tx pg.Tx, r ByokRequest, models 
 	if err := insertByokModels(ctx, tx, q, id, group, models); err != nil {
 		return ByokKey{}, err
 	}
-	if err := a.recordByok(ctx, tx, r.Actor, "supplier.byok_create", r.Site, r.Account, id, "an account added its own provider key", map[string]any{
+	if err := a.record(ctx, tx, r.Actor, "supplier.byok_create", byokTarget(r.Site, r.Account, id, name), "an account added its own provider key", map[string]any{
 		"provider": r.Provider, "hint": hintOf(key), "fallback": r.Fallback, "models": len(models),
 	}); err != nil {
 		return ByokKey{}, err
@@ -306,7 +306,7 @@ func (a *Admin) SetByokEnabled(ctx context.Context, tx pg.Tx, site, account, id 
 		if enabled {
 			action = "supplier.byok_enable"
 		}
-		if err := a.recordByok(ctx, tx, actor, action, site, account, id, "the account switched its provider key", map[string]any{"hint": hint(row)}); err != nil {
+		if err := a.record(ctx, tx, actor, action, byokTarget(site, account, id, row.Name), "the account switched its provider key", map[string]any{"hint": hint(row)}); err != nil {
 			return ByokKey{}, err
 		}
 		row.CredentialStatus = status
@@ -332,7 +332,7 @@ func (a *Admin) RemoveByok(ctx context.Context, tx pg.Tx, site, account, id uuid
 	if err := store.New().EraseCredentialsOf(ctx, tx, id); err != nil {
 		return fmt.Errorf("erase the provider key: %w", err)
 	}
-	return a.recordByok(ctx, tx, actor, "supplier.byok_remove", site, account, id, "the account removed its provider key", map[string]any{"hint": hint(row)})
+	return a.record(ctx, tx, actor, "supplier.byok_remove", byokTarget(site, account, id, row.Name), "the account removed its provider key", map[string]any{"hint": hint(row)})
 }
 
 // byokRow reads one key of the account, with the credential the console acts on.
@@ -423,7 +423,7 @@ func (a *Admin) SetByokTestResult(ctx context.Context, tx pg.Tx, site, account, 
 	}); err != nil {
 		return ByokKey{}, fmt.Errorf("record the test: %w", err)
 	}
-	if err := a.recordByok(ctx, tx, actor, "supplier.byok_test", site, account, id, "the account tested its provider key", map[string]any{
+	if err := a.record(ctx, tx, actor, "supplier.byok_test", byokTarget(site, account, id, row.Name), "the account tested its provider key", map[string]any{
 		"ok": ok, "hint": hint(row),
 	}); err != nil {
 		return ByokKey{}, err

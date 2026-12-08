@@ -6,7 +6,7 @@ import type { TFunction } from "i18next";
 import { type ComponentProps, type Key, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Columns, type Format, ListTable } from "../list-table";
-import { ShortId } from "../parts";
+import { ListTime, ShortId } from "../parts";
 import { cashMovementsQuery, paidBatchesQuery } from "../queries";
 import { orderIdOf, shortId } from "./states";
 import { type LedgerListProps, useListWindow } from "./window";
@@ -31,7 +31,7 @@ function LedgerTable<T, V extends string>({
   rowKey,
   empty,
 }: {
-  description: string;
+  description?: string;
   label: string;
   unit: string;
   searchLabel: string;
@@ -51,7 +51,7 @@ function LedgerTable<T, V extends string>({
   const rows = loaded.filter((row) => keep[way](row) && matches(row, word));
   return (
     <>
-      <Text tone="muted">{description}</Text>
+      {description ? <Text tone="muted">{description}</Text> : null}
       <ListTable<T, V>
         label={label}
         unit={unit}
@@ -95,9 +95,10 @@ export function cashColumns(t: TFunction, format: Format): Columns<Movement> {
   return [
     { key: "id", header: t("orders.cash.col.id"), cell: (movement) => <ShortId id={movement.id} /> },
     {
-      key: "account",
-      header: t("orders.cash.col.account"),
-      cell: (movement) => <ShortId id={movement.account_id} />,
+      key: "order",
+      header: t("orders.col.order"),
+      cell: (movement) =>
+        movement.order_id ? <OrderLink id={movement.order_id}>{shortId(movement.order_id)}</OrderLink> : "—",
     },
     {
       key: "amount",
@@ -113,20 +114,13 @@ export function cashColumns(t: TFunction, format: Format): Columns<Movement> {
     {
       key: "source",
       header: t("orders.cash.col.source"),
-      cell: (movement) =>
-        movement.offline_channel ? (
-          t("orders.cash.offline", { channel: movement.offline_channel })
-        ) : movement.order_id ? (
-          <OrderLink id={movement.order_id}>{t("orders.cash.online", { order: shortId(movement.order_id) })}</OrderLink>
-        ) : (
-          "—"
-        ),
+      cell: (movement) => movement.offline_channel ?? "—",
     },
     {
       key: "at",
       header: t("orders.cash.col.at"),
       muted: true,
-      cell: (movement) => (movement.at ? format.dateTime(new Date(movement.at)) : "—"),
+      cell: (movement) => <ListTime at={movement.at} />,
       sort: (movement) => (movement.at ? Date.parse(movement.at) : null),
     },
   ];
@@ -174,21 +168,12 @@ const ways: Record<Way, (batch: Batch) => boolean> = {
   offline: (batch) => !batch.online,
 };
 
+// The design's columns of a paid batch: the batch, the account, what it gave and where it came from, an online batch's
+// order as the link that opens it, and when it was paid where the design has its expiry. What is left of a batch and
+// when it expires are not in the contract.
 export function batchColumns(t: TFunction, format: Format): Columns<Batch> {
   return [
-    {
-      key: "id",
-      header: t("orders.paidBatches.col.id"),
-      // An online batch has its order's ID, so its number opens the order.
-      cell: (batch) =>
-        batch.online ? (
-          <OrderLink id={orderIdOf(batch.id)}>
-            <ShortId id={batch.id} />
-          </OrderLink>
-        ) : (
-          <ShortId id={batch.id} />
-        ),
-    },
+    { key: "id", header: t("orders.paidBatches.col.id"), cell: (batch) => <ShortId id={batch.id} /> },
     {
       key: "account",
       header: t("orders.paidBatches.col.account"),
@@ -199,24 +184,30 @@ export function batchColumns(t: TFunction, format: Format): Columns<Batch> {
       header: t("orders.paidBatches.col.amount"),
       align: "end",
       cell: (batch) => format.money(batch.amount),
+      sort: (batch) => Number(batch.amount.amount),
     },
     {
       key: "from",
       header: t("orders.paidBatches.col.channel"),
       from: "lg",
       cell: (batch) =>
-        batch.online
-          ? t("orders.paidBatches.online")
-          : batch.offline_channel
-            ? t("orders.paidBatches.offline", { channel: batch.offline_channel })
-            : "—",
+        batch.online ? (
+          <OrderLink id={orderIdOf(batch.id)}>
+            <ShortId id={orderIdOf(batch.id)} />
+          </OrderLink>
+        ) : batch.offline_channel ? (
+          t("orders.paidBatches.offline", { channel: batch.offline_channel })
+        ) : (
+          "—"
+        ),
     },
     {
       key: "at",
       header: t("orders.paidBatches.col.at"),
+      align: "end",
       from: "lg",
       muted: true,
-      cell: (batch) => format.dateTime(new Date(batch.created_at)),
+      cell: (batch) => <ListTime at={batch.created_at} />,
       sort: (batch) => Date.parse(batch.created_at),
     },
   ];
@@ -231,7 +222,6 @@ export function PaidBatches({ siteId, since, until }: LedgerListProps) {
   const query = useInfiniteQuery(paidBatchesQuery(siteId, useListWindow(since, until)));
   return (
     <LedgerTable<Batch, Way>
-      description={t("orders.paidBatches.description")}
       label={t("orders.paidBatches.title")}
       unit={t("orders.paidBatches.unit")}
       searchLabel={t("orders.paidBatches.search")}

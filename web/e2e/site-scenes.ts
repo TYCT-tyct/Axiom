@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { apps } from "./apps.ts";
-import { mockConsole } from "./console-api.ts";
+import { mockConsole, signedInAs } from "./console-api.ts";
 import type { MockData } from "./mock.ts";
 import { pageHeading } from "./page-heading.ts";
 import type { Scene, Suite } from "./scene.ts";
@@ -25,9 +25,27 @@ const models: Scene = {
   },
 };
 
+// The same list for a member: the bar's console button and avatar, and the list's switch for the models they have used.
+const modelsSignedIn: Scene = { ...models, name: "models-signed-in", signedIn: true };
+
+// A model's page: the first of the list's, opened from it.
+const modelPage: Scene = {
+  name: "model",
+  signedIn: false,
+  open: async (page) => {
+    await models.open(page);
+    await page.getByRole("main").locator('a[href^="/models/"]').first().click();
+    await page.getByRole("heading", { level: 1 }).waitFor();
+  },
+};
+
 export const siteSuite: Suite = {
   app: "site",
-  scenes: [home, models],
-  prepare: (page: Page, _scene: Scene, data: MockData = "usual") => mockConsole(page, data),
+  scenes: [home, models, modelsSignedIn, modelPage],
+  prepare: async (page: Page, scene: Scene, data: MockData = "usual") => {
+    const state = await mockConsole(page, data);
+    if (scene.signedIn) signedInAs(state);
+    return state;
+  },
   brands: [],
 };

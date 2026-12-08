@@ -1,4 +1,5 @@
-import { BrandSwatch, brandPreview, SettingRow, Stack, Text } from "@axiom/ui";
+import { SettingRow } from "@axiom/boards/ds";
+import { BrandSwatch, brandPreview, Stack, Text } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 
 // The default cyan accent from packages/ui/src/css/tokens.css when a site leaves its brand colour unset.

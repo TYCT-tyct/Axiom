@@ -50,10 +50,11 @@ const globalCss = new Set([
   "packages/ui/src/css/fonts.css",
   "packages/ui/src/css/base.css",
 ]);
-// The AxApp-family board stylesheet is generated once and imported where the console and admin shells mount.
+// Each shell imports its board's generated stylesheet once: the console AxApp/regions.css, the admin AxAdmin/admin.css.
 const isUiComponent = (path: string) => path.startsWith("packages/ui/src/components/");
 const isBoardSheetImport = (path: string, from: string) =>
-  from === "@axiom/boards/AxApp/regions.css" && (path === "console/src/layout.tsx" || path === "admin/src/layout.tsx");
+  (from === "@axiom/boards/AxApp/regions.css" && path === "console/src/layout.tsx") ||
+  (from === "@axiom/boards/AxAdmin/admin.css" && path === "admin/src/layout.tsx");
 const tokensPath = "packages/ui/src/css/tokens.css";
 
 const lineOf = (text: string, pos: number) => text.slice(0, pos).split("\n").length;
@@ -121,7 +122,7 @@ function scriptFindings(path: string, text: string): Finding[] {
     if (from && isApp(path) && /\.css(\?.*)?$/.test(from) && !isBoardSheetImport(path, from)) {
       add("css-import", node, `app code imports CSS (${from}); a page composes components instead`);
     }
-    jsxFindings(node, modules, add);
+    jsxFindings(node, modules, add, /^packages\/boards\/src\/ds-admin-[\w-]+\.tsx$/.test(path));
     htmlFindings(node, add);
     ts.forEachChild(node, visit);
   };
@@ -131,10 +132,10 @@ function scriptFindings(path: string, text: string): Finding[] {
 
 type Add = (rule: Rule, node: ts.Node, message: string) => void;
 
-function jsxFindings(node: ts.Node, modules: ReadonlySet<string>, add: Add) {
+function jsxFindings(node: ts.Node, modules: ReadonlySet<string>, add: Add, boardPart: boolean) {
   if (!ts.isJsxAttribute(node) || !ts.isIdentifier(node.name)) return;
   const value = node.initializer && ts.isJsxExpression(node.initializer) ? node.initializer.expression : undefined;
-  if (node.name.text === "className" && !(value && fromModule(value, modules))) {
+  if (node.name.text === "className" && !boardPart && !(value && fromModule(value, modules))) {
     add("class-name", node, "className outside a component's own CSS Module; use a component's typed props");
   }
   if (node.name.text === "style" && !(value && customOnly(value))) {

@@ -7,7 +7,6 @@ it.each([
   ["tier-markup:t1", "money"],
   ["platform-grant:u:admin", "access"],
   ["operations-credential:new", "access"],
-  ["routing-limits", "access"],
   ["source-class-retire:x", "gone"],
   ["announcement-withdraw:s:a", "gone"],
   ["announcement-publish:s", "public"],
@@ -90,6 +89,11 @@ it("classes the settings the design says touch money, access or what everyone se
     "agent.dailyChange": "money",
     "agent.dailyChanges": "money",
     "agent.dailyModels": "money",
+    "pricing.floor": "money",
+    "pricing.change": "money",
+    "pricing.up": "money",
+    "pricing.byok": "money",
+    "routing.paused": "access",
   });
 });
 
@@ -110,7 +114,6 @@ const built: Record<string, string[]> = {
   "{`${kind}-operations-approval": ["approve-operations-approval", "reject-operations-approval"],
   "{`suppliers-${action}": ["suppliers-sync", "suppliers-test", "suppliers-pause"],
   "{`groups-${to}": ["groups-on", "groups-off"],
-  "{`${operation}-test`}": ["file-parser-settings-test"],
   "{operation}": [],
   "{drafts.scope}": [],
 };

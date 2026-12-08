@@ -6,6 +6,7 @@ import { getUsageLabels } from "./usage-props";
 const fmt: Formatters = {
   number: (n) => String(n),
   money: ({ amount }) => amount,
+  average: ({ amount }) => amount,
   day: (d) => d.toISOString(),
   dayFull: (d) => d.toISOString(),
   hour: (d) => d.toISOString(),

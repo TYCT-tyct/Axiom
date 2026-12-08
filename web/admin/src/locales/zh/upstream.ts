@@ -3,7 +3,7 @@ import type { AdminSchemas } from "@axiom/api";
 // The words of 上游 and of an upstream account's page (ADMIN_HOWTO 第八轮), the board's text where it shows the same.
 export default {
   title: "上游",
-  tabs: { label: "上游的看法", channels: "全部", models: "按模型", inbox: "待处理", keys: "全部 Key" },
+  tabs: { label: "上游的看法", channels: "全部", inbox: "待处理", keys: "全部 Key" },
   mode: { relay: "中转站", direct: "自定义接口", cloud: "云厂商" } satisfies Record<
     AdminSchemas["SupplierMode"],
     string
@@ -91,9 +91,18 @@ export default {
     },
   },
   byModel: {
+    strip: {
+      label: "按模型的几个数",
+      listed: "上架的模型",
+      thin: "毛利低于 15%",
+      thinNone: "都在 15% 以上",
+      single: "只有一条线路",
+      singleNone: "都有备用线路",
+      unit: "个",
+    },
     col: {
       model: "模型",
-      lines: "在用的线路",
+      lines: "线路",
       cost: "最低成本",
       sale: "售价",
       margin: "毛利",
@@ -127,11 +136,12 @@ export default {
       title: "没有要处理的",
       body: "价格变了、出现新模型、Key 失效、余额不够、成本对不上的时候，会列在这里。",
     },
+    removeInvalid: "删除失效的",
     item: {
       low_balance: {
         title: "{{name}} 的余额只够 {{days}} 天",
         body: "还剩 {{balance}}。用完之后它的线路会停，请求换到路由里的下一条",
-        act: "看这个上游账号",
+        act: "看这个账号",
       },
       ratio_changed: {
         title: "{{name}} 的 {{group}} 分组倍率从 {{from}} 变成 {{to}}",
@@ -139,6 +149,7 @@ export default {
         act: "去定价",
       },
       cost_mismatch: {
+        above: "{{name}} 实际扣的比算出来的多 {{percent}}",
         title: "{{name}} 实际扣的和算出来的差 {{percent}}",
         body: "{{date}} 按倍率该扣 {{estimated}}，实际扣了 {{charged}}。可能是对方改了价，也可能是多扣了",
         act: "看对账",
@@ -154,7 +165,7 @@ export default {
         act: "去上架",
       },
       key_invalid: {
-        title: "{{name}} 的一把 Key 已经失效",
+        title: "{{count}} 把 Key 已经失效",
         body: "上游拒绝了 {{key}}。线路已经不再用它",
         act: "看这把 Key",
       },
@@ -167,7 +178,7 @@ export default {
     unknownSupplier: "一个上游账号",
   },
   keys: {
-    search: "搜索上游账号或线路",
+    search: "搜索 Key、上游账号或线路",
     filter: "方式",
     strip: "上游账号概况",
     accounts: "Key",

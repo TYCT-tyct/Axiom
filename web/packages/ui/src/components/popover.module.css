@@ -5,6 +5,20 @@
   display: inline-flex;
 }
 
+/* The panel as the board draws it (.ov .pm), for the pages that do not load the board sheet: the website's models pages.
+   In the base layer, so in the console and the admin the board layer's rules, with their phone variant, still win. */
+@layer base {
+  .panel {
+    z-index: 60;
+    box-sizing: border-box;
+    padding: 6px;
+    border-radius: var(--r12);
+    background: var(--pop);
+    box-shadow: var(--shPop);
+    color: var(--t1);
+  }
+}
+
 .panel {
   position: absolute;
   top: calc(100% + 8px);

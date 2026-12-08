@@ -77,6 +77,7 @@ test.describe("calls and audit", () => {
 
   test("the plugin filter keeps the calls that used the plugin, and the list says which", async ({ page }) => {
     await open(page, "/calls");
+    await page.getByRole("button", { name: zhText("calls.more") }).click();
     await page.getByLabel(zhText("calls.filters.plugin"), { exact: true }).selectOption("file-parser");
     await page.getByRole("button", { name: zhText("filter.apply") }).click();
     await expect(page).toHaveURL(/plugin=file-parser/);

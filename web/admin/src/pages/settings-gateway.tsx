@@ -1,5 +1,5 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
-import { PageHead } from "@axiom/ui";
+
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { PageBody } from "../parts";
@@ -42,8 +42,7 @@ export default function GatewaySettings() {
   const probeView = useQuery(probeSettingsQuery);
   const retentionView = useQuery(logRetentionQuery);
   return (
-    <PageBody>
-      <PageHead title={t("shell.nav.gateway")} scope={reach} />
+    <PageBody route="s-gateway" title={t("shell.nav.gateway")} scope={reach}>
       <PageScope.Provider value="platform">
         <OptionalView query={segmentView}>
           {(segmentsLoaded) => (

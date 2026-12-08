@@ -3,7 +3,7 @@ import type zh from "../zh/upstream";
 
 export default {
   title: "Upstreams",
-  tabs: { label: "Views of the upstreams", channels: "All", models: "By model", inbox: "To do", keys: "All keys" },
+  tabs: { label: "Views of the upstreams", channels: "All", inbox: "To do", keys: "All keys" },
   mode: { relay: "Relay", direct: "Custom API", cloud: "Cloud vendor" },
   all: "All",
   rows: "rows",
@@ -88,6 +88,15 @@ export default {
     },
   },
   byModel: {
+    strip: {
+      label: "By-model figures",
+      listed: "Models on sale",
+      thin: "Margin under 15%",
+      thinNone: "All above 15%",
+      single: "Only one line",
+      singleNone: "All have a standby",
+      unit: "",
+    },
     col: {
       model: "Model",
       lines: "Lines in use",
@@ -127,6 +136,7 @@ export default {
       title: "Nothing to do",
       body: "A changed price, a new model, a refused key, a short balance or a cost that does not match is listed here.",
     },
+    removeInvalid: "Remove invalid key",
     item: {
       low_balance: {
         title: "{{name}} has {{days}} days of balance left",
@@ -139,6 +149,7 @@ export default {
         act: "Go to pricing",
       },
       cost_mismatch: {
+        above: "{{name}} charged {{percent}} more than estimated",
         title: "{{name}} charged {{percent}} off the estimate",
         body: "On {{date}} the ratios put it at {{estimated}} and it charged {{charged}}. Its prices may have changed, or it overcharged",
         act: "See the reconciliation",
@@ -154,7 +165,7 @@ export default {
         act: "List it",
       },
       key_invalid: {
-        title: "A key of {{name}} no longer works",
+        title: "{{count}} key no longer works",
         body: "The upstream refused {{key}}. The line has stopped using it",
         act: "See the key",
       },
@@ -167,7 +178,7 @@ export default {
     unknownSupplier: "an upstream account",
   },
   keys: {
-    search: "Search upstream accounts or lines",
+    search: "Search keys, upstream accounts or lines",
     filter: "Way",
     strip: "Upstream accounts at a glance",
     accounts: "Keys",

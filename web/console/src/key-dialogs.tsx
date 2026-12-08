@@ -57,7 +57,7 @@ export function CreateKeyDialog({
   const { t } = useTranslation();
   const create = useCreateKey((created, body) => onCreated(created, body.workspace_id));
   return (
-    <Dialog title={t("keys.create")} onClose={onClose}>
+    <Dialog title={t("keys.create")} subtitle={t("keys.form.subtitle")} onClose={onClose}>
       <KeyForm
         workspace={workspace}
         pending={create.isPending}

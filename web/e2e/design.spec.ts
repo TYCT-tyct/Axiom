@@ -1,9 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type Browser, expect, type Page, type TestInfo, test } from "@playwright/test";
 import { adminUrl, apps } from "./apps.ts";
 import { type BoardScene, openBoard } from "./design/board.ts";
-import { type Comparison, compare, shot } from "./design/compare.ts";
+import { type Comparison, compare, covered, maxRulingShare, shot } from "./design/compare.ts";
 import { fontsLoaded, pageFonts } from "./design/fonts.ts";
 import { type Ruling, rulings } from "./design/rulings.ts";
 import { type Stage, settle, stage } from "./design/stage.ts";
@@ -56,7 +58,7 @@ async function readyBoard(browser: Browser, board: BoardScene, staged: Stage) {
 }
 
 // The page side: the scene's mocks and session, opened, with no request pending, its fonts loaded and settled.
-async function readyPage(page: Page, design: DesignScene, staged: Stage, language?: "zh" | "en") {
+async function readyPage(page: Page, design: DesignScene, staged: Stage, language?: "zh" | "en", board?: Page) {
   const scene = design.suite.scenes.find((s) => s.name === design.scene);
   if (!scene) throw new Error(`${design.suite.app} has no scene ${design.scene}`);
   await page.setViewportSize(staged.viewport);
@@ -64,7 +66,7 @@ async function readyPage(page: Page, design: DesignScene, staged: Stage, languag
   if (language) await page.addInitScript((value) => localStorage.setItem("axiom.language", value), language);
   await stage(page, staged);
   const state = await design.suite.prepare(page, scene);
-  design.account?.(state);
+  await design.account?.(state, board, page);
   await scene.open(page);
   // The shell reserves a stable scrollbar gutter (ui/css/base.css) that the boards, which scroll inside their frame,
   // never have: 15px of the page would be compared with the board's content. Set through the CSSOM, which the policy allows.
@@ -83,13 +85,34 @@ async function omit(board: Page, used: Ruling[]) {
   if (selectors.length) await board.addStyleTag({ content: `${selectors.join(",")}{display:none !important}` });
 }
 
-// record adds a comparison to summary.json. The tests of this file run one after another in one worker, and a failed
-// test restarts the worker, so the file, not memory, carries the summary from one to the next.
+// The code a run compared: the commit, marked when the work tree has changes, so a summary kept across runs tells an
+// entry of this code from an older one.
+const compared = (() => {
+  const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
+  return `${git("rev-parse", "--short", "HEAD")}${git("status", "--porcelain") ? "+dirty" : ""}`;
+})();
+
+// The boards a run compared with: a hash over the design project's boards, so a result of another canvas version shows.
+const boardsHash = (() => {
+  if (!directory) return "";
+  const hash = createHash("sha256");
+  for (const name of readdirSync(directory)
+    .filter((file) => file.endsWith(".dc.html"))
+    .sort()) {
+    hash.update(name).update(readFileSync(join(directory, name)));
+  }
+  return hash.digest("hex").slice(0, 12);
+})();
+
+// record adds a comparison to summary.json, with when it ran, on what code and why it failed. A failed test restarts its
+// worker, so the file, not memory, carries the summary from one test to the next; with several workers
+// (--fully-parallel), each keeps a file of its own (summary-<n>.json), so none overwrites another's.
 function record(key: string, comparison: Comparison & { blocked: string[] }) {
-  const file = join(dirname(dirname(comparison.board)), "summary.json");
+  const worker = process.env.TEST_PARALLEL_INDEX;
+  const name = worker && worker !== "0" ? `summary-${worker}.json` : "summary.json";
+  const file = join(dirname(dirname(comparison.board)), name);
   const summary = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-  const { error: _, ...kept } = comparison;
-  summary[key] = kept;
+  summary[key] = { ...comparison, at: new Date().toISOString(), code: compared, boards: boardsHash };
   writeFileSync(file, `${JSON.stringify(summary, null, 2)}\n`);
 }
 
@@ -118,15 +141,18 @@ for (const design of designScenes) {
         const name = [design.name, width, scheme, languages.length > 1 && language].filter(Boolean).join(" ");
         const key = name.replaceAll(" ", "-");
         scenario(name, async ({ browser, page }, info) => {
-          const staged = view(Number(width), board.height, scheme);
+          const staged = { ...view(Number(width), board.height, scheme), time: design.time ?? demoTime };
           const opened = await readyBoard(
             browser,
             { ...board, props: { ...board.props, ...design.schemes[scheme] } },
             staged,
           );
           try {
-            await readyPage(page, design, staged, language);
-            const used = rulings.filter((ruling) => ruling.scene === (design.rulingsOf ?? design.name));
+            await readyPage(page, design, staged, language, opened.page);
+            const used = rulings.filter(
+              (ruling) =>
+                ruling.scene === (design.rulingsOf ?? design.name) && (ruling.widths?.includes(Number(width)) ?? true),
+            );
             await omit(opened.page, used);
             await design.prepareComparison?.(opened.page, page, language ?? "zh");
             const comparison = await compare(opened.page, page, used, key, info);
@@ -280,6 +306,35 @@ class Component extends DCLogic {
     const unruled = await compare(board.page, page.page, [], "tool-unruled", info);
     expect(unruled.error).toContain("pixels");
     expect(unruled.differentPixels).toBe(40 * 40);
+    await board.close();
+    await page.close();
+  });
+
+  test("fails a ruling that excuses more of the viewport than the cap, unless it names where it is compared", async ({
+    browser,
+  }, info) => {
+    // The union of a ruling's boxes, clipped to the viewport: two overlapping squares, and a box partly outside.
+    expect(
+      covered(
+        [
+          { x: 0, y: 0, width: 100, height: 100 },
+          { x: 48, y: 48, width: 100, height: 100 },
+          { x: 180, y: 0, width: 100, height: 20 },
+        ],
+        200,
+        200,
+      ),
+    ).toBe((10_000 + 10_000 - 52 * 52 + 20 * 20) / 40_000);
+    const board = await openFixture(browser, info, { props: { icon: "a" } });
+    const page = await openFixture(browser, info, { props: { icon: "b" } });
+    // A band 200px tall is 22% of the 1440x900 viewport; the icon inside it differs, and the band excuses it.
+    const band = { x: 0, y: 0, width: 1440, height: 200 };
+    const ruling = { scene: "", basis: "band", board: band, page: band };
+    const capped = await compare(board.page, page.page, [ruling], "tool-wide", info);
+    expect(capped.error).toContain(`over the ${maxRulingShare * 100}%`);
+    expect(capped.excusedShare).toBeCloseTo(200 / 900, 2);
+    const named = await compare(board.page, page.page, [{ ...ruling, wide: "elsewhere" }], "tool-wide-named", info);
+    expect(named.error).toBeUndefined();
     await board.close();
     await page.close();
   });

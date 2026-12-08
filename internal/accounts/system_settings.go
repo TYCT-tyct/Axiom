@@ -47,5 +47,5 @@ func SetSystemSettings(ctx context.Context, tx pg.Tx, actor audit.Actor, site Si
 	if _, err = tx.Exec(ctx, `UPDATE accounts.sites SET name=$2,registration=$3 WHERE id=$1`, uuid.UUID(site), s.Name, s.Registration); err != nil {
 		return fmt.Errorf("save system settings: %w", err)
 	}
-	return audit.Record(ctx, tx, audit.Event{Actor: actor, Action: "site_system.update", Reason: reason, Target: audit.Target{Module: "accounts", Kind: "site", ID: site.TypeID(), Site: uuid.UUID(site)}, Detail: map[string]any{"before": before, "after": s}})
+	return audit.Record(ctx, tx, audit.Event{Actor: actor, Action: "site_system.update", Reason: reason, Target: audit.Target{Module: "accounts", Kind: "site", ID: site.TypeID(), Name: s.Name, Site: uuid.UUID(site)}, Detail: map[string]any{"before": before, "after": s}})
 }

@@ -1,16 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import {
-  ActionButton,
-  Cluster,
-  DrawerFacts,
-  DrawerSection,
-  LinkButton,
-  SidePanel,
-  Stack,
-  Text,
-  useFormat,
-} from "@axiom/ui";
+import { DrawerFacts, DrawerSection } from "@axiom/boards/ds";
+import { ActionButton, Cluster, LinkButton, SidePanel, Stack, Text, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

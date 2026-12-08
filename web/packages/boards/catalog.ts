@@ -22,7 +22,8 @@ export const engineNames = [
 export function boardEngines(name: string, html: string): string[] {
   // Preserve the original three public components and their module graphs.
   if (name === "AxApp") return [];
+  // The pin includes references to support and axpark, but neither script is supplied as a board engine.
   return [...html.matchAll(/<script[^>]*src="\.\/([\w-]+)\.js"/g)]
     .map((match) => match[1] as string)
-    .filter((engine) => engine !== "support");
+    .filter((engine) => engine !== "support" && engine !== "axpark");
 }

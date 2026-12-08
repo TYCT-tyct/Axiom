@@ -18,7 +18,7 @@ function fields(node: Node): (Node | Attr)[] {
   ];
 }
 
-function rowGroup(nodes: Element[], name: string, state: Emitter) {
+function rowGroup(nodes: Element[], name: string, state: Emitter, appendChildren: boolean) {
   const variants = new Map<string, { kind: string; jsx: string; type: string }>();
   const demo: string[] = [];
   for (const [index, node] of nodes.entries()) {
@@ -28,14 +28,15 @@ function rowGroup(nodes: Element[], name: string, state: Emitter) {
     if (!variant) {
       const kind = String(variants.size);
       const mapping = new Map(slots.map((field, i) => [field, `item.f${i}`]));
-      const type = `{ key: string; kind: ${JSON.stringify(kind)}; ${slots
+      const children = appendChildren ? 'children?: import("react").ReactNode; ' : "";
+      const type = `{ ${children}key: string; kind: ${JSON.stringify(kind)}; ${slots
         .map((field, i) => {
           const buttonType =
             field.nodeType === 2 && field.nodeName === "type" && (field as Attr).ownerElement?.localName === "button";
           return `f${i}: ${buttonType ? '"button" | "submit" | "reset"' : "string"};`;
         })
         .join(" ")} }`;
-      variant = { kind, jsx: jsx(node, state, mapping), type };
+      variant = { kind, jsx: jsx(node, state, mapping, appendChildren ? "{item.children}" : ""), type };
       variants.set(signature, variant);
     }
     demo.push(
@@ -66,7 +67,9 @@ function rowGroup(nodes: Element[], name: string, state: Emitter) {
 
 export function rows(roots: Element[], state: Emitter) {
   const groups = [];
-  for (const [name, selector] of Object.entries(state.region.repeats ?? {})) {
+  for (const [name, repeat] of Object.entries(state.region.repeats ?? {})) {
+    const { selector, appendChildren } =
+      typeof repeat === "string" ? { selector: repeat, appendChildren: false } : repeat;
     const consecutive: Element[][] = [];
     for (const root of roots) {
       for (const node of root.querySelectorAll(selector)) {
@@ -75,7 +78,8 @@ export function rows(roots: Element[], state: Emitter) {
         else consecutive.push([node]);
       }
     }
-    for (const [index, nodes] of consecutive.entries()) groups.push(rowGroup(nodes, `${name}${index}`, state));
+    for (const [index, nodes] of consecutive.entries())
+      groups.push(rowGroup(nodes, `${name}${index}`, state, appendChildren));
   }
   return groups;
 }

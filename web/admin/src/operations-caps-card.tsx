@@ -1,17 +1,20 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { ActionButton, Card, Cluster, DataState, EmptyState, Id, Stack, Table, Td, Text, useFormat } from "@axiom/ui";
 import type { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CapPolicyDialog, RepairCapDialog } from "./operations-cap-dialogs";
 import { Head, State, SubLine } from "./parts";
-import { useCardScope } from "./setting-rows";
+import { SettingsCard } from "./setting-rows";
+
+const CapPolicyDialog = lazy(() => import("./operations-cap-dialogs").then((m) => ({ default: m.CapPolicyDialog })));
+const RepairCapDialog = lazy(() => import("./operations-cap-dialogs").then((m) => ({ default: m.RepairCapDialog })));
 
 type CapPolicy = AdminSchemas["OperationsCapPolicy"];
 
 const is404 = (error: unknown) => error instanceof ApiError && error.status === 404;
 
 type CapOpen = { kind: "create" } | { kind: "edit" | "repair"; key: string } | null;
+const periods = ["single", "daily", "weekly"] as const;
 const capKey = (policy: CapPolicy) => `${policy.scope}:${policy.category}`;
 
 export function CapPoliciesCard({
@@ -24,7 +27,6 @@ export function CapPoliciesCard({
   currency: string;
 }) {
   const { t } = useTranslation();
-  const cardScope = useCardScope("platform");
   const [open, setOpen] = useState<CapOpen>(null);
   const list = query.data?.data ?? [];
   const chosen = open && open.kind !== "create" ? list.find((p) => capKey(p) === open.key) : undefined;
@@ -38,11 +40,12 @@ export function CapPoliciesCard({
   }
   return (
     <>
-      <Card
+      <SettingsCard
+        scope="platform"
         title={t("operations.limits.cap.title")}
         lede={t("operations.limits.cap.description")}
         layout="flush"
-        scope={cardScope}
+        lines={query.data ? list.length : undefined}
         actions={
           <ActionButton size="sm" icon="plus" onClick={() => setOpen({ kind: "create" })}>
             {t("operations.limits.cap.new")}
@@ -60,20 +63,22 @@ export function CapPoliciesCard({
         >
           {(data) => <CapTable policies={data.data} onOpen={setOpen} />}
         </DataState>
-      </Card>
-      {open?.kind === "create" ? (
-        <CapPolicyDialog siteId={siteId} currency={currency} onClose={() => setOpen(null)} />
-      ) : null}
-      {open?.kind === "edit" && chosen ? (
-        <CapPolicyDialog
-          key={capKey(chosen)}
-          policy={chosen}
-          siteId={siteId}
-          currency={currency}
-          onClose={() => setOpen(null)}
-        />
-      ) : null}
-      {open?.kind === "repair" && chosen ? <RepairCapDialog policy={chosen} onClose={() => setOpen(null)} /> : null}
+      </SettingsCard>
+      <Suspense fallback={null}>
+        {open?.kind === "create" ? (
+          <CapPolicyDialog siteId={siteId} currency={currency} onClose={() => setOpen(null)} />
+        ) : null}
+        {open?.kind === "edit" && chosen ? (
+          <CapPolicyDialog
+            key={capKey(chosen)}
+            policy={chosen}
+            siteId={siteId}
+            currency={currency}
+            onClose={() => setOpen(null)}
+          />
+        ) : null}
+        {open?.kind === "repair" && chosen ? <RepairCapDialog policy={chosen} onClose={() => setOpen(null)} /> : null}
+      </Suspense>
     </>
   );
 }
@@ -85,8 +90,13 @@ function CapTable({ policies, onOpen }: { policies: CapPolicy[]; onOpen: (open: 
       <Head
         cols={[
           [t("operations.limits.cap.col.scope"), { main: true }],
-          [t("operations.limits.cap.col.autonomous"), { main: true, from: "lg" }],
-          [t("operations.limits.cap.col.hard"), { main: true, from: "lg" }],
+          ...periods.map(
+            (period) =>
+              [t(`operations.limits.cap.col.${period}`), { main: true, from: "lg" }] as [
+                string,
+                { main: true; from: "lg" },
+              ],
+          ),
           [t("operations.limits.cap.col.state"), { from: "sm" }],
         ]}
         action
@@ -115,37 +125,32 @@ function CapRow({ policy, onOpen }: { policy: CapPolicy; onOpen: (open: CapOpen)
           {policy.scope === "platform" ? <SubLine>{scopeText}</SubLine> : <Id value={policy.scope} />}
         </Stack>
       </Td>
-      <Td main from="lg">
-        <Text as="div">
-          {t("operations.limits.cap.autoSummary", {
-            single: money(limits.single_max),
-            daily: money(limits.daily_max),
-            weekly: money(limits.weekly_max),
-          })}
-        </Text>
-        <SubLine>
-          {t("operations.limits.cap.autoDetail", {
-            object: money(limits.object_daily_max),
-            count: format.number(limits.daily_count_max),
-          })}
-        </SubLine>
-      </Td>
-      <Td main from="lg">
-        <Text as="div">
-          {t("operations.limits.cap.hardSummary", {
-            single: money(limits.hard_single_max),
-            daily: money(limits.hard_daily_max),
-            weekly: money(limits.hard_weekly_max),
-          })}
-        </Text>
-      </Td>
+      {periods.map((period) => (
+        <Td key={period} main from="lg">
+          <Text as="div">
+            {t("operations.limits.cap.autonomous", {
+              period: t(`operations.limits.cap.col.${period}`),
+              amount: money(limits[`${period}_max`]),
+            })}
+          </Text>
+          <SubLine>{t("operations.limits.cap.hard", { amount: money(limits[`hard_${period}_max`]) })}</SubLine>
+          {period === "daily" ? (
+            <SubLine>
+              {t("operations.limits.cap.autoDetail", {
+                object: money(limits.object_daily_max),
+                count: format.number(limits.daily_count_max),
+              })}
+            </SubLine>
+          ) : null}
+        </Td>
+      ))}
       <Td shrink from="sm">
         <State tone={policy.paused_at ? "warn" : "good"}>
           {t(policy.paused_at ? "operations.limits.cap.paused" : "operations.limits.cap.normal")}
         </State>
         <SubLine>
           {policy.paused_at
-            ? t("operations.limits.cap.pausedSince", { at: format.dateTimeMinute(new Date(policy.paused_at)) })
+            ? t("operations.limits.cap.pausedSince", { at: format.shortDateTime(new Date(policy.paused_at)) })
             : t("operations.limits.rev", { rev: policy.rev })}
         </SubLine>
       </Td>

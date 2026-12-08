@@ -11,6 +11,21 @@ import { hold, locked, pressAt, signIn } from "./sign-in.ts";
 test.use({ timezoneId: "Asia/Shanghai" });
 
 test.describe("the sign-in steps", () => {
+  test("the footer's 联系我们 goes where the site sets, and is left out while it sets none", async ({ page }) => {
+    const state = await mockConsole(page);
+    await page.goto("/console/sign-in");
+    await expect(page.getByRole("link", { name: "联系我们" })).toHaveAttribute("href", "mailto:help@example.com");
+    state.site = { ...state.site, contact_url: "https://help.example.com" };
+    await page.reload();
+    const link = page.getByRole("link", { name: "联系我们" });
+    await expect(link).toHaveAttribute("href", "https://help.example.com");
+    await expect(link).toHaveAttribute("target", "_blank");
+    state.site = { ...state.site, contact_url: undefined };
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "登录" })).toBeVisible();
+    await expect(page.getByText("遇到问题？")).toHaveCount(0);
+  });
+
   test("while a provider's start is out, no other way in on the step can be taken", async ({ page }) => {
     const state = await mockConsole(page);
     state.site = { ...state.site, oauth_providers: ["github"], passkeys: true };

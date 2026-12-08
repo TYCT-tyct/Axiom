@@ -60,6 +60,9 @@ export default {
   },
   plan: {
     lasts: "{{span}}有效",
+    days_one: "{{count}} 天",
+    days_other: "{{count}} 天",
+    quotaDaily: "每天额度",
     quotaEvery: "每 {{span}}的额度",
     holders: "持有",
     accounts_one: "{{count}} 个账户",
@@ -91,6 +94,13 @@ export default {
     termHint: "总时长，不少于一个窗口且最多 400 个窗口，例如 2592000 为 30 天。",
     termInvalid: "套餐期限必须是不小于窗口时长且最多 400 个窗口的整数秒。",
     activeLabel: "启用该套餐（允许继续发放）",
+    onSale: "{{name}} 在售",
+    stopSale: {
+      title: "停售 {{name}}",
+      body: "停售后不能再发放这个套餐，已有的订阅照常用到期。",
+      action: "停售",
+    },
+    resumeSale: { title: "恢复在售 {{name}}", body: "恢复后可以再发放这个套餐。", action: "恢复在售" },
   },
   account: {
     manage: "在订阅管理里看用量和退款",

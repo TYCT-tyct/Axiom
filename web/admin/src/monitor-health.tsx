@@ -99,13 +99,13 @@ export function HealthCard({ monitor }: { monitor: Monitor }) {
   const { verdict } = health;
   if (suppliers.needed && !suppliers.ready) {
     return (
-      <Card title={t("health.title")} lede={t("health.lede")}>
+      <Card title={t("health.title")}>
         <DataState query={suppliers.query}>{() => null}</DataState>
       </Card>
     );
   }
   return (
-    <Card title={t("health.title")} lede={t("health.lede")}>
+    <Card title={t("health.title")}>
       <RingChart
         label={t("health.ring", { score: health.score, verdict: t(`health.${verdict}`) })}
         size={148}

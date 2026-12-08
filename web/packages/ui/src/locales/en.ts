@@ -45,6 +45,7 @@ export default {
   dialog: { close: "Close" },
   sidePanel: { done: "Done", liveHint: "Changes apply right away", saved: "Saved", saveFailed: "Couldn’t save" },
   filters: { clear: "Clear filters" },
+  listTime: { now: "just now", minutes: "{{count}} min ago" },
   chart: { time: "Time" },
   month: { month: "Month", year: "Year" },
   cancel: "Cancel",
@@ -116,6 +117,12 @@ export default {
     missing: "Enter your email and password.",
     signIn: { title: "Sign in", submit: "Sign in", ended: "Your last sign-in ended. Sign in again." },
     mfa: {
+      useRecovery: "Phone not with you? Use a recovery code",
+      useApp: "Use the code from your authenticator",
+      appDescription: "Open your authenticator app and enter the 6 digits Axiom shows now.",
+      recoveryDescription: "Enter a recovery code you have not used.",
+      digits: "6-digit code",
+      recoveryCode: "Recovery code",
       title: "Two-step verification",
       description: "Enter the 6-digit code from your authenticator app, or a recovery code.",
       code: "Code or recovery code",
@@ -130,7 +137,8 @@ export default {
       title: "Turn on two-step verification first",
       description:
         "Everything here needs two-step verification. Set it up once with an authenticator app, then enter its code when you sign in.",
-      start: "Turn on two-step verification",
+      code: "6 digits from your authenticator",
+      bind: "Bind authenticator",
     },
   },
   security: {

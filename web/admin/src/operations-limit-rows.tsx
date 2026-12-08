@@ -1,14 +1,17 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { ActionButton, Card, Text } from "@axiom/ui";
-import { useState } from "react";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PriceEnvelopeDialog } from "./operations-exec-dialogs";
 import { type NumberSpec, numberText, numberValid } from "./setting-fields";
 import { PresetCard } from "./setting-preset-card";
 import { NumberSetting, SettingsCard, useCardScope } from "./setting-rows";
 import { countOf, scaledOf, scaledText, within } from "./setting-units";
 import { type SettingDrafts, type SettingValue, useSettingDrafts } from "./settings-drafts";
 import { SettingsLayout } from "./settings-layout";
+
+const PriceEnvelopeDialog = lazy(() =>
+  import("./operations-exec-dialogs").then((m) => ({ default: m.PriceEnvelopeDialog })),
+);
 
 type SiteId = AdminSchemas["SiteId"];
 type Limits = AdminSchemas["OperationsAgentLimits"];
@@ -191,7 +194,11 @@ function EnvelopeCard({ drafts, siteId, held }: { drafts: Drafts; siteId: SiteId
       >
         <Text tone="muted">{t("operations.limits.envelope.emptyBody")}</Text>
       </Card>
-      {creating ? <PriceEnvelopeDialog defaultSiteId={siteId} onClose={() => setCreating(false)} /> : null}
+      {creating ? (
+        <Suspense fallback={null}>
+          <PriceEnvelopeDialog defaultSiteId={siteId} onClose={() => setCreating(false)} />
+        </Suspense>
+      ) : null}
     </>
   );
 }
@@ -201,16 +208,20 @@ export function AgentLimitsRows({
   limits: view,
   envelope: held,
   envelopesKnown,
+  children,
 }: {
   siteId: SiteId;
   limits: Limits | undefined;
   envelope: Envelope | undefined;
   // whether the node answers for envelopes at all, so that none for this site can be set
   envelopesKnown: boolean;
+  // the page's cards above the limits, in the same frame
+  children?: ReactNode;
 }) {
   const drafts = useAgentDrafts(siteId, view ?? {}, held);
   return (
     <SettingsLayout drafts={drafts} page="agent" siteId={siteId}>
+      {children}
       {view === undefined ? null : <ExecutionCard drafts={drafts} view={view} />}
       {held || envelopesKnown ? <EnvelopeCard drafts={drafts} siteId={siteId} held={held} /> : null}
     </SettingsLayout>

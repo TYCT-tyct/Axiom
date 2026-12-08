@@ -63,6 +63,7 @@ export default {
     others: "Others",
   },
   spenders: {
+    all: "All accounts",
     title: "Top spenders",
     none: "Nobody spent in this period.",
     share: "{{name}}'s spend as a share of the top account's",

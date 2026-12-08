@@ -143,5 +143,6 @@
 :global(.tr .lens):where(.scope)::before{transition:background-color 600ms var(--ease-in-water),backdrop-filter 600ms var(--ease-in-water),-webkit-backdrop-filter 600ms var(--ease-in-water)}
 :global(.tr .lens.wh-under):where(.scope){--lv:color-mix(in srgb,var(--bg) 18%,transparent)}
 :global(.tr .lens.wh-under):where(.scope)::before{backdrop-filter:blur(2px);}
+:global(.site svg[viewBox="0 0 12 12"]:not(.rc-ar)):where(.scope){ stroke-width:1.25 }
 :global(.hfm2 .mx .mn.cw-lit):where(.scope){color:var(--clawdT)}
 /* jscpd:ignore-end */

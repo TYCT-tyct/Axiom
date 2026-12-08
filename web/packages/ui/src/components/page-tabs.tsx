@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useState } from "react";
+import { adminBoard as a, board } from "../board-classes";
 import { pressBoardButton } from "../board-interaction";
 import { classes } from "../classes";
 import s from "./page-tabs.module.css";
@@ -22,7 +23,15 @@ const moves: Partial<Record<string, (at: number, last: number) => number>> = {
 // move between the tabs, and Enter or Space opens one, so moving never navigates by itself. It knows no router: a tab
 // with an href is a link, and onSelect, when given, takes a plain click instead of the browser. The selection is one
 // block sliding between the tabs; a row drawn anew (another page) puts it in place (POLISH.md「换页」).
-export function PageTabs({ label, items }: { label: string; items: readonly PageTab[] }) {
+export function PageTabs({
+  label,
+  items,
+  appearance,
+}: {
+  label: string;
+  items: readonly PageTab[];
+  appearance?: "admin";
+}) {
   const selection = useSelectionBlock('[aria-selected="true"]');
   const turn = useTurn(items.findIndex((item) => item.current));
   const move = (event: KeyboardEvent<HTMLElement>) => {
@@ -34,9 +43,16 @@ export function PageTabs({ label, items }: { label: string; items: readonly Page
     tabs[to]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className={s.root} onKeyDown={move} ref={selection} data-turn={turn}>
+    <div
+      role="tablist"
+      aria-label={label}
+      className={classes(s.root, appearance && a.adtabs)}
+      onKeyDown={move}
+      ref={selection}
+      data-turn={turn}
+    >
       {items.map((item) => (
-        <Tab key={item.label} item={item} />
+        <Tab key={item.label} item={item} admin={appearance === "admin"} />
       ))}
     </div>
   );
@@ -51,17 +67,17 @@ function useTurn(current: number) {
   return turn.name;
 }
 
-function Tab({ item }: { item: PageTab }) {
+function Tab({ item, admin }: { item: PageTab; admin: boolean }) {
   const shared = {
     role: "tab",
     "aria-selected": item.current,
     tabIndex: item.current ? 0 : -1,
-    className: classes(s.tab, item.current && s.current),
+    className: classes(s.tab, item.current && s.current, admin && item.current && board.on),
   } as const;
   const words = (
     <>
       {item.label}
-      {item.count ? <em className={s.count}>{item.count}</em> : null}
+      {item.count ? <em className={admin ? a.num : s.count}>{item.count}</em> : null}
     </>
   );
   if (item.href === undefined) {

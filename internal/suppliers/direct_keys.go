@@ -83,7 +83,8 @@ func (r *DirectRequest) connectedAt(reg *registry.Registry, s Supplier) error {
 // price times the line's ratio, for each model a key now lists that the line has none for. A key another transaction stored since
 // PlanDirectKeys read is a duplicate here too. The checks are in the order of the keys.
 func (a *Admin) AddDirectKeys(ctx context.Context, tx pg.Tx, actor audit.Actor, snap *catalog.Snapshot, supplier uuid.UUID, p *DirectPlan) ([]KeyCheck, error) {
-	if _, err := a.locked(ctx, tx, supplier); err != nil {
+	locked, err := a.locked(ctx, tx, supplier)
+	if err != nil {
 		return nil, err
 	}
 	if err := p.recheck(ctx, tx); err != nil {
@@ -113,7 +114,7 @@ func (a *Admin) AddDirectKeys(ctx context.Context, tx pg.Tx, actor audit.Actor, 
 			stored = append(stored, c.Credential.String())
 		}
 	}
-	if err := a.record(ctx, tx, actor, "credential.paste", supplier, p.r.Reason, map[string]any{"group": group.String(), "credentials": stored}); err != nil {
+	if err := a.record(ctx, tx, actor, "credential.paste", supplierTarget(supplier, locked.Name), p.r.Reason, map[string]any{"group": group.String(), "credentials": stored}); err != nil {
 		return nil, err
 	}
 	return p.Checks, nil

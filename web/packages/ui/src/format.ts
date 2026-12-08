@@ -135,6 +135,30 @@ function once<T>(make: () => T): () => T {
   };
 }
 
+// shortMoments writes a moment as a list's older times are written, "11-23 13:41" or "Nov 23 13:41", the year first when it
+// is not the current one in that zone. No zone name: a list's column is one zone, and the full moment is in its title.
+function shortMoments(locale: string, zone: { timeZone: string }) {
+  const chinese = locale.startsWith("zh");
+  const parts = new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: chinese ? "2-digit" : "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    ...zone,
+  });
+  const fields = (value: Date) =>
+    Object.fromEntries(parts.formatToParts(value).map(({ type, value }) => [type, value])) as Record<string, string>;
+  return (value: Date, now: Date) => {
+    const { year, month, day, hour, minute } = fields(value);
+    const clock = `${hour}:${minute}`;
+    const dated = chinese ? `${month}-${day}` : `${month} ${Number(day)}`;
+    if (year === fields(now).year) return `${dated} ${clock}`;
+    return chinese ? `${year}-${dated} ${clock}` : `${dated}, ${year} ${clock}`;
+  };
+}
+
 // The formats a zone decides. A chart's axis and tooltip name a day or an hour, not a full moment, so they carry no zone
 // name; a tooltip that needs one uses dateTimeMinute.
 function zonedFormats(locale: string, timeZone: string) {
@@ -148,68 +172,55 @@ function zonedFormats(locale: string, timeZone: string) {
     times: dateTimes(locale, zone, true),
     // The same moment to the minute, for a list where seconds are noise; the page keeps the exact time in a title.
     minutes: dateTimes(locale, zone, false),
+    // Built when a list first writes a short moment: most pages never do.
+    shorts: once(() => shortMoments(locale, zone)),
     zoneName: (value: Date) => zones.formatToParts(value).find((part) => part.type === "timeZoneName")?.value,
   };
 }
 
-// The formats of amounts of money, each currency's built on its first amount.
+// A currency format per currency, built on its first amount.
+function perCurrency(locale: string, options: (currency: string) => Intl.NumberFormatOptions) {
+  const formats = new Map<string, Intl.NumberFormat>();
+  return (currency: string) => {
+    let format = formats.get(currency);
+    if (!format) {
+      format = new Intl.NumberFormat(locale, { style: "currency", currency, ...options(currency) });
+      formats.set(currency, format);
+    }
+    return format;
+  };
+}
+
+// The formats of amounts of money.
 function moneyFormats(locale: string) {
-  const currencies = new Map<string, Intl.NumberFormat>();
   // A payment's minor unit is the currency's, not always two digits (JPY, KWD), and is resolved once per currency.
-  const payDigits = new Map<string, number>();
-  const payFormats = new Map<string, Intl.NumberFormat>();
-  const roundedFormats = new Map<string, Intl.NumberFormat>();
+  const payDigits = perCurrency(locale, () => ({}));
+  const digitsOf = (currency: string) => payDigits(currency).resolvedOptions().maximumFractionDigits ?? 2;
+  const pay = perCurrency(locale, (currency) => {
+    const digits = digitsOf(currency);
+    return { minimumFractionDigits: digits, maximumFractionDigits: digits };
+  });
+  const exact = perCurrency(locale, () => ({ minimumFractionDigits: 2, maximumFractionDigits: moneyDigits }));
+  const cents = perCurrency(locale, () => ({ minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const average = perCurrency(locale, () => ({
+    minimumSignificantDigits: 2,
+    maximumSignificantDigits: 2,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    roundingPriority: "morePrecision",
+  }));
   return {
     // A price in the currency a payment method is paid in, in that currency's minor units (cents, fen, or none): the
     // payment contract's PayAmount, not the site's billionths. The fraction digits are the currency's own.
-    pay: ({ amount, currency }: Money) => {
-      let digits = payDigits.get(currency);
-      if (digits === undefined) {
-        digits =
-          new Intl.NumberFormat(locale, { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
-        payDigits.set(currency, digits);
-      }
-      let format = payFormats.get(currency);
-      if (!format) {
-        format = new Intl.NumberFormat(locale, {
-          style: "currency",
-          currency,
-          minimumFractionDigits: digits,
-          maximumFractionDigits: digits,
-        });
-        payFormats.set(currency, format);
-      }
-      return format.format(minorOf(amount, digits) as `${number}`);
-    },
+    pay: ({ amount, currency }: Money) => pay(currency).format(minorOf(amount, digitsOf(currency)) as `${number}`),
     // An amount of money exactly as the server holds it: never rounded, and at least the currency's two decimals.
-    money: ({ amount, currency }: Money) => {
-      let format = currencies.get(currency);
-      if (!format) {
-        format = new Intl.NumberFormat(locale, {
-          style: "currency",
-          currency,
-          minimumFractionDigits: 2,
-          maximumFractionDigits: moneyDigits,
-        });
-        currencies.set(currency, format);
-      }
-      return format.format(decimalOf(amount) as `${number}`);
-    },
+    money: ({ amount, currency }: Money) => exact(currency).format(decimalOf(amount) as `${number}`),
     // An amount for a figure that is read, not reconciled: rounded to two decimals, from the digits and not through a
     // floating point number. The exact amount is what `money` shows.
-    rounded: ({ amount, currency }: Money) => {
-      let format = roundedFormats.get(currency);
-      if (!format) {
-        format = new Intl.NumberFormat(locale, {
-          style: "currency",
-          currency,
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        });
-        roundedFormats.set(currency, format);
-      }
-      return format.format(decimalOf(amount) as `${number}`);
-    },
+    rounded: ({ amount, currency }: Money) => cents(currency).format(decimalOf(amount) as `${number}`),
+    // An average amount, such as the spend per call: cents, except that an amount under a tenth keeps two significant
+    // digits, so an average of ¥0.00031 is not shown as ¥0.00 ("¥0.092", "¥0.00031", "¥241.48").
+    average: ({ amount, currency }: Money) => average(currency).format(decimalOf(amount) as `${number}`),
   };
 }
 
@@ -253,6 +264,8 @@ function build(language: Language, timeZone: string | undefined) {
       const formats = at();
       return `${formats.minutes.format(value)} ${formats.zoneName(value)}`;
     },
+    // A moment as a list writes one that is not recent: "11-23 13:41", with the year when it is not this one.
+    shortDateTime: (value: Date, now = new Date()) => at().shorts()(value, now),
     // The short name of the zone dateTime uses, for a sentence that says which zone the page's times are in.
     zone: () => {
       const formats = at();

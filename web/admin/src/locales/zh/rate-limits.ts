@@ -1,7 +1,8 @@
 export default {
   cardTitle: "单独的上限",
-  cardLede: "给某个账户或某个 Key 单独设每分钟的请求数，优先于全站默认值",
+  cardLede: "优先于全站默认值",
   target: "限制对象",
+  col: { object: "对象", type: "类型", perMinute: "每分钟请求" },
   targets: {
     tier: "等级",
     account: "账户",
@@ -18,7 +19,10 @@ export default {
   effective: "生效值",
   inherits: "继承",
   unlimited: "不限",
-  edit: "修改限流",
+  remove: "去掉",
+  removed: "已去掉，改为沿用上一层。",
+  edit: "修改",
+  editTitle: "修改限流",
   save: "保存限流",
   hint: "每分钟请求数。留空为继承，0 为不限。",
   invalid: "请输入 0 到 1,000,000,000 的整数，或留空。",

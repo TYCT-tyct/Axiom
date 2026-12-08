@@ -128,7 +128,7 @@ UPDATE suppliers.supplier_groups g SET public_name = nullif($1::text, ''), regio
     trains_on_requests = $3, retention_days = $4
 FROM suppliers.suppliers s
 WHERE s.id = g.supplier_id AND g.codename = $5::text AND s.owner_scope <> 'account'
-RETURNING g.id, g.supplier_id
+RETURNING g.id, g.supplier_id, s.name AS supplier_name
 `
 
 type SetLineProfileParams struct {
@@ -140,8 +140,9 @@ type SetLineProfileParams struct {
 }
 
 type SetLineProfileRow struct {
-	ID         uuid.UUID
-	SupplierID uuid.UUID
+	ID           uuid.UUID
+	SupplierID   uuid.UUID
+	SupplierName string
 }
 
 func (q *Queries) SetLineProfile(ctx context.Context, db DBTX, arg SetLineProfileParams) ([]SetLineProfileRow, error) {
@@ -159,7 +160,7 @@ func (q *Queries) SetLineProfile(ctx context.Context, db DBTX, arg SetLineProfil
 	var items []SetLineProfileRow
 	for rows.Next() {
 		var i SetLineProfileRow
-		if err := rows.Scan(&i.ID, &i.SupplierID); err != nil {
+		if err := rows.Scan(&i.ID, &i.SupplierID, &i.SupplierName); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -7,7 +7,6 @@
 .detail {
   max-width: 1040px;
   margin: 0 auto;
-  padding-top: 4px;
 }
 
 .detail.desk {
@@ -82,6 +81,12 @@
   column-gap: 20px;
   row-gap: 2px;
   margin: 6px 0 0;
+}
+
+/* An author or an id may be one long word: it wraps instead of widening the page. */
+.meta > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .actions {
@@ -264,6 +269,14 @@
   white-space: nowrap;
 }
 
+/* The bar is one line: a long name or id shrinks to an ellipsis instead of widening the page. */
+.slim b,
+.slim code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .slim code {
   font-family: var(--family-mono);
   font-size: var(--fs12);
@@ -308,6 +321,11 @@
 }
 
 @media (width < 640px) {
+  /* the board's phone page has 12px above it (.mdd.mdph), the frame gives 20px */
+  .detail {
+    margin-top: -8px;
+  }
+
   .header {
     gap: 12px;
     margin-top: 12px;

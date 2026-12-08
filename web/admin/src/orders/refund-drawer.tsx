@@ -1,6 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { useSession } from "@axiom/app";
-import { DrawerFacts, DrawerSection, Tally, type TallyRow, Text, TextLink, useFormat } from "@axiom/ui";
+import { DrawerFacts, DrawerSection } from "@axiom/boards/ds";
+import { Tally, type TallyRow, Text, TextLink, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";

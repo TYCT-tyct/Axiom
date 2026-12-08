@@ -20,11 +20,13 @@ type Call = Schemas["Call"];
 const t = ((key: string) => key) as unknown as TFunction;
 const format = {
   money: ({ amount }: Money) => `$${amount}`,
+  rounded: ({ amount }: Money) => `$${amount}`,
+  average: ({ amount }: Money) => `$${amount}`,
   number: (value: number | bigint) => String(value),
   hour: () => "08:23",
   monthLabel: (month: string) => month,
   monthName: (month: number) => `M${month}`,
-  dateTime: () => "full time",
+  shortDateTime: () => "short time",
 };
 const money = (amount: string): Money => ({ amount, currency: "USD" });
 const aggregate = (bucket: string, calls: string, amount: string, currency = "USD"): Schemas["CallAggregate"] => ({

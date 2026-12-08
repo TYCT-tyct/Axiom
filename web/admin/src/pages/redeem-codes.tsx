@@ -1,18 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { useSession } from "@axiom/app";
-import {
-  ActionButton,
-  DataState,
-  DrawerFacts,
-  Figure,
-  Loading,
-  MetricStrip,
-  PageBody,
-  PageHead,
-  type StripItem,
-  Text,
-  useFormat,
-} from "@axiom/ui";
+import { DrawerFacts, PageBody } from "@axiom/boards/ds";
+import { ActionButton, DataState, Figure, Loading, MetricStrip, type StripItem, Text, useFormat } from "@axiom/ui";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -21,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { type Columns, type Format, ListTable } from "../list-table";
 import enRedeem from "../locales/en/redeem";
 import zhRedeem from "../locales/zh/redeem";
-import { Code, NewButton, State, SubLine } from "../parts";
+import { Code, ListTime, NewButton, State, SubLine } from "../parts";
 import { accountQuery, redeemCodesQuery } from "../queries";
 import { redeemState, redeemStates } from "../redeem";
 import { DisableDialog, GenerateDialog } from "../redeem-dialogs";
@@ -60,28 +49,31 @@ function codeColumns(t: TFunction, format: Format, now: number): Columns<RedeemC
       sort: (code) => Number(BigInt(code.amount.amount) / 1_000_000n),
     },
     {
-      key: "state",
-      header: t("redeem.col.state"),
-      cell: (code) => (
-        <>
-          <State tone={tone(code.state)}>{t(`redeem.state.${code.state}`)}</State>
-          {code.redeemed_at ? <SubLine>{format.dateTime(new Date(code.redeemed_at))}</SubLine> : null}
-        </>
-      ),
-    },
-    {
-      key: "created",
-      header: t("redeem.col.created"),
-      muted: true,
-      cell: (code) => format.dateTime(new Date(code.created_at)),
-      sort: (code) => Date.parse(code.created_at),
-    },
-    {
       key: "expires",
       header: t("redeem.col.expires"),
       muted: true,
       cell: (code) => <Expiry code={code} now={now} />,
       sort: (code) => (code.expires_at ? Date.parse(code.expires_at) : null),
+    },
+    {
+      key: "creator",
+      from: "lg",
+      header: t("redeem.drawer.createdBy"),
+      cell: (code) => <Code>{code.created_by}</Code>,
+    },
+    {
+      key: "state",
+      header: t("redeem.col.state"),
+      cell: (code) => (
+        <>
+          <State tone={tone(code.state)}>{t(`redeem.state.${code.state}`)}</State>
+          {code.redeemed_at ? (
+            <SubLine>
+              <ListTime at={code.redeemed_at} />
+            </SubLine>
+          ) : null}
+        </>
+      ),
     },
   ];
 }
@@ -129,15 +121,15 @@ function Current({ siteId, currency }: { siteId: AdminSchemas["SiteId"]; currenc
     <Loading pending={query.isPending} page>
       {() => (
         <>
-          <PageBody>
-            <PageHead
-              title={t("shell.nav.redeem")}
-              actions={
-                <NewButton permission="sites.manage" label={t("redeem.generate")}>
-                  {(close) => <GenerateDialog siteId={siteId} currency={currency} onClose={close} />}
-                </NewButton>
-              }
-            />
+          <PageBody
+            route="redeem"
+            title={t("shell.nav.redeem")}
+            actions={
+              <NewButton permission="sites.manage" label={t("redeem.generate")}>
+                {(close) => <GenerateDialog siteId={siteId} currency={currency} onClose={close} />}
+              </NewButton>
+            }
+          >
             <Strip rows={rows} more={Boolean(query.hasNextPage)} now={now} />
             <ListTable<RedeemCode, Filter>
               label={t("redeem.codes")}

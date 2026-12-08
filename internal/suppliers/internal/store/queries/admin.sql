@@ -93,7 +93,7 @@ WHERE supplier_id = @supplier_id AND id = @id;
 
 -- name: LockSupplierForChange :many
 -- The supplier's turn: its changes are applied one after the other, each against the state the one before left.
-SELECT id, kind, status, config_gen FROM suppliers.suppliers WHERE id = @id FOR UPDATE;
+SELECT id, name, kind, status, config_gen FROM suppliers.suppliers WHERE id = @id FOR UPDATE;
 
 -- name: SetSupplierStatusBumpingConfigGen :exec
 -- A change of status raises the configuration generation, so a round of the sync that began before is discarded.

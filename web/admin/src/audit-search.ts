@@ -7,6 +7,10 @@ type Entry = AdminSchemas["AuditEntry"];
 export const actors = ["all", "user", "operations_agent"] as const;
 export type Actors = (typeof actors)[number];
 
+export function auditTarget(entry: Entry): string {
+  return entry.target_name || [entry.target_kind, entry.target_id].filter(Boolean).join(" ");
+}
+
 // Whether a loaded entry is one the search and the segment ask for. The text is looked for, in any case, in the action as
 // it reads (label), its own name, the object's kind and ID, and the reason. The API has no free-text search, so this
 // narrows what is loaded and no more.
@@ -15,7 +19,7 @@ export function auditMatches(entry: Entry, text: string, who: Actors, label: str
   const needle = text.trim().toLowerCase();
   return (
     !needle ||
-    [label, entry.action, entry.target_kind, entry.target_id, entry.reason].some((field) =>
+    [label, entry.action, entry.target_name, entry.target_kind, entry.target_id, entry.reason].some((field) =>
       field?.toLowerCase().includes(needle),
     )
   );

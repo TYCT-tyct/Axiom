@@ -43,6 +43,7 @@ type WriteOperation = Extract<
   | "setRetention"
   | "setAlertConfiguration"
   | "rotateAlertWebhookSecret"
+  | "updatePricePolicy"
   | "setOperationsAgentLimits"
   | "setOperationsPriceEnvelope"
   | "createOperationsCredential"
@@ -51,6 +52,14 @@ type WriteOperation = Extract<
   | "stopOperationsAgent"
   | "setOperationsCapPolicy"
   | "repairOperationsCapCounters"
+  | "setPlatformRoutingDefault"
+  | "setSiteRoutingDefault"
+  | "setRoutingPresetSuspension"
+  | "setRoutingPresetLimits"
+  | "setFileParserSettings"
+  | "setSearchSettings"
+  | "publishLegalDocument"
+  | "setRateLimit"
 >;
 
 // Every change a page can make, the rows in its cards and the dialogs of its other cards alike.
@@ -62,6 +71,14 @@ export const pageWrites: Record<SettingsPage, readonly WriteOperation[]> = {
   limits: ["updateSiteKeyLimits", "updateSiteWorkspaceLimit", "updateSiteSettings"],
   payments: ["setPaymentSettings", "createMerchant", "updateMerchant", "disableMerchant"],
   mail: ["setMailSettings"],
+  pricing: ["updatePricePolicy"],
+  plugins: ["setFileParserSettings", "setSearchSettings"],
+  routing: [
+    "setPlatformRoutingDefault",
+    "setSiteRoutingDefault",
+    "setRoutingPresetSuspension",
+    "setRoutingPresetLimits",
+  ],
   gateway: ["setSegmentSettings", "setQualityProbeSettings", "setRetention"],
   alerts: ["setAlertConfiguration", "rotateAlertWebhookSecret"],
   agent: [
@@ -74,6 +91,8 @@ export const pageWrites: Record<SettingsPage, readonly WriteOperation[]> = {
     "setOperationsCapPolicy",
     "repairOperationsCapCounters",
   ],
+  legal: ["publishLegalDocument"],
+  rateLimits: ["setRateLimit"],
 };
 
 // The audit entries a write leaves, by the action's name in the backend (the `Action` of its audit.Event).
@@ -105,6 +124,7 @@ export const operationAudit: Record<WriteOperation, readonly Source[]> = {
   setRetention: [{ action: "retention.update" }],
   setAlertConfiguration: [{ action: "alert_configuration.update" }],
   rotateAlertWebhookSecret: [{ action: "alert_channel.rotate_secret" }],
+  updatePricePolicy: [{ action: "price_policy.update" }],
   setOperationsAgentLimits: [{ action: "agent_limits.set" }],
   setOperationsPriceEnvelope: [{ action: "price_envelope.set", of: "object" }],
   createOperationsCredential: [{ action: "operations_credential.create" }],
@@ -113,6 +133,14 @@ export const operationAudit: Record<WriteOperation, readonly Source[]> = {
   stopOperationsAgent: [{ action: "operations_agent.stop" }],
   setOperationsCapPolicy: [{ action: "cap_policy.set" }],
   repairOperationsCapCounters: [{ action: "cap_counters.repair" }],
+  setPlatformRoutingDefault: [{ action: "routing.default.update" }],
+  setSiteRoutingDefault: [{ action: "routing.default.update" }],
+  setRoutingPresetSuspension: [{ action: "routing.presets.suspend" }, { action: "routing.presets.resume" }],
+  setRoutingPresetLimits: [{ action: "routing.limits.update" }],
+  setFileParserSettings: [{ action: "file_parser_config.update" }],
+  setSearchSettings: [{ action: "search_engines.update" }],
+  publishLegalDocument: [{ action: "site_legal_document.publish", of: "site" }],
+  setRateLimit: [{ action: "rate_limit.update" }],
 };
 
 const sourcesOfPage = (page: SettingsPage): Source[] => {

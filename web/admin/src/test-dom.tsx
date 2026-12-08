@@ -22,7 +22,11 @@ HTMLDialogElement.prototype.close = function () {
 Element.prototype.scrollIntoView = () => {};
 
 export const i18n = createInstance();
-const ready = i18n.init({ lng: "en", defaultNS: "admin", resources: { en: { admin: en } } });
+const ready = i18n.init({
+  lng: "en",
+  defaultNS: "admin",
+  resources: { en: { admin: en, common: { listTime: { now: "just now", minutes: "{{count}} min ago" } } } },
+});
 
 // renderInDom mounts node in a fresh container and returns it with a way to take it down again.
 export async function renderInDom(node: ReactNode) {

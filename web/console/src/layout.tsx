@@ -14,6 +14,7 @@ import {
   BoardMark,
   BoardShell,
   CommandPalette,
+  externalLink,
   followSystem,
   type GlyphName,
   LanguageToast,
@@ -37,7 +38,7 @@ import { type AnchorHTMLAttributes, type ReactNode, type SyntheticEvent, useEffe
 import { useTranslation } from "react-i18next";
 import { useWide } from "./board";
 import { phoneWidth } from "./board-interaction";
-import { externalLink, helpLinkValues } from "./help-links";
+import { helpLinkValues } from "./help-links";
 import { InboxBell } from "./inbox-bell";
 import { balanceQuery, modelsQuery, usageStatisticsQuery } from "./queries";
 import { type PalettePage, usePaletteSections } from "./shell-palette";
@@ -61,12 +62,13 @@ const pages = {
   profile: { to: "/settings", under: ["/workspaces"] },
   security: { to: "/security" },
   notify: { to: "/notifications" },
+  prefs: { to: "/preferences" },
   models: { to: "/models" },
 } satisfies Record<string, { to: LinkProps["to"] & string; permission?: string; under?: string[] }>;
 type Page = keyof typeof pages;
 const keys = Object.keys(pages) as Page[];
 // On these the sidebar shows the account's entries, with a way back, as the board's account level does.
-const account: Page[] = ["profile", "security", "notify"];
+const account: Page[] = ["profile", "security", "notify", "prefs"];
 
 // The board's own state classes for the personal space, as it draws it; only the level and the page vary here.
 const drawn = "spP woP wa2 rw tx0 tm1 ap0 lf0 wsk0 nks0 cz0 ck0 ct1 den0 kp0 yrc0 pico0";
@@ -265,7 +267,12 @@ function useAccountMenu(open: boolean, close: () => void, signOut: () => void, a
   const { i18n } = useTranslation();
   // the account's pages by the names the board's sidebar gives them on its account level
   const words = i18n.language === "en" ? wideEn : wideZh;
-  const names = { profile: words.mb94d13a45e, security: words.mdfe0487d70, notify: words.m4b6ded8a7f };
+  const names = {
+    profile: words.mb94d13a45e,
+    security: words.mdfe0487d70,
+    notify: words.m4b6ded8a7f,
+    prefs: words.m81e531c3b1,
+  };
   const email = useSession().user.email;
   const page = usePage();
   const { dark } = usePreferences();
@@ -369,7 +376,7 @@ function runwayParts(
     };
   const [first, second] = found.marks;
   const mark = (at?: number) => (at === undefined ? "display: none" : `left: ${at * 100}%`);
-  const average = format.money({
+  const average = format.average({
     amount: String(BigInt(spend.amount ?? "0") / BigInt(historyDays)),
     currency: spend.currency ?? "",
   });
@@ -402,6 +409,7 @@ const named = {
   profile: { label: "nav.settings", icon: "settings" },
   security: { label: "nav.security", icon: "security" },
   notify: { label: "nav.notifications", icon: "bell" },
+  prefs: { label: "nav.preferences", icon: "appearance" },
   models: { label: "nav.models", icon: "models" },
 } as const satisfies Record<Page, { label: string; icon: GlyphName }>;
 const billingPages = [
@@ -488,8 +496,14 @@ function useBarParts(popover: ReturnType<typeof usePopover>, signOut: () => void
   const siteNav = <NavFold place={{}} counts={counts} docsHref={help.to_docs} onNear={wake} />;
   return {
     values: { ...help, to_site: `${origin}/` },
-    parts: { mark, menu, bell },
-    quick: <NavMenus place={{}} counts={counts} docsHref={help.to_docs} size="console" onNear={wake} />,
+    parts: { mark, menu },
+    bell,
+    quick: (
+      <>
+        {bell}
+        <NavMenus place={{}} counts={counts} docsHref={help.to_docs} size="console" onNear={wake} />
+      </>
+    ),
     siteNav,
   };
 }
@@ -544,6 +558,7 @@ function ConsoleShell({
           text={{ lang: locale, frameStyle }}
           link={RouterLink}
           {...bar.parts}
+          bell={bar.bell}
           siteNav={bar.siteNav}
         >
           {slot}

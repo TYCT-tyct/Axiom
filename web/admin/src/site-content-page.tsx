@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { DataState, ForbiddenState, PageHead } from "@axiom/ui";
+import { DataState, ForbiddenState } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { PageBody } from "./parts";
@@ -14,12 +14,14 @@ export function SiteContentPage({
   title,
   scope,
   actions,
+  route,
   permission = "sites.manage",
   children,
 }: {
   title: string;
   scope?: Scope;
   actions?: ReactNode;
+  route?: string;
   permission?: string;
   children: (siteId: AdminSchemas["SiteId"], currency: string) => ReactNode;
 }) {
@@ -28,8 +30,8 @@ export function SiteContentPage({
   const account = useQuery({ ...accountQuery(session.account), enabled: allowed });
   const reach = usePageScope(scope ?? "site");
   return (
-    <PageBody>
-      <PageHead title={title} actions={actions} scope={scope ? reach : undefined} />
+    // The head's buttons act on the site's content, so they show only to whom the page itself shows.
+    <PageBody route={route} title={title} actions={allowed ? actions : undefined} scope={scope ? reach : undefined}>
       {allowed ? (
         <PageScope.Provider value={scope}>
           <DataState query={account}>{(data) => children(data.site_id, data.balance.balance.currency)}</DataState>

@@ -69,10 +69,15 @@ function Pressable({
     wide && s.wide,
   );
   if (asChild) {
-    return <Slot.Root className={className}>{children}</Slot.Root>;
+    return (
+      <Slot.Root data-button-size={size} className={className}>
+        {children}
+      </Slot.Root>
+    );
   }
   return (
     <button
+      data-button-size={size}
       type={type}
       className={className}
       disabled={pending || disabled}

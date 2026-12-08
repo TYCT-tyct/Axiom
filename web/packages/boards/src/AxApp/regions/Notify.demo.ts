@@ -2,10 +2,11 @@
 /* jscpd:ignore-start */
 import type { Props } from "./Notify.tsx";
 import type en from "./Notify.en.ts";
-export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {},  rows: {notifications0: [{ key: "0", kind: "0", f0: "qnt ",f1: t("m5c5c50127e"),f2: t("mf905cecae0"),f3: "button",f4: "sw2 qsw on",f5: t("mbe3ca95001"),f6: "button",f7: "sw2 qsw on",f8: t("m6c2f20b394") },
-{ key: "1", kind: "0", f0: "qnt ",f1: t("mefb0a3f0fd"),f2: t("mf938889e52"),f3: "button",f4: "sw2 qsw on",f5: t("m05f6c8f16a"),f6: "button",f7: "sw2 qsw on",f8: t("ma55585c4b8") },
-{ key: "2", kind: "0", f0: "qnt ",f1: t("m21b9c2c0f5"),f2: t("m6ebe4c218a"),f3: "button",f4: "sw2 qsw on",f5: t("m96c7d670ac"),f6: "button",f7: "sw2 qsw ",f8: t("m53dfc7462c") },
-{ key: "3", kind: "0", f0: "qnt ",f1: t("m4331923669"),f2: t("m8db33f0cf4"),f3: "button",f4: "sw2 qsw ",f5: t("mbd63e1d068"),f6: "button",f7: "sw2 qsw on",f8: t("m89f980112a") },
-{ key: "4", kind: "0", f0: "qnt tmon",f1: t("m22504c61e2"),f2: t("m48894e6fbd"),f3: "button",f4: "sw2 qsw on",f5: t("m77f2f043e3"),f6: "button",f7: "sw2 qsw ",f8: t("mdab03fef49") },
-{ key: "5", kind: "0", f0: "qnt ",f1: t("m1c9b5c1f34"),f2: t("md972ccb2cd"),f3: "button",f4: "sw2 qsw on",f5: t("md5ddf0326f"),f6: "button",f7: "sw2 qsw ",f8: t("mbb747c8c9d") }]} });
+export const demo = (t: (key: keyof typeof en) => string): Props => ({ t, values: {},  rows: {notifications0: [{ key: "0", kind: "0", f0: "qnt ",f1: t("m8fce3e14c3"),f2: t("m14550e3180"),f3: "button",f4: "sw2 qsw on",f5: t("m588b4b2246"),f6: "button",f7: "sw2 qsw on",f8: t("m1a64478063") },
+{ key: "1", kind: "0", f0: "qnt ",f1: t("mc7e8236e6f"),f2: t("m6aa184e738"),f3: "button",f4: "sw2 qsw on",f5: t("mc35d28f029"),f6: "button",f7: "sw2 qsw on",f8: t("m5849c066f9") },
+{ key: "2", kind: "0", f0: "qnt ",f1: t("m1958fd6028"),f2: t("m139522e841"),f3: "button",f4: "sw2 qsw on",f5: t("m7070d867c6"),f6: "button",f7: "sw2 qsw ",f8: t("m44ef4d8be6") },
+{ key: "3", kind: "0", f0: "qnt ",f1: t("md63014a8d9"),f2: t("m4077e42b2e"),f3: "button",f4: "sw2 qsw ",f5: t("m1e9de7ab50"),f6: "button",f7: "sw2 qsw on",f8: t("m6561aae5ac") },
+{ key: "4", kind: "0", f0: "qnt ",f1: t("m02a92112c8"),f2: t("mc0ebfd81f0"),f3: "button",f4: "sw2 qsw on",f5: t("mb43f5740fc"),f6: "button",f7: "sw2 qsw ",f8: t("ma32ffd3827") },
+{ key: "5", kind: "0", f0: "qnt ",f1: t("m859b46dfb5"),f2: t("m3f91551fc4"),f3: "button",f4: "sw2 qsw on",f5: t("m80a86070ce"),f6: "button",f7: "sw2 qsw ",f8: t("mfd5c44b2da") },
+{ key: "6", kind: "0", f0: "qnt ",f1: t("mad47fa96e3"),f2: t("m8db460e49c"),f3: "button",f4: "sw2 qsw on",f5: t("m77204d6da2"),f6: "button",f7: "sw2 qsw ",f8: t("m0c43cd10be") }]} });
 /* jscpd:ignore-end */
