@@ -209,6 +209,20 @@ test("the theme chosen on a phone is the one the wide shell shows once the windo
   await expect(page.getByRole("radio", { name: "跟随系统" })).toBeHidden();
 });
 
+// The search's code loads when it is first opened, so the shortcut is the shell's: the first press is not lost.
+test("⌘K opens the search at the first press, and finding a page there goes to it", async ({ page }) => {
+  await openConsole(page, built);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/console/");
+  await expect(page.getByRole("heading", { level: 1, name: "概览" })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("dialog", { name: "搜索" });
+  await search.getByRole("combobox").fill("用量");
+  await page.keyboard.press("Enter");
+  await expect(search).toHaveCount(0);
+  await expect(page).toHaveURL(/\/console\/usage$/);
+});
+
 test("a key's secret, shown once, stays while the window crosses from the phone board to the wide one", async ({
   page,
 }) => {

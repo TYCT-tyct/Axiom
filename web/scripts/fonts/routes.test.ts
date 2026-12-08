@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { exported, names, routeLiterals } from "./routes.ts";
@@ -6,6 +7,7 @@ import { faceTexts, readManifest } from "./text.ts";
 // faceTexts traces a whole app's imports and messages: seconds of work that grow with the code, not a wait on anything.
 // A shared CI machine under load took longer than vitest's 5 s default for each of these (train 44817932330-1).
 const tracing = { timeout: 60_000 };
+const web = join(import.meta.dirname, "..", "..");
 
 describe("names", () => {
   it.each([
@@ -47,6 +49,11 @@ describe("routeLiterals", () => {
     // The rules editor is exported from @axiom/app, which the shell imports for other names.
     expect(pages.get("console/pages/routing-presets")?.literals.has("presetRules.sort")).toBe(true);
     expect(pages.get("console/auth/sign-in")?.literals.has("presetRules.sort")).toBe(false);
+  });
+
+  it("counts the language catalogs the entry loads as it starts as the shell, not as pages", () => {
+    expect([...pages.keys()].filter((page) => page.startsWith("console/locales/"))).toEqual([]);
+    expect(pages.get("console/pages/redeem")?.files.has(join(web, "console/src/locales/core-en.ts"))).toBe(true);
   });
 
   it("gives every page the shell's keys", () => {

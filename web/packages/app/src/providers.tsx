@@ -13,8 +13,8 @@ import {
   type WithRequired,
 } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { RecoveryCodesHost } from "./recovery-codes";
 import { AuthProvider, currentSession, endUnauthenticated, sessionBinding } from "./session";
-import { RecoveryCodesHost } from "./totp-dialogs";
 
 // A call refused for want of a session means the session that made it has ended (it timed out, or another device ended
 // it): whatever the page was doing, it goes to the sign-in page and returns here after. The browser's session is shared

@@ -56,6 +56,7 @@
 | 每个页面有自己的标题；替换整个页面的状态也保留一个一级标题；跳转后焦点移到页面，读屏软件会读出新页面 | `PageHeader` 和整页的状态设置标题，加载中给的是“正在加载”的一级标题（视觉隐藏，见下一行），路由的 `onResolved` 调 `focusPage`；端到端测试检查 |
 | 每个数据视图都有加载中、空、出错、没有权限四种状态 | 用 `DataState`；出错时显示请求 ID和时间；要找的东西不存在（404）时说明它找不到、给回首页的链接，不让人重试；整页的视图（详情页）传 `page`，加载中、空、失败时页面都有一个一级标题，失败时还有标签页标题；加载中的标题视觉隐藏，和骨架的状态分开（`states.tsx`）；`isTransient` 判定的暂时性失败（没有收到响应、服务端错误 5xx）自动重试两次，被拒绝（4xx）和响应读不出来不重试。端到端测试覆盖没有权限、服务端错误、断网和连接无响应，以及持有会话、页面代码块和页面数据时标题仍在 |
 | 每个请求都会结束 | `@axiom/api` 的客户端给每个请求设 10 秒超时（含读响应体），并接上调用方的 signal；查询把 TanStack Query 的 signal 传下去，没人再看的查询会取消请求。已知更慢的调用用 `fetchWithin` 给自己的超时：后台的端点测试是 75 秒，长过服务端给它的一分钟，否则每次慢测试都拿不到结果、只能重发 |
+| 控制台和后台的首屏只带用得上的部分：当前语言的文案（另一种语言在切换时才加载，加载失败时刷新一次）、窗口需要的那一种控制台外壳（宽或手机，窗口跨过 820px 时才加载另一种，加载期间仍显示原来的）、第一次打开才加载的搜索面板和恢复码对话框；要用的那一种与首屏页同时开始加载，不等 React 渲染 | `startLazyApp`（`packages/ui/src/start.tsx`）、`chooseLanguage`（`i18n.ts`）、`console/src/shell-board.ts`、`@axiom/ui/command-palette`、`packages/app/src/recovery-codes.tsx`；体积见 `scripts/budget.ts`，单元测试 `i18n-lazy.test.ts`、`shell-board.test.tsx` |
 | 切换页面不出现空白 | 两个应用的路由都从 `routerDefaults` 开始：保留当前页面，等待超过 150 毫秒时只在内容区显示骨架；骨架也是整页状态，带着一个一级标题，端到端场景等的是页面自己的标题而不是加载中的那个（`e2e/page-heading.ts`） |
 | 部署后旧页面加载不到新的代码块时自动刷新一次；滚动发布保留了旧构建的带哈希文件时通常不触发，回滚到没有保留的构建仍靠它 | 路由的 `lazyRouteComponent`：只在打开页面时刷新，悬停或聚焦链接引起的预加载失败不刷新；同一个代码块在本标签页只刷新一次，再失败就显示 `PageFailedState`；会话存储不可用时不刷新，直接显示。保留旧文件的机制在 [platform 的「前端文件」](../internal/platform/README.md#前端文件)，端到端测试覆盖刷新 |
 | 数字和时间按页面语言格式化，时间按查看者的时区显示并注明时区；按 UTC 定义的月份在控件旁写明 UTC | `packages/ui/src/format.ts` 的 `useFormat`、`MonthField` |
@@ -67,7 +68,7 @@
 | 退出登录失败要说清：没有退出、原因、可以重试 | `packages/app/src/parts.tsx` 的 `SignOutError`，侧栏和第二步页都用；端到端测试覆盖 |
 | 失败只按契约的错误码翻译，服务端的英文 `message` 不给用户看；每个错误码都有译文 | `packages/ui/src/locales/zh.ts` 的 `satisfies Record<ErrorCode, string>`：契约加一个码，不写译文就编译不过 |
 | 金额是精确的整数文本，显示和输入都不经过浮点数 | `useFormat().money`、`parseMoney`、`moneyInput`；单元测试含 int64 的上下界 |
-| 只显示一次的内容（key 明文、恢复码）放在不能用 Esc 或点背景关掉的对话框里，用户确认后才关；生成恢复码的请求还没回来时，发起请求的对话框也不能关；确认时读新会话失败，恢复码仍留在屏幕上并说明原因，可以重试 | `Dialog` 的 `dismissible`、`packages/app/src/totp-dialogs.tsx`；端到端测试覆盖 |
+| 只显示一次的内容（key 明文、恢复码）放在不能用 Esc 或点背景关掉的对话框里，用户确认后才关；生成恢复码的请求还没回来时，发起请求的对话框也不能关；确认时读新会话失败，恢复码仍留在屏幕上并说明原因，可以重试 | `Dialog` 的 `dismissible`、`packages/app/src/recovery-codes-dialog.tsx`；端到端测试覆盖 |
 | 两步验证的二维码在本地用 `qrcode-generator` 画成 SVG 的 `<path>`，不拼 HTML 字符串，也不把密钥交给外部服务 | `packages/app/src/qr.tsx` |
 | 验收门槛的无障碍和不破版：控制台和后台的每个页面、每个对话框在深浅色、中英文下没有 WCAG 2.2 AA 的违规，用最坏数据在 360 到 2560px 宽下页面不出现横向滚动，列标题不换行，侧栏铺满长页面，表格行内的按钮和链接不跑出表格自己的滚动框 | `e2e/gate.spec.ts`（axe-core 与溢出检查），页面列表在 `e2e/console-scenes.ts` 和 `e2e/admin-scenes.ts` |
 | 站点的品牌色自动配出深浅两套强调色和主按钮，对比度不低于 4.5:1，主按钮与页面、面板、对话框任一底色对比不到 3:1 时加边线（`--btn-line`）；不是 `#rrggbb` 的写法被拒绝。后台的系统设置没有这一项，颜色经 `PUT /api/admin/v1/sites/{site_id}/brand` 设置，控制台从 `GET /api/console/v1/site` 的 `brand_color` 取用；没有时用默认配色 | `packages/ui/src/brand.ts` 的 `brandStyle`，由 `AppShell` 和 `AuthFrame` 通过 `useBrandStyle` 写到文档根元素，页面外的恢复码对话框也继承；单元测试 `brand.test.ts`（极端色与色彩网格）；`e2e/gate.spec.ts` 对 5 种极端品牌色做 axe 对比度检查，`e2e/shots.spec.ts` 截图 |

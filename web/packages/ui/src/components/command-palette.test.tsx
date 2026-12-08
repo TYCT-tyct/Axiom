@@ -2,7 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
-import { CommandPalette, type PaletteSection } from "./command-palette";
+import { CommandPalette } from "./command-palette";
+import type { PaletteSection } from "./palette-sources";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

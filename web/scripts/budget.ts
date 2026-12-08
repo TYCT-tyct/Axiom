@@ -13,7 +13,10 @@ import { type FontFile, type FontManifest, fontBudget } from "./font-budget.ts";
 import { foreignReferences, unhashed } from "./output.ts";
 
 const kB = 1000;
-// firstPage names the lazily loaded page the entry address opens (its manifest key): the first screen loads it too.
+// startup names the lazily loaded parts the entry asks for as it starts, which the first screen loads too: the page the
+// entry address opens, one language's messages and, in the console, one form of the shell. Each is a manifest key or,
+// for a chunk the bundler cuts from a shared module (packages/ui's messages), the chunk's name. Of two alternatives the
+// larger is named: Chinese over English, the wide shell over the phone one.
 // deferred caps what the first screen loads later, all together (port design §8.3). The site's is sized for every
 // effect the final home boards carry (sea, entrance, whale, Clawd, the sea's moments and terminal), which together
 // measured about 156 kB; the rest is headroom for the boards' remaining effects, not for unrelated code.
@@ -28,7 +31,7 @@ const kB = 1000;
 type Apart = { what: string; entries: string[]; budget: number };
 const budgets: Record<
   string,
-  { firstScreen: number; perPage?: number; firstPage?: string; deferred?: number; routes?: string[]; apart?: Apart }
+  { firstScreen: number; perPage?: number; startup?: string[]; deferred?: number; routes?: string[]; apart?: Apart }
 > = {
   site: {
     firstScreen: 150 * kB,
@@ -45,8 +48,17 @@ const budgets: Record<
       budget: 150 * kB,
     },
   },
-  console: { firstScreen: 200 * kB, perPage: 50 * kB, firstPage: "src/pages/overview.tsx" },
-  admin: { firstScreen: 200 * kB, perPage: 50 * kB, firstPage: "src/pages/home.tsx" },
+  console: {
+    firstScreen: 200 * kB,
+    perPage: 50 * kB,
+    startup: [
+      "src/pages/overview.tsx",
+      "src/locales/core-zh.ts",
+      "zh",
+      "../packages/boards/src/AxApp/regions/Shell.tsx",
+    ],
+  },
+  admin: { firstScreen: 200 * kB, perPage: 50 * kB, startup: ["src/pages/home.tsx", "src/locales/zh/index.ts", "zh"] },
 };
 const fonts: FontManifest = JSON.parse(
   readFileSync(join(import.meta.dirname, "..", "packages/ui/src/css/fonts/fonts.json"), "utf8"),
@@ -54,6 +66,7 @@ const fonts: FontManifest = JSON.parse(
 
 export type Chunk = {
   file: string;
+  name?: string;
   isEntry?: boolean;
   isDynamicEntry?: boolean;
   imports?: string[];
@@ -130,14 +143,20 @@ if (import.meta.main) {
     const size = (paths: Iterable<string>) =>
       [...paths].reduce((total, file) => total + brotliSize(join(dist, file)), 0);
 
+    const named = new Set(budget.startup);
+    const startup = new Set(
+      Object.keys(manifest).filter((key) => named.has(key) || named.has(manifest[key]?.name ?? "")),
+    );
     const firstScreen = new Set<string>();
     for (const [key, chunk] of Object.entries(manifest)) {
-      if (chunk.isEntry || key === budget.firstPage) {
+      if (chunk.isEntry || startup.has(key)) {
         closure(manifest, key, firstScreen);
       }
     }
-    if (budget.firstPage && !manifest[budget.firstPage]) {
-      failures.push(`${app}: the first page ${budget.firstPage} is not in the build; update its name`);
+    for (const part of budget.startup ?? []) {
+      if (!startup.has(part) && ![...startup].some((key) => manifest[key]?.name === part)) {
+        failures.push(`${app}: the start-up part ${part} is not in the build; update its name`);
+      }
     }
     // A file both the manifest and the entry page name counts once.
     measure(
@@ -171,7 +190,7 @@ if (import.meta.main) {
 
     if (budget.perPage) {
       for (const [key, chunk] of Object.entries(manifest)) {
-        if (chunk.isDynamicEntry && key !== budget.firstPage) {
+        if (chunk.isDynamicEntry && !startup.has(key)) {
           const added = [...closure(manifest, key)].filter((page) => !firstScreen.has(page));
           measure(`${app}: page ${chunk.file.replace(/^assets\//, "")}`, size(files(added)), budget.perPage);
         }

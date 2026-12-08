@@ -1,4 +1,5 @@
-import { CommandPalette, paletteText } from "@axiom/ui";
+import { paletteText } from "@axiom/ui";
+import { CommandPalette } from "@axiom/ui/command-palette";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePaletteSections } from "./palette";
@@ -29,7 +30,6 @@ export default function PaletteHost({
       sections={sections}
       text={paletteText(t)}
       onQuery={setQuery}
-      hotkey={false}
     />
   );
 }

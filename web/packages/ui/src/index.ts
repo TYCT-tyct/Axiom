@@ -30,15 +30,6 @@ export { BarChart, ChartLegend, LineChart, SeriesHeads } from "./components/char
 export { ChipField } from "./components/chip-field";
 export { CodeBlock } from "./components/code-block";
 export {
-  appearanceActions,
-  CommandPalette,
-  type PaletteItem,
-  type PaletteSection,
-  paletteText,
-  usePaletteHotkey,
-  useRecentPages,
-} from "./components/command-palette";
-export {
   CompareGrid,
   type CompareRow,
   CompareSets,
@@ -121,6 +112,14 @@ export { PageFrame } from "./components/page-frame";
 export { PageHead } from "./components/page-head";
 export { type PageTab, PageTabs } from "./components/page-tabs";
 export { usePageTitle } from "./components/page-title";
+export {
+  appearanceActions,
+  type PaletteItem,
+  type PaletteSection,
+  paletteText,
+  usePaletteState,
+  useRecentPages,
+} from "./components/palette-sources";
 export { Panel } from "./components/panel";
 export { Popover } from "./components/popover";
 export { Globe, LookIcon, SeaIcon, strokeFor24 } from "./components/pref-icons";
@@ -192,6 +191,6 @@ export {
 } from "./preferences";
 export { usePresence } from "./presence";
 export { type NavCounts, type NavPlace, navGroups, navPath, navPlace } from "./site-nav";
-export { startApp } from "./start";
+export { startApp, startLazyApp } from "./start";
 export { readStored, writeStored } from "./storage";
 export { useUrlParams, useUrlSelection } from "./url-state";
