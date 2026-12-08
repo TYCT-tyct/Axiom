@@ -170,11 +170,11 @@ async function regionMenus(page: Page, reference: Page, name: string, suffix: st
   }
 }
 
-// What the demo's regions (Shell and Overview, demo/regions.tsx) leave out, hidden on the reference. Only theirs: another
-// region of the same board, such as the admin's shell, roots at the same elements and leaves out other things.
-function omitted(board: string) {
+// What the named regions of a board leave out, hidden on the reference. Only theirs: another region of the same board,
+// such as the admin's shell, roots at the same elements and leaves out other things.
+function omitted(board: string, names: string[]) {
   return regions
-    .filter((region) => region.board === board && ["Shell", "Overview"].includes(region.name))
+    .filter((region) => region.board === board && names.includes(region.name))
     .flatMap((region) =>
       region.roots.flatMap((root) =>
         (region.omit ?? []).map((selector) => `${root} ${selector}{display:none!important}`),
@@ -317,16 +317,43 @@ async function moveFrameOverlays(page: Page) {
 }
 
 async function checkPage(page: Page, reference: Page, region: Region, key: string, info: TestInfo) {
-  const shell = regions.find((entry) => entry.board === region.board && entry.name === "Shell");
-  await reference.addStyleTag({
-    content: (shell?.omit ?? []).map((selector) => `${selector}{display:none!important}`).join("\n"),
-  });
+  // The region and the shell it is drawn in leave out what their manifests omit (a card the page composes itself).
+  await reference.addStyleTag({ content: omitted(region.board, ["Shell", region.name]) });
   // A named slot holds the page's own content (the bill's tabs are the console's), which the page's own scenes compare;
-  // the proof is of the region around it, so a slot drawn on both sides is left out of both.
+  // the proof is of the region around it, so a slot drawn on both sides is left out of both. The demo fills a slot with
+  // the drawing's words only, but what is around a slot follows its content: its size (the preferences' segmented
+  // controls are taller than their words) and the rules that look into it (a row holding only a switch lies flat on a
+  // phone). So the page's slot takes the board's content, without its inline styles (the CSP forbids them), in the
+  // board's box. The board draws every page at once, so a slot is taken within the region's roots.
   const slots: Ruling[] = [];
-  for (const [name, selector] of Object.entries(region.slots ?? {})) {
+  for (const [name, slot] of Object.entries(region.slots ?? {})) {
     if (name === "children") continue;
-    if ((await reference.locator(selector).count()) && (await page.locator(selector).count())) {
+    const selector = `:is(${region.roots.join(",")}) :is(${slot})`;
+    const drawn = await reference.locator(selector).evaluateAll((elements) =>
+      elements.map((element) => {
+        const { width, height } = element.getBoundingClientRect();
+        const copy = element.cloneNode(true) as Element;
+        for (const styled of copy.querySelectorAll("[style]")) styled.removeAttribute("style");
+        return { width, height, html: copy.innerHTML };
+      }),
+    );
+    if (drawn.length && (await page.locator(selector).count())) {
+      await page.locator(selector).evaluateAll((elements, drawn) => {
+        for (const [i, { width, height, html }] of drawn.entries()) {
+          const element = elements[i] as HTMLElement | undefined;
+          if (!element) continue;
+          const content = document.createElement("template");
+          content.innerHTML = html;
+          element.replaceChildren(content.content);
+          Object.assign(element.style, {
+            boxSizing: "border-box",
+            flex: "none",
+            width: `${width}px`,
+            height: `${height}px`,
+            overflow: "hidden",
+          });
+        }
+      }, drawn);
       slots.push({
         scene: key,
         basis: `the ${name} slot is the page's content`,
@@ -459,9 +486,10 @@ for (const board of cases)
           await Promise.all([boardObserversReady(page), boardObserversReady(reference.page)]);
           await page.clock.runFor(5000);
           await reference.page.clock.runFor(5000);
-          // A region leaves out what its manifest omits, so its reference is the board without those parts, as in
-          // regions.test.ts. A style rather than removal, since the board re-renders on every interaction.
-          if (board.region) await reference.page.addStyleTag({ content: omitted(board.name) });
+          // A region leaves out what its manifest omits, so its reference is the board without those parts of the demo's
+          // regions (demo/regions.tsx), as in regions.test.ts. A style rather than removal, since the board re-renders on
+          // every interaction.
+          if (board.region) await reference.page.addStyleTag({ content: omitted(board.name, ["Shell", "Overview"]) });
           const scene = rulings.filter((ruling) => ruling.scene === `converted-${board.name}`);
           if (board.canvas) {
             expect(await page.locator("canvas").count()).toBe(await reference.page.locator("canvas").count());
