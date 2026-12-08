@@ -20,6 +20,9 @@ const parseMoneyNano = (text: string) => {
   return BigInt(whole) * 1_000_000_000n + BigInt(frac.padEnd(9, "0").slice(0, 9));
 };
 
+// Each row is written to the cent (format.ts money), so the rows may miss the total by up to half a cent each.
+const centsOff = (a: bigint, b: bigint) => (a > b ? a - b : b - a);
+
 test.describe("usage", () => {
   test("blocks submission and explains limits when the range exceeds API bounds", async ({ page }) => {
     const errors = collectErrors(page);
@@ -97,9 +100,7 @@ test.describe("usage", () => {
       }
       const footSpend = parseMoneyNano((await footer.nth(1).textContent()) ?? "");
       const footReqs = parseIntCell((await footer.nth(3).textContent()) ?? "");
-      // Each row is written to the cent (format.ts money), so the rows may miss the total by up to half a cent each.
-      const off = sumSpend > footSpend ? sumSpend - footSpend : footSpend - sumSpend;
-      expect(off).toBeLessThanOrEqual(BigInt(count) * 5_000_000n);
+      expect(centsOff(sumSpend, footSpend)).toBeLessThanOrEqual(BigInt(count) * 5_000_000n);
       expect(sumReqs).toBe(footReqs);
       if (expectedTotalReqs === 0n) {
         expectedTotalSpend = footSpend;
