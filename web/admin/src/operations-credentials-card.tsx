@@ -2,25 +2,14 @@ import { type AdminSchemas, ApiError } from "@axiom/api";
 import { LoadMore } from "@axiom/app";
 import { ActionButton, Card, Cluster, DataState, EmptyState, Table, Tag, Td, Text, useFormat } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  CreateCredentialDialog,
-  CredentialSecretDialog,
-  type RevealedSecret,
-  RevokeCredentialDialog,
-  RotateCredentialDialog,
-} from "./operations-credential-dialogs";
+import type { Open } from "./operations-credential-open";
 import { operationsCredentialsQuery } from "./operations-queries";
 import { Code, Head, ListTime, SubLine } from "./parts";
 import { SettingsCard } from "./setting-rows";
 
 type Credential = AdminSchemas["OperationsCredential"];
-type Open =
-  | { kind: "create" }
-  | { kind: "rotate" | "revoke"; credential: Credential }
-  | { kind: "secret"; secret: RevealedSecret }
-  | null;
 
 function statusOf(credential: Credential): "active" | "revoked" | "expired" {
   if (credential.revoked_at) {
@@ -28,6 +17,9 @@ function statusOf(credential: Credential): "active" | "revoked" | "expired" {
   }
   return Date.parse(credential.expires_at) <= Date.now() ? "expired" : "active";
 }
+// The dialogs are loaded when one opens: the page is a settings page with many parts, and none of them is wanted before a press.
+const OpenCredentialDialog = lazy(() => import("./operations-credential-open"));
+
 // CredentialsCard is the operations credentials of the agent page: each one's scope and expiry, with rotate and revoke.
 // A secret is shown once, when it is made or rotated, and has no undo.
 export function CredentialsCard() {
@@ -70,27 +62,13 @@ export function CredentialsCard() {
         </DataState>
         <LoadMore list={query} />
       </SettingsCard>
-      <OpenCredentialDialog open={open} setOpen={setOpen} />
+      {open ? (
+        <Suspense fallback={null}>
+          <OpenCredentialDialog open={open} setOpen={setOpen} />
+        </Suspense>
+      ) : null}
     </>
   );
-}
-
-function OpenCredentialDialog({ open, setOpen }: { open: Open; setOpen: (next: Open) => void }) {
-  const close = () => setOpen(null);
-  const reveal = (secret: RevealedSecret) => setOpen({ kind: "secret", secret });
-  if (open?.kind === "create") {
-    return <CreateCredentialDialog onReveal={reveal} onClose={close} />;
-  }
-  if (open?.kind === "rotate") {
-    return <RotateCredentialDialog credential={open.credential} onReveal={reveal} onClose={close} />;
-  }
-  if (open?.kind === "revoke") {
-    return <RevokeCredentialDialog credential={open.credential} onClose={close} />;
-  }
-  if (open?.kind === "secret") {
-    return <CredentialSecretDialog secret={open.secret} onClose={close} />;
-  }
-  return null;
 }
 
 // The board's columns (adPg_s_agent): the name, with a tag when it no longer works, what it may do, where, until when and
@@ -143,7 +121,9 @@ function CredentialRow({ credential, onOpen }: { credential: Credential; onOpen:
         </SubLine>
       </Td>
       <Td from="lg">
-        {credential.permissions.join(join)}
+        {credential.permissions
+          .map((key) => t(`operations.credentials.permission.${key}`, { defaultValue: key }))
+          .join(join)}
         <SubLine>{t("operations.credentials.vendors", { list: credential.proposer_vendors.join(", ") })}</SubLine>
       </Td>
       <Td from="sm">

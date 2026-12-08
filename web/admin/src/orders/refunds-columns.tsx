@@ -2,6 +2,7 @@ import type { AdminSchemas } from "@axiom/api";
 import { CellTitle } from "@axiom/boards/ds";
 import { MoneyText, Text } from "@axiom/ui";
 import type { TFunction } from "i18next";
+import { AccountName } from "../account-name";
 import type { Columns, Format } from "../list-table";
 import { ListTime, ShortId, State, SubLine } from "../parts";
 
@@ -30,7 +31,7 @@ export function refundsColumns(t: TFunction, format: Format): Columns<Refund> {
     {
       key: "account",
       header: t("orders.refund.col.account"),
-      cell: (refund) => <ShortId id={refund.account_id} />,
+      cell: (refund) => <AccountName id={refund.account_id} />,
     },
     {
       key: "amount",

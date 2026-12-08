@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { type ComponentProps, type Key, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AccountName } from "../account-name";
 import { type Columns, ListTable } from "../list-table";
 import { ListTime, ShortId } from "../parts";
 import { cashMovementsQuery, paidBatchesQuery } from "../queries";
@@ -91,6 +92,19 @@ const kinds: Record<Kind, (movement: Movement) => boolean> = {
   "money-out": (movement) => movement.kind !== undefined && movement.kind !== "credit",
 };
 
+// A movement's amount with the way it moved the cash: the ledger's amount is signed, money in has a plus and the good colour;
+// the page writes it to the cent with the exact amount a hover away.
+function Signed({ amount }: { amount: Movement["amount"] }) {
+  if (!amount) return "—";
+  const incoming = !amount.amount.startsWith("-");
+  return (
+    <Text as="span" medium numeric tone={incoming ? "ok" : "default"}>
+      {incoming ? "+" : ""}
+      <MoneyText money={amount} />
+    </Text>
+  );
+}
+
 export function cashColumns(t: TFunction): Columns<Movement> {
   return [
     { key: "id", header: t("orders.cash.col.id"), cell: (movement) => <ShortId id={movement.id} /> },
@@ -104,7 +118,7 @@ export function cashColumns(t: TFunction): Columns<Movement> {
       key: "amount",
       header: t("orders.cash.col.amount"),
       align: "end",
-      cell: (movement) => (movement.amount ? <MoneyText money={movement.amount} /> : "—"),
+      cell: (movement) => <Signed amount={movement.amount} />,
     },
     {
       key: "kind",
@@ -136,7 +150,6 @@ export function CashMovements({ siteId, since, until }: LedgerListProps) {
   const query = useInfiniteQuery(cashMovementsQuery(siteId, useListWindow(since, until)));
   return (
     <LedgerTable<Movement, Kind>
-      description={t("orders.cash.description")}
       label={t("orders.cash.title")}
       unit={t("orders.cash.unit")}
       searchLabel={t("orders.cash.search")}
@@ -178,7 +191,7 @@ export function batchColumns(t: TFunction): Columns<Batch> {
     {
       key: "account",
       header: t("orders.paidBatches.col.account"),
-      cell: (batch) => <ShortId id={batch.account_id} />,
+      cell: (batch) => <AccountName id={batch.account_id} />,
     },
     {
       key: "amount",

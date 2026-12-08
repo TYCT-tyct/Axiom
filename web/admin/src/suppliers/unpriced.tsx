@@ -25,6 +25,7 @@ export function useListed(supplierId: string, enabled: boolean) {
 // The names of models on sale with no endpoint yet because the supplier publishes no price for them (cost_reason
 // unpriced): the projection makes an endpoint only once a base is confirmed (docs/domains/suppliers.md「确认基础价」), so
 // these are where a person starts. A name with an endpoint whose cost is unknown is confirmed from the endpoint's row.
+// With none waiting, and none to come, there is no card.
 export function Unpriced({ detail }: { detail: SupplierView }) {
   const { t } = useTranslation();
   const { names, rows } = useListed(detail.supplier.id, true);
@@ -37,36 +38,43 @@ export function Unpriced({ detail }: { detail: SupplierView }) {
   return (
     <BuiltState query={names} compact>
       {() => (
-        <Card layout="rows" title={t("upstream.basePrice.waiting")} lede={t("upstream.basePrice.waitingLede")}>
-          <RowList
-            label={t("upstream.basePrice.waiting")}
-            empty={t("upstream.basePrice.waitingNone")}
-            items={waiting.map((row) => {
-              const named = nameTarget(row);
-              return {
-                key: `${row.group_id}/${row.upstream_name}`,
-                title: <Code>{row.upstream_name}</Code>,
-                sub: t("upstream.basePrice.waitingSub", { model: row.model_slug ?? "—", group: group(row.group_id) }),
-                end: named ? (
-                  <ActionButton
-                    size="sm"
-                    aria-label={t("upstream.basePrice.openFor", {
-                      name: row.upstream_name,
+        <>
+          {waiting.length === 0 && !names.hasNextPage ? null : (
+            <Card layout="rows" title={t("upstream.basePrice.waiting")} lede={t("upstream.basePrice.waitingLede")}>
+              <RowList
+                label={t("upstream.basePrice.waiting")}
+                empty={t("upstream.basePrice.waitingNone")}
+                items={waiting.map((row) => {
+                  const named = nameTarget(row);
+                  return {
+                    key: `${row.group_id}/${row.upstream_name}`,
+                    title: <Code>{row.upstream_name}</Code>,
+                    sub: t("upstream.basePrice.waitingSub", {
+                      model: row.model_slug ?? "—",
                       group: group(row.group_id),
-                    })}
-                    onClick={() => setTarget(named)}
-                  >
-                    {t("upstream.basePrice.open")}
-                  </ActionButton>
-                ) : undefined,
-              };
-            })}
-          />
-          <LoadMore list={names} />
+                    }),
+                    end: named ? (
+                      <ActionButton
+                        size="sm"
+                        aria-label={t("upstream.basePrice.openFor", {
+                          name: row.upstream_name,
+                          group: group(row.group_id),
+                        })}
+                        onClick={() => setTarget(named)}
+                      >
+                        {t("upstream.basePrice.open")}
+                      </ActionButton>
+                    ) : undefined,
+                  };
+                })}
+              />
+              <LoadMore list={names} />
+            </Card>
+          )}
           {target ? (
             <ConfirmBaseDialog supplier={detail.supplier} target={target} onClose={() => setTarget(null)} />
           ) : null}
-        </Card>
+        </>
       )}
     </BuiltState>
   );

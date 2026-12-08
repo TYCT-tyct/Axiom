@@ -58,6 +58,7 @@ export const initial = {
     description: "The admin and the user console have separate sign-ins.",
     submit: "Continue",
     note: "After signing in you also complete two-step verification. After too many wrong tries, this email waits 15 minutes.",
+    emailPlaceholder: "you@axiom.example",
     colophon: "{{name}} admin",
     colophonVersion: "{{name}} admin · version {{version}}",
   },

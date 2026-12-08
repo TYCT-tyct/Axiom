@@ -10,6 +10,9 @@ import { renderInDom } from "./test-dom";
 
 type Order = AdminSchemas["PaymentOrder"];
 
+// The account column names its account only for a session that may read accounts; this one may not.
+vi.mock("@axiom/app", async (original) => (await import("./test-dom")).signedIn(original, []));
+
 beforeEach(() => {
   vi.useFakeTimers();
 });

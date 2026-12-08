@@ -16,6 +16,12 @@
   overflow: hidden;
 }
 
+.compact.wide {
+  display: block;
+  width: auto;
+  margin-right: 0;
+}
+
 .goal {
   height: 6px;
   border-radius: var(--r4);

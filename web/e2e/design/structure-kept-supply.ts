@@ -23,12 +23,6 @@ export const keptSupply: Kept[] = [
   ),
   ...excuse(
     models,
-    "kept",
-    "Unpriced opens the existing confirmSupplierBasePrices workflow for names the upstream has not priced.",
-    "多出小节标题「等你确认底价」",
-  ),
-  ...excuse(
-    models,
     "api-missing",
     "SupplierModelPile has no ignored state and no operation to review an upstream list change.",
     "缺少选项「忽略 #」",

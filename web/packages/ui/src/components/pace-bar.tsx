@@ -8,7 +8,8 @@ const percent = (part: number, whole: number) => (whole > 0 ? Math.max(0, Math.m
 // PaceBar is how much of a limit is used (the admin's adPace): a thin bar in the data colour that turns to the warning
 // colour at the limit, or earlier when warn says so. Given where the use should be by now (a month's target spread over
 // its days), it is the admin's goal bar instead, a full-width bar with a vertical mark at that point, whose tip says
-// what the mark means. width sets the compact bar's length (110px by default, the board's).
+// what the mark means. width sets the compact bar's length (110px by default, the board's), or "fill" for one as long as
+// the space it sits in.
 export function PaceBar({
   label,
   value,
@@ -22,7 +23,7 @@ export function PaceBar({
   value: number;
   max: number;
   warn?: boolean;
-  width?: number;
+  width?: number | "fill";
   expected?: number;
   expectedLabel?: string;
 }) {
@@ -35,8 +36,8 @@ export function PaceBar({
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={Math.min(value, max)}
-      className={classes(s.root, goal ? s.goal : s.compact)}
-      style={(width ? { "--p": p, "--w": `${width}px` } : { "--p": p }) as Vars}
+      className={classes(s.root, goal ? s.goal : s.compact, width === "fill" && s.wide)}
+      style={(typeof width === "number" ? { "--p": p, "--w": `${width}px` } : { "--p": p }) as Vars}
     >
       <i className={classes(s.fill, warn && s.warn)} />
     </span>

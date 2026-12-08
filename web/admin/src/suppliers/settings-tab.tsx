@@ -57,10 +57,12 @@ export default function SettingsTab({ detail }: { detail: SupplierView }) {
         </SettingRow>
       </AdminCard>
       <AdminCard id="supplier-models" title={t("upstream.detail.tabs.models")}>
-        <SettingRow title={t("upstream.settings.mapping")}>
-          <Link to="/suppliers/$supplierId" params={{ supplierId: supplier.id }} search={{ tab: "models" }}>
-            {t("upstream.names.title")}
-          </Link>
+        <SettingRow title={t("upstream.settings.mapping")} detail={t("upstream.settings.mappingNote")}>
+          <ActionButton size="sm" asChild>
+            <Link to="/suppliers/$supplierId" params={{ supplierId: supplier.id }} search={{ tab: "models" }}>
+              {t("upstream.settings.mappingOpen")}
+            </Link>
+          </ActionButton>
         </SettingRow>
       </AdminCard>
       <Money detail={detail} button={button} />

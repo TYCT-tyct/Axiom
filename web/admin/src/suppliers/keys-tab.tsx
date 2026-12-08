@@ -10,28 +10,13 @@ import { useEveryPage } from "../every-page";
 import { useLines } from "../lines";
 import { PurgeDialog, TestAllDialog } from "./credential-dialogs";
 import { CredentialDrawer } from "./credential-drawer";
-import { CredentialTable, standingOf, useSuppliers } from "./credentials";
+import { CredentialTable, matching, standingOf, useSuppliers } from "./credentials";
 import { BuiltState, ModeFilter, type ModeFilters, stepsOf } from "./parts";
 import { credentialsListQuery } from "./queries";
-import { credentialName, keylessLine, type Mode, modeOf } from "./upstream";
+import { keylessLine, type Mode, modeOf } from "./upstream";
 
 type Credential = AdminSchemas["SupplierCredential"];
 type Supplier = AdminSchemas["Supplier"];
-
-// The rows that hold what was typed in a key's name, its channel or its line, ignoring case.
-function matching(
-  rows: readonly Credential[],
-  typed: string,
-  suppliers: ReadonlyMap<string, Supplier>,
-  lineOf: (row: Credential) => string,
-) {
-  const q = typed.trim().toLowerCase();
-  return rows.filter((row) =>
-    [credentialName(row), suppliers.get(row.supplier_id ?? "")?.name ?? "", lineOf(row)].some((word) =>
-      word.toLowerCase().includes(q),
-    ),
-  );
-}
 
 // 全部 Key (adPg_upkeys): every credential of every supplier, found by name, channel or line and narrowed to a way in,
 // with how full each is now. 全部检测 checks them all; the ones the supplier refused can be erased together. The tab

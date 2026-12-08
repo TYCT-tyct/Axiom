@@ -44,6 +44,9 @@ export default {
   keys: {
     system: "未绑定的 key 都按它",
     unknown: "节点没有给出",
+    none: "没有",
+    count_one: "{{keys}} 个 key",
+    count_other: "{{keys}} 个 key",
   },
   disable: "停用",
   newPreset: "新建预设",

@@ -5,7 +5,7 @@ export default {
   anyAuthor: "全部作者",
   more: "更多条件",
   rowsUnit: "条",
-  search: "搜索模型标识",
+  search: "搜索模型标识开头",
   col: {
     context: "上下文",
     abilities: "能力",

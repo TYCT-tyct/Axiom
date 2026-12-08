@@ -31,3 +31,13 @@ it("links a cash movement to the order it came from, and a movement with none to
   expect(cell(columns, "order", { order_id: "ord_1" })).toContain('href="/orders?selected=ord_1"');
   expect(cell(columns, "order", {})).not.toContain("href");
 });
+
+// The ledger's cash amount is signed: money in is written with a plus in the good colour, money out as it comes.
+it.each([
+  ["2000000000000", ">+<span>$2,000.00</span>", true],
+  ["-500000000000", "><span>-$500.00</span>", false],
+])("writes a cash amount of %s as %s, in the good colour: %s", (amount, written, good) => {
+  const html = cell(cashColumns(t) as never, "amount", { amount: { amount, currency: "USD" } });
+  expect(html).toContain(written);
+  expect(html.includes("ok")).toBe(good);
+});
