@@ -92,11 +92,6 @@ const roles: Ruling[] = [
 const plans: Ruling[] = [
   rule(
     "admin subscription-plans",
-    "a plan's on-sale state is changed in its edit dialog, which asks for the reason (ChangeDialog); the card shows the state, not a switch that would change it unasked",
-    { board: ".adplan .qch > :last-child", page: "#main .qch > :last-child" },
-  ),
-  rule(
-    "admin subscription-plans",
     "docs/domains/billing.md:50: what a call draws on once a window is used up is the account's billing order, not the plan's, so the card has no 用完之后",
     { board: ".adplan .adfs > div:nth-child(2)" },
     { omitted: true },
