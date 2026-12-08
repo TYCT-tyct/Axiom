@@ -44,7 +44,7 @@ func (a adminAPI) GetAdminActionSettings(ctx context.Context, _ adminapi.GetAdmi
 	if err != nil {
 		return nil, err
 	}
-	return adminapi.GetAdminActionSettings200JSONResponse{ReasonRequired: s.ReasonRequired, ConfirmByName: s.ConfirmByName}, nil
+	return adminapi.GetAdminActionSettings200JSONResponse{ReasonRequired: s.ReasonRequired, ConfirmByName: &s.ConfirmByName}, nil
 }
 
 // SetAdminActionSettings saves both switches (confirm_by_name absent is off); the guard reads the reason switch on every
@@ -55,7 +55,7 @@ func (a adminAPI) SetAdminActionSettings(ctx context.Context, r adminapi.SetAdmi
 		if err := adminsettings.Save(ctx, tx, actor(ctx), s, r.Body.Reason); err != nil {
 			return adminapi.AdminActionSettings{}, err
 		}
-		return adminapi.AdminActionSettings{ReasonRequired: s.ReasonRequired, ConfirmByName: s.ConfirmByName}, nil
+		return adminapi.AdminActionSettings{ReasonRequired: s.ReasonRequired, ConfirmByName: &s.ConfirmByName}, nil
 	})
 	if err != nil {
 		return nil, err

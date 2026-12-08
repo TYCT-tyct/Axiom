@@ -8370,10 +8370,10 @@ components:
     AdminActionSettings:
       type: object
       additionalProperties: false
-      required: [reason_required, confirm_by_name]
+      required: [reason_required]
       properties:
         reason_required: {type: boolean, description: "Whether an admin operation must carry a reason. Off by default."}
-        confirm_by_name: {type: boolean, description: "Whether a removal asks for the target's name typed before it is sent. Off by default."}
+        confirm_by_name: {type: boolean, description: "Whether a removal asks for the target's name typed before it is sent. Off by default; absent on an older node, which a page reads as off."}
     AdminActionSettingsUpdate:
       type: object
       additionalProperties: false

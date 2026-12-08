@@ -4059,8 +4059,8 @@ export interface components {
         AdminActionSettings: {
             /** @description Whether an admin operation must carry a reason. Off by default. */
             reason_required: boolean;
-            /** @description Whether a removal asks for the target's name typed before it is sent. Off by default. */
-            confirm_by_name: boolean;
+            /** @description Whether a removal asks for the target's name typed before it is sent. Off by default; absent on an older node, which a page reads as off. */
+            confirm_by_name?: boolean;
         };
         AdminActionSettingsUpdate: {
             reason_required: boolean;

@@ -104,6 +104,11 @@ function savedOf({ system, settings, brand, actions }: RowsProps): Record<Key, S
   };
 }
 
+const actionSettingsOf = (values: Partial<Record<Key, SettingValue>>) => ({
+  reason_required: values["site.reasonRequired"] === true,
+  confirm_by_name: values["site.confirmByName"] === true,
+});
+
 function useSiteDrafts(props: RowsProps) {
   const { t } = useTranslation();
   const { siteId, settings } = props;
@@ -127,11 +132,7 @@ function useSiteDrafts(props: RowsProps) {
         const sent = await unwrapChange(
           adminApi.PUT("/api/admin/v1/settings/admin-actions", {
             params: { header: { "Idempotency-Key": key } },
-            body: {
-              reason_required: values["site.reasonRequired"] === true,
-              confirm_by_name: values["site.confirmByName"] === true,
-              reason,
-            },
+            body: { ...actionSettingsOf(values), reason },
           }),
         );
         await readSession();
