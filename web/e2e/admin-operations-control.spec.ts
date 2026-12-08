@@ -126,7 +126,7 @@ test.describe("operations limits and emergency stop", () => {
       .getByRole("button", { name: zhText("change.close") })
       .last()
       .click();
-    await expect(page.getByText(/单笔 US\$75\.00/)).toBeVisible();
+    await expect(page.getByText(/单笔 \$75\.00/)).toBeVisible();
 
     // Edit the execution limits and the price envelope in their rows: one submit sends both, each by its operation.
     await unfold(page);

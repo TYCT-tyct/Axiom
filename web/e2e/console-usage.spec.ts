@@ -97,7 +97,9 @@ test.describe("usage", () => {
       }
       const footSpend = parseMoneyNano((await footer.nth(1).textContent()) ?? "");
       const footReqs = parseIntCell((await footer.nth(3).textContent()) ?? "");
-      expect(sumSpend).toBe(footSpend);
+      // Each row is written to the cent (format.ts money), so the rows may miss the total by up to half a cent each.
+      const off = sumSpend > footSpend ? sumSpend - footSpend : footSpend - sumSpend;
+      expect(off).toBeLessThanOrEqual(BigInt(count) * 5_000_000n);
       expect(sumReqs).toBe(footReqs);
       if (expectedTotalReqs === 0n) {
         expectedTotalSpend = footSpend;
