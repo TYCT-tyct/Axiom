@@ -3295,7 +3295,7 @@ class Component extends DCLogic {
   adChange = (o) => {
     if (this.adRoleN() !== 0 && !(this.adRoleN() === 2 && o.perm === 'cs')) return this.say(this.adRoleN() === 1 ? '只读角色不能修改' : '你的角色不能做这个操作', { kind: 'bad' });
     const sub = this.props.submission || '正常', E = this.adE, flash = this.ad.panel ? this.ad.panel.slice(this.ad.panel.indexOf(':') + 1) : this.ad.lastRow;
-    const set = this.ad.saved.site, named = set.confirmName ? o.confirm : null;
+    const set = this.ad.saved.site, named = o.confirm || (set.confirmName ? o.confirmName : null);
     const fields = [], risk = set.reason ? this.adRiskOf(o) || 'any' : null, why = (s) => this.adWhy(o, s);
     fields.push({ id: '_sc', t: 'html', html: (s) => (s.sc === 'unknown' ? '<div class="fxfail adwarnb" role="alert"><svg viewBox="0 0 20 20" aria-hidden="true">' + this.fxIcon.bad + '</svg><div><b>不确定有没有提交成功</b><span>服务没有回应。先查一下结果：如果已经生效，不会再执行第二次。</span><span class="fxrid">请求 ID <code>' + this.stRid() + '</code><button type="button" data-a="frid">复制</button></span><span class="adwa"><button type="button" class="btn sec sm" data-a="replay">查询结果</button></span></div></div>'
       : s.sc === 'conflict' ? '<div class="fxfail adwarnb" role="alert"><svg viewBox="0 0 20 20" aria-hidden="true">' + this.fxIcon.bad + '</svg><div><b>这条记录刚被别人改过</b><span>陈雨桐在 1 分钟前改了它。为了不覆盖对方的修改，这次没有提交。</span><span class="adwa"><button type="button" class="btn sec sm" data-a="reload">载入最新的再改</button></span></div></div>' : '') +
@@ -3651,7 +3651,7 @@ class Component extends DCLogic {
     result: (s) => ({ title: '凭证已建好', sub: '', body: this.adSecretBox('凭证', 'axop_DEMO_NOT_VALID_7F3C9A') }), act: (a, s, b) => { if (a === 'cp') this.adA_copy(b.dataset.v); }, audit: ['新建运营凭证', (s) => s.n, ''],
   }); };
   adA_credRot = (id) => { const c = this.ad.d.creds.find((x) => x.id === id); this.adChange({ title: '轮换凭证：' + c.n, ok: '轮换', init: { h: 2 }, fields: [{ id: 'h', t: 'seg', label: '旧凭证还能用多久', opts: ['马上失效', '1 小时', '6 小时', '24 小时'] }], apply: () => (c.st = '有效'), result: () => ({ title: '新凭证', sub: '', body: this.adSecretBox('凭证', 'axop_DEMO_NOT_VALID_B851C2') }), act: (a, s, b) => { if (a === 'cp') this.adA_copy(b.dataset.v); }, audit: ['轮换运营凭证', c.n, ''] }); };
-  adA_credOff = (id) => { const c = this.ad.d.creds.find((x) => x.id === id); this.adChange({ title: '撤销凭证：' + c.n, ok: '撤销', danger: true, confirm: c.n, warn: '撤销后不能恢复，这个 agent 要用新凭证才能继续工作。', apply: () => (c.st = '已撤销'), toast: '凭证已撤销', audit: ['撤销运营凭证', c.n, '有效 → 已撤销'] }); };
+  adA_credOff = (id) => { const c = this.ad.d.creds.find((x) => x.id === id); this.adChange({ title: '撤销凭证：' + c.n, ok: '撤销', danger: true, confirmName: c.n, warn: '撤销后不能恢复，这个 agent 要用新凭证才能继续工作。', apply: () => (c.st = '已撤销'), toast: '凭证已撤销', audit: ['撤销运营凭证', c.n, '有效 → 已撤销'] }); };
   adA_capEdit = (id) => { const c = this.ad.d.caps[+id], sym = c.cur === 'USD' ? '$' : '¥', n = (v) => v.replace(/,/g, ''), f = (v) => Number(v).toLocaleString('en-US'); this.adChange({
     title: '修改资金上限', sub: c.cat + '，' + c.scope, ok: '保存', init: { single: n(c.single), day: n(c.day), week: n(c.week), obj: n(c.obj), count: String(c.count) },
     fields: [['single', '单笔最多'], ['day', '每天最多'], ['week', '每周最多'], ['obj', '同一个对象每天最多']].map(([k, l]) => ({ id: k, t: 'text', label: l, pre: sym })).concat([{ id: 'count', t: 'text', label: '每天最多几笔' }]),
@@ -3769,7 +3769,7 @@ class Component extends DCLogic {
     warn: pause ? (only.length ? only.join('、') + ' 只有这个账号在跑，暂停后这些模型的请求都会失败。' : '流量会自动转到其他线路，现在占 ' + x.share + '%。') : '',
     apply: () => { x.st = pause ? 'paused' : 'active'; ls.forEach((l) => (l.on = !pause)); if (!pause) ls.forEach((l) => { if (l.ok == null) { l.ok = 99.5; l.ttft = 0.8; } }); if (!pause && x.ok == null) x.ok = 99.5; },
     undo: () => { x.st = pause ? 'active' : 'paused'; ls.forEach((l, i) => (l.on = was[i])); }, toast: x.name + (pause ? ' 已暂停' : ' 已恢复'), audit: ['修改上游账号状态', x.name, pause ? '接流量 → 已暂停' : '已暂停 → 接流量'] }); };
-  adA_supDel = (id) => { const D = this.ad.d, x = this.adSup(id), ls = D.lines.filter((l) => l.sup === id); this.adChange({ title: '移除 ' + x.name, ok: '移除', danger: true, confirm: x.name, warn: '会一起删掉 ' + ls.length + ' 条线路、' + D.ep.filter((e) => ls.some((l) => l.id === e.line)).length + ' 个端点和 ' + D.upk.filter((k) => k.sup === id).length + ' 把上游 Key。这个操作不能撤销。',
+  adA_supDel = (id) => { const D = this.ad.d, x = this.adSup(id), ls = D.lines.filter((l) => l.sup === id); this.adChange({ title: '移除 ' + x.name, ok: '移除', danger: true, confirmName: x.name, warn: '会一起删掉 ' + ls.length + ' 条线路、' + D.ep.filter((e) => ls.some((l) => l.id === e.line)).length + ' 个端点和 ' + D.upk.filter((k) => k.sup === id).length + ' 把上游 Key。这个操作不能撤销。',
     apply: () => { D.ep = D.ep.filter((e) => !ls.some((l) => l.id === e.line)); D.upk = D.upk.filter((k) => k.sup !== id); D.lines = D.lines.filter((l) => l.sup !== id); D.map = D.map.filter((m) => m.sup !== id); D.sup = D.sup.filter((s) => s.id !== id); }, after: () => this.adGo('suppliers', { force: true }), toast: x.name + ' 已移除', audit: ['移除上游账号', x.name, ''] }); };
 
   // ------------------------------------------------------------------ models
@@ -4032,7 +4032,7 @@ class Component extends DCLogic {
     apply: (s) => D.redeem.unshift({ id: 'rc' + (22 + D.redeem.length), n: s.n.trim(), amt: s.amt, count: +s.count, used: 0, exp: s.exp, by: this.adMe().n, st: '有效' }),
     result: (s) => ({ title: '生成了 ' + s.count + ' 个兑换码', sub: '', body: '<div class="adcodes mono">' + ['AX-7K2M-9QPD-DEMO', 'AX-3HXW-B8RT-DEMO', 'AX-N5CV-2JLE-DEMO'].slice(0, Math.min(3, +s.count)).map((c) => '<span>' + c + '</span>').join('') + (+s.count > 3 ? '<span class="mut">还有 ' + (+s.count - 3) + ' 个</span>' : '') + '</div><p class="adnote">完整的列表只能现在下载。之后只能看到用了多少个，看不到码本身。</p>', foot: '<span class="nkfl"></span><button type="button" class="btn sec" data-a="dl">下载全部</button><button type="button" class="btn pri" data-a="done">完成</button>' }),
     act: (a) => { if (a === 'dl') this.say('画板里不会真的下载文件'); }, audit: ['生成兑换码', (s) => s.n, (s) => s.count + ' 个，每个 ¥' + s.amt] }); };
-  adA_redeemOff = (id) => { const r = this.ad.d.redeem.find((x) => x.id === id); this.adChange({ title: '停用兑换码：' + r.n, ok: '停用', danger: true, warn: '还没兑的 ' + (r.count - r.used) + ' 个马上失效。已经兑了的额度不受影响。停用后不能恢复。', confirm: r.n, apply: () => (r.st = '已停用'), toast: r.n + ' 已停用', audit: ['停用兑换码', r.n, '有效 → 已停用'] }); };
+  adA_redeemOff = (id) => { const r = this.ad.d.redeem.find((x) => x.id === id); this.adChange({ title: '停用兑换码：' + r.n, ok: '停用', danger: true, warn: '还没兑的 ' + (r.count - r.used) + ' 个马上失效。已经兑了的额度不受影响。停用后不能恢复。', confirmName: r.n, apply: () => (r.st = '已停用'), toast: r.n + ' 已停用', audit: ['停用兑换码', r.n, '有效 → 已停用'] }); };
 
   // ------------------------------------------------------------------ approvals
   adAgentI = '<span class="adagt" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 3.5v2M5.5 7.5h9a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1zM8 11v.01M12 11v.01"/></svg></span>';
@@ -4374,7 +4374,7 @@ class Component extends DCLogic {
     warn: '只删上游已经不认的这 ' + dead.length + ' 把，能用的和停用的都不动。删除后不能恢复，要用得重新贴。',
     apply: () => { dead.forEach((k) => D.upk.splice(D.upk.indexOf(k), 1)); this.adKeyN(); this.ad.panel = null; }, toast: '删掉了 ' + keep.length + ' 把失效的 Key', audit: ['删除失效的上游账号', keep.length + ' 把', keep.map((k) => k.ref).join('、')] }); };
   adA_upkDel = (id) => { const D = this.ad.d, k = D.upk.find((x) => x.id === id), left = D.upk.filter((x) => x.line === k.line && x.id !== id && !x.bad).length; this.adChange({
-    title: '删除这把 Key', ok: '删除', danger: true, target: '<span class="mono">' + this.adE(k.ref) + '</span>　' + this.adE(this.adSup(k.sup).name), confirm: k.ref.slice(-4),
+    title: '删除这把 Key', ok: '删除', danger: true, target: '<span class="mono">' + this.adE(k.ref) + '</span>　' + this.adE(this.adSup(k.sup).name), confirmName: k.ref.slice(-4),
     warn: left ? '这条线路还有 ' + left + ' 把能用的 Key，请求会继续走它们。删除后不能恢复，要用得重新贴。' : '这是 ' + this.adLnT(k.line) + ' 上最后一把能用的 Key。删除后这条线路接不了请求。',
     apply: () => { D.upk.splice(D.upk.indexOf(k), 1); this.adKeyN(); this.ad.panel = null; }, toast: 'Key 已删除', audit: ['删除上游账号', k.ref, ''] }); };
   // ------------------------------------------------------------------ 主题
@@ -4502,7 +4502,7 @@ class Component extends DCLogic {
     const t = [typeof o.title === 'string' ? o.title : '', o.audit && typeof o.audit[0] === 'string' ? o.audit[0] : ''].join(' ');
     if (/批准/.test(t)) return 'approve';
     if (/额度|退款|充值|价|汇率|订阅|兑换码|商户|资金|余额|套餐|计费|扣费|收款|发放|等级/.test(t)) return 'money';
-    if (o.confirm || o.danger || /删除|移除|撤销|退役|停用|停掉|下架|撤下|紧急停止/.test(t)) return 'gone';
+    if (o.confirm || o.confirmName || o.danger || /删除|移除|撤销|退役|停用|停掉|下架|撤下|紧急停止/.test(t)) return 'gone';
     if (/角色|凭证|密钥|登录|验证器|权限|agent|暂停调用|上限|管理员/.test(t)) return 'access';
     if (/公告|发布|主题|分站|上架|法律|条款/.test(t)) return 'public';
     return null;
@@ -4768,9 +4768,9 @@ class Component extends DCLogic {
     const D = this.ad.d, ids = [...this.adPk('sup')].filter((id) => D.sup.some((x) => x.id === id)), xs = ids.map((id) => this.adSup(id)), names = xs.map((x) => x.name).join('、'); if (!xs.length) return;
     if (op === 'sync') return this.adRun('正在重读 ' + xs.length + ' 个上游账号', () => { xs.forEach((x) => (x.sync = x.sync || []).unshift(['刚刚', '没有变化', ''])); this.adLog('同步上游账号', names, '手动同步', '没有变化'); this.adPk('sup').clear(); this.adPaint(false); this.say('读完了，' + xs.length + ' 个账号都没有新的变化'); });
     if (op === 'test') { const r = this.props.testResult || '通过'; return this.adRun('正在测试 ' + xs.length + ' 个上游账号的端点', () => { this.adLog('测试上游账号', names, '批量测试', r); this.adPk('sup').clear(); this.adPaint(false); this.say(r === '通过' ? xs.length + ' 个账号的端点都通过了' : r === '失败' ? '有端点没有通过：输出明显短于官方接口。到对应账号的「模型」里看' : '上游没有回应，这次测试没有结果，稍后再试', r === '通过' ? null : { kind: 'bad' }); }); }
-    if (op === 'remove') { const gone = (x) => ls.some((l) => l.sup === x.id), ls = D.lines.filter((l) => xs.some((x) => x.id === l.sup));
-      return this.adChange({ title: '移除 ' + xs.length + ' 个上游账号', ok: '移除', danger: true, confirm: '移除 ' + xs.length + ' 个', target: xs.map((x) => this.adE(x.name)).join('、'), diff: [['接流量的线路', ls.filter((l) => l.on).length + ' 条', '0 条']],
-        warn: '移除不能撤销：它们立即退出路由，登录信息和所有 key 的密文都会清除；进行中的调用用手上的 key 结束。在对方站上建的 key 不会被吊销，要到对方站上处理。',
+    if (op === 'remove') { const ls = D.lines.filter((l) => ids.includes(l.sup)), share = xs.filter((x) => x.st === 'active').reduce((s, x) => s + x.share, 0);
+      return this.adChange({ title: '移除 ' + xs.length + ' 个上游账号', ok: '移除', danger: true, confirmName: names, target: xs.map((x) => this.adE(x.name)).join('、'), diff: [['接流量的线路', ls.filter((l) => l.on).length + ' 条', '0 条']],
+        warn: (share ? '它们现在一共占 ' + share + '% 的流量，会换到路由里的其他线路。' : '') + '移除不能撤销：登录信息和所有 key 的密文立即清除，几秒内退出路由；进行中的调用用手上的 key 结束。在对方站上建的 key 不会作废，要到对方站上处理。',
         apply: () => { D.ep = D.ep.filter((e) => !ls.some((l) => l.id === e.line)); D.upk = D.upk.filter((k) => !ids.includes(k.sup)); D.lines = D.lines.filter((l) => !ids.includes(l.sup)); D.map = D.map.filter((m) => !ids.includes(m.sup)); D.sup = D.sup.filter((x) => !ids.includes(x.id)); this.adPk('sup').clear(); },
         toast: xs.length + ' 个上游账号已移除。登录信息和 key 的密文都已清除。', audit: ['移除上游账号', names, ''] }); }
     const act = xs.filter((x) => x.st === 'active'), ls = D.lines.filter((l) => act.some((x) => x.id === l.sup)), was = ls.map((l) => l.on), share = act.reduce((s, x) => s + x.share, 0);

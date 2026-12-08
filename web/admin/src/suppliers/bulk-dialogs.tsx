@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { explainStopped, type Plan, planOf, runPlan } from "../bulk-run";
 import { ChangeDialog } from "../change";
+import { sendRemoval } from "./dialogs";
 import type { useTrafficRead } from "./parts";
 import { type BulkAction, bulkActions, halfOrMore, tallyChecks } from "./upstream";
 
@@ -48,14 +49,7 @@ const sends = {
         body: { reason },
       }),
     ),
-  // Removing is for good (RemoveDialog): the account leaves routing and its login and keys' ciphertext are cleared.
-  remove: (supplier: Supplier, reason: string, key: string) =>
-    unwrapChange(
-      adminApi.POST("/api/admin/v1/suppliers/{supplier_id}/removal", {
-        params: { path: { supplier_id: supplier.id }, header: header(key) },
-        body: { reason },
-      }),
-    ),
+  remove: sendRemoval,
   test: (supplier: Supplier, reason: string, key: string) =>
     unwrapChange(
       adminApi.POST("/api/admin/v1/supplier-credentials/tests", {
@@ -101,7 +95,7 @@ export function BulkDialog({ action, picked, all = false, linesOf, traffic, onDo
   const names = (of: readonly Supplier[]) => of.map((supplier) => supplier.name).join("、");
   const count = targets.length;
   // A removal takes the accounts out of routing as a pause does, and for good: it shows the same lines and traffic, and
-  // asks for the count typed, as a single removal asks for the name.
+  // the names of the accounts it removes are what a platform that asks for names has typed, as a single removal's.
   const removal = action === "remove";
   const pause = action === "pause" || removal ? pauseOf(t, targets, linesOf, traffic) : undefined;
   const said = (plan: Plan<Supplier, unknown>, replayed: boolean) => {
@@ -125,10 +119,20 @@ export function BulkDialog({ action, picked, all = false, linesOf, traffic, onDo
         )
       }
       diff={pause?.diff}
-      warn={removal ? t("upstream.bulk.remove.body") : pause?.warn}
+      warn={
+        removal ? (
+          <>
+            {pause?.warn}
+            <br />
+            {t("upstream.bulk.remove.body")}
+          </>
+        ) : (
+          pause?.warn
+        )
+      }
       action={t(`upstream.bulk.${action}.action`)}
       danger={removal || pause?.risky}
-      confirm={removal ? t("upstream.bulk.remove.confirm", { count }) : undefined}
+      confirmName={removal ? names(targets) : undefined}
       read={() => plan}
       send={(sent, { reason }) => runPlan(sent, idOf, (supplier, key) => send(supplier, reason, key))}
       explain={(error) => explainStopped<Supplier>(t, error, (supplier) => supplier.name, errors.message)}

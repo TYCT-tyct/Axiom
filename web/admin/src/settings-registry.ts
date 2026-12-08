@@ -105,7 +105,6 @@ export const settingsRegistry = {
   "site.confirmByName": {
     page: "site",
     operation: "setAdminActionSettings",
-    plain: true,
     label: "setting.site.confirmByName",
     detail: "setting.site.confirmByNameDetail",
   },

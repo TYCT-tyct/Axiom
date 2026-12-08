@@ -103,6 +103,15 @@ export function StatusDialog({
   );
 }
 
+// One removal request, also sent by the list's 移除 for each picked account (BulkDialog).
+export const sendRemoval = (supplier: Pick<Supplier, "id">, reason: string, key: string) =>
+  unwrapChange(
+    adminApi.POST("/api/admin/v1/suppliers/{supplier_id}/removal", {
+      params: params(supplier.id, key),
+      body: { reason },
+    }),
+  );
+
 // Removing is for good: the supplier leaves routing, its calls in flight finish, its charge records are read to the
 // end and its login is deleted. The keys Axiom made at the supplier stay there for a person to revoke.
 export function RemoveDialog({ supplier, onClose }: { supplier: Supplier; onClose: () => void }) {
@@ -114,16 +123,9 @@ export function RemoveDialog({ supplier, onClose }: { supplier: Supplier; onClos
       intro={<p>{t("suppliers.remove.body")}</p>}
       action={t("suppliers.remove.action")}
       danger
-      confirm={supplier.name}
+      confirmName={supplier.name}
       read={() => null}
-      send={(_, { reason, key }) =>
-        unwrapChange(
-          adminApi.POST("/api/admin/v1/suppliers/{supplier_id}/removal", {
-            params: params(supplier.id, key),
-            body: { reason },
-          }),
-        )
-      }
+      send={(_, { reason, key }) => sendRemoval(supplier, reason, key)}
       done={() => (
         <>
           <Text>{t("suppliers.remove.started")}</Text>

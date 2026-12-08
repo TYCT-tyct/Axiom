@@ -392,7 +392,6 @@ function Picked({
             {t(`upstream.bulk.${action}.button`)}
           </ActionButton>
         ))}
-        {/* Not on the board's bar: removing is the per-account 移除, and picking several to remove asks the same. */}
         <ActionButton variant="dan" size="sm" onClick={() => start("remove")}>
           {t("upstream.bulk.remove.button")}
         </ActionButton>

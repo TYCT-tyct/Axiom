@@ -267,7 +267,7 @@ export function RevokeCredentialDialog({ credential, onClose }: { credential: Cr
       intro={<p>{t("operations.credentials.revokeIntro")}</p>}
       action={t("operations.credentials.revokeAction")}
       danger
-      confirm={credential.name}
+      confirmName={credential.name}
       read={() => ({})}
       send={(_, { reason, key }) =>
         unwrapChange(

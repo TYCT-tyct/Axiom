@@ -9,7 +9,8 @@ import ChannelsTab from "./channels-tab";
 const api = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn(), PUT: vi.fn() }));
 vi.mock("@axiom/api", async (original) => (await import("../test-dom")).withAdminApi(original, api));
 const permissions = vi.hoisted(() => ["suppliers.view", "suppliers.manage"]);
-vi.mock("@axiom/app", (original) => signedIn(original, permissions));
+const session = vi.hoisted((): Record<string, unknown> => ({}));
+vi.mock("@axiom/app", (original) => signedIn(original, permissions, session));
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof import("@tanstack/react-router")>()),
   useNavigate: () => vi.fn(),
@@ -42,6 +43,7 @@ const refusal = (status: number) => ({
 
 afterEach(() => {
   for (const id of Object.keys(now)) delete now[id];
+  delete session.confirm_by_name;
   for (const unmount of mounted.splice(0)) void unmount();
   vi.resetAllMocks();
 });
@@ -140,6 +142,28 @@ it("removes the picked accounts not yet removed, one request each, without a typ
     ["/api/admin/v1/suppliers/{supplier_id}/removal", "north"],
     ["/api/admin/v1/suppliers/{supplier_id}/removal", "harbor"],
   ]);
+  expect(new Set(api.POST.mock.calls.map(([, init]) => init.params.header["Idempotency-Key"])).size).toBe(2);
+  // what moves to other lines is said beside what removing clears
+  expect(form.textContent).toContain("Their requests move to the other lines of their routes.");
+  expect(form.textContent).toContain("Removing cannot be undone");
+});
+
+// On a platform that asks for names, the bulk removal asks for the names of the accounts it removes, not one other.
+it("asks for the removed accounts' names when the platform asks for names", async () => {
+  session.confirm_by_name = true;
+  const container = await page();
+  await tick(container, "North");
+  await press(container, "Remove");
+  const form = dialog();
+  const name = form.querySelector("input[name=confirm]") as HTMLInputElement;
+  await typeInto(form.querySelector("textarea") as HTMLTextAreaElement, "Leaving it");
+  await typeInto(name, "Harbor");
+  await act(async () => form.querySelector<HTMLButtonElement>("button[type=submit]")?.click());
+  expect(api.POST).not.toHaveBeenCalled();
+  api.POST.mockImplementation(() => Promise.resolve(ok({ ...north, status: "removed" })));
+  await typeInto(name, "North");
+  await act(async () => form.querySelector<HTMLButtonElement>("button[type=submit]")?.click());
+  await vi.waitFor(() => expect(api.POST).toHaveBeenCalledTimes(1));
 });
 
 it("undoes a pause only for the accounts it paused, not one another admin had paused by then", async () => {

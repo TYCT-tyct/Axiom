@@ -116,10 +116,10 @@ export default {
   remove: {
     open: "Remove",
     title: "Remove {{name}}",
-    body: "Removing can’t be undone. It leaves routing at once and erases the login and the sealed text of every key; calls in flight end with the key they hold.",
+    body: "Removing can’t be undone. The login and the sealed text of every key are erased at once, and it leaves routing within seconds; calls in flight end with the key they hold.",
     action: "Remove",
     started: "Removed. The login and the sealed keys are erased.",
-    keys: "Axiom never deletes keys at the supplier, including the ones it made (named axiom-…). Revoke them there if you want them gone; the audit entry gives the count.",
+    keys: "Axiom never deletes keys at the supplier, including the ones it made (named axiom-…). Revoke them there if you want them gone; they stay listed on its Keys tab, marked Deleted.",
   },
   unit: {
     open: "Confirm unit",

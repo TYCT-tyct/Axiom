@@ -127,7 +127,7 @@ export function RemoveCredentialDialog({
       }
       action={t("upstream.removeOne.action")}
       danger
-      confirm={credential.last4 ?? credential.upstream_key_ref.slice(-4)}
+      confirmName={credential.last4 ?? credential.upstream_key_ref.slice(-4)}
       read={() => null}
       send={(_, { reason, key }) =>
         unwrapChange(
