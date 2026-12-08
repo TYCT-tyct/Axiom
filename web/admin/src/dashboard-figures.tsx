@@ -1,4 +1,4 @@
-import { Delta, MetricStrip, Sparkline, type StripItem, useFormat } from "@axiom/ui";
+import { Delta, MetricStrip, MoneyText, Sparkline, type StripItem, useFormat } from "@axiom/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { change, failureRate, margin, type Overview, shift, tokenTotal, trendOf, units } from "./dashboard";
@@ -76,7 +76,7 @@ function useMoneyCells(
     {
       key: "revenue",
       label: t("revenue"),
-      value: current.revenue ? format.rounded(current.revenue) : none,
+      value: current.revenue ? <MoneyText money={current.revenue} /> : none,
       note: compare(moved, "%", better(moved, true)),
       trend: spark((day) => units(day.revenue)),
       link: <Link to="/orders" />,
@@ -84,7 +84,7 @@ function useMoneyCells(
     {
       key: "cost",
       label: t("cost"),
-      value: current.cost ? format.rounded(current.cost) : none,
+      value: current.cost ? <MoneyText money={current.cost} /> : none,
       note: compare(spent, "%"),
       trend: spark((day) => units(day.cost)),
       link: <Link to="/suppliers" search={{}} />,
@@ -92,7 +92,7 @@ function useMoneyCells(
     {
       key: "margin",
       label: t("margin"),
-      value: kept ? format.rounded(kept) : none,
+      value: kept ? <MoneyText money={kept} /> : none,
       note:
         rate !== undefined
           ? t("marginRate", { rate: rate.toFixed(1) })

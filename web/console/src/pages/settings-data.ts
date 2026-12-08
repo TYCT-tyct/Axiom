@@ -1,48 +1,18 @@
-import { ApiError, consoleApi, type Schemas, unwrap, unwrapEmpty } from "@axiom/api";
-import { accountKey, claimSession, holdsIdentity, useErrors } from "@axiom/app";
+import { consoleApi, type Schemas, unwrapEmpty } from "@axiom/api";
+import { claimSession, holdsIdentity, useErrors } from "@axiom/app";
 import type DesktopProfile from "@axiom/boards/AxApp/regions/Profile";
 import type DesktopSecurity from "@axiom/boards/AxApp/regions/Security";
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type SyntheticEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { billingPreferenceChoice, billingPreferenceChoices } from "../billing-preference";
 import { timeZones } from "../display-preferences";
-import { billingPreferenceQuery } from "../queries";
+import { initialGlyph } from "../parts";
+import { billingPreferenceQuery, type DisplayNameState, displayNameQuery } from "../queries";
 import { ask, type Warm } from "../warm";
 import { useBoardInputs } from "./account-board";
 import "../locales/lazy/settings";
-
-export type DisplayNameState = {
-  available: boolean;
-  name: string;
-  registeredAt?: string;
-  passwordChangedAt?: string;
-};
-
-// Read the personal account's display name and the user's dates; older backend nodes (404 or absent `name`) degrade
-// cleanly, and a date the node does not know is absent.
-export const displayNameQuery = queryOptions({
-  queryKey: [accountKey, "profile", "name"],
-  queryFn: async ({ signal }): Promise<DisplayNameState> => {
-    try {
-      const data = await unwrap(consoleApi.GET("/api/console/v1/profile/name", { signal }));
-      return data.name === undefined
-        ? { available: false, name: "" }
-        : {
-            available: true,
-            name: data.name,
-            registeredAt: data.registered_at,
-            passwordChangedAt: data.password_changed_at,
-          };
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) {
-        return { available: false, name: "" };
-      }
-      throw error;
-    }
-  },
-});
 
 export function validateDisplayName(raw: string): "empty" | "tooLong" | null {
   const count = Array.from(raw.trim()).length;
@@ -61,14 +31,6 @@ export function validateEmailChange(
   if (email.toLowerCase() === currentEmail.trim().toLowerCase()) return "unchanged";
   if (password === "") return "passwordRequired";
   return null;
-}
-
-export function initialGlyph(name: string, email: string): { glyph: string; title: string } {
-  const source = (name.trim() || email.trim() || "?").trim();
-  return {
-    glyph: Array.from(source)[0]?.toUpperCase() ?? "?",
-    title: name.trim() || email.trim(),
-  };
 }
 
 type ProfileRows = Parameters<typeof DesktopProfile>[0]["rows"]["rows0"];

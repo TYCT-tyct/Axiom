@@ -47,10 +47,10 @@ test.describe("statement", () => {
     await page.goto("/console/statement");
     const hold = page.getByRole("row").filter({ hasText: "退款冻结" }).first();
     await expect(hold).toContainText("冻结额变动");
-    await expect(hold).toContainText("冻结：US$0.0015");
+    await expect(hold).toContainText("冻结：$0.0015");
     const refund = page.getByRole("row").filter({ hasText: "退款完成" }).first();
-    await expect(refund).toContainText("-US$0.0015");
-    await expect(refund).toContainText("冻结：US$0.00");
+    await expect(refund).toContainText("-$0.0015");
+    await expect(refund).toContainText("冻结：$0.00");
   });
 
   test("a denied statement shows no rows and failed exports can be retried", async ({ page }) => {

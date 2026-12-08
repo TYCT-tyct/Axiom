@@ -1,8 +1,8 @@
 import type { AdminSchemas } from "@axiom/api";
-import type { DataTable } from "@axiom/ui";
-import { Id } from "@axiom/ui";
+import { type DataTable, Id } from "@axiom/ui";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
+import { AccountName } from "./account-name";
 import { ListTime } from "./parts";
 
 type Call = AdminSchemas["AdminCallSummary"];
@@ -20,7 +20,7 @@ export function useCallColumns(): Record<"at" | "id" | "account" | "model", Colu
       key: "account",
       header: t("calls.col.account"),
       from: "lg",
-      cell: (call) => (call.account_id ? <Id value={call.account_id} /> : "—"),
+      cell: (call) => <AccountName id={call.account_id} />,
     },
     model: { key: "model", header: t("calls.col.model"), cell: (call) => call.model ?? "—" },
   };

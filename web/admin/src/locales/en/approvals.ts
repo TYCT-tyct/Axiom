@@ -30,6 +30,7 @@ export default {
     queue: {
       label: "Proposals waiting",
       detailLabel: "Proposal",
+      meta: "{{asked}}, {{left}}",
       batchHint: "Low-risk proposals of one kind can be ticked and approved together.",
     },
     level: { low: "Low risk", medium: "Medium risk", high: "High risk" },

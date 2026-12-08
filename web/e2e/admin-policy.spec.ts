@@ -94,7 +94,10 @@ test("the announcements page lists every announcement with where it stands, prev
 
   // It starts in 2030: the list says it waits, and what users see now has nothing in it.
   await expect(page.getByText("Planned maintenance")).toBeVisible();
-  await expect(page.getByText(words("announcements.state.scheduled"))).toBeVisible();
+  // A stacked column keeps a phone copy in the cell before it (DataTable `under`): the visible one is read.
+  await expect(
+    page.getByRole("table").getByText(words("announcements.state.scheduled")).filter({ visible: true }),
+  ).toBeVisible();
   await expect(page.getByText(words("announcements.preview.none"))).toBeVisible();
   await expect(page.getByText(words("announcements.preview.waiting"))).toBeVisible();
 
@@ -106,7 +109,7 @@ test("the announcements page lists every announcement with where it stands, prev
   await send(page, "maintenance cancelled");
   await expect(page.getByRole("status").filter({ hasText: words("announcements.cancelledToast") })).toBeVisible();
   await expect(page.getByRole("button", { name: zhText("change.undo") })).toHaveCount(0);
-  await expect(page.getByText(words("announcements.state.withdrawn"))).toBeVisible();
+  await expect(page.getByText(words("announcements.state.withdrawn")).filter({ visible: true })).toBeVisible();
   await snapshot(page, "announcements");
   await expect(page.getByRole("button", { name: words("announcements.cancel"), exact: true })).toHaveCount(0);
   expect(state.log).toContain("POST /announcements/ann_00000000000000000000000001/withdraw");

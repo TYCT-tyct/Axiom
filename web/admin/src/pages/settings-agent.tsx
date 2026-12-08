@@ -1,10 +1,11 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
-import { ActionButton, Card } from "@axiom/ui";
+import { ActionButton } from "@axiom/ui";
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AgentBanner } from "../../../packages/boards/src/ds-admin-agent";
 import { agentStatus } from "../agent-status";
 import { useClock } from "../announcement-clock";
 import operations from "../locales/operations";
@@ -18,7 +19,8 @@ import {
   operationsCredentialsQuery,
   operationsPriceEnvelopesQuery,
 } from "../operations-queries";
-import { OptionalView, useCardScope } from "../setting-rows";
+import { useListTime } from "../parts";
+import { OptionalView } from "../setting-rows";
 import { SiteContentPage } from "../site-content-page";
 
 const StopAgentDialog = lazy(() => import("../operations-exec-dialogs").then((m) => ({ default: m.StopAgentDialog })));
@@ -88,22 +90,22 @@ function StopCard() {
   const rows = credentials.data?.pages.flatMap((page) => page.data);
   const now = useClock(rows?.map((row) => Date.parse(row.expires_at)) ?? []);
   const status = agentStatus(rows, credentials.hasNextPage, now);
-  const cardScope = useCardScope("platform");
   const [open, setOpen] = useState(false);
+  const last = useListTime(status.kind === "active" ? status.last : undefined);
   return (
     <>
-      <Card
+      <AgentBanner
+        on={status.kind === "active"}
         title={t(status.kind === "unknown" ? "operations.limits.stop.title" : `operations.limits.stop.${status.kind}`)}
-        lede={t("operations.limits.stop.description")}
-        scope={cardScope}
         actions={
           <ActionButton variant="dan" onClick={() => setOpen(true)}>
             {t("operations.limits.stop.open")}
           </ActionButton>
         }
       >
-        {null}
-      </Card>
+        {status.kind === "active" ? `${t("operations.limits.stop.last", { at: last.text })} ` : ""}
+        {t("operations.limits.stop.description")}
+      </AgentBanner>
       {open ? (
         <Suspense fallback={null}>
           <StopAgentDialog onClose={() => setOpen(false)} />

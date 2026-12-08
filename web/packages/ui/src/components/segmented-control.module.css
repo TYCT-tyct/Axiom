@@ -39,7 +39,7 @@
   justify-content: center;
   gap: 6px;
   height: 28px;
-  padding: 0 12px;
+  padding: 0 var(--option-pad, 12px);
   border-radius: var(--r6);
   font-size: var(--fs12);
   line-height: var(--lh12);

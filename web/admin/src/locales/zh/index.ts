@@ -57,6 +57,7 @@ export const initial = {
     description: "管理后台和用户控制台分开登录。",
     submit: "继续",
     note: "登录之后还要做两步验证。连续输错多次，这个邮箱要等 15 分钟。",
+    emailPlaceholder: "you@axiom.example",
     colophon: "{{name}} 管理后台",
     colophonVersion: "{{name}} 管理后台　版本 {{version}}",
   },

@@ -30,6 +30,55 @@
   }
 }
 
+/* The board's .btn is nowrap, but .ax .btn resets it (all: unset), so a button beside a long English line gave up its width
+   and wrapped its own label. It keeps its label whole and the text beside it gives way. */
+.ov .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ov .qses > div {
+  min-width: 0;
+}
+
+/* A key's spend and limit (with the period) is as long as the currency and the language make it; the cell wraps it
+   rather than run it past the card. */
+.ov .qpc .qkm {
+  white-space: normal;
+}
+
+.ov .qpc .qpace {
+  flex: none;
+}
+
+/* A setting row of text and one button reads in one line only while the text leaves the button room; a long line
+   (English, a hint) puts the button below the text instead of squeezing the text beside it. */
+@container ov (max-width: 600px) {
+  .ov .qrow:has(> .qrc > .btn:only-child) {
+    flex-wrap: wrap;
+  }
+
+  .ov .qrow:has(> .qrc > .btn:only-child) > .qrl {
+    flex: 1 1 220px;
+  }
+
+  /* The chart's controls (the range, the metric, the grouping) stay one row, scrolling inside it, as the board's do. */
+  .ov .usc .usct:last-child {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ov .usc .usct .qseg {
+    flex: none;
+  }
+
+  /* The credit batches are as wide as their amounts; their words wrap rather than cut the last column. */
+  .ov .p-bill .qtbl td {
+    white-space: normal;
+  }
+}
+
 /* These pages split one board region into siblings. Its cards already supply the gaps. */
 .ov :is(.pg-profile, .pg-notify) .pin.qpages {
   gap: 0;

@@ -1,11 +1,12 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Text, TextLink, useFormat } from "@axiom/ui";
+import { MoneyText, Text, TextLink } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { type ComponentProps, type Key, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type Columns, type Format, ListTable } from "../list-table";
+import { AccountName } from "../account-name";
+import { type Columns, ListTable } from "../list-table";
 import { ListTime, ShortId } from "../parts";
 import { cashMovementsQuery, paidBatchesQuery } from "../queries";
 import { orderIdOf, shortId } from "./states";
@@ -91,7 +92,20 @@ const kinds: Record<Kind, (movement: Movement) => boolean> = {
   "money-out": (movement) => movement.kind !== undefined && movement.kind !== "credit",
 };
 
-export function cashColumns(t: TFunction, format: Format): Columns<Movement> {
+// A movement's amount with the way it moved the cash: the ledger's amount is signed, money in has a plus and the good colour;
+// the page writes it to the cent with the exact amount a hover away.
+function Signed({ amount }: { amount: Movement["amount"] }) {
+  if (!amount) return "—";
+  const incoming = !amount.amount.startsWith("-");
+  return (
+    <Text as="span" medium numeric tone={incoming ? "ok" : "default"}>
+      {incoming ? "+" : ""}
+      <MoneyText money={amount} />
+    </Text>
+  );
+}
+
+export function cashColumns(t: TFunction): Columns<Movement> {
   return [
     { key: "id", header: t("orders.cash.col.id"), cell: (movement) => <ShortId id={movement.id} /> },
     {
@@ -104,7 +118,7 @@ export function cashColumns(t: TFunction, format: Format): Columns<Movement> {
       key: "amount",
       header: t("orders.cash.col.amount"),
       align: "end",
-      cell: (movement) => (movement.amount ? format.money(movement.amount) : "—"),
+      cell: (movement) => <Signed amount={movement.amount} />,
     },
     {
       key: "kind",
@@ -114,11 +128,13 @@ export function cashColumns(t: TFunction, format: Format): Columns<Movement> {
     {
       key: "source",
       header: t("orders.cash.col.source"),
+      from: "sm",
       cell: (movement) => movement.offline_channel ?? "—",
     },
     {
       key: "at",
       header: t("orders.cash.col.at"),
+      from: "lg",
       muted: true,
       cell: (movement) => <ListTime at={movement.at} />,
       sort: (movement) => (movement.at ? Date.parse(movement.at) : null),
@@ -131,11 +147,9 @@ export function cashColumns(t: TFunction, format: Format): Columns<Movement> {
 // counted them. It only reads: nothing here changes a movement.
 export function CashMovements({ siteId, since, until }: LedgerListProps) {
   const { t } = useTranslation();
-  const format = useFormat();
   const query = useInfiniteQuery(cashMovementsQuery(siteId, useListWindow(since, until)));
   return (
     <LedgerTable<Movement, Kind>
-      description={t("orders.cash.description")}
       label={t("orders.cash.title")}
       unit={t("orders.cash.unit")}
       searchLabel={t("orders.cash.search")}
@@ -152,7 +166,7 @@ export function CashMovements({ siteId, since, until }: LedgerListProps) {
       }
       loaded={query.data?.pages.flatMap((page) => page.data ?? []) ?? []}
       query={query}
-      columns={cashColumns(t, format)}
+      columns={cashColumns(t)}
       rowKey={(movement) => movement.id ?? ""}
       empty={{ title: t("orders.cash.emptyTitle"), body: t("orders.cash.emptyBody") }}
     />
@@ -171,19 +185,19 @@ const ways: Record<Way, (batch: Batch) => boolean> = {
 // The design's columns of a paid batch: the batch, the account, what it gave and where it came from, an online batch's
 // order as the link that opens it, and when it was paid where the design has its expiry. What is left of a batch and
 // when it expires are not in the contract.
-export function batchColumns(t: TFunction, format: Format): Columns<Batch> {
+export function batchColumns(t: TFunction): Columns<Batch> {
   return [
     { key: "id", header: t("orders.paidBatches.col.id"), cell: (batch) => <ShortId id={batch.id} /> },
     {
       key: "account",
       header: t("orders.paidBatches.col.account"),
-      cell: (batch) => <ShortId id={batch.account_id} />,
+      cell: (batch) => <AccountName id={batch.account_id} />,
     },
     {
       key: "amount",
       header: t("orders.paidBatches.col.amount"),
       align: "end",
-      cell: (batch) => format.money(batch.amount),
+      cell: (batch) => <MoneyText money={batch.amount} />,
       sort: (batch) => Number(batch.amount.amount),
     },
     {
@@ -218,7 +232,6 @@ export function batchColumns(t: TFunction, format: Format): Columns<Batch> {
 // credit is not in this ledger.
 export function PaidBatches({ siteId, since, until }: LedgerListProps) {
   const { t } = useTranslation();
-  const format = useFormat();
   const query = useInfiniteQuery(paidBatchesQuery(siteId, useListWindow(since, until)));
   return (
     <LedgerTable<Batch, Way>
@@ -236,7 +249,7 @@ export function PaidBatches({ siteId, since, until }: LedgerListProps) {
       }
       loaded={query.data?.pages.flatMap((page) => page.data ?? []) ?? []}
       query={query}
-      columns={batchColumns(t, format)}
+      columns={batchColumns(t)}
       rowKey={(batch) => batch.id}
       empty={{ title: t("orders.paidBatches.emptyTitle"), body: t("orders.paidBatches.emptyBody") }}
     />

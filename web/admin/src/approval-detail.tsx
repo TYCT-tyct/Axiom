@@ -44,7 +44,7 @@ export function proposalTitle(t: TFunction, format: Format, approval: Approval) 
 const levelTones: Record<Level, "muted" | "warn" | "bad"> = { low: "muted", medium: "warn", high: "bad" };
 
 // The class of a proposal and how risky it is, as small words: medium in yellow, high in red (the design's 类型和风险).
-export function KindLevel({ approval }: { approval: Approval }) {
+function KindLevel({ approval }: { approval: Approval }) {
   const { t } = useTranslation();
   const level = levelOf(approval);
   return (

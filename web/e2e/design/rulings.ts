@@ -337,6 +337,12 @@ export const rulings: Ruling[] = [
     page: { selector: ".qcard:has(> details[data-announcements])" },
   },
   {
+    scene: "converted-AxApp",
+    basis:
+      "the overview's axis ticks carry the account's currency in their text (overview-chart.ts axisRows), so the board's ¥ before each tick is not drawn; the overview scene compares the axis",
+    ...both(".qchc .qyax"),
+  },
+  {
     scene: "converted-Login",
     basis: "animated engine; covered by its fixed-seed engine test",
     wide: "boards-canvas.spec.ts: the converted engines match their fixed-seed source frames",

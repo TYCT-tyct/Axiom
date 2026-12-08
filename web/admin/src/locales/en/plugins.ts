@@ -6,6 +6,7 @@ export default {
   hourly: "Requests per hour",
   failures: "Failed",
   failureOf: "{{count}}, {{rate}}%",
+  seconds: "{{seconds}} s",
   meanTime: "Mean time",
   revenue: "Charged to users",
   revenueCost: "{{revenue}}  cost {{cost}}",

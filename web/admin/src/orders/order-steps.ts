@@ -45,7 +45,7 @@ function paidSteps(order: Order, t: TFunction, format: Format): TimelineStep[] {
       ? {
           key: "credited",
           title: t("orders.timeline.credited"),
-          detail: t("orders.timeline.creditedBy", { amount: format.money(credited) }),
+          detail: t("orders.timeline.creditedBy", { amount: format.exact(credited) }),
         }
       : {
           key: "credited",

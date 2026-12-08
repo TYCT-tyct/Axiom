@@ -83,7 +83,7 @@ type Aggregate = Schemas["CallAggregate"];
 type Call = Schemas["Call"];
 type Format = Pick<
   ReturnType<typeof useFormat>,
-  "money" | "rounded" | "average" | "number" | "hour" | "monthLabel" | "monthName" | "shortDateTime"
+  "money" | "number" | "hour" | "monthLabel" | "monthName" | "shortDateTime"
 >;
 type Totals = { calls: bigint; amount: bigint };
 
@@ -168,9 +168,7 @@ function requestsOf(totals: Totals | undefined, currency: string | undefined, fo
     return { requestTotal: "—", requestAverage: HELD };
   }
   const average =
-    totals.calls > 0n && currency
-      ? format.average({ amount: (totals.amount / totals.calls).toString(), currency })
-      : "";
+    totals.calls > 0n && currency ? format.money({ amount: (totals.amount / totals.calls).toString(), currency }) : "";
   return {
     requestTotal: format.number(totals.calls),
     requestAverage: average ? t("overview.averagePerCall", { amount: average }) : "—",
@@ -387,7 +385,7 @@ function useBoardQueries(period: MonthWindow) {
 }
 
 const forecastAmount = (forecast: { projected: bigint }, currency: string, format: Format) =>
-  format.rounded({ amount: forecast.projected.toString(), currency });
+  format.money({ amount: forecast.projected.toString(), currency });
 
 type Results = ReturnType<typeof useBoardQueries>;
 type Context = {
@@ -399,7 +397,7 @@ type Context = {
 
 // monthChartOf is the month's spend as the board draws it: the days, the models ranked by spend, the forecast and the
 // chart that carries them.
-function monthChartOf(r: Results, currency: string | undefined, period: MonthWindow) {
+function monthChartOf(r: Results, currency: string | undefined, period: MonthWindow, format: Format) {
   const daily = dailyTotals(answer(r.days)?.data, currency);
   const ranked = answer(r.models) && rankedModels(answer(r.models)?.data, currency);
   const forecast = monthForecast(daily, new Date(period.until).getUTCDate(), period.days);
@@ -411,6 +409,7 @@ function monthChartOf(r: Results, currency: string | undefined, period: MonthWin
     ranked,
     period.days,
     forecast,
+    format,
   );
   return { daily, ranked, forecast, chart };
 }
@@ -425,7 +424,7 @@ export function useBoardData(t: TFunction) {
 function boardOf(r: Results, { period, advance, format, t }: Context) {
   const currency = r.balance.data?.balance.currency ?? r.site.data?.currency;
   const keyList = r.keys.data?.pages[0]?.data ?? [];
-  const month = monthChartOf(r, currency, period);
+  const month = monthChartOf(r, currency, period, format);
   const live = liveOf(
     { day: answer(r.liveDay), week: answer(r.liveWeek), hour: { data: answer(r.lastHour) }, currency },
     format,
@@ -495,6 +494,8 @@ function textAndRows(
         format,
         t,
       ),
+      yTicks0: month.chart.yTicks,
+      gridLines0: month.chart.gridLines,
       bars0: month.chart.bars,
       forecast0: month.chart.forecast,
       liveBars0: live.liveBars0,

@@ -107,10 +107,9 @@ test.describe("calls and audit", () => {
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(first.id);
 
     await page.setViewportSize({ width: 1280, height: 900 });
+    // The account is named; its id is the name's title (AccountName).
     const account = row.getByRole("cell").nth(2);
     await expect(account.locator(`[title="${first.account_id}"]`)).toBeVisible();
-    await account.getByRole("button", { name: zhText("copy.id") }).click();
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(first.account_id);
   });
 
   for (const mode of ["denied", "missing"] as const) {

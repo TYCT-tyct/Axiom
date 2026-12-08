@@ -139,7 +139,7 @@ function BalancePreview({ balance, typed, paidIn }: { balance: AdminSchemas["Mon
   const { t } = useTranslation();
   const format = useFormat();
   if (parseMoney(typed) === null) {
-    return <Text tone="muted">{t("users.credit.balanceNow", { balance: format.money(balance) })}</Text>;
+    return <Text tone="muted">{t("users.credit.balanceNow", { balance: format.exact(balance) })}</Text>;
   }
   if (paidIn !== balance.currency) {
     return <Text tone="muted">{t("users.credit.converted")}</Text>;
@@ -149,7 +149,7 @@ function BalancePreview({ balance, typed, paidIn }: { balance: AdminSchemas["Mon
     <DiffRows
       rows={
         after
-          ? [{ label: t("users.credit.balanceLabel"), before: format.money(balance), after: format.money(after) }]
+          ? [{ label: t("users.credit.balanceLabel"), before: format.exact(balance), after: format.exact(after) }]
           : []
       }
     />
@@ -167,17 +167,17 @@ function Granted({
   const format = useFormat();
   return (
     <>
-      <Text>{t("users.credit.granted", { email: account.owner.email, amount: format.money(granted.amount) })}</Text>
+      <Text>{t("users.credit.granted", { email: account.owner.email, amount: format.exact(granted.amount) })}</Text>
       {granted.payment ? (
         <p>
-          {t("users.credit.paidVia", { paid: format.money(granted.payment.amount), channel: granted.payment.channel })}
+          {t("users.credit.paidVia", { paid: format.exact(granted.payment.amount), channel: granted.payment.channel })}
           {granted.exchange_rate ? ` ${t("users.credit.rateUsed", { ...granted.exchange_rate })}` : null}
         </p>
       ) : null}
       <p>
         {t("users.credit.balanceAfter", {
-          balance: format.money(granted.balance_after.balance),
-          available: format.money(granted.balance_after.available),
+          balance: format.exact(granted.balance_after.balance),
+          available: format.exact(granted.balance_after.available),
         })}
       </p>
       <Text size="sm" tone="faint">

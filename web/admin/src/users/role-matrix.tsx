@@ -1,5 +1,5 @@
 import { AdminCard as Card, DataTable } from "@axiom/boards/ds";
-import { Tick } from "@axiom/ui";
+import { Text, Tick } from "@axiom/ui";
 import { useTranslation } from "react-i18next";
 
 // What each built-in platform role may do, as the baseline migration of the accounts module gives them
@@ -60,7 +60,16 @@ export function RoleMatrix() {
         rows={capabilities}
         rowKey={(capability) => capability.key}
         columns={[
-          { key: "capability", header: "", cell: (capability) => t(`users.roles.can.${capability.key}`) },
+          // The capability wraps on a phone (the board's .admx2 td:first-child), so the roles' ticks stay in the card.
+          {
+            key: "capability",
+            header: "",
+            cell: (capability) => (
+              <Text as="span" lines={2}>
+                {t(`users.roles.can.${capability.key}`)}
+              </Text>
+            ),
+          },
           ...columns.map((role) => ({
             key: role,
             header: t(`users.roles.names.${role}`),

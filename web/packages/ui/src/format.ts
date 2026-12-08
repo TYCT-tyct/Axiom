@@ -178,13 +178,19 @@ function zonedFormats(locale: string, timeZone: string) {
   };
 }
 
-// A currency format per currency, built on its first amount.
+// A currency format per currency, built on its first amount. The narrow symbol writes ¥ and $ in both languages, as the
+// boards do, where the language's own symbol would read CN¥ in English and US$ in Chinese.
 function perCurrency(locale: string, options: (currency: string) => Intl.NumberFormatOptions) {
   const formats = new Map<string, Intl.NumberFormat>();
   return (currency: string) => {
     let format = formats.get(currency);
     if (!format) {
-      format = new Intl.NumberFormat(locale, { style: "currency", currency, ...options(currency) });
+      format = new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+        currencyDisplay: "narrowSymbol",
+        ...options(currency),
+      });
       formats.set(currency, format);
     }
     return format;
@@ -201,8 +207,7 @@ function moneyFormats(locale: string) {
     return { minimumFractionDigits: digits, maximumFractionDigits: digits };
   });
   const exact = perCurrency(locale, () => ({ minimumFractionDigits: 2, maximumFractionDigits: moneyDigits }));
-  const cents = perCurrency(locale, () => ({ minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-  const average = perCurrency(locale, () => ({
+  const shown = perCurrency(locale, () => ({
     minimumSignificantDigits: 2,
     maximumSignificantDigits: 2,
     minimumFractionDigits: 2,
@@ -213,14 +218,12 @@ function moneyFormats(locale: string) {
     // A price in the currency a payment method is paid in, in that currency's minor units (cents, fen, or none): the
     // payment contract's PayAmount, not the site's billionths. The fraction digits are the currency's own.
     pay: ({ amount, currency }: Money) => pay(currency).format(minorOf(amount, digitsOf(currency)) as `${number}`),
+    // An amount as a page shows it: cents, except that an amount under a tenth keeps two significant digits, so a cheap
+    // call's ¥0.000032 is not written ¥0.00 ("¥0.092", "¥0.00031", "¥241.48"). Rounded from the digits, not through a
+    // floating point number. Where money is reconciled the page writes `exact`, and a title carries it for a figure.
+    money: ({ amount, currency }: Money) => shown(currency).format(decimalOf(amount) as `${number}`),
     // An amount of money exactly as the server holds it: never rounded, and at least the currency's two decimals.
-    money: ({ amount, currency }: Money) => exact(currency).format(decimalOf(amount) as `${number}`),
-    // An amount for a figure that is read, not reconciled: rounded to two decimals, from the digits and not through a
-    // floating point number. The exact amount is what `money` shows.
-    rounded: ({ amount, currency }: Money) => cents(currency).format(decimalOf(amount) as `${number}`),
-    // An average amount, such as the spend per call: cents, except that an amount under a tenth keeps two significant
-    // digits, so an average of ¥0.00031 is not shown as ¥0.00 ("¥0.092", "¥0.00031", "¥241.48").
-    average: ({ amount, currency }: Money) => average(currency).format(decimalOf(amount) as `${number}`),
+    exact: ({ amount, currency }: Money) => exact(currency).format(decimalOf(amount) as `${number}`),
   };
 }
 

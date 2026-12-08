@@ -52,7 +52,7 @@ function Body({ sub, now }: { sub: Subscription; now: number }) {
   const window = sub.current_window;
   // The credit is the site's currency; the account says which, and until it answers the figures are plain numbers.
   const money = (amount: string) =>
-    currency ? format.money({ amount, currency }) : format.number(Number(amount) / 1e9);
+    currency ? format.exact({ amount, currency }) : format.number(Number(amount) / 1e9);
   const over = BigInt(window.remaining) === 0n && BigInt(window.quota) > 0n;
   return (
     <>
@@ -81,7 +81,7 @@ function Body({ sub, now }: { sub: Subscription; now: number }) {
             </TextLink>,
           ],
           [t("subscriptions.col.started"), format.dateTime(new Date(sub.starts_at))],
-          [t("subscriptions.col.ends"), <Ends key="ends" sub={sub} now={now} />],
+          [t("subscriptions.col.ends"), <Ends key="ends" sub={sub} now={now} full />],
           [t("subscriptions.drawer.window"), t("subscriptions.drawer.windowSeq", { seq: window.seq })],
           [t("subscriptions.drawer.remaining"), money(window.remaining)],
           [t("subscriptions.drawer.reserved"), money(window.reserved)],

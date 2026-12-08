@@ -13,8 +13,9 @@ import {
   routingLimitsQuery,
   routingSuspensionQuery,
 } from "../queries";
+import { usePresetsHold } from "../routing-hold";
 import { type LimitField, limitFields, limitsOf, limitText } from "../routing-limits";
-import { SuspendedNotice, usePresetsHold } from "../routing-suspension";
+import { SuspendedNotice } from "../routing-suspension";
 import { NumberSetting, OptionalView, PageScope, PickSetting, SettingsCard, SwitchSetting } from "../setting-rows";
 import { type SettingDrafts, SettingsSubmit, type SettingValue, useSettingDrafts } from "../settings-drafts";
 

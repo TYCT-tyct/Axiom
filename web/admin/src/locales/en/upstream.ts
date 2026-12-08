@@ -88,6 +88,8 @@ export default {
     },
   },
   byModel: {
+    search: "Search models",
+    noMatch: "No model matches",
     strip: {
       label: "By-model figures",
       listed: "Models on sale",

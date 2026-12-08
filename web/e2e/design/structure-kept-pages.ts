@@ -155,12 +155,6 @@ export const keptPages: Kept[] = [
     "缺少按钮「授予角色」",
   ),
   ...excuse(
-    "users:tiers",
-    "kept",
-    "users/tiers-tab.tsx allows a non-default enabled tier to become the default or to be retired.",
-    ...extra("按钮", "设为默认", "停用"),
-  ),
-  ...excuse(
     "money:orders",
     "kept",
     "orders/order-amounts.tsx distinguishes paid and quoted amounts.",
@@ -259,12 +253,6 @@ export const keptPages: Kept[] = [
     "doc",
     "api/admin.yaml TotpConfirmRequest requires the user's password again to bind the new authenticator.",
     "多出字段「密码」",
-  ),
-  ...excuse(
-    "approvals",
-    "doc",
-    "docs/frontend.md「后台运营」 requires a selectable table for groups of low-risk proposals that can be approved together.",
-    ...extra("列", "提案", "类型", "提出", "到期"),
   ),
   ...excuse(
     "approvals",

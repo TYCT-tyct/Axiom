@@ -1,6 +1,6 @@
 import { can, useSession } from "@axiom/app";
 import { DrawerFacts, DrawerSection } from "@axiom/boards/ds";
-import { ActionButton, StatusDot, Tag, TextLink, useFormat } from "@axiom/ui";
+import { ActionButton, MoneyText, StatusDot, Tag, TextLink, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SignInAction } from "../account-actions";
 import { GrantButton } from "../credit-dialog";
-import type { Columns, Format } from "../list-table";
+import type { Columns } from "../list-table";
 import { shortId } from "../orders/states";
 import { ListTime, Named } from "../parts";
 import { PlatformGrants } from "../platform-grants";
@@ -20,11 +20,11 @@ import { signInOff, type User } from "./user-list";
 import { UserTable } from "./user-table";
 
 // An amount of the user's own account; a node of the release before does not give it.
-const amount = (money: User["balance"], format: Format) => (money ? format.rounded(money) : "—");
+const amount = (money: User["balance"]) => (money ? <MoneyText money={money} /> : "—");
 
 // The design's columns (用户管理, 用户): the person with their name and a tag when they cannot sign in, their account, its
 // balance and this month's spending, when they were last active, and their platform roles.
-export function userColumns(t: TFunction, format: Format): Columns<User> {
+export function userColumns(t: TFunction): Columns<User> {
   return [
     {
       key: "user",
@@ -42,7 +42,7 @@ export function userColumns(t: TFunction, format: Format): Columns<User> {
       key: "balance",
       header: t("users.col.balance"),
       align: "end",
-      cell: (user) => amount(user.balance, format),
+      cell: (user) => amount(user.balance),
       sort: (user) => (user.balance ? Number(user.balance.amount) : undefined),
     },
     {
@@ -50,7 +50,7 @@ export function userColumns(t: TFunction, format: Format): Columns<User> {
       header: t("users.col.spent"),
       align: "end",
       from: "lg",
-      cell: (user) => amount(user.spent_this_month, format),
+      cell: (user) => amount(user.spent_this_month),
       sort: (user) => (user.spent_this_month ? Number(user.spent_this_month.amount) : undefined),
     },
     {
@@ -74,14 +74,13 @@ export function userColumns(t: TFunction, format: Format): Columns<User> {
 // stop their sign-in and give credit.
 export function UsersTab() {
   const { t } = useTranslation();
-  const format = useFormat();
   const manage = can(useSession(), "users.manage");
   return (
     <UserTable
       label={t("users.tabs.users")}
       unit={t("users.unit")}
       keyOf={(user) => user.id}
-      columns={userColumns(t, format)}
+      columns={userColumns(t)}
       bulk={manage ? (picked, selection) => <BulkSignIn picked={picked} selection={selection} /> : undefined}
     >
       {({ open, keys, select }) =>

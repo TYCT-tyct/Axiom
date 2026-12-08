@@ -30,15 +30,16 @@
   color: var(--t2);
 }
 
+/* A figure longer than its cell (several amounts) wraps between its words rather than run into the next cell. */
 .value {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  height: 36px;
+  min-height: 36px;
   font-size: var(--fs24);
   line-height: var(--lh24);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
   color: var(--t1);
 }
 
@@ -193,9 +194,11 @@
     height: auto;
   }
 
-  /* Two cells to a row leave 160px for a figure and its trend line; a money figure at 24px would run under it. */
+  /* Two cells to a row leave 160px for a figure and its trend line, about 140px for a long figure: a money figure at 24px
+     would run under the line or out of the cell. */
   .c3 .value,
-  .c4 .value {
+  .c4 .value,
+  .long {
     font-size: 20px;
   }
 }

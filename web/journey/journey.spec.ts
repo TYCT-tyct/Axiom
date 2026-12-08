@@ -106,7 +106,7 @@ test("register, sign in with two steps, key, top-up, calls, their charges, and a
 
   await page.goto(`${node.console}/console/balance`);
   // the shell's balance popover also carries the figure, hidden until it is opened: the page's own is the one read
-  await expect(page.locator("#main").getByText("US$10.00", { exact: true }).first()).toBeVisible();
+  await expect(page.locator("#main").getByText("$10.00", { exact: true }).first()).toBeVisible();
 
   const auth = { Authorization: `Bearer ${key}`, "anthropic-version": "2023-06-01" };
   for (const { path, body } of calls) {
@@ -136,8 +136,8 @@ test("register, sign in with two steps, key, top-up, calls, their charges, and a
   const rows = page.getByRole("region", { name: "调用记录" }).locator('[data-a="lrow"]').filter({ hasText: model });
   await expect(rows.filter({ hasText: "成功" }).filter({ hasText: "25 / 15" })).toHaveCount(calls.length * 2);
   await page.goto(`${node.console}/console/statement`);
-  await expect(page.getByRole("row", { name: /充值/ })).toContainText("US$10.00");
-  await expect(page.getByRole("row", { name: /调用扣费/ }).first()).toContainText("-US$0.00045");
+  await expect(page.getByRole("row", { name: /充值/ })).toContainText("$10.00");
+  await expect(page.getByRole("row", { name: /调用扣费/ }).first()).toContainText("-$0.00045");
 
   // A key switched off is refused from its next call on.
   await page.goto(`${node.console}/console/keys`);

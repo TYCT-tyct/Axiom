@@ -153,7 +153,8 @@ async function extraInteractions(page: Page, name: string) {
   }
   await page.clock.runFor(1000);
 }
-async function regionMenus(page: Page, reference: Page, name: string, suffix: string, info: TestInfo) {
+// A menu opens over the page the board's rulings were written for, so they hold under it too.
+async function regionMenus(page: Page, reference: Page, name: string, suffix: string, scene: Ruling[], info: TestInfo) {
   // The account menu is the live AccountMenu (@axiom/ui) the page puts in the region's menu slot, which the demo fills
   // with the drawing's words only: it is exercised where it runs (e2e/console.spec.ts).
   const menuSlotted = regions.some((region) => region.board === name && region.name === "Shell" && region.slots?.menu);
@@ -165,7 +166,7 @@ async function regionMenus(page: Page, reference: Page, name: string, suffix: st
     await reference.clock.runFor(500);
     await expect(page.locator(".pm.open").first()).toBeVisible();
     await expect(reference.locator(".pm.open").first()).toBeVisible();
-    const menu = await compare(reference, page, [], `${name}-regions-${selector.slice(1)}-${suffix}`, info);
+    const menu = await compare(reference, page, scene, `${name}-regions-${selector.slice(1)}-${suffix}`, info);
     expect.soft(menu.error, `see ${menu.diff ?? menu.page}`).toBeUndefined();
   }
 }
@@ -511,7 +512,7 @@ for (const board of cases)
           await info.attach("artboard", { path: result.board, contentType: "image/png" });
           await info.attach("react", { path: result.page, contentType: "image/png" });
           expect.soft(result.error, `see ${result.diff ?? result.page}`).toBeUndefined();
-          if (board.region) await regionMenus(page, reference.page, board.name, `${width}-${colorScheme}`, info);
+          if (board.region) await regionMenus(page, reference.page, board.name, `${width}-${colorScheme}`, scene, info);
           else await boardInteractions(page, board.name);
           expect(errors).toEqual([]);
         } finally {

@@ -141,15 +141,15 @@ function DeactivationFacts({ preview }: { preview: Preview }) {
         rows={[
           [
             t("deactivation.balance"),
-            debt ? format.money({ ...preview.balance, amount: "0" }) : format.money(preview.balance),
+            debt ? format.exact({ ...preview.balance, amount: "0" }) : format.exact(preview.balance),
           ],
-          [t("deactivation.plan"), format.money(preview.plan_remaining)],
+          [t("deactivation.plan"), format.exact(preview.plan_remaining)],
         ]}
       />
       {debt ? (
         <p>
           {t("deactivation.debt", {
-            amount: format.money({ ...preview.balance, amount: preview.balance.amount.slice(1) }),
+            amount: format.exact({ ...preview.balance, amount: preview.balance.amount.slice(1) }),
           })}
         </p>
       ) : null}

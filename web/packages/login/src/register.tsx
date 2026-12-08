@@ -2,6 +2,7 @@ import type { Schemas } from "@axiom/api";
 import LoginButton from "@axiom/boards/Login/regions/LoginButton";
 import LoginNote from "@axiom/boards/Login/regions/LoginNote";
 import LoginPrimary from "@axiom/boards/Login/regions/LoginPrimary";
+import { Stack } from "@axiom/ui";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -229,15 +230,17 @@ function EmailCode({ form, mailDown }: { form: ReturnType<typeof useRegisterForm
         invalid={code.problem !== ""}
         onInput={code.type}
       />
-      <LoginButton
-        t={String}
-        label={
-          code.wait > 0
-            ? t("auth.register.resendIn", { seconds: code.wait })
-            : t(code.sent ? "auth.register.resendCode" : "auth.register.sendCode")
-        }
-        values={{ disabled: code.wait > 0 || form.blocked || mailDown, onPress: code.send }}
-      />
+      <Stack gap={12} above={12}>
+        <LoginButton
+          t={String}
+          label={
+            code.wait > 0
+              ? t("auth.register.resendIn", { seconds: code.wait })
+              : t(code.sent ? "auth.register.resendCode" : "auth.register.sendCode")
+          }
+          values={{ disabled: code.wait > 0 || form.blocked || mailDown, onPress: code.send }}
+        />
+      </Stack>
       {mailDown ? (
         <LoginNote t={String}>
           <span>{t("auth.register.mailDown")}</span>

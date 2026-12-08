@@ -15,6 +15,21 @@ type Supplier = AdminSchemas["Supplier"];
 
 type Standing = { word: Credential["status"] | "full" | "minuteFull"; tone: "ok" | "warn" | "bad" | "neutral" };
 
+// The rows that hold what was typed in a key's name, its channel or its line, ignoring case.
+export function matching(
+  rows: readonly Credential[],
+  typed: string,
+  suppliers: ReadonlyMap<string, Supplier>,
+  lineOf: (row: Credential) => string,
+) {
+  const q = typed.trim().toLowerCase();
+  return rows.filter((row) =>
+    [credentialName(row), suppliers.get(row.supplier_id ?? "")?.name ?? "", lineOf(row)].some((word) =>
+      word.toLowerCase().includes(q),
+    ),
+  );
+}
+
 // Where a credential stands (adUpkSt): stopped by a person, refused by the supplier, at a ceiling, or fine.
 export function standingOf(credential: Credential): Standing {
   const { status } = credential;
@@ -185,7 +200,7 @@ export function useSuppliers() {
   const suppliers = new Map(all.map((s) => [s.id, s] as const));
   const lineOf = (credential: Credential) =>
     lines.byGroup.get(credential.group_id)?.name ?? suppliers.get(credential.supplier_id ?? "")?.name ?? "—";
-  // A table names the group alone: its account is in the row's first cell (adGrp).
-  const groupOf = (credential: Credential) => lines.anyGroup.get(credential.group_id) ?? lineOf(credential);
+  // A table names the group alone: its account is beside it, in the row's first cell (adGrp).
+  const groupOf = (credential: Credential) => lines.groupName.get(credential.group_id) ?? lineOf(credential);
   return { suppliers, lineOf, groupOf };
 }

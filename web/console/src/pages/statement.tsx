@@ -7,6 +7,7 @@ import {
   DataTable,
   FormError,
   ListTime,
+  MoneyText,
   Note,
   SegmentedControl,
   Stack,
@@ -98,7 +99,9 @@ function MovementsTable({ rows }: { rows: readonly StatementRow[] }) {
             const hold = row.kind === "freeze" || row.kind === "unfreeze";
             return (
               <Stack gap={4}>
-                <span>{format.money(hold ? row.frozen_change : row.amount)}</span>
+                <span>
+                  <MoneyText money={hold ? row.frozen_change : row.amount} />
+                </span>
                 {hold ? <span>{t("statement.frozenChange")}</span> : null}
               </Stack>
             );
@@ -113,7 +116,9 @@ function MovementsTable({ rows }: { rows: readonly StatementRow[] }) {
               {row.balance_after === null ? (
                 <span title={t("statement.balanceUnknownNote")}>{t("statement.balanceUnknown")}</span>
               ) : (
-                <span>{format.money(row.balance_after)}</span>
+                <span>
+                  <MoneyText money={row.balance_after} />
+                </span>
               )}
               <span>{t("statement.frozenAfter", { amount: format.money(row.frozen_after) })}</span>
             </Stack>
@@ -162,7 +167,6 @@ function DayActivitySummary({ day }: { day: StatementDay }) {
 
 function DailyTable({ rows }: { rows: readonly StatementDay[] }) {
   const { t } = useTranslation();
-  const format = useFormat();
   return (
     <DataTable<StatementDay>
       label={t("statement.bill.daily.title")}
@@ -180,13 +184,13 @@ function DailyTable({ rows }: { rows: readonly StatementDay[] }) {
           header: t("statement.bill.daily.col.closing"),
           align: "end",
           cell: (day) =>
-            day.closing_balance === null ? t("statement.balanceUnknown") : format.money(day.closing_balance),
+            day.closing_balance === null ? t("statement.balanceUnknown") : <MoneyText money={day.closing_balance} />,
         },
         {
           key: "net",
           header: t("statement.bill.daily.col.net"),
           align: "end",
-          cell: (day) => format.money({ amount: dailyNetChange(day), currency: day.spent.currency }),
+          cell: (day) => <MoneyText money={{ amount: dailyNetChange(day), currency: day.spent.currency }} />,
         },
       ]}
     />

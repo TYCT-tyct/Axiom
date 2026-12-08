@@ -433,6 +433,8 @@ test.describe("calls", () => {
     const state = await mockConsole(page);
     signedInAs(state);
     await page.goto("/console/calls?group_by=model");
+    // the split by model is one press away on a phone, so the calls stay on the first screen
+    await page.locator("summary", { hasText: "调用汇总" }).click();
     const sum = summaryRows(page);
     await expect(sum.nth(1).getByText("anthropic/claude-sonnet-4", { exact: true })).toBeVisible();
     await expect(sum.nth(1).getByText(/\d+ 次/)).toBeVisible();
@@ -484,10 +486,11 @@ test.describe("calls", () => {
   });
 });
 
-// The time range is one row of equal segments, two rows on a phone, where each option must still be on the screen to be
-// tapped and reached from the keyboard, in the language whose words are the longest too.
+// The time range is one row of segments, which on a phone scrolls inside its own row (as the board's do) so the calls
+// stay on the first screen; each option must still be reachable to be tapped and reached from the keyboard, in the
+// language whose words are the longest too.
 for (const language of ["zh", "en"] as const) {
-  test(`at 390px in ${language} every time range is on screen and can be picked`, async ({ page }) => {
+  test(`at 390px in ${language} the time ranges are one row and every one can be picked`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript((value) => localStorage.setItem("axiom.language", value), language);
     const state = await mockConsole(page);
@@ -496,12 +499,16 @@ for (const language of ["zh", "en"] as const) {
     const today = page.getByRole("button", { name: language === "en" ? "Today" : "今天", exact: true });
     const options = main(page).locator(".qseg").filter({ has: today }).getByRole("button");
     await expect(options).toHaveCount(6);
+    const tops = new Set<number>();
     for (const option of await options.all()) {
+      await option.scrollIntoViewIfNeeded();
       const box = await option.boundingBox();
       expect(box && box.x >= 16 && box.x + box.width <= 390 - 16, `${await option.textContent()} at ${box?.x}`).toBe(
         true,
       );
+      tops.add(Math.round(box?.y ?? 0));
     }
+    expect(tops.size, "the options share one row").toBe(1);
     // Tab reaches each range in turn and Enter applies it: the five ranges to the address, Custom to its fields.
     await options.first().focus();
     for (const [index, preset] of ["all", "today", "d7", "d30", "month"].entries()) {
@@ -519,7 +526,7 @@ for (const language of ["zh", "en"] as const) {
   });
 }
 
-// Every amount in the call tables is shown whole, however long (#939): the cost column takes the widest amount on the
+// Every amount in the call tables is shown whole, however wide (#939): the cost column takes the widest amount on the
 // page and stays one column down the rows and under its heading, at each of the list's layouts.
 const costCells = (page: Page, name: string) =>
   page
@@ -546,7 +553,7 @@ for (const { width, drawer } of [
     await page.setViewportSize({ width, height: 900 });
     const state = await mockConsole(page);
     signedInAs(state);
-    // Some calls cost the most digits an amount shows, behind the cached mark.
+    // Some calls cost a large amount, behind the cached mark.
     state.calls = state.calls.map((call, index) =>
       index % 10 ? call : { ...call, cache_hit: true, price: { amount: "12345678901", currency: "USD" } },
     );
@@ -555,7 +562,7 @@ for (const { width, drawer } of [
       await page.getByRole("region", { name: "调用记录" }).locator('[data-a="lrow"] button.lgm').first().click();
       await expect(page).toHaveURL(/call=/);
     }
-    await expect(page.getByText("缓存 · US$12.345678901").first()).toBeVisible();
+    await expect(page.getByText("缓存 · $12.35").first()).toBeVisible();
     for (const name of ["调用记录", "调用汇总"]) {
       const cells = await costCells(page, name);
       expect(cells.length, name).toBeGreaterThan(1);

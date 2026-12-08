@@ -64,7 +64,9 @@ async function open() {
 const pass = async (minutes: number) => {
   for (let n = 0; n < minutes; n++) await act(async () => vi.advanceTimersByTimeAsync(minute));
 };
-const buttons = (container: HTMLElement) => [...container.querySelectorAll("button")].map((b) => b.textContent);
+// The buttons as a wide window shows them: a phone's copy of a row's actions, stacked under its title, is left out.
+const buttons = (container: HTMLElement) =>
+  [...container.querySelectorAll("button:not([data-stacked] *)")].map((b) => b.textContent);
 
 it("finds the announcement showing now when newer scheduled ones fill the first page", async () => {
   const scheduled = Array.from({ length: 50 }, (_, n) => row(`s${n}`, "scheduled", 60 * minute + n, 90 * minute));

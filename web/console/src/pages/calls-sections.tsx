@@ -3,7 +3,7 @@ import Logs from "@axiom/boards/AxApp/regions/Logs";
 import logsZh from "@axiom/boards/AxApp/regions/Logs.zh";
 import LogsSeg from "@axiom/boards/AxApp/regions/LogsSeg";
 import segZh from "@axiom/boards/AxApp/regions/LogsSeg.zh";
-import { useFormat } from "@axiom/ui";
+import { Disclosure, useFormat } from "@axiom/ui";
 import type { InfiniteData, UseInfiniteQueryResult, UseQueryResult } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import type { CallGroupBy } from "../queries";
@@ -123,27 +123,46 @@ function SummaryShown({
   format: ReturnType<typeof useFormat>;
 }) {
   const aggTable = buildAggregateRows(report, p.keyNames, p.groupBy, format, p.t, p.narrow);
+  const groups = <SummaryGroupBar t={p.t} groupBy={p.groupBy} onGroupBy={p.onGroupBy} />;
+  const table = <SummaryAggTable t={p.t} aggTable={aggTable} />;
+  const totals = (
+    <Logs
+      t={(k) => logsZh[k]}
+      values={{
+        hideHeader: true,
+        hideFilters: true,
+        hideList: true,
+        unbuilt: true,
+        summaryStyle: "margin-bottom: 8px;",
+      }}
+      rows={{
+        summaryItems0: summaryWindowItems(report, p.loadedCalls, p.loadedReady, format, p.t),
+        headers0: [],
+        rows0: [],
+      }}
+      text={{ heading: "", moreLabel: "" }}
+    />
+  );
   return (
     <section aria-label={p.t("callsBoard.summary.title")}>
       {p.fellBackActive ? <CallsCardNotice message={p.t("callsBoard.summary.fallbackNote")} /> : null}
-      <SummaryGroupBar t={p.t} groupBy={p.groupBy} onGroupBy={p.onGroupBy} />
-      <Logs
-        t={(k) => logsZh[k]}
-        values={{
-          hideHeader: true,
-          hideFilters: true,
-          hideList: true,
-          unbuilt: true,
-          summaryStyle: "margin-bottom: 8px;",
-        }}
-        rows={{
-          summaryItems0: summaryWindowItems(report, p.loadedCalls, p.loadedReady, format, p.t),
-          headers0: [],
-          rows0: [],
-        }}
-        text={{ heading: "", moreLabel: "" }}
-      />
-      <SummaryAggTable t={p.t} aggTable={aggTable} />
+      {p.narrow ? (
+        // On a phone the totals are what the first screen keeps; the split by day, model or key is one press away, so
+        // the calls are still on it.
+        <>
+          {totals}
+          <Disclosure summary={p.t("callsBoard.summary.title")}>
+            {groups}
+            {table}
+          </Disclosure>
+        </>
+      ) : (
+        <>
+          {groups}
+          {totals}
+          {table}
+        </>
+      )}
     </section>
   );
 }

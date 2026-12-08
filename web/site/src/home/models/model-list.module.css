@@ -188,6 +188,11 @@
     padding: 0 12px;
   }
 
+  /* the sort's six options take the room the filter button leaves, without the scroll that cut the last one */
+  .scroll {
+    --option-pad: 8px;
+  }
+
   .end {
     padding: 0 4px;
   }

@@ -41,7 +41,7 @@ export function ModelsScreen({ wide, onWhale = () => {} }: { wide: boolean; onWh
     (stage: HTMLElement, changed: () => void) => start(stage, changed, !wide, onWhale),
     {
       t: (word, options) => t(`script.models.${word}`, options),
-      money: format.money,
+      money: format.exact,
       currency: (code) => names.of(code) ?? code,
     },
   );

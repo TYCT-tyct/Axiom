@@ -1,22 +1,12 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, useSession } from "@axiom/app";
 import { AdminCard as Card, DrawerFacts } from "@axiom/boards/ds";
-import {
-  ActionButton,
-  DataState,
-  EmptyState,
-  Figure,
-  Grid,
-  PaceBar,
-  SegmentedControl,
-  Switch,
-  Text,
-  useFormat,
-} from "@axiom/ui";
+import { ActionButton, DataState, EmptyState, Grid, SegmentedControl, Switch, Text, useFormat } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { PlanPrice, ShareBar } from "../../../packages/boards/src/ds-admin-plan";
 import { useDuration } from "../durations";
 import { NewButton, State } from "../parts";
 import { accountQuery } from "../queries";
@@ -126,17 +116,15 @@ function PlanDialog({
 
 const day = 86_400;
 
-// What share of all active subscriptions a plan holds: a progress bar and the percentage it represents.
-function ShareBar({ share }: { share: AdminSchemas["SubscriptionPlanShare"] }) {
+// What share of all active subscriptions a plan holds: a bar across the card and the percentage it represents.
+function PlanShare({ share }: { share: AdminSchemas["SubscriptionPlanShare"] }) {
   const { t } = useTranslation();
   const format = useFormat();
+  const percent = Math.round(share.share_bp / 100);
   return (
-    <>
-      <PaceBar label={t("subscriptions.plan.share")} value={share.share_bp / 100} max={100} warn={false} />
-      <Text size="sm" tone="muted" numeric>
-        {t("subscriptions.plan.shareOf", { percent: format.number(Math.round(share.share_bp / 100)) })}
-      </Text>
-    </>
+    <ShareBar label={t("subscriptions.plan.share")} percent={share.share_bp / 100}>
+      {t("subscriptions.plan.shareOf", { percent: format.number(percent) })}
+    </ShareBar>
   );
 }
 
@@ -160,6 +148,7 @@ function PlanCard({
       : duration(plan.term_seconds);
   return (
     <Card
+      layout={plan.active ? "plan" : "planOff"}
       foot={
         onEdit ? (
           <ActionButton aria-label={t("subscriptions.editNamed", { name: plan.name })} onClick={onEdit}>
@@ -180,14 +169,14 @@ function PlanCard({
         )
       }
     >
-      <Figure value={format.money(plan.price)} />
+      <PlanPrice text={format.exact(plan.price)} />
       <DrawerFacts
         rows={[
           [
             plan.window_seconds === day
               ? t("subscriptions.plan.quotaDaily")
               : t("subscriptions.plan.quotaEvery", { span: duration(plan.window_seconds) }),
-            format.money({ amount: plan.quota, currency: plan.price.currency }),
+            format.exact({ amount: plan.quota, currency: plan.price.currency }),
           ],
           ...(share
             ? [
@@ -203,7 +192,7 @@ function PlanCard({
             : []),
         ]}
       />
-      {share ? <ShareBar share={share} /> : null}
+      {share ? <PlanShare share={share} /> : null}
     </Card>
   );
 }

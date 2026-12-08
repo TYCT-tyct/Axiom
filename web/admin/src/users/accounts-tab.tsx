@@ -1,5 +1,5 @@
 import type { AdminSchemas } from "@axiom/api";
-import { Tag, useFormat } from "@axiom/ui";
+import { MoneyText, Tag, useFormat } from "@axiom/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -35,7 +35,7 @@ function accountColumns(t: TFunction, format: Format): Columns<Account> {
       key: "balance",
       header: t("users.col.balanceShort"),
       align: "end",
-      cell: (account) => format.rounded(account.balance),
+      cell: (account) => <MoneyText money={account.balance} />,
       sort: (account) => Number(account.balance.amount),
     },
     {
@@ -43,7 +43,7 @@ function accountColumns(t: TFunction, format: Format): Columns<Account> {
       header: t("users.col.spent"),
       align: "end",
       from: "sm",
-      cell: (account) => format.rounded(account.spent_this_month),
+      cell: (account) => <MoneyText money={account.spent_this_month} />,
       sort: (account) => Number(account.spent_this_month.amount),
     },
     {

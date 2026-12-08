@@ -120,7 +120,7 @@ test("a server failure is retried, then shows its request ID, and retrying asks 
   expect(calls).toBe(3);
 
   await page.getByRole("button", { name: "重试" }).click();
-  await advanceUntil(page, () => expect(page.locator("#main").getByText("US$11.75")).toBeVisible({ timeout: 100 }));
+  await advanceUntil(page, () => expect(page.locator("#main").getByText("$11.75")).toBeVisible({ timeout: 100 }));
   expect(calls).toBe(4);
 });
 

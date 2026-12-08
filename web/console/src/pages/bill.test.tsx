@@ -100,14 +100,14 @@ describe("billing integer-billionth math and currency formatting", () => {
     });
   });
 
-  it("formats USD, CNY, JPY, and negative money in zh and en with exact digits", async () => {
+  it("formats USD, CNY, JPY, and negative money in zh and en with exact digits and narrow symbols", async () => {
     const usdZh = await formatInLanguage("zh", (f) => f.money({ amount: "11750000000", currency: "USD" }));
     const usdEn = await formatInLanguage("en", (f) => f.money({ amount: "11750000000", currency: "USD" }));
-    expect(splitMoneyParts(usdZh)).toEqual({ currency: "US$", whole: "11", cents: ".75" });
+    expect(splitMoneyParts(usdZh)).toEqual({ currency: "$", whole: "11", cents: ".75" });
     expect(splitMoneyParts(usdEn)).toEqual({ currency: "$", whole: "11", cents: ".75" });
 
-    const exactCnyZh = await formatInLanguage("zh", (f) => f.money({ amount: "9007199254740993", currency: "CNY" }));
-    const exactCnyEn = await formatInLanguage("en", (f) => f.money({ amount: "9007199254740993", currency: "CNY" }));
+    const exactCnyZh = await formatInLanguage("zh", (f) => f.exact({ amount: "9007199254740993", currency: "CNY" }));
+    const exactCnyEn = await formatInLanguage("en", (f) => f.exact({ amount: "9007199254740993", currency: "CNY" }));
     expect(exactCnyZh).toContain("9,007,199.254740993");
     expect(exactCnyEn).toContain("9,007,199.254740993");
 

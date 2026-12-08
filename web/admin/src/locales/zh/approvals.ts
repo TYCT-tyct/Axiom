@@ -29,6 +29,7 @@ export default {
     queue: {
       label: "待审批的提案",
       detailLabel: "提案详情",
+      meta: "{{asked}}，{{left}}",
       batchHint: "低风险的同类提案可以勾上，一起批准。",
     },
     level: { low: "低风险", medium: "中风险", high: "高风险" },

@@ -1,6 +1,6 @@
 import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { LoadMore, toInstant, useErrors } from "@axiom/app";
-import { AdminCard as Card, DataTable, DrawerFacts } from "@axiom/boards/ds";
+import { AdminCard as Card, DataTable } from "@axiom/boards/ds";
 import {
   ActionButton,
   Cluster,
@@ -17,6 +17,7 @@ import {
 import { type InfiniteData, type UseInfiniteQueryResult, useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AnnouncementNow, BannerPreview } from "../../../packages/boards/src/ds-admin-announcement";
 import { stateAt, useClock } from "../announcement-clock";
 import { ChangeDialog, type Problem } from "../change";
 import { announcementsQuery } from "../content-queries";
@@ -24,7 +25,7 @@ import { useDuration } from "../durations";
 import { useEveryPage } from "../every-page";
 import en from "../locales/en/announcements";
 import zh from "../locales/zh/announcements";
-import { Code, SubLine } from "../parts";
+import { Code } from "../parts";
 import { notBuilt } from "../plugins";
 import { SiteContentPage } from "../site-content-page";
 
@@ -137,7 +138,9 @@ function AnnouncementTable({ rows, onEdit }: { rows: Item[]; onEdit: (edit: Edit
           cell: (row) => (
             <>
               {row.title}
-              <SubLine>{row.body}</SubLine>
+              <Text as="div" size="sm" tone="faint" lines={2}>
+                {row.body}
+              </Text>
             </>
           ),
         },
@@ -154,11 +157,13 @@ function AnnouncementTable({ rows, onEdit }: { rows: Item[]; onEdit: (edit: Edit
         {
           key: "state",
           header: t("announcements.state.label"),
+          under: true,
           cell: (row) => <StatusDot tone={tones[row.state]}>{t(`announcements.state.${row.state}`)}</StatusDot>,
         },
         {
           key: "actions",
           header: "",
+          under: true,
           cell: (row) => {
             const end = ending(row);
             return (
@@ -196,86 +201,91 @@ function Preview({
   onEdit: (edit: Edit) => void;
 }) {
   const { t } = useTranslation();
-  const format = useFormat();
   const showing = rows.filter((row) => row.state === "showing");
   const waiting = rows.filter((row) => row.state === "scheduled");
   const shown = showing[0];
+  const more = showing.length - 1;
+  return (
+    <AnnouncementNow
+      heading={t("announcements.preview.title")}
+      preview={
+        shown ? (
+          <BannerPreview title={shown.title} body={shown.body} />
+        ) : wholeRead(live).status === "success" ? (
+          <BannerPreview none={t("announcements.preview.none")} />
+        ) : undefined
+      }
+      facts={
+        shown
+          ? [[t("announcements.preview.autoWithdraw"), <AutoWithdraw key="end" shown={shown} now={now} />]]
+          : undefined
+      }
+      actions={shown ? <ShownActions shown={shown} onEdit={onEdit} /> : undefined}
+    >
+      {shown ? (
+        <Text size="sm" tone="muted">
+          {t("announcements.preview.where")}
+          {more > 0
+            ? ` ${t(live.hasNextPage ? "announcements.preview.moreAtLeast" : "announcements.preview.more", { count: more })}`
+            : ""}
+        </Text>
+      ) : (
+        <NoneShowing live={live} noneWaiting={queued.isSuccess && !queued.hasNextPage && waiting.length === 0} />
+      )}
+      <Waiting queued={queued} waiting={waiting} />
+    </AnnouncementNow>
+  );
+}
+
+// When the announcement showing comes down, and in how long: the minutes left, whole ones, as the clock moves them.
+function AutoWithdraw({ shown, now }: { shown: Item; now: number }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const duration = useDuration();
+  return t("announcements.preview.until", {
+    at: format.shortDateTime(new Date(shown.ends_at)),
+    left: duration(Math.ceil(Math.max(0, Date.parse(shown.ends_at) - now) / 60_000) * 60),
+  });
+}
+
+function ShownActions({ shown, onEdit }: { shown: Item; onEdit: (edit: Edit) => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <ActionButton size="sm" onClick={() => onEdit({ kind: "withdraw", row: shown })}>
+        {t("announcements.withdrawNow")}
+      </ActionButton>
+      <LinkButton onClick={() => onEdit({ kind: "publish", copy: shown })}>{t("announcements.copy")}</LinkButton>
+    </>
+  );
+}
+
+// How many announcements wait to start, and when the soonest does. The soonest start is in the pages not yet in while
+// more are to come, so only a count that can still grow is told then.
+function Waiting({ queued, waiting }: { queued: Live; waiting: Item[] }) {
+  const { t } = useTranslation();
+  const format = useFormat();
   const next = waiting.reduce<Item | undefined>(
     (soonest, row) => (soonest && soonest.starts_at <= row.starts_at ? soonest : row),
     undefined,
   );
   return (
-    <Card
-      lede={`${t("announcements.preview.title")} · ${t("announcements.preview.lede")}`}
-      actions={
-        shown ? (
-          <Cluster>
-            <ActionButton size="sm" onClick={() => onEdit({ kind: "withdraw", row: shown })}>
-              {t("announcements.withdrawNow")}
-            </ActionButton>
-            <LinkButton onClick={() => onEdit({ kind: "publish", copy: shown })}>{t("announcements.copy")}</LinkButton>
-          </Cluster>
-        ) : undefined
+    <DataState query={queued}>
+      {() =>
+        queued.hasNextPage ? (
+          <Text size="sm" tone="faint">
+            {t("announcements.preview.waitingAtLeast", { count: waiting.length })}
+          </Text>
+        ) : next ? (
+          <Text size="sm" tone="faint">
+            {t("announcements.preview.waiting", {
+              count: waiting.length,
+              at: format.shortDateTime(new Date(next.starts_at)),
+            })}
+          </Text>
+        ) : null
       }
-    >
-      {shown ? (
-        <ShownNow shown={shown} more={showing.length - 1} partial={live.hasNextPage} now={now} />
-      ) : (
-        <NoneShowing live={live} noneWaiting={queued.isSuccess && !queued.hasNextPage && waiting.length === 0} />
-      )}
-      <DataState query={queued}>
-        {() =>
-          queued.hasNextPage ? (
-            // The soonest start is in the pages not yet in, so only a count that can still grow is told.
-            <Text size="sm" tone="faint">
-              {t("announcements.preview.waitingAtLeast", { count: waiting.length })}
-            </Text>
-          ) : next ? (
-            <Text size="sm" tone="faint">
-              {t("announcements.preview.waiting", {
-                count: waiting.length,
-                at: format.shortDateTime(new Date(next.starts_at)),
-              })}
-            </Text>
-          ) : null
-        }
-      </DataState>
-    </Card>
-  );
-}
-
-// The announcement showing, with when it comes down: the minutes left, whole ones, as the clock moves them.
-function ShownNow({ shown, more, partial, now }: { shown: Item; more: number; partial: boolean; now: number }) {
-  const { t } = useTranslation();
-  const format = useFormat();
-  const duration = useDuration();
-  return (
-    <>
-      <article aria-label={shown.title}>
-        <Text medium breaks>
-          {shown.title}
-        </Text>
-        <Text tone="muted" breaks>
-          {shown.body}
-        </Text>
-      </article>
-      <DrawerFacts
-        rows={[
-          [
-            t("announcements.preview.autoWithdraw"),
-            <>
-              {t("announcements.preview.until", {
-                at: format.shortDateTime(new Date(shown.ends_at)),
-                left: duration(Math.ceil(Math.max(0, Date.parse(shown.ends_at) - now) / 60_000) * 60),
-              })}
-              {more > 0
-                ? ` ${t(partial ? "announcements.preview.moreAtLeast" : "announcements.preview.more", { count: more })}`
-                : ""}
-            </>,
-          ],
-        ]}
-      />
-    </>
+    </DataState>
   );
 }
 
@@ -287,21 +297,18 @@ const wholeRead = (read: Live): Live =>
     : read;
 
 // Nothing is said of what shows until the read of what shows has answered: loading is not none, and a failed read is a
-// failure.
+// failure. That none is the frame's own words; here is what to do about it.
 function NoneShowing({ live, noneWaiting }: { live: Live; noneWaiting: boolean }) {
   const { t } = useTranslation();
   return (
     <DataState query={wholeRead(live)}>
-      {() => (
-        <>
-          <Text tone="muted">{t("announcements.preview.none")}</Text>
-          {noneWaiting ? (
-            <Text size="sm" tone="faint">
-              {t("announcements.preview.noneHint")}
-            </Text>
-          ) : null}
-        </>
-      )}
+      {() =>
+        noneWaiting ? (
+          <Text size="sm" tone="faint">
+            {t("announcements.preview.noneHint")}
+          </Text>
+        ) : null
+      }
     </DataState>
   );
 }

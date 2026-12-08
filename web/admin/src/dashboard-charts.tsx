@@ -4,6 +4,7 @@ import {
   Avatar,
   BarChart,
   Card,
+  MoneyText,
   PaceBar,
   RingChart,
   type RingPart,
@@ -139,7 +140,6 @@ export function MixCard({ overview }: { overview: Overview }) {
 // long a bar as its share of the top account's, and a link to the account.
 export function SpendersCard({ overview, range }: { overview: Overview; range: OverviewRange }) {
   const { t } = useTranslation("dashboard");
-  const format = useFormat();
   const navigate = useNavigate();
   const accountsVisible = can(useSession(), "users.view");
   const spenders = (overview.top_spenders ?? []).slice(0, 5);
@@ -170,7 +170,7 @@ export function SpendersCard({ overview, range }: { overview: Overview; range: O
             sub: (
               <PaceBar label={t("spenders.share", { name })} value={units(spender.spend) ?? 0} max={top} width={160} />
             ),
-            end: format.rounded(spender.spend),
+            end: <MoneyText money={spender.spend} />,
             link: <Link to="/accounts/$accountId" params={{ accountId: spender.account_id }} />,
           };
         })}

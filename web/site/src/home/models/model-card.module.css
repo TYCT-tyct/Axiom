@@ -51,11 +51,6 @@
   color: var(--t2);
 }
 
-.id code {
-  font-family: var(--family-mono);
-  overflow-wrap: anywhere;
-}
-
 /* buttons over the card's link */
 .copy,
 .tick {

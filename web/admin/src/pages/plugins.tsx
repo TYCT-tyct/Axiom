@@ -1,7 +1,7 @@
 import type { AdminSchemas } from "@axiom/api";
 import { can, LoadMore, useSession } from "@axiom/app";
 import { AdminCard, AdminSegment, DataTable, DrawerFacts, PageTabs, TableToolbar } from "@axiom/boards/ds";
-import { ActionButton, DataState, EmptyState, StatusDot, useFormat } from "@axiom/ui";
+import { ActionButton, DataState, EmptyState, MoneyText, StatusDot, useFormat } from "@axiom/ui";
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
@@ -121,12 +121,19 @@ function Overview({ stats }: { stats: UseQueryResult<AdminSchemas["PluginStats"]
   );
 }
 
+// A plugin's time in seconds to two places, as the board writes it.
+const useSeconds = () => {
+  const { t } = useTranslation();
+  const format = useFormat();
+  return (ms: number) => t("plugins.seconds", { seconds: format.decimal((ms / 1000).toFixed(2)) });
+};
+
 // What a plugin charged, with its backends' cost beside it; an amount the node could not work out is a dash.
 function Charged({ stat }: { stat: Stat }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const revenue = stat.revenue ? format.money(stat.revenue) : "—";
-  return stat.cost ? t("plugins.revenueCost", { revenue, cost: format.money(stat.cost) }) : revenue;
+  const revenue = stat.revenue ? format.exact(stat.revenue) : "—";
+  return stat.cost ? t("plugins.revenueCost", { revenue, cost: format.exact(stat.cost) }) : revenue;
 }
 
 // What a plugin runs on now: the search engine requests use unless they name one, the parser's address. Nothing when the
@@ -149,6 +156,7 @@ function useSetup(plugin: AdminPlugin): { name: string | undefined } | undefined
 function PluginCard({ stat }: { stat: Stat }) {
   const { t } = useTranslation();
   const format = useFormat();
+  const seconds = useSeconds();
   const setup = useSetup(stat.plugin);
   const name = t(`calls.plugin.${stat.plugin}`);
   const points = stat.hours.map((hour) => ({ at: new Date(hour.at), calls: hour.calls }));
@@ -185,10 +193,7 @@ function PluginCard({ stat }: { stat: Stat }) {
                 })
               : "—",
           ],
-          [
-            t("plugins.meanTime"),
-            stat.mean_ms === undefined ? "—" : t("calls.ms", { ms: format.number(stat.mean_ms) }),
-          ],
+          [t("plugins.meanTime"), stat.mean_ms === undefined ? "—" : seconds(stat.mean_ms)],
           // The board's rows: a parser's pages, a search's charge with its cost beside it; a search's count of
           // searches is in each request's 怎么处理的 below.
           ...(stat.plugin === "file-parser"
@@ -339,7 +344,7 @@ type Column = ComponentProps<typeof DataTable<Call>>["columns"][number];
 // What each plugin the request used did: its name, how it handled the request, how long it took and what it charged.
 function useRunColumns(): Record<"plugin" | "how" | "time" | "result" | "fee", Column> {
   const { t } = useTranslation();
-  const format = useFormat();
+  const seconds = useSeconds();
   return {
     plugin: {
       key: "plugin",
@@ -379,19 +384,14 @@ function useRunColumns(): Record<"plugin" | "how" | "time" | "result" | "fee", C
       header: t("plugins.col.time"),
       align: "end",
       from: "md",
-      cell: (call) => (
-        <Runs
-          call={call}
-          cell={(run) => (run.ms === undefined ? undefined : t("calls.ms", { ms: format.number(run.ms) }))}
-        />
-      ),
+      cell: (call) => <Runs call={call} cell={(run) => (run.ms === undefined ? undefined : seconds(run.ms))} />,
     },
     fee: {
       key: "fee",
       header: t("plugins.col.fee"),
       align: "end",
       from: "sm",
-      cell: (call) => <Runs call={call} cell={(run) => (run.price ? format.money(run.price) : undefined)} />,
+      cell: (call) => <Runs call={call} cell={(run) => (run.price ? <MoneyText money={run.price} /> : undefined)} />,
     },
   };
 }

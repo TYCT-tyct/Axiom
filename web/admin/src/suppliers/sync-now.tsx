@@ -14,7 +14,7 @@ export function SyncNow({ supplier }: { supplier: AdminSchemas["Supplier"] }) {
   if (!can(useSession(), "suppliers.manage") || !bulkActions.sync(supplier)) return null;
   return (
     <>
-      <ActionButton icon="status" onClick={() => setOpen(true)}>
+      <ActionButton icon="sync" onClick={() => setOpen(true)}>
         {t("upstream.sync.now")}
       </ActionButton>
       {open ? (

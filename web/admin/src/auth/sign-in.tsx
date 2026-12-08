@@ -11,6 +11,7 @@ export default function SignIn() {
       description={t("signIn.description")}
       submit={t("signIn.submit")}
       note={t("signIn.note")}
+      emailPlaceholder={t("signIn.emailPlaceholder")}
       colophon={useAuthColophon()}
     />
   );

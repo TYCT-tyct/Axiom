@@ -77,7 +77,7 @@ function Body({ refund }: { refund: Refund }) {
     enabled: Boolean(refund.account_id),
   });
   const math = refundMath(refund, account.data?.balance.batches);
-  const money = (amount: Money) => format.money(amount);
+  const money = (amount: Money) => format.exact(amount);
   const rows: TallyRow[] = [
     ...(math
       ? [

@@ -11,3 +11,18 @@
     padding: 4px 16px 8px;
   }
 }
+
+/* A value stacked under another column's on a phone (DataTable's under), where its own column, shown from sm, is gone:
+   the admin's .qtbl .phx goes at 600px. */
+.under {
+  display: none;
+}
+
+@container ov (max-width: 600px) {
+  .under {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+}

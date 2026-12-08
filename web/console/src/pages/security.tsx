@@ -21,7 +21,7 @@ import { type SyntheticEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "../confirm-dialog";
 import { usePendingCodes } from "../pending-codes";
-import { passkeysQuery } from "../queries";
+import { displayNameQuery, passkeysQuery } from "../queries";
 import { boardPageStyle, clickedRowIndex, makeBoardT, useEnglish, useWide } from "./account-board";
 import {
   buildAuthRows,
@@ -33,7 +33,6 @@ import {
 } from "./security-data";
 import { ChangePasswordDialog, ReplaceTotpDialog } from "./security-dialogs";
 import { IdentitiesSection, InvitesSection, PasskeysSection } from "./security-sections";
-import { displayNameQuery } from "./settings-data";
 import "../locales/lazy/security";
 
 // the route's loader asks for the page's first screen with its code (warm.ts)

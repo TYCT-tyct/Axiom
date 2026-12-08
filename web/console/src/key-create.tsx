@@ -42,9 +42,12 @@ function CreateLimit({
   const [choice, setChoice] = useState<Choice>("default");
   const money = (amount: number) =>
     unit
-      ? new Intl.NumberFormat(i18n.language, { style: "currency", currency: unit, maximumFractionDigits: 0 }).format(
-          amount,
-        )
+      ? new Intl.NumberFormat(i18n.language, {
+          style: "currency",
+          currency: unit,
+          currencyDisplay: "narrowSymbol",
+          maximumFractionDigits: 0,
+        }).format(amount)
       : String(amount);
   const period = reset || "never";
   const bad = invalid === "limit" ? t("keys.form.limitInvalid") : errors.field(error, "spend_limit");

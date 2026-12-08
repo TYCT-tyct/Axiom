@@ -1,13 +1,23 @@
 import type { AdminSchemas } from "@axiom/api";
 import { useSession } from "@axiom/app";
 import { DrawerFacts, PageBody } from "@axiom/boards/ds";
-import { ActionButton, DataState, Figure, Loading, MetricStrip, type StripItem, Text, useFormat } from "@axiom/ui";
+import {
+  ActionButton,
+  DataState,
+  Figure,
+  Loading,
+  MetricStrip,
+  MoneyText,
+  type StripItem,
+  Text,
+  useFormat,
+} from "@axiom/ui";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type Columns, type Format, ListTable } from "../list-table";
+import { type Columns, ListTable } from "../list-table";
 import enRedeem from "../locales/en/redeem";
 import zhRedeem from "../locales/zh/redeem";
 import { Code, ListTime, NewButton, State, SubLine } from "../parts";
@@ -26,7 +36,7 @@ const tone = (state: RedeemCode["state"]) => (state === "enabled" ? "neutral" : 
 const daysLeft = (code: RedeemCode, now: number) =>
   code.expires_at === undefined ? undefined : Math.ceil((Date.parse(code.expires_at) - now) / day);
 
-function codeColumns(t: TFunction, format: Format, now: number): Columns<RedeemCode> {
+function codeColumns(t: TFunction, now: number): Columns<RedeemCode> {
   return [
     {
       key: "code",
@@ -45,7 +55,7 @@ function codeColumns(t: TFunction, format: Format, now: number): Columns<RedeemC
       key: "amount",
       header: t("redeem.col.amount"),
       align: "end",
-      cell: (code) => format.money(code.amount),
+      cell: (code) => <MoneyText money={code.amount} />,
       sort: (code) => Number(BigInt(code.amount.amount) / 1_000_000n),
     },
     {
@@ -105,7 +115,6 @@ export default function RedeemCodes() {
 
 function Current({ siteId, currency }: { siteId: AdminSchemas["SiteId"]; currency: string }) {
   const { t } = useTranslation();
-  const format = useFormat();
   const navigate = useNavigate();
   const { state, note } = useSearch({ from: "/app/redeem-codes" });
   const [selected, select] = useSelected();
@@ -153,7 +162,7 @@ function Current({ siteId, currency }: { siteId: AdminSchemas["SiteId"]; currenc
               onOpen={(code) => select(code.id)}
               narrowed={Boolean(state || note)}
               empty={{ title: t("redeem.empty.title"), body: t("redeem.empty.body") }}
-              columns={codeColumns(t, format, now)}
+              columns={codeColumns(t, now)}
             />
           </PageBody>
           {open ? <CodeDrawer code={open} keys={rows.map((code) => code.id)} select={select} now={now} /> : null}
@@ -192,7 +201,7 @@ function Strip({ rows, more, now }: { rows: readonly RedeemCode[]; more: boolean
           {
             key: "redeemed",
             label: t("redeem.strip.redeemed"),
-            value: format.money({ amount: figures.redeemed, currency }),
+            value: <MoneyText money={{ amount: figures.redeemed, currency }} />,
             note: counted,
           },
         ]
@@ -266,7 +275,7 @@ function CodeDrawer({
       }
     >
       <Figure
-        value={format.money(code.amount)}
+        value={format.exact(code.amount)}
         caption={<State tone={tone(code.state)}>{t(`redeem.state.${code.state}`)}</State>}
       />
       <DrawerFacts

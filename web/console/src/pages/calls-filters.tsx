@@ -5,11 +5,10 @@ import LogsFilters from "@axiom/boards/AxApp/regions/LogsFilters";
 import filtersZh from "@axiom/boards/AxApp/regions/LogsFilters.zh";
 import LogsSeg from "@axiom/boards/AxApp/regions/LogsSeg";
 import segZh from "@axiom/boards/AxApp/regions/LogsSeg.zh";
-import { useBoardMedia } from "@axiom/ui";
+import { ScrollRow } from "@axiom/ui";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
-import { phoneWidth } from "../board-interaction";
 import type { CallFilters } from "../queries";
 import {
   dateRangeForPreset,
@@ -51,30 +50,25 @@ function segItems(labels: readonly string[], activeIndex: number): SegItem[] {
   }));
 }
 
-// SegControl is one row of equal options, or with rows two, for more options than a phone's width holds in one: the
-// columns, and the column and row of the active option, are what the region's thumb is placed by.
+// SegControl is one row of equal options. More than a phone's width holds scrolls inside its own row, as the board's
+// do, rather than wrapping into a second row that pushes the calls off the first screen.
 function SegControl({
   labels,
   activeIndex,
   ariaLabel,
-  rows = 1,
   onPick,
 }: {
   labels: readonly string[];
   activeIndex: number;
   ariaLabel: string;
-  rows?: 1 | 2;
   onPick: (index: number) => void;
 }) {
-  const columns = Math.ceil(labels.length / rows);
-  const active = Math.max(0, activeIndex);
   return (
     <LogsSeg
       t={(k) => segZh[k]}
       values={{
         ariaLabel,
-        rows,
-        segStyle: `--n: ${columns}; --i: ${active % columns}; --r: ${Math.floor(active / columns)}; ${segWrapStyle}`,
+        segStyle: `--n: ${labels.length}; --i: ${Math.max(0, activeIndex)}; ${segWrapStyle}`,
         onClick: (event) => {
           const idx = segClickIndex(event);
           if (idx >= 0) onPick(idx);
@@ -272,34 +266,34 @@ function FilterSegRow(p: FilterSourceProps & { customPicked: boolean; onPickPres
   const detected = resolveRangePreset(p.filters.since, p.filters.until, p.preset);
   const activePreset = p.customPicked ? "custom" : detected;
   const rangeIdx = Math.max(0, rangePresets.indexOf(activePreset));
-  // Six ranges do not fit a phone's width in one row in either language, even in the board's short words.
-  const phone = useBoardMedia(phoneWidth);
   return (
     <div>
-      <SegControl
-        ariaLabel={p.t("callsBoard.range.custom")}
-        activeIndex={rangeIdx}
-        rows={phone ? 2 : 1}
-        labels={rangePresets.map((r) => p.t(`callsBoard.range.${r}`))}
-        onPick={(i) => {
-          const picked = rangePresets[i];
-          if (picked) p.onPickPreset(picked);
-        }}
-      />
+      <ScrollRow>
+        <SegControl
+          ariaLabel={p.t("callsBoard.range.custom")}
+          activeIndex={rangeIdx}
+          labels={rangePresets.map((r) => p.t(`callsBoard.range.${r}`))}
+          onPick={(i) => {
+            const picked = rangePresets[i];
+            if (picked) p.onPickPreset(picked);
+          }}
+        />
+      </ScrollRow>
       <ChipRow {...p} />
-      <SegControl
-        ariaLabel={p.t("callsBoard.filter.status")}
-        activeIndex={statusIndex(p.filters)}
-        labels={[
-          p.t("callsBoard.filter.statusAll"),
-          p.t("callsBoard.filter.statusSuccess"),
-          p.t("callsBoard.filter.statusFallback"),
-          p.t("callsBoard.filter.statusError"),
-          p.t("callsBoard.filter.statusSlow"),
-        ]}
-        rows={phone ? 2 : 1}
-        onPick={(i) => p.onApply({ ...p.filters, preset: p.preset, ...statusPatch(i) })}
-      />
+      <ScrollRow>
+        <SegControl
+          ariaLabel={p.t("callsBoard.filter.status")}
+          activeIndex={statusIndex(p.filters)}
+          labels={[
+            p.t("callsBoard.filter.statusAll"),
+            p.t("callsBoard.filter.statusSuccess"),
+            p.t("callsBoard.filter.statusFallback"),
+            p.t("callsBoard.filter.statusError"),
+            p.t("callsBoard.filter.statusSlow"),
+          ]}
+          onPick={(i) => p.onApply({ ...p.filters, preset: p.preset, ...statusPatch(i) })}
+        />
+      </ScrollRow>
     </div>
   );
 }

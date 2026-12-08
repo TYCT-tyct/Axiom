@@ -43,10 +43,13 @@ const axeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 // page that is one record's own page (the console's call) writes it in full as a drawer does.
 const fullMoment = /\d{1,2}:\d{2}:\d{2}|\d{1,2}:\d{2}\s*(?:GMT|UTC)/;
 const recordPages = new Set(["console call"]);
+// An amount is full when it has more digits than a page shows, cents or two significant digits under a tenth
+// (format.ts `money`): the exact amount belongs to a title, a drawer, a dialog, a receipt or an export.
+const fullAmount = /[¥$€£]\s?(?:[1-9][\d,]*\.\d{3}|0\.0*[1-9]\d\d)/;
 
-// The texts of the page that hold a full moment, outside what a record's own view writes in full: a dialog or a drawer's
-// detail pane (data-detail), and text only a screen reader gets (a chart's table, clipped away).
-const fullMoments = (page: Page) =>
+// The texts of the page that match a full form (a moment or an amount), outside what a record's own view writes in full:
+// a dialog or a drawer's detail pane (data-detail), and text only a screen reader gets (a chart's table, clipped away).
+const fullTexts = (page: Page, full: RegExp) =>
   page.evaluate((source) => {
     const pattern = new RegExp(source);
     const inRecordView = (el: Element) => el.closest('dialog, [role="dialog"], [data-detail]') !== null;
@@ -66,7 +69,7 @@ const fullMoments = (page: Page) =>
       }
     }
     return found;
-  }, fullMoment.source);
+  }, full.source);
 
 // axe's time grows with the DOM. A table repeats one row component, and the usual fixtures cycle every row state within
 // 11 rows (a disabled user, a free or failed call), so 12 rows cover every state the table can show. Scanning the whole
@@ -115,11 +118,13 @@ for (const suite of suites) {
           expect(
             result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
           ).toEqual([]);
-          // Pages write a moment short ("11-23 13:41", "8 分钟前") and keep the full one (seconds, zone) for the title,
-          // the drawer and a single record's page (docs/frontend.md「列表里的时间」). Checked once per scene, on this
-          // page already open, rather than opening it again.
+          // Pages write a moment short ("11-23 13:41", "8 分钟前") and an amount to the cent, and keep the full ones
+          // (seconds, zone, nine decimals) for the title, the drawer and a single record's page (docs/frontend.md
+          // 「列表里的时间」「列表里的金额」). Checked once per scene, on this page already open, rather than opening it
+          // again.
           if (scheme === "light" && language === "zh" && suite !== siteSuite && !recordPages.has(name)) {
-            expect(await fullMoments(page), "full moments on the page").toEqual([]);
+            expect(await fullTexts(page, fullMoment), "full moments on the page").toEqual([]);
+            expect(await fullTexts(page, fullAmount), "full amounts on the page").toEqual([]);
           }
         });
       }

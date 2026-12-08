@@ -106,7 +106,7 @@ function buildTableRow(
     f19: "ustc",
     f20: optCompact(g.totals.outputReported, g.totals.output, format.number),
     f21: "usav usmut",
-    f22: formatAvgPerRequest(g.totals, format.average, currency),
+    f22: formatAvgPerRequest(g.totals, format.money, currency),
   };
 }
 
@@ -145,7 +145,7 @@ export function buildTableView(params: {
     tfootTotals1: totals.requestsReported ? format.number(totals.requests) : "—",
     tfootTotals2: optCompact(totals.inputReported, totals.input, format.number),
     tfootTotals3: optCompact(totals.outputReported, totals.output, format.number),
-    tfootTotals4: formatAvgPerRequest(totals, format.average, currency),
+    tfootTotals4: formatAvgPerRequest(totals, format.money, currency),
   };
 }
 

@@ -6,6 +6,7 @@ export default {
   hourly: "每小时的请求",
   failures: "失败",
   failureOf: "{{count}} 次，{{rate}}%",
+  seconds: "{{seconds}} 秒",
   meanTime: "平均耗时",
   revenue: "向用户收了",
   revenueCost: "{{revenue}}　成本 {{cost}}",

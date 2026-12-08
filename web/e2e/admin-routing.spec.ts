@@ -129,7 +129,7 @@ test("one vendor rule reads in the singular, and the key count has its own colum
   // On a desktop the key count sits in its own column in the page's number format (a phone or a tablet keeps the preset
   // and its order).
   const counted = page.getByRole("row").filter({ hasText: "Cheapest, in dollars" });
-  await expect(counted.getByRole("cell", { name: "12,345", exact: true })).toBeVisible();
+  await expect(counted.getByRole("cell", { name: "12,345 keys", exact: true })).toBeVisible();
   // The system preset has no count: it says what it is.
   const system = page.getByRole("row").filter({ hasText: "Allow all" });
   await expect(system.getByText(words("routingPresets.keys.system")).first()).toBeVisible();
@@ -140,7 +140,7 @@ test("the key count keeps the same number format in Chinese", async ({ page }) =
   await open(page, "/routing?tab=presets");
   await page.setViewportSize({ width: 1280, height: 900 });
   const counted = page.getByRole("row").filter({ hasText: "Cheapest, in dollars" });
-  await expect(counted.getByRole("cell", { name: "12,345", exact: true })).toBeVisible();
+  await expect(counted.getByRole("cell", { name: "12,345 个 key", exact: true })).toBeVisible();
 });
 
 test("the source classes and the defaults are tabs of the page, and the old address of the classes lands on theirs", async ({

@@ -1,7 +1,7 @@
 import { type AdminSchemas, ApiError } from "@axiom/api";
 import { can, RulesSummary, systemPreset, useSession } from "@axiom/app";
 import { AdminCard, DataTable, TableToolbar } from "@axiom/boards/ds";
-import { ActionButton, DataState, EmptyState, OrderChips, Reminder, Text } from "@axiom/ui";
+import { DataState, EmptyState, OrderChips, Reminder, Text } from "@axiom/ui";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { type Lines, useLines } from "../lines";
 import { Code, Named } from "../parts";
 import { PresetDialog } from "../preset-dialogs";
 import { accountQuery, layerDefaultQuery, layerPresetsQuery, type PresetLayer } from "../queries";
-import { SuspendedNotice, usePresetsHold } from "../routing-suspension";
+import { SuspendedNotice } from "../routing-suspension";
 import { orderOf } from "./line-order";
 import { PresetDrawer } from "./preset-drawer";
 import { PresetKeys } from "./preset-keys";
@@ -22,7 +22,15 @@ type Scope = "all" | "platform" | "site";
 // PresetsTab lists the two layers above the accounts in one table, the platform's presets and those of the site the
 // admin's account is of (the admin has no list of sites): a preset opens in a drawer, which the address names
 // (`?preset=`). A node of a release before these operations answers 404, which is said, not shown as a missing page.
-export default function PresetsTab({ selected }: { selected: string | undefined }) {
+export default function PresetsTab({
+  selected,
+  adding,
+  onAdded,
+}: {
+  selected: string | undefined;
+  adding: boolean;
+  onAdded: () => void;
+}) {
   const { t } = useTranslation();
   const owner = useQuery(accountQuery(useSession().account));
   const platform = useQuery(layerPresetsQuery({ scope: "platform" }));
@@ -43,6 +51,8 @@ export default function PresetsTab({ selected }: { selected: string | undefined 
             siteId={account.site_id}
             currency={account.balance.balance.currency}
             selected={selected}
+            adding={adding}
+            onAdded={onAdded}
           />
         )}
       </DataState>
@@ -91,11 +101,15 @@ function Presets({
   siteId,
   currency,
   selected,
+  adding,
+  onAdded,
 }: {
   platform: UseQueryResult<AdminSchemas["RoutingPresetList"]>;
   siteId: AdminSchemas["SiteId"];
   currency: string;
   selected: string | undefined;
+  adding: boolean;
+  onAdded: () => void;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -103,7 +117,7 @@ function Presets({
   const lines = useLines();
   const { siteLayer, rows, both, defaultOf } = useSitePresets(platform, siteId);
   const [scope, setScope] = useState<Scope>("all");
-  const [creating, setCreating] = useState<PresetLayer>();
+  const [layer, setLayer] = useState<PresetLayer>({ scope: "platform" });
   const [typed, setTyped] = useState("");
   const shown = filterPresets(rows, scope, typed);
   const open = (id: string | undefined, replace = false) =>
@@ -118,7 +132,6 @@ function Presets({
         typed={typed}
         onType={setTyped}
         count={both.status === "success" ? { shown: shown.length, total: rows.length } : undefined}
-        onCreate={manage ? () => setCreating({ scope: "platform" }) : undefined}
       />
       <AdminCard layout="table">
         <DataState
@@ -129,12 +142,15 @@ function Presets({
           {() => <PresetsTable rows={shown} lines={lines} defaultOf={defaultOf} onOpen={(id) => open(id)} />}
         </DataState>
       </AdminCard>
-      {creating ? (
+      {adding ? (
         <PresetDialog
-          layer={creating}
-          chooseLayer={(scope) => setCreating(scope === "platform" ? { scope } : siteLayer)}
+          layer={layer}
+          chooseLayer={(scope) => setLayer(scope === "platform" ? { scope } : siteLayer)}
           currency={currency}
-          onClose={() => setCreating(undefined)}
+          onClose={() => {
+            setLayer({ scope: "platform" });
+            onAdded();
+          }}
         />
       ) : null}
       {chosen ? (
@@ -180,17 +196,14 @@ function Toolbar({
   typed,
   onType,
   count,
-  onCreate,
 }: {
   scope: Scope;
   onScope: (scope: Scope) => void;
   typed: string;
   onType: (typed: string) => void;
   count: { shown: number; total: number } | undefined;
-  onCreate: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
-  const hold = usePresetsHold();
   return (
     <TableToolbar<Scope>
       label={t("routingPresets.title")}
@@ -207,13 +220,7 @@ function Toolbar({
       }}
       count={count}
       unit={t("routingPresets.unit")}
-    >
-      {onCreate ? (
-        <ActionButton variant="pri" icon="plus" onClick={onCreate} {...hold}>
-          {t("routingPresets.newPreset")}
-        </ActionButton>
-      ) : null}
-    </TableToolbar>
+    />
   );
 }
 

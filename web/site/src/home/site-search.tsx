@@ -30,7 +30,7 @@ function priceOf(model: Model, format: Format): string | undefined {
   const text = (item: string) => {
     const rate = rates.find((r) => r.item === item && r.headline);
     const amount = rate?.display_per === perMillion ? parseMoney(rate.display_amount ?? "") : null;
-    return amount === null || !model.pricing ? undefined : format.money({ amount, currency: model.pricing.currency });
+    return amount === null || !model.pricing ? undefined : format.exact({ amount, currency: model.pricing.currency });
   };
   const prices = [text("input"), text("output")].filter(Boolean);
   if (prices.length) return prices.join(" / ");

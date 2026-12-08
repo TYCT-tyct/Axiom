@@ -23,12 +23,6 @@ export const keptSupply: Kept[] = [
   ),
   ...excuse(
     models,
-    "kept",
-    "Unpriced opens the existing confirmSupplierBasePrices workflow for names the upstream has not priced.",
-    "多出小节标题「等你确认底价」",
-  ),
-  ...excuse(
-    models,
     "api-missing",
     "SupplierModelPile has no ignored state and no operation to review an upstream list change.",
     "缺少选项「忽略 #」",
@@ -100,6 +94,12 @@ export const keptSupply: Kept[] = [
     "api-missing",
     "mapSupplierModel refuses changes to supplier-wide aliases; SupplierModel has no alias revision for correcting a group alias. The board replaces the whole list of existing aliases.",
     "缺少按钮「批量改」",
+  ),
+  ...excuse(
+    settings,
+    "kept",
+    "suppliers/settings-tab.tsx: the 模型 card's 模型改名 row opens the account's model mapping (the models tab), where names are mapped; the board's other model settings have no API (#1015).",
+    "多出按钮「去改名」",
   ),
   ...excuse(
     settings,

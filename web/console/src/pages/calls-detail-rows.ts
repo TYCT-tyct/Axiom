@@ -21,7 +21,7 @@ type SpeedMetricItem = AttemptsProps["rows"]["speedMetrics0"][number];
 type IdCellItem = AttemptsProps["rows"]["idCells0"][number];
 
 type Format = {
-  money: MoneyFormatter;
+  exact: MoneyFormatter;
   number: (n: number | bigint) => string;
   dateTime: (d: Date) => string;
 };
@@ -54,7 +54,7 @@ function buildRouteStep(call: Schemas["Call"], format: Format, t: TFunction): St
   const route = call.route;
   if (!route && call.error_kind !== "") return null;
   const parts = routeParts(route, t);
-  const money = callMoneyText(call, t("callsBoard.list.freeTag"), format.money);
+  const money = callMoneyText(call, t("callsBoard.list.freeTag"), format.exact);
   return {
     key: "step-route-bill",
     kind: "1",
@@ -179,7 +179,7 @@ function pushChargeSummaryCells({ pushRow, cd, currency, format, t }: ChargeCtx)
       "sub",
       t("callsBoard.detail.billing.subtotal"),
       "",
-      formatDecimalMoney(cd.subtotal, currency, format.money),
+      formatDecimalMoney(cd.subtotal, currency, format.exact),
     );
   }
   if (cd.rounding && cd.rounding !== "0") {
@@ -187,7 +187,7 @@ function pushChargeSummaryCells({ pushRow, cd, currency, format, t }: ChargeCtx)
       "rnd",
       t("callsBoard.detail.billing.rounding"),
       "",
-      formatDecimalMoney(cd.rounding, currency, format.money),
+      formatDecimalMoney(cd.rounding, currency, format.exact),
     );
   }
   if (cd.balance_adjustment && cd.balance_adjustment !== "0") {
@@ -195,7 +195,7 @@ function pushChargeSummaryCells({ pushRow, cd, currency, format, t }: ChargeCtx)
       "adj",
       t("callsBoard.detail.billing.adjustment"),
       "",
-      formatDecimalMoney(cd.balance_adjustment, currency, format.money),
+      formatDecimalMoney(cd.balance_adjustment, currency, format.exact),
     );
   }
 }
@@ -209,7 +209,7 @@ function pushChargeItemRows({ pushRow, cd, currency, format, t }: ChargeCtx) {
       `ci-${idx}`,
       `${chargeItemName(item.item, t)}${chargeItemTags(item, t)}`,
       formula,
-      formatDecimalMoney(item.amount, currency, format.money),
+      formatDecimalMoney(item.amount, currency, format.exact),
     );
   }
 }
@@ -242,8 +242,8 @@ export function buildChargeCells(call: Schemas["Call"], format: Format, t: TFunc
   pushChargeItemRows(ctx);
   pushChargeSummaryCells(ctx);
   const totalVal = cd?.charged
-    ? formatDecimalMoney(cd.charged, currency, format.money)
-    : formatMoneyOrDash(call.price, format.money);
+    ? formatDecimalMoney(cd.charged, currency, format.exact)
+    : formatMoneyOrDash(call.price, format.exact);
   pushRow(
     "tot",
     t("callsBoard.detail.billing.total"),

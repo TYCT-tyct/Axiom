@@ -5,7 +5,7 @@ export default {
   anyAuthor: "Any author",
   more: "More conditions",
   rowsUnit: "models",
-  search: "Search model slugs",
+  search: "Search the start of a model slug",
   col: {
     context: "Context",
     abilities: "Abilities",

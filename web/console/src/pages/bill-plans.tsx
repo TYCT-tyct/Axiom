@@ -8,6 +8,7 @@ import {
   DataTable,
   EmptyState,
   FormError,
+  MoneyText,
   Note,
   Select,
   SettingRow,
@@ -79,7 +80,9 @@ function SubscriptionsTable({ subs, currency }: { subs: readonly AccountSubscrip
       header: t("statement.bill.plans.col.remaining"),
       align: "end" as const,
       cell: (sub: AccountSubscription) => (
-        <strong>{format.money({ amount: sub.current_window.remaining, currency })}</strong>
+        <strong>
+          <MoneyText money={{ amount: sub.current_window.remaining, currency }} />
+        </strong>
       ),
     },
   ];

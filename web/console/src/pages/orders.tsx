@@ -9,6 +9,7 @@ import {
   EmptyState,
   IdText,
   ListTime,
+  MoneyText,
   Note,
   Stack,
   useFormat,
@@ -77,7 +78,9 @@ function buildPhoneOrderColumns({ allowed, onOpenRefund, format, labels }: Order
           <span>{order.id.slice(-8)}</span>
           <ListTime at={order.created_at} />
           <span title={order.method}>{labels.method(shortMethod(order.method))}</span>
-          <strong>{format.money(order.credits)}</strong>
+          <strong>
+            <MoneyText money={order.credits} />
+          </strong>
           <OrderPaySummary order={order} format={format} feeLabel={labels.fee} />
         </Stack>
       ),
@@ -117,7 +120,11 @@ function buildOrderColumns({ allowed, onOpenRefund, format, labels }: OrderColum
       key: "credits",
       header: labels.credits,
       align: "end" as const,
-      cell: (order: Order) => <strong>{format.money(order.credits)}</strong>,
+      cell: (order: Order) => (
+        <strong>
+          <MoneyText money={order.credits} />
+        </strong>
+      ),
     },
     {
       key: "total",

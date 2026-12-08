@@ -91,6 +91,8 @@ export default {
     },
   },
   byModel: {
+    search: "搜索模型",
+    noMatch: "没有符合条件的模型",
     strip: {
       label: "按模型的几个数",
       listed: "上架的模型",

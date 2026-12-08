@@ -29,11 +29,11 @@ export default {
   invalid: "Enter a title, message, and time window. The end must be later than the start.",
   preview: {
     title: "What users see now",
-    lede: "At the top of the console",
+    where: "Shown at the top of the console.",
     none: "No announcement is showing now.",
     noneHint: "Once you publish one, every signed-in user sees it here.",
     autoWithdraw: "Automatic withdrawal",
-    until: "Taken down by itself at {{at}}, in {{left}}.",
+    until: "{{at}}, in {{left}}",
     more: "{{count}} more are showing at the same time; the banners show in the order they were published.",
     moreAtLeast:
       "At least {{count}} more are showing at the same time; the banners show in the order they were published.",
