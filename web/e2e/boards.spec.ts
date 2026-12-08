@@ -468,6 +468,7 @@ for (const board of cases)
             scene.push({
               scene: `converted-${board.name}`,
               basis: "animated design canvases; pinned engine and logic bytes checked by boards.test",
+              wide: "boards-canvas.spec.ts: the converted engines draw their sources' fixed-seed frames; scripts/boards.test.ts pins every engine's bytes",
               board: { canvas: "canvas" },
               page: { canvas: "canvas" },
             });

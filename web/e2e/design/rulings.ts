@@ -339,18 +339,21 @@ export const rulings: Ruling[] = [
   {
     scene: "converted-Login",
     basis: "animated engine; covered by its fixed-seed engine test",
+    wide: "boards-canvas.spec.ts: the converted engines match their fixed-seed source frames",
     board: { canvas: "canvas.sea" },
     page: { canvas: "canvas.sea" },
   },
   {
     scene: "converted-ClawdEgg",
     basis: "animated engine; covered by its fixed-seed engine test",
+    wide: "boards-canvas.spec.ts: the converted engines match their fixed-seed source frames",
     board: { canvas: "canvas.sea" },
     page: { canvas: "canvas.sea" },
   },
   {
     scene: "converted-ClawdEgg",
     basis: "animated engine; covered by its fixed-seed engine test",
+    wide: "boards-canvas.spec.ts: the converted engines match their fixed-seed source frames",
     board: { canvas: "canvas.cw" },
     page: { canvas: "canvas.cw" },
   },
