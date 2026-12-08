@@ -98,6 +98,12 @@ export const keptSupply: Kept[] = [
   ...excuse(
     settings,
     "kept",
+    "suppliers/settings-tab.tsx: the 模型 card's 模型改名 row opens the account's model mapping (the models tab), where names are mapped; the board's other model settings have no API (#1015).",
+    "多出按钮「去改名」",
+  ),
+  ...excuse(
+    settings,
+    "kept",
     "suppliers/settings-tab.tsx shows the account's status, native balance, observation time, native-unit alert threshold and settlement currency for interpreting its costs.",
     "多出字段「状态」",
     "多出字段「余额」",
