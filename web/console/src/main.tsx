@@ -9,7 +9,6 @@ import { RouterProvider } from "@tanstack/react-router";
 import { startDisplayPreferences } from "./display-preferences";
 import { PendingCodesProvider } from "./pending-codes";
 import { router } from "./router";
-import { preloadShell } from "./shell-board";
 
 // the router's loaders fill the query cache the providers made (warm.ts)
 function Routes() {
@@ -21,7 +20,6 @@ startDisplayPreferences();
 crossDocuments();
 prepareArrival();
 preloadFirstPage(router);
-preloadShell();
 startLazyApp(
   "console",
   {

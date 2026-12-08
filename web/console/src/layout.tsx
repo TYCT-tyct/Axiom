@@ -1,8 +1,10 @@
 import "@axiom/boards/AxApp/regions.css";
 import { can, Gate, NewVersionNotice, SignOutError, useSession, useSignOut } from "@axiom/app";
 import { useWaiting } from "@axiom/app/tanstack";
+import Wide from "@axiom/boards/AxApp/regions/Shell";
 import wideEn from "@axiom/boards/AxApp/regions/Shell.en";
 import wideZh from "@axiom/boards/AxApp/regions/Shell.zh";
+import Phone from "@axiom/boards/AxAppPhone/regions/Shell";
 import phoneEn from "@axiom/boards/AxAppPhone/regions/Shell.en";
 import phoneZh from "@axiom/boards/AxAppPhone/regions/Shell.zh";
 import { arrivedWhole } from "@axiom/fx";
@@ -22,6 +24,7 @@ import {
   paletteText,
   pressBoardButton,
   searchKeys,
+  useBoardMedia,
   useKeptPage,
   usePaletteState,
   usePreferences,
@@ -49,12 +52,12 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useWide } from "./board";
+import { phoneWidth } from "./board-interaction";
 import { helpLinkValues } from "./help-links";
 import { InboxBell } from "./inbox-bell";
 import { useAccountUser } from "./parts";
 import { modelsQuery } from "./queries";
 import { useBalanceText, useRunway } from "./shell-balance";
-import { boards, useShellForm } from "./shell-board";
 import { type PalettePage, usePaletteSections } from "./shell-palette";
 
 // The search palette's code comes the first time it is opened, not with the first screen; like the pages' chunks, a chunk
@@ -466,7 +469,7 @@ function ConsoleShell({
   const { page, slot } = useKeptPage(children);
   // drawn, the console is whole: a page left for it (signing in, the website) cross-fades into it now (crossing.ts)
   useEffect(() => arrivedWhole(), []);
-  const form = useShellForm();
+  const phone = useBoardMedia(phoneWidth);
   const { level, ...pageValues } = usePageValues();
   const { dark, locale } = usePreferences();
   const balance = useBalanceText();
@@ -489,37 +492,34 @@ function ConsoleShell({
   const english = i18n.language === "en";
   const dictionary = boardDictionary(t, runway.labels);
   const spaces = spacesText(t, pageValues.meN, balance.balance);
-  // The page comes after the board, so the slot holds the page's element before the page's own effects run; one
-  // boundary holds both back until the shell's code is here.
+  // The page comes after the board, so the slot holds the page's element before the page's own effects run.
   return (
     <>
-      <Suspense fallback={null}>
-        {form === "phone" ? (
-          <boards.phone
-            t={dictionary(english ? phoneEn : phoneZh)}
-            values={values}
-            text={{ lang: locale, frameStyle }}
-            link={RouterLink}
-            {...bar.parts}
-            bell={bar.bell}
-            siteNav={bar.siteNav}
-          >
-            {slot}
-          </boards.phone>
-        ) : (
-          <boards.wide
-            t={dictionary(english ? wideEn : wideZh)}
-            values={values}
-            text={{ lang: locale, frameStyle, ...balance, ...spaces, ...runway.bar }}
-            link={RouterLink}
-            {...bar.parts}
-            quick={bar.quick}
-          >
-            {slot}
-          </boards.wide>
-        )}
-        {page}
-      </Suspense>
+      {phone ? (
+        <Phone
+          t={dictionary(english ? phoneEn : phoneZh)}
+          values={values}
+          text={{ lang: locale, frameStyle }}
+          link={RouterLink}
+          {...bar.parts}
+          bell={bar.bell}
+          siteNav={bar.siteNav}
+        >
+          {slot}
+        </Phone>
+      ) : (
+        <Wide
+          t={dictionary(english ? wideEn : wideZh)}
+          values={values}
+          text={{ lang: locale, frameStyle, ...balance, ...spaces, ...runway.bar }}
+          link={RouterLink}
+          {...bar.parts}
+          quick={bar.quick}
+        >
+          {slot}
+        </Wide>
+      )}
+      {page}
       <ShellPalette search={search} signOut={signOut} />
       <LanguageToast />
     </>

@@ -87,9 +87,8 @@ export function useRecentPages(current: string | undefined) {
 }
 
 // useHotkey opens and closes the palette with ⌘K or Ctrl K from anywhere on the page.
-function usePaletteHotkey(open: boolean, onOpenChange: (open: boolean) => void, enabled = true) {
+function usePaletteHotkey(open: boolean, onOpenChange: (open: boolean) => void) {
   useEffect(() => {
-    if (!enabled) return;
     const press = (event: globalThis.KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey)
         return;
@@ -98,7 +97,7 @@ function usePaletteHotkey(open: boolean, onOpenChange: (open: boolean) => void, 
     };
     window.addEventListener("keydown", press);
     return () => window.removeEventListener("keydown", press);
-  }, [open, onOpenChange, enabled]);
+  }, [open, onOpenChange]);
 }
 
 // usePaletteState is the palette's open state with its shortcut, and whether it has ever been opened: the app renders the

@@ -13,7 +13,6 @@ export { draftOf, type Invalid, priced, rulesOf, systemPreset } from "./presets/
 export { RulesSummary, summaryLine } from "./presets/summary";
 export { AppProviders, askedAhead } from "./providers";
 export { QrCode } from "./qr";
-export { useHideRecoveryCodes, useShowRecoveryCodes } from "./recovery-codes";
 export {
   accountKey,
   can,
@@ -47,5 +46,7 @@ export {
   ReplaceTotpDialog,
   TotpSetupDialog,
   useBeginTotp,
+  useHideRecoveryCodes,
+  useShowRecoveryCodes,
 } from "./totp-dialogs";
 export { NewVersionNotice } from "./version";

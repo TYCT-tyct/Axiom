@@ -1,5 +1,5 @@
 import i18n from "i18next";
-import { chooseLanguage, type Language, languageNames, languages } from "./i18n";
+import { chooseLanguage, hasLanguage, type Language, languageNames, languages, loadLanguage } from "./i18n";
 import { readStored, writeStored } from "./storage";
 
 // How long a language change can be undone from the toast (topbar board: 底部有 5 秒的「撤销」).
@@ -62,18 +62,35 @@ export function subscribeLanguageChange(listener: () => void) {
 }
 
 let rewriting: Promise<unknown> = Promise.resolve();
+// The language the person chose last: a choice whose words arrive after another was made is dropped.
+let target: Language | undefined;
 
 // switchLanguage changes the page's language as the person asked, rewriting the page in reading order (rewrite.ts,
 // loaded the first time). The change is remembered for the undo toast, and the language left joins the suggestions.
-export function switchLanguage(to: Language, from: Language, now = Date.now()) {
+// A language whose words are not in the page yet (startLazyApp) is loaded first: the toast and its undo time start when
+// the page can change, and only if no other choice came meanwhile.
+export function switchLanguage(to: Language, from: Language, now?: number) {
+  target = to;
   if (to === from) return;
-  writeStored(
-    recentKey,
-    [from, ...recentLanguages().filter((language) => language !== from && language !== to)].join(","),
+  const go = () => {
+    writeStored(
+      recentKey,
+      [from, ...recentLanguages().filter((language) => language !== from && language !== to)].join(","),
+    );
+    last = { from, to, at: now ?? Date.now() };
+    for (const listener of listeners) listener();
+    change(to);
+  };
+  if (hasLanguage(to)) {
+    go();
+    return;
+  }
+  loadLanguage(to).then(
+    () => {
+      if (target === to) go();
+    },
+    () => undefined, // the page stays in the language it is in
   );
-  last = { from, to, at: now };
-  for (const listener of listeners) listener();
-  change(to);
 }
 
 // undoLanguage goes back to the language before the last change, while the toast still offers it; the way back is not
@@ -82,6 +99,7 @@ export function undoLanguage(now = Date.now()) {
   if (!last || now - last.at >= undoMs) return false;
   const { from } = last;
   last = null;
+  target = from;
   for (const listener of listeners) listener();
   change(from);
   return true;

@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import i18next from "i18next";
-import { beforeEach, expect, it } from "vitest";
+import { createElement } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { chooseLanguage, startLazyI18n } from "./i18n";
+import { lastLanguageChange, switchLanguage } from "./language";
 import en from "./locales/en";
 import zh from "./locales/zh";
+import { startLazyApp } from "./start";
 
 // A language's messages that arrive when the test lets them.
 function gated<T>(value: T) {
@@ -11,7 +14,7 @@ function gated<T>(value: T) {
   const arrived = new Promise<void>((resolve) => {
     release = resolve;
   });
-  return { load: () => arrived.then(() => value), release, loads: 0 };
+  return { load: () => arrived.then(() => value), release };
 }
 
 const brand = () => i18next.t("brand", { ns: "common" });
@@ -19,6 +22,12 @@ const brand = () => i18next.t("brand", { ns: "common" });
 beforeEach(() => {
   localStorage.setItem("axiom.language", "zh");
 });
+afterEach(() => {
+  vi.restoreAllMocks();
+  sessionStorage.clear();
+});
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 it("starts on the language in use alone, and loads the other before it switches", async () => {
   const english = gated({ hello: "hello" });
@@ -60,4 +69,50 @@ it("keeps the later of two choices made while a language is loading", async () =
   await Promise.all([first, second]);
   expect(i18next.language).toBe("zh");
   expect(document.documentElement.lang).toBe("zh-CN");
+});
+
+// The toast says the page changed and offers 5 seconds to undo: neither starts while the words are still on their way.
+it("announces a switch only once the other language's words are in", async () => {
+  const english = gated({ hello: "hello" });
+  await startLazyI18n("app", { zh: async () => ({ hello: "你好" }), en: english.load });
+  const before = lastLanguageChange();
+  switchLanguage("en", "zh");
+  await settle();
+  expect(lastLanguageChange()).toBe(before);
+  english.release();
+  await vi.waitFor(() => expect(lastLanguageChange()).toMatchObject({ from: "zh", to: "en" }));
+});
+
+it("stays in the language in use when it is chosen again while the other loads", async () => {
+  const english = gated({ hello: "hello" });
+  await startLazyI18n("app", { zh: async () => ({ hello: "你好" }), en: english.load });
+  const before = lastLanguageChange();
+  switchLanguage("en", "zh");
+  switchLanguage("zh", "zh");
+  english.release();
+  await settle();
+  await settle();
+  expect(lastLanguageChange()).toBe(before);
+  expect(i18next.language).toBe("zh");
+});
+
+// With no language's words, after the one reload or where the tab cannot remember it, the page says so in both languages
+// and offers to try again, instead of staying blank.
+it.each([
+  ["the tab already reloaded once", () => sessionStorage.setItem("axiom.language-reload", "1")],
+  [
+    "the tab cannot remember a reload",
+    () =>
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("storage is off");
+      }),
+  ],
+])("shows a way to try again when the words cannot be loaded and %s", async (_, given) => {
+  document.body.innerHTML = '<div id="root"></div>';
+  given();
+  const gone = () => Promise.reject(new Error("the chunk is gone"));
+  await startLazyApp("app", { zh: gone, en: gone }, createElement("p", null, "the app"));
+  const root = document.getElementById("root") as HTMLElement;
+  await vi.waitFor(() => expect(root.querySelector("button")?.textContent).toContain("Try again"));
+  expect(root.textContent).not.toContain("the app");
 });

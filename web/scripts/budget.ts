@@ -14,9 +14,8 @@ import { foreignReferences, unhashed } from "./output.ts";
 
 const kB = 1000;
 // startup names the lazily loaded parts the entry asks for as it starts, which the first screen loads too: the page the
-// entry address opens, one language's messages and, in the console, one form of the shell. Each is a manifest key or,
-// for a chunk the bundler cuts from a shared module (packages/ui's messages), the chunk's name. Of two alternatives the
-// larger is named: Chinese over English, the wide shell over the phone one.
+// entry address opens and one language's messages, the larger, Chinese. Each is a manifest key or, for a chunk the
+// bundler cuts from a shared module (packages/ui's messages), the chunk's name.
 // deferred caps what the first screen loads later, all together (port design §8.3). The site's is sized for every
 // effect the final home boards carry (sea, entrance, whale, Clawd, the sea's moments and terminal), which together
 // measured about 156 kB; the rest is headroom for the boards' remaining effects, not for unrelated code.
@@ -51,12 +50,7 @@ const budgets: Record<
   console: {
     firstScreen: 200 * kB,
     perPage: 50 * kB,
-    startup: [
-      "src/pages/overview.tsx",
-      "src/locales/core-zh.ts",
-      "zh",
-      "../packages/boards/src/AxApp/regions/Shell.tsx",
-    ],
+    startup: ["src/pages/overview.tsx", "src/locales/core-zh.ts", "zh"],
   },
   admin: { firstScreen: 200 * kB, perPage: 50 * kB, startup: ["src/pages/home.tsx", "src/locales/zh/index.ts", "zh"] },
 };

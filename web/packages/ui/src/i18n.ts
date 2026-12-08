@@ -71,7 +71,7 @@ export async function startLazyI18n<T extends object>(ns: string, sources: Messa
     i18next.addResourceBundle(wanted, "common", common, true);
     i18next.addResourceBundle(wanted, ns, own, true);
   };
-  await reloadOnce(() => loadWords?.(language));
+  await loadLanguage(language);
   document.documentElement.lang = locales[language];
 }
 
@@ -91,6 +91,14 @@ function beginI18n(ns: string, resources: Resource) {
 
 const reloadKey = "axiom.language-reload";
 
+function forgetReload() {
+  try {
+    sessionStorage.removeItem(reloadKey);
+  } catch {
+    // nothing was remembered
+  }
+}
+
 function mayReload() {
   try {
     if (sessionStorage.getItem(reloadKey)) return false;
@@ -103,15 +111,25 @@ function mayReload() {
 
 // A language that cannot be loaded means the server no longer has the page's files, so the page is older than the
 // deployment. It reloads once, as the router does for a page's chunk: the new page opens in the language chosen, which
-// is already stored. Where the tab cannot remember that it reloaded, or already did, the failure is reported instead.
+// is already stored. Where the tab cannot remember that it reloaded, or already did, the failure is reported instead. A
+// load that succeeds forgets the reload, so the next deployment may reload this tab once more.
 async function reloadOnce(load: () => Promise<void> | undefined) {
   try {
     await load();
+    forgetReload();
   } catch (error) {
     if (!mayReload()) throw error;
     window.location.reload();
     await new Promise(() => undefined);
   }
+}
+
+// Whether a language's words are in the page, so switching to it needs nothing loaded.
+export const hasLanguage = (language: Language) => i18next.hasResourceBundle(language, "common");
+
+// loadLanguage brings a language's words into the page if they are not there yet.
+export async function loadLanguage(language: Language) {
+  if (!hasLanguage(language)) await reloadOnce(() => loadWords?.(language));
 }
 
 let wanted: Language | undefined;
@@ -121,9 +139,7 @@ let wanted: Language | undefined;
 export async function chooseLanguage(language: Language) {
   writeStored(languageKey, language);
   wanted = language;
-  if (!i18next.hasResourceBundle(language, "common")) {
-    await reloadOnce(() => loadWords?.(language));
-  }
+  await loadLanguage(language);
   if (wanted === language) {
     document.documentElement.lang = locales[language];
     await i18next.changeLanguage(language);

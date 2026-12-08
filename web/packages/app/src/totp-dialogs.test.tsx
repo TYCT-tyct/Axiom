@@ -4,9 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { RecoveryCodesHost } from "./recovery-codes";
 import { AuthProvider, type Session } from "./session";
-import { ReplaceTotpDialog } from "./totp-dialogs";
+import { RecoveryCodesHost, ReplaceTotpDialog } from "./totp-dialogs";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 HTMLDialogElement.prototype.showModal = function () {
@@ -76,8 +75,7 @@ it("replaces the authenticator with the current and the new code", async () => {
     expect.anything(),
   );
   expect(onClose).toHaveBeenCalled();
-  // the dialog that shows them is code loaded when there are codes to show
-  await vi.waitFor(() => expect(container.textContent).toContain("aaaa-bbbb-cccc-dddd"));
+  expect(container.textContent).toContain("aaaa-bbbb-cccc-dddd");
   await act(async () => root.unmount());
   container.remove();
 });

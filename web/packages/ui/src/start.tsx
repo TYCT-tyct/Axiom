@@ -21,6 +21,25 @@ export function startApp<T extends object>(ns: string, messages: { zh: T; en: Me
 // language's messages as it is called, so the entry calls it right after asking for the first page's code and the two
 // load together.
 export async function startLazyApp<T extends object>(ns: string, sources: MessageSources<T>, app: ReactNode) {
-  await startLazyI18n(ns, sources);
+  try {
+    await startLazyI18n(ns, sources);
+  } catch {
+    render(<Unloaded />);
+    return;
+  }
   render(app);
+}
+
+// What the page says when no language's words could be loaded, even after the reload: it has no words of its own to say
+// it with, so it says it in both languages, and offers to try again.
+function Unloaded() {
+  return (
+    <main>
+      <p lang="zh-CN">页面没能加载完，请检查网络后重试。</p>
+      <p lang="en">The page did not finish loading. Check your connection and try again.</p>
+      <button type="button" onClick={() => window.location.reload()}>
+        重试 · Try again
+      </button>
+    </main>
+  );
 }

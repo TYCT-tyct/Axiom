@@ -8,6 +8,8 @@ const chosen: string[] = [];
 vi.mock("./i18n", async (actual) => ({
   ...(await actual<typeof import("./i18n")>()),
   chooseLanguage: (language: string) => chosen.push(language),
+  // both languages' words are in the page, as on the website
+  hasLanguage: () => true,
 }));
 vi.mock("./rewrite", async (actual) => ({
   ...(await actual<typeof import("./rewrite")>()),
