@@ -4374,7 +4374,7 @@ class Component extends DCLogic {
     warn: '只删上游已经不认的这 ' + dead.length + ' 把，能用的和停用的都不动。删除后不能恢复，要用得重新贴。',
     apply: () => { dead.forEach((k) => D.upk.splice(D.upk.indexOf(k), 1)); this.adKeyN(); this.ad.panel = null; }, toast: '删掉了 ' + keep.length + ' 把失效的 Key', audit: ['删除失效的上游账号', keep.length + ' 把', keep.map((k) => k.ref).join('、')] }); };
   adA_upkDel = (id) => { const D = this.ad.d, k = D.upk.find((x) => x.id === id), left = D.upk.filter((x) => x.line === k.line && x.id !== id && !x.bad).length; this.adChange({
-    title: '删除这把 Key', ok: '删除', danger: true, target: '<span class="mono">' + this.adE(k.ref) + '</span>　' + this.adE(this.adSup(k.sup).name), confirmName: k.ref.slice(-4),
+    title: '删除这把 Key', ok: '删除', danger: true, target: '<span class="mono">' + this.adE(k.ref) + '</span>　' + this.adE(this.adSup(k.sup).name), confirm: k.ref.slice(-4),
     warn: left ? '这条线路还有 ' + left + ' 把能用的 Key，请求会继续走它们。删除后不能恢复，要用得重新贴。' : '这是 ' + this.adLnT(k.line) + ' 上最后一把能用的 Key。删除后这条线路接不了请求。',
     apply: () => { D.upk.splice(D.upk.indexOf(k), 1); this.adKeyN(); this.ad.panel = null; }, toast: 'Key 已删除', audit: ['删除上游账号', k.ref, ''] }); };
   // ------------------------------------------------------------------ 主题

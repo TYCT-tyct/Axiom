@@ -212,12 +212,11 @@ function useAutoReason({ title, diff, autoReason }: Pick<Props<unknown, unknown>
 export function ChangeDialog<Input, Out>(given: Props<Input, Out>) {
   // A removal's name is asked for only when the platform turns it on (session.confirm_by_name); the change is still a
   // removal without it, so its risk is taken with the name.
-  const named = useSession().confirm_by_name === true ? given.confirmName : undefined;
-  const confirm = given.confirm ?? named;
+  const askName = useSession().confirm_by_name === true;
   const props = {
     ...given,
     risk: riskOf(given.operation, { ...given, confirm: given.confirm ?? given.confirmName }),
-    confirm,
+    confirm: given.confirm ?? (askName ? given.confirmName : undefined),
   };
   const { done, onClose, title, reload, verdict, action, danger, ready = true } = props;
   const { t } = useTranslation();
