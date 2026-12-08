@@ -471,7 +471,9 @@ const handlers: Handler<AdminState>[] = [
       },
     ),
   ),
-  route("get", `${base}/settings/admin-actions`, reads("sites.manage"), () => ok({ reason_required: true, confirm_by_name: true })),
+  route("get", `${base}/settings/admin-actions`, reads("sites.manage"), () =>
+    ok({ reason_required: true, confirm_by_name: true }),
+  ),
   route("get", `${base}/tiers`, reads("users.view"), ({ state }) => ok({ data: state.tiers })),
   route("get", `${base}/payments/merchants`, reads("sites.manage"), ({ query, state }) =>
     query.get("site_id") === state.siteId ? ok({ data: state.merchants }) : fail(404, "not_found"),
