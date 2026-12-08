@@ -239,7 +239,7 @@ const AD = (() => {
     fx: [{ pair: 'USD → CNY', rate: '7.2000', ver: 41, kind: '人工确认', at: now + ' 08:00', by: '林知远', hist: [7.16, 7.165, 7.17, 7.18, 7.18, 7.19, 7.185, 7.19, 7.2, 7.2] }, { pair: 'EUR → CNY', rate: '7.8100', ver: 17, kind: '人工确认', at: '11-20 08:00', by: '林知远', hist: [7.78, 7.79, 7.8, 7.8, 7.79, 7.8, 7.81, 7.81, 7.81, 7.81] }],
     // every setting the platform has, grouped the way the settings sidebar shows them
     set: {
-      site: { name: 'Axiom', color: '#00A2C7', pricesPublic: true, billing: 0, reason: false, docsUrl: '', statusUrl: '', contactUrl: '' },
+      site: { name: 'Axiom', color: '#00A2C7', pricesPublic: true, billing: 0, reason: false, confirmName: false, docsUrl: '', statusUrl: '', contactUrl: '' },
       signin: { domain: 'axiom.example', passkeys: true, providers: [{ id: 'github', n: 'GitHub', on: true, cid: 'Iv1.8a61…c2f0' }, { id: 'google', n: 'Google', on: true, cid: '4821…apps.googleusercontent.com' }, { id: 'wechat', n: '微信', on: false, cid: '' }] },
       reg: { mode: 2, human: true, bits: 18, burst: 20, perHour: 200, allow: ['axiom.example'], deny: ['tempmail.example', 'mailinator.example'] },
       session: { cIdle: 14, cMax: 30, aIdle: 30, aMax: 12, burst: 20, perMin: 10, emailFail: 8, codeFail: 6, challenge: 5 },
@@ -3295,7 +3295,8 @@ class Component extends DCLogic {
   adChange = (o) => {
     if (this.adRoleN() !== 0 && !(this.adRoleN() === 2 && o.perm === 'cs')) return this.say(this.adRoleN() === 1 ? '只读角色不能修改' : '你的角色不能做这个操作', { kind: 'bad' });
     const sub = this.props.submission || '正常', E = this.adE, flash = this.ad.panel ? this.ad.panel.slice(this.ad.panel.indexOf(':') + 1) : this.ad.lastRow;
-    const fields = [], risk = this.adRiskOf(o), why = (s) => this.adWhy(o, s);
+    const set = this.ad.saved.site, named = set.confirmName ? o.confirm : null;
+    const fields = [], risk = set.reason ? this.adRiskOf(o) || 'any' : null, why = (s) => this.adWhy(o, s);
     fields.push({ id: '_sc', t: 'html', html: (s) => (s.sc === 'unknown' ? '<div class="fxfail adwarnb" role="alert"><svg viewBox="0 0 20 20" aria-hidden="true">' + this.fxIcon.bad + '</svg><div><b>不确定有没有提交成功</b><span>服务没有回应。先查一下结果：如果已经生效，不会再执行第二次。</span><span class="fxrid">请求 ID <code>' + this.stRid() + '</code><button type="button" data-a="frid">复制</button></span><span class="adwa"><button type="button" class="btn sec sm" data-a="replay">查询结果</button></span></div></div>'
       : s.sc === 'conflict' ? '<div class="fxfail adwarnb" role="alert"><svg viewBox="0 0 20 20" aria-hidden="true">' + this.fxIcon.bad + '</svg><div><b>这条记录刚被别人改过</b><span>陈雨桐在 1 分钟前改了它。为了不覆盖对方的修改，这次没有提交。</span><span class="adwa"><button type="button" class="btn sec sm" data-a="reload">载入最新的再改</button></span></div></div>' : '') +
       (o.target ? '<div class="adtg">' + o.target + '</div>' : '') + (o.diff && o.diff.length ? '<div class="addiff">' + o.diff.map((d) => this.adDiffRow(d)).join('') + '</div>' : '') + (o.warn ? '<p class="adwn">' + o.warn + '</p>' : '') });
@@ -3305,7 +3306,7 @@ class Component extends DCLogic {
     const chips = (s) => '<span class="adrs">' + this.adReasons.map((r) => '<button type="button" data-a="rs" data-v="' + r + '">' + r + '</button>').join('') + '</span>';
     if (!risk) fields.push({ id: '_why', t: 'html', show: (s) => !s.wEdit, html: (s) => '<div class="adwhy"><div><span>操作日志会记</span><p data-why>' + E(why(s)) + '</p></div><button type="button" class="btn gho sm" data-a="wedit"><span>改写</span></button></div>' });
     fields.push({ id: 'reason', t: 'area', label: risk ? '原因<em class="adrk">' + this.adRiskT[risk] + '</em>' : '原因', show: risk ? null : (s) => !!s.wEdit, ph: '写给以后查操作日志的人看', hint: chips });
-    if (o.confirm) fields.push({ id: 'confirm', t: 'text', label: '输入「' + E(o.confirm) + '」确认', ph: o.confirm, mono: /^[\x00-\x7f]+$/.test(o.confirm) });
+    if (named) fields.push({ id: 'confirm', t: 'text', label: '输入「' + E(named) + '」确认', ph: named, mono: /^[\x00-\x7f]+$/.test(named) });
     const C = {
       title: o.title, sub: o.sub || '', ok: o.ok || '提交', danger: !!o.danger, hintL: this.ad.mode === 'd' ? '⌘↵ 提交，会记入操作日志' : '会记入操作日志', wide: o.wide,
       init: Object.assign({ reason: '', confirm: '' }, o.init || {}), fields,
@@ -3315,7 +3316,7 @@ class Component extends DCLogic {
         const c = o.check ? o.check(s) : null; if (c) return c;
         if ((risk || s.wEdit) && s.reason.trim().length < 2) return { f: 'reason', m: '写一句原因，至少 2 个字' };
         if (!risk && !s.wEdit) s.reason = why(s);
-        if (o.confirm && s.confirm.trim() !== o.confirm) return { f: 'confirm', m: '和「' + o.confirm + '」不一样' };
+        if (named && s.confirm.trim() !== named) return { f: 'confirm', m: '和「' + named + '」不一样' };
         return null;
       },
       wait: { ms: (o.wait && o.wait.ms) || 700, text: (o.wait && o.wait.text) || '正在提交', fail: (s) => { const own = o.wait && o.wait.fail && o.wait.fail(s); if (own) return own; if (s.tried) return null; s.tried = 1; if (sub === '结果未知') { s.sc = 'unknown'; return { f: '_sc', m: '' }; } if (sub === '版本冲突') { s.sc = 'conflict'; return { f: '_sc', m: '' }; } return null; } },
@@ -3351,7 +3352,8 @@ class Component extends DCLogic {
     'site.name': { l: '站点名称', h: '显示在登录页、邮件和浏览器标题里', t: 'txt', w: 240, pg: 's-site', op: 'setSystemSettings' },
     'site.color': { l: '品牌色', h: '按钮和链接以外的强调色，例如登录页的标志', t: 'color', pg: 's-site', op: 'updateSiteBrand' },
     'site.pricesPublic': { l: '公开模型价格', h: '没有登录的人也能打开价格页', t: 'sw', pg: 's-site', op: 'updateSiteSettings' },
-    'site.reason': { l: '后台操作必须填写理由', h: '关闭时理由可以不填；打开后，所有后台操作都要写理由才能提交。审计日志照常记录是谁、什么时候、改了什么', t: 'sw', pg: 's-site', op: 'updateSiteSettings' },
+    'site.reason': { l: '后台操作必须填写理由', h: '关闭时理由可以不填；打开后，所有后台操作都要写理由才能提交。审计日志照常记录是谁、什么时候、改了什么', t: 'sw', pg: 's-site', op: 'setAdminActionSettings' },
+    'site.confirmName': { l: '移除前输入名称确认', h: '打开后，移除上游账号、模型等不能撤销的操作要先输入对象的名称才能提交；关闭时点一次确认即可', t: 'sw', pg: 's-site', op: 'setAdminActionSettings' },
     'site.docsUrl': { l: '文档地址', h: '控制台帮助菜单里的“文档”。写 https:// 或 mailto: 开头的地址；留空打开本站自己的 /docs 页面', t: 'txt', mono: 1, w: 240, pg: 's-site', op: 'updateSiteSettings' },
     'site.statusUrl': { l: '服务状态地址', h: '控制台帮助菜单和网站页脚里的“服务状态”。写 https:// 或 mailto: 开头的地址；留空就不显示这一项', t: 'txt', mono: 1, w: 240, pg: 's-site', op: 'updateSiteSettings' },
     'site.contactUrl': { l: '联系我们', h: '控制台帮助菜单和网站页脚里的“联系我们”。写 https:// 地址或 mailto:邮箱；留空就不显示这一项', t: 'txt', mono: 1, w: 240, pg: 's-site', op: 'updateSiteSettings' },
@@ -3526,7 +3528,7 @@ class Component extends DCLogic {
       this.adCard('品牌', '', this.adRow('site.name') +
         '<div class="qrow adrow" data-fk="site.logo"><div class="qrl"><b>标志</b><span>SVG、PNG 或 WebP，方形，不超过 256 KB</span></div><div class="qrc"><span class="adlogo">A</span><button type="button" class="btn sec sm" data-act="logo"' + this.adW() + '><span>更换</span></button></div></div>' + this.adRow('site.color'), { scope: 'site' }) +
       this.adCard('计费和展示', '', this.adRows(['site.pricesPublic', 'site.billing']), { scope: 'site' }) +
-      this.adCard('后台操作', '', this.adRows(['site.reason']), { scope: 'platform' }) +
+      this.adCard('后台操作', '', this.adRows(['site.reason', 'site.confirmName']), { scope: 'platform' }) +
       this.adCard('帮助链接', '', this.adRows(['site.docsUrl', 'site.statusUrl', 'site.contactUrl']), { scope: 'site' }) +
       this.adCard('关于', '', '<div class="qrow adrow" data-fk="site.version"><div class="qrl"><b>版本</b><span>构建于 ' + D.site.built + '</span></div><div class="qrc"><code class="mono adver">' + D.site.version + '</code></div></div><div class="qrow adrow"><div class="qrl"><b>站点编号</b><span>联系支持或接入运营 agent 时会用到</span></div><div class="qrc"><code class="mono adver">' + D.site.id + '</code><button type="button" class="btn sec sm" data-act="copy" data-id="' + D.site.id + '"><span>复制</span></button></div></div>') };
   };
@@ -4494,7 +4496,7 @@ class Component extends DCLogic {
   // adChange (core.js) asks adRiskOf whether a reason must be typed, and shows adWhy's line when it need not.
 
   // ---- what kind of write needs a reason typed by hand: money, who can get in, things stopped or removed, things every user sees
-  adRiskT = { money: '会动到钱，写一句以后对账能看明白的话', access: '会改变谁能登录或调用，写清楚为什么', gone: '会停掉或删掉东西，写清楚为什么', public: '所有用户都会看到，写清楚为什么', approve: '批准后马上执行，写一句你核对了什么', reject: '会退回给提出的人，写清楚为什么不批' };
+  adRiskT = { any: '平台要求每次后台操作都写原因', money: '会动到钱，写一句以后对账能看明白的话', access: '会改变谁能登录或调用，写清楚为什么', gone: '会停掉或删掉东西，写清楚为什么', public: '所有用户都会看到，写清楚为什么', approve: '批准后马上执行，写一句你核对了什么', reject: '会退回给提出的人，写清楚为什么不批' };
   adRiskOf = (o) => {
     if (o.risk === false) return null; if (o.risk) return o.risk;
     const t = [typeof o.title === 'string' ? o.title : '', o.audit && typeof o.audit[0] === 'string' ? o.audit[0] : ''].join(' ');
@@ -4743,7 +4745,7 @@ class Component extends DCLogic {
     const secs = q && !shown.length ? '<section class="qcard"><div class="stb adstb"><h2>没有符合条件的上游账号</h2><p>换一个关键词，或者清除筛选。</p><div class="stba">' + this.adBtn('清除筛选', 'data-act="clearq" data-id="' + key + '"') + '</div></div></section>'
       : '<section class="qcard flush adtc adsups"><div class="qtw"><table class="qtbl hov adt adsupt"><thead><tr><th class="adckc">' + this.adCkAll('sup', shown.map((x) => x.id), '全选') + '</th><th>名字</th><th class="c-st">状态</th><th class="r phx c-ln">线路</th><th class="r c-bal">余额</th><th class="phx c-day">可用天数</th><th class="r adtx c-sp">本月花费</th><th class="adtx c-ok">近 24 小时成功率</th><th class="r phx c-tr">流量</th></tr></thead>' +
         W.filter((w, i) => !fi || fi === i + 1).map((w) => this.adSupSec(w, shown.filter((x) => this.adWay(x) === w), !!q)).join('') + '</table></div></section>';
-    const bulk = this.adBulk('sup', '上游账号', [['同步', 'sync'], ['测试', 'test'], ['暂停接流量', 'pause']].map((a) => this.adBtn(a[0], 'data-act="supBulk" data-id="' + a[1] + '"' + this.adW(), 'sec sm')).join(''));
+    const bulk = this.adBulk('sup', '上游账号', [['同步', 'sync'], ['测试', 'test'], ['暂停接流量', 'pause']].map((a) => this.adBtn(a[0], 'data-act="supBulk" data-id="' + a[1] + '"' + this.adW(), 'sec sm')).join('') + this.adBtn('移除', 'data-act="supBulk" data-id="remove"' + this.adW(), 'dan sm'));
     return { title: '上游', tabs: T, sub: '', actions: sync + add, body: this.adSupNums() + tool + secs + bulk,
       empty: { t: '还没有接入上游账号', p: '中转站、自定义接口、云厂商，三种都可以接。接进来之后先做质量检测，通过了才接流量。', a: add } };
   };
@@ -4766,6 +4768,11 @@ class Component extends DCLogic {
     const D = this.ad.d, ids = [...this.adPk('sup')].filter((id) => D.sup.some((x) => x.id === id)), xs = ids.map((id) => this.adSup(id)), names = xs.map((x) => x.name).join('、'); if (!xs.length) return;
     if (op === 'sync') return this.adRun('正在重读 ' + xs.length + ' 个上游账号', () => { xs.forEach((x) => (x.sync = x.sync || []).unshift(['刚刚', '没有变化', ''])); this.adLog('同步上游账号', names, '手动同步', '没有变化'); this.adPk('sup').clear(); this.adPaint(false); this.say('读完了，' + xs.length + ' 个账号都没有新的变化'); });
     if (op === 'test') { const r = this.props.testResult || '通过'; return this.adRun('正在测试 ' + xs.length + ' 个上游账号的端点', () => { this.adLog('测试上游账号', names, '批量测试', r); this.adPk('sup').clear(); this.adPaint(false); this.say(r === '通过' ? xs.length + ' 个账号的端点都通过了' : r === '失败' ? '有端点没有通过：输出明显短于官方接口。到对应账号的「模型」里看' : '上游没有回应，这次测试没有结果，稍后再试', r === '通过' ? null : { kind: 'bad' }); }); }
+    if (op === 'remove') { const gone = (x) => ls.some((l) => l.sup === x.id), ls = D.lines.filter((l) => xs.some((x) => x.id === l.sup));
+      return this.adChange({ title: '移除 ' + xs.length + ' 个上游账号', ok: '移除', danger: true, confirm: '移除 ' + xs.length + ' 个', target: xs.map((x) => this.adE(x.name)).join('、'), diff: [['接流量的线路', ls.filter((l) => l.on).length + ' 条', '0 条']],
+        warn: '移除不能撤销：它们立即退出路由，登录信息和所有 key 的密文都会清除；进行中的调用用手上的 key 结束。在对方站上建的 key 不会被吊销，要到对方站上处理。',
+        apply: () => { D.ep = D.ep.filter((e) => !ls.some((l) => l.id === e.line)); D.upk = D.upk.filter((k) => !ids.includes(k.sup)); D.lines = D.lines.filter((l) => !ids.includes(l.sup)); D.map = D.map.filter((m) => !ids.includes(m.sup)); D.sup = D.sup.filter((x) => !ids.includes(x.id)); this.adPk('sup').clear(); },
+        toast: xs.length + ' 个上游账号已移除。登录信息和 key 的密文都已清除。', audit: ['移除上游账号', names, ''] }); }
     const act = xs.filter((x) => x.st === 'active'), ls = D.lines.filter((l) => act.some((x) => x.id === l.sup)), was = ls.map((l) => l.on), share = act.reduce((s, x) => s + x.share, 0);
     if (!act.length) return this.say('选中的账号都没有在接流量');
     this.adChange({ title: '暂停 ' + act.length + ' 个上游账号', ok: '暂停', danger: share >= 50, target: act.map((x) => this.adE(x.name)).join('、'), diff: [['接流量的线路', ls.filter((l) => l.on).length + ' 条', '0 条']],

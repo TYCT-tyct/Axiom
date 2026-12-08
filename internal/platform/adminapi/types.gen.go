@@ -3688,12 +3688,18 @@ type AccountTierChange struct {
 
 // AdminActionSettings defines model for AdminActionSettings.
 type AdminActionSettings struct {
+	// ConfirmByName Whether a removal asks for the target's name typed before it is sent. Off by default.
+	ConfirmByName bool `json:"confirm_by_name"`
+
 	// ReasonRequired Whether an admin operation must carry a reason. Off by default.
 	ReasonRequired bool `json:"reason_required"`
 }
 
 // AdminActionSettingsUpdate defines model for AdminActionSettingsUpdate.
 type AdminActionSettingsUpdate struct {
+	// ConfirmByName Absent is off.
+	ConfirmByName *bool `json:"confirm_by_name,omitempty"`
+
 	// Reason Why the person is doing this; it goes to the audit log. Optional: an absent or empty reason is recorded as empty, unless the platform setting `reason_required` is on, when an empty one (after trimming) is refused with a field error on `reason` (422).
 	Reason         Reason `json:"reason,omitempty"`
 	ReasonRequired bool   `json:"reason_required"`
@@ -7851,6 +7857,9 @@ type Session struct {
 
 	// CallsPaused Whether an administrator or a chargeback paused the account's calls: every key is refused with 403 until it is lifted, while signing in, keys and payments still work (docs/domains/billing.md「风控状态」). The reason is the staff's audit note and is not shown. Sent by the console once every factor passed; absent on a `pending_mfa` session, on the admin and on an older node.
 	CallsPaused *bool `json:"calls_paused,omitempty"`
+
+	// ConfirmByName Whether the platform asks for a removal's target name typed before it is sent (`getAdminActionSettings`). Absent on the console and on an older node, which a page reads as off.
+	ConfirmByName *bool `json:"confirm_by_name,omitempty"`
 
 	// Consent What the page must show before the session may do anything else. Optional so a page built before this field reads an older node that does not send it.
 	Consent *SessionConsent `json:"consent,omitempty"`

@@ -8,7 +8,7 @@ export default {
     billing: "Billing and display",
     help: "Help links",
     actions: "Admin changes",
-    actionsLede: "Whether the changes administrators make leave a reason, for the whole platform",
+    actionsLede: "Whether administrators write a reason and type a name to confirm a removal, for the whole platform",
     helpLede: "Where the console's help menu and the website footer lead",
     about: "About",
     id: "Site ID",

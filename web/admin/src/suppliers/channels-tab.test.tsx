@@ -123,6 +123,25 @@ it("pauses only the picked accounts taking traffic, one request each under its o
   expect(new Set(sent.map((init) => init.params.header["Idempotency-Key"])).size).toBe(2);
 });
 
+// The platform asks for no typed name here (session.confirm_by_name absent), so a removal is sent with the reason alone.
+it("removes the picked accounts not yet removed, one request each, without a typed name", async () => {
+  const container = await page();
+  await tick(container, "North");
+  await tick(container, "Harbor");
+  await press(container, "Remove");
+  const form = dialog();
+  expect(form.textContent).toContain("North、Harbor");
+  expect(form.querySelector("input[name=confirm]")).toBeNull();
+  api.POST.mockImplementation(() => Promise.resolve(ok({ ...north, status: "removed" })));
+  await typeInto(form.querySelector("textarea") as HTMLTextAreaElement, "Leaving them");
+  await act(async () => form.querySelector<HTMLButtonElement>("button[type=submit]")?.click());
+  await vi.waitFor(() => expect(api.POST).toHaveBeenCalledTimes(2));
+  expect(api.POST.mock.calls.map(([path, init]) => [path, init.params.path.supplier_id])).toEqual([
+    ["/api/admin/v1/suppliers/{supplier_id}/removal", "north"],
+    ["/api/admin/v1/suppliers/{supplier_id}/removal", "harbor"],
+  ]);
+});
+
 it("undoes a pause only for the accounts it paused, not one another admin had paused by then", async () => {
   const container = await page();
   await tick(container, "North");

@@ -89,6 +89,16 @@ export default {
       done: "{{count}} 个上游账号已暂停",
       skipped: "没有暂停（已不在接流量）：{{names}}",
     },
+    remove: {
+      button: "移除",
+      title: "移除 {{count}} 个上游账号",
+      body: "移除不能撤销：它们立即退出路由，登录信息和所有 key 的密文都会清除；进行中的调用用手上的 key 结束。在对方站上建的 key 不会被吊销，要到对方站上处理。",
+      action: "移除",
+      confirm: "移除 {{count}} 个",
+      left: "{{names}} 已经移除或正在移除，不动",
+      none: "选中的账号都已经移除或正在移除",
+      done: "{{count}} 个上游账号已移除。登录信息和 key 的密文都已清除。",
+    },
   },
   byModel: {
     search: "搜索模型",

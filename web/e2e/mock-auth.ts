@@ -59,6 +59,8 @@ export const session = (
     permissions: state.permissions,
     // the admin specs fill in every reason, as the platform setting asks; the console ignores the field
     reason_required: true,
+    // and type the name a removal asks for, so the specs walk the stricter path
+    confirm_by_name: true,
     consent:
       state.legal && state.legal.length > 0
         ? {

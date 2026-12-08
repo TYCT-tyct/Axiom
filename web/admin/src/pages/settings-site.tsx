@@ -18,7 +18,14 @@ import { say } from "../toasts";
 
 type SiteId = AdminSchemas["SiteId"];
 type Billing = NonNullable<AdminSchemas["SiteSettings"]["billing_preference"]>;
-type Key = "site.name" | "site.color" | "site.pricesPublic" | "site.billing" | "site.reasonRequired" | HelpKey;
+type Key =
+  | "site.name"
+  | "site.color"
+  | "site.pricesPublic"
+  | "site.billing"
+  | "site.reasonRequired"
+  | "site.confirmByName"
+  | HelpKey;
 
 // The help links, by the draft that edits each and the field of the contract that stores it.
 const helpFields = {
@@ -90,6 +97,7 @@ function savedOf({ system, settings, brand, actions }: RowsProps): Record<Key, S
     "site.pricesPublic": own.model_prices_public ?? defaults.model_prices_public ?? true,
     "site.billing": own.billing_preference ?? defaults.billing_preference ?? "subscription_first",
     "site.reasonRequired": actions?.reason_required === true,
+    "site.confirmByName": actions?.confirm_by_name === true,
     "site.docsUrl": own.help_links?.docs_url ?? "",
     "site.statusUrl": own.help_links?.status_url ?? "",
     "site.contactUrl": own.help_links?.contact_url ?? "",
@@ -119,7 +127,11 @@ function useSiteDrafts(props: RowsProps) {
         const sent = await unwrapChange(
           adminApi.PUT("/api/admin/v1/settings/admin-actions", {
             params: { header: { "Idempotency-Key": key } },
-            body: { reason_required: values["site.reasonRequired"] === true, reason },
+            body: {
+              reason_required: values["site.reasonRequired"] === true,
+              confirm_by_name: values["site.confirmByName"] === true,
+              reason,
+            },
           }),
         );
         await readSession();
@@ -201,6 +213,7 @@ function Rows(props: RowsProps) {
           lede={t("settings.pages.site.actionsLede")}
         >
           <SwitchSetting drafts={drafts} setting="site.reasonRequired" />
+          <SwitchSetting drafts={drafts} setting="site.confirmByName" />
         </SettingsCard>
       )}
       <SettingsCard scope="site" title={t("settings.pages.site.help")} lede={t("settings.pages.site.helpLede")}>

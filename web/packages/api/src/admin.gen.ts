@@ -394,13 +394,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The platform-wide setting of admin operations, whether they must carry a reason.
-         * @description The platform-wide setting of admin operations, whether they must carry a reason (#1006). Off until an administrator turns it on.
+         * The platform-wide settings of admin operations, whether they carry a reason and removals a typed name.
+         * @description The platform-wide settings of admin operations, whether they must carry a reason (#1006) and whether a removal asks for the target's name typed. Both off until an administrator turns them on.
          */
         get: operations["getAdminActionSettings"];
         /**
-         * Turn on or off the requirement that admin operations carry a reason. Takes effect for the next request.
-         * @description Turn on or off the requirement that admin operations carry a reason. Takes effect for the next request on every node. The change is audited with the value it replaced.
+         * Save the settings of admin operations. Takes effect for the next request.
+         * @description Save whether admin operations must carry a reason and whether a removal asks for a typed name. Takes effect for the next request on every node. The change is audited with the values it replaced.
          */
         put: operations["setAdminActionSettings"];
         post?: never;
@@ -4059,9 +4059,13 @@ export interface components {
         AdminActionSettings: {
             /** @description Whether an admin operation must carry a reason. Off by default. */
             reason_required: boolean;
+            /** @description Whether a removal asks for the target's name typed before it is sent. Off by default. */
+            confirm_by_name: boolean;
         };
         AdminActionSettingsUpdate: {
             reason_required: boolean;
+            /** @description Absent is off. */
+            confirm_by_name?: boolean;
             reason?: components["schemas"]["Reason"];
         };
         MailSettingsUpdate: {
@@ -4949,6 +4953,8 @@ export interface components {
             console_url?: string;
             /** @description Whether the platform requires a reason on every admin operation (`getAdminActionSettings`), so a form can say "required" or "optional" before it is sent. Absent on an older node, which a page reads as optional; the server decides again on every request. */
             reason_required?: boolean;
+            /** @description Whether the platform asks for a removal's target name typed before it is sent (`getAdminActionSettings`). Absent on the console and on an older node, which a page reads as off. */
+            confirm_by_name?: boolean;
             /**
              * Format: date-time
              * @description When the newest announcement live on the account's site began, so the console can mark announcements it has not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an older node.

@@ -16,6 +16,8 @@ export default {
       reasonRequired: "后台操作必须填写理由",
       reasonRequiredDetail:
         "关闭时理由可以不填；打开后，所有后台操作都要写理由才能提交。审计日志照常记录是谁、什么时候、改了什么",
+      confirmByName: "移除前输入名称确认",
+      confirmByNameDetail: "打开后，移除上游账号、模型等不能撤销的操作要先输入对象的名称才能提交；关闭时点一次确认即可",
       docsUrl: "文档地址",
       docsUrlDetail: "控制台帮助菜单里的“文档”。写 https:// 或 mailto: 开头的地址；留空打开本站自己的 /docs 页面",
       statusUrl: "服务状态地址",

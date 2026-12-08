@@ -110,3 +110,26 @@ func TestReasonRequiredOnceThePlatformAsks(t *testing.T) {
 		t.Errorf("%s audit entries of the setting, want 2", got)
 	}
 }
+
+// TestConfirmByNameIsOffUntilSaved: the session says a removal needs no typed name until the setting is saved on, and
+// a save that leaves it out turns it off again.
+func TestConfirmByNameIsOffUntilSaved(t *testing.T) {
+	t.Parallel()
+	w := newReasonWorld(t)
+	confirm := func() *bool {
+		var got adminapi.Session
+		decode(t, w.do(http.MethodGet, "/session", "", as(w.s)), &got)
+		return got.ConfirmByName
+	}
+	for _, step := range []struct {
+		body string
+		want bool
+	}{{"", false}, {`{"reason_required":false,"confirm_by_name":true}`, true}, {`{"reason_required":false}`, false}} {
+		if step.body != "" {
+			w.setRequired(t, step.body)
+		}
+		if got := confirm(); got == nil || *got != step.want {
+			t.Fatalf("after %q session.confirm_by_name = %v, want %t", step.body, got, step.want)
+		}
+	}
+}

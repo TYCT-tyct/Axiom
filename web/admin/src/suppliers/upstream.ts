@@ -34,6 +34,7 @@ export const bulkActions = {
     modeOf(s) === "relay" && ["connecting", "active", "low_balance"].includes(s.status),
   test: (s: Pick<Supplier, "status">) => !gone.includes(s.status),
   pause: (s: Pick<Supplier, "status">) => s.status === "active" || s.status === "low_balance",
+  remove: (s: Pick<Supplier, "status">) => !gone.includes(s.status),
 } as const;
 export type BulkAction = keyof typeof bulkActions;
 
