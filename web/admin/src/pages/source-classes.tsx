@@ -362,7 +362,7 @@ function Retire({ cls, onClose }: { cls: Class; onClose: () => void }) {
       intro={<p>{t("sourceClasses.retireIntro")}</p>}
       action={t("sourceClasses.retireAction")}
       danger
-      confirm={read.slug}
+      confirmName={read.slug}
       reload={reload}
       read={() => ({ rev: read.revision })}
       send={({ rev }, { reason, key }) =>

@@ -86,6 +86,18 @@ export default {
       done: "{{count}} upstream accounts paused",
       skipped: "Not paused, no longer taking traffic: {{names}}",
     },
+    remove: {
+      button: "Remove",
+      title_one: "Remove {{count}} upstream account",
+      title_other: "Remove {{count}} upstream accounts",
+      body: "Removing cannot be undone: their logins and the ciphertext of every key are cleared at once, and they leave routing within seconds; calls in flight finish with the key they hold. Keys made at the supplier are not revoked there; revoke them at the supplier.",
+      action: "Remove",
+      left_one: "{{names}} is already removed or being removed and is left as it is",
+      left_other: "{{names}} are already removed or being removed and are left as they are",
+      none: "Every picked account is already removed or being removed",
+      done_one: "{{count}} upstream account removed. Its login and key ciphertext are cleared.",
+      done_other: "{{count}} upstream accounts removed. Their logins and key ciphertext are cleared.",
+    },
   },
   byModel: {
     search: "Search models",

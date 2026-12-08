@@ -1,5 +1,5 @@
-// Package adminsettings holds the platform-wide switches of the admin console. Today there is one: whether an admin
-// operation must carry a reason (internal/platform/README.md「后台设置」).
+// Package adminsettings holds the platform-wide switches of the admin console: whether an admin operation must carry a
+// reason, and whether a removal asks for the target's name typed (internal/platform/README.md「后台设置」).
 package adminsettings
 
 import (
@@ -24,29 +24,40 @@ func CheckReason(required bool, reason string) error {
 	return nil
 }
 
-// ReasonRequired reads the switch; before anyone saves it there is no row and the answer is false.
-func ReasonRequired(ctx context.Context, tx pg.Tx) (bool, error) {
-	var required bool
-	err := tx.QueryRow(ctx, `SELECT reason_required FROM platform.admin_settings WHERE id=$1`, uuid.Nil()).Scan(&required)
-	if errors.Is(err, pg.ErrNoRows) {
-		return false, nil
-	}
-	return required, err
+// Settings are the switches; both are off until someone saves them.
+type Settings struct {
+	ReasonRequired bool
+	ConfirmByName  bool
 }
 
-// SetReasonRequired saves the switch with its audit entry, in tx in the platform scope.
-func SetReasonRequired(ctx context.Context, tx pg.Tx, actor audit.Actor, required bool, reason string) error {
-	was, err := ReasonRequired(ctx, tx)
+// Read reads the switches; before anyone saves them there is no row and both are off.
+func Read(ctx context.Context, tx pg.Tx) (Settings, error) {
+	var s Settings
+	err := tx.QueryRow(ctx, `SELECT reason_required, confirm_by_name FROM platform.admin_settings WHERE id=$1`, uuid.Nil()).
+		Scan(&s.ReasonRequired, &s.ConfirmByName)
+	if errors.Is(err, pg.ErrNoRows) {
+		return Settings{}, nil
+	}
+	return s, err
+}
+
+// Save saves the switches with their audit entry, in tx in the platform scope.
+func Save(ctx context.Context, tx pg.Tx, actor audit.Actor, s Settings, reason string) error {
+	was, err := Read(ctx, tx)
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO platform.admin_settings(id,reason_required) VALUES($1,$2)
- ON CONFLICT(id) DO UPDATE SET reason_required=excluded.reason_required`, uuid.Nil(), required); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO platform.admin_settings(id,reason_required,confirm_by_name) VALUES($1,$2,$3)
+ ON CONFLICT(id) DO UPDATE SET reason_required=excluded.reason_required, confirm_by_name=excluded.confirm_by_name`,
+		uuid.Nil(), s.ReasonRequired, s.ConfirmByName); err != nil {
 		return err
 	}
 	return audit.Record(ctx, tx, audit.Event{
 		Actor: actor, Action: "admin_settings.update", Reason: reason,
 		Target: audit.Target{Module: "platform", Kind: "admin_settings", ID: uuid.Nil().String()},
-		Detail: map[string]any{"reason_required": required, "was": was},
+		Detail: map[string]any{
+			"reason_required": s.ReasonRequired, "confirm_by_name": s.ConfirmByName,
+			"was": map[string]any{"reason_required": was.ReasonRequired, "confirm_by_name": was.ConfirmByName},
+		},
 	})
 }

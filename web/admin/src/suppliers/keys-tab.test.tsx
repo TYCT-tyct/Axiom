@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { renderInDom, signedIn, typeInto } from "../test-dom";
+import { RemoveCredentialDialog } from "./credential-dialogs";
 import KeysTab from "./keys-tab";
 
 const api = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn(), PUT: vi.fn() }));
@@ -60,3 +62,27 @@ it("counts every key across the list's pages, not the first page's", async () =>
   // The strip's first figure: its label, then the count.
   expect(container.textContent).toContain("Keys101");
 }, 15_000);
+
+// The platform asks for no typed names here (session.confirm_by_name absent), yet a key's last four are still typed:
+// they are the action's own confirmation, not a name the switch can turn off.
+it("deletes one key only once its last four characters are typed", async () => {
+  const credential = { ...key(1), supplier_id: "s1", last4: "1234" } as Parameters<
+    typeof RemoveCredentialDialog
+  >[0]["credential"];
+  const { unmount } = await renderInDom(
+    <RemoveCredentialDialog credential={credential} line="Standard" mates={0} onClose={() => {}} />,
+  );
+  mounted.push(unmount);
+  const form = document.querySelector("dialog") as HTMLDialogElement;
+  const submit = () => act(async () => form.querySelector<HTMLButtonElement>("button[type=submit]")?.click());
+  const last4 = form.querySelector("input[name=confirm]") as HTMLInputElement;
+  await typeInto(form.querySelector("textarea") as HTMLTextAreaElement, "Revoked upstream");
+  await submit();
+  await typeInto(last4, "9999");
+  await submit();
+  expect(api.POST).not.toHaveBeenCalled();
+  api.POST.mockResolvedValue(ok({ ...credential, status: "erased" }));
+  await typeInto(last4, "1234");
+  await submit();
+  await vi.waitFor(() => expect(api.POST).toHaveBeenCalledTimes(1));
+});

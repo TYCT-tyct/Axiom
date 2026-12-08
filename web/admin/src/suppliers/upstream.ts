@@ -1,4 +1,4 @@
-import type { AdminSchemas } from "@axiom/api";
+import { type AdminSchemas, adminApi, unwrapChange } from "@axiom/api";
 import { linesOf } from "../lines";
 
 type Supplier = AdminSchemas["Supplier"];
@@ -34,6 +34,7 @@ export const bulkActions = {
     modeOf(s) === "relay" && ["connecting", "active", "low_balance"].includes(s.status),
   test: (s: Pick<Supplier, "status">) => !gone.includes(s.status),
   pause: (s: Pick<Supplier, "status">) => s.status === "active" || s.status === "low_balance",
+  remove: (s: Pick<Supplier, "status">) => !gone.includes(s.status),
 } as const;
 export type BulkAction = keyof typeof bulkActions;
 
@@ -158,3 +159,13 @@ export const keylessLine = ({
 
 // A credential that routing can pick now.
 export const usableCredential = (credential: Pick<Credential, "status">) => credential.status === "active";
+
+// One removal request, sent by the account's 移除 and by the list's for each picked account (BulkDialog). It lives here,
+// not with the dialogs, so the list's bulk dialogs do not pull every supplier dialog into the pages that show them.
+export const sendRemoval = (supplier: Pick<Supplier, "id">, reason: string, key: string) =>
+  unwrapChange(
+    adminApi.POST("/api/admin/v1/suppliers/{supplier_id}/removal", {
+      params: { path: { supplier_id: supplier.id }, header: { "Idempotency-Key": key } },
+      body: { reason },
+    }),
+  );

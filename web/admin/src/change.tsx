@@ -65,8 +65,10 @@ type Props<Input, Out> = {
   danger?: boolean;
   // Whether the change can be sent yet; false keeps the action disabled, as while the fields' choices load.
   ready?: boolean;
-  // A name the person must type before a risky change is sent.
+  // A word the person must type before the change is sent, always (STOP, a model ID to publish).
   confirm?: string;
+  // The name of what the change removes, typed first only when the platform asks for that (confirm_by_name).
+  confirmName?: string;
   // The fields of the change, besides the reason; error is the failure of the last try, to mark a field.
   fields?: (error: unknown) => ReactNode;
   // The request's content from what was typed, or the problem with it.
@@ -207,7 +209,15 @@ function useAutoReason({ title, diff, autoReason }: Pick<Props<unknown, unknown>
   return clampReason(t("change.autoWith", { title, changes: names.join(t("change.autoJoin")) + more }));
 }
 
-export function ChangeDialog<Input, Out>(props: Props<Input, Out>) {
+export function ChangeDialog<Input, Out>(given: Props<Input, Out>) {
+  // A removal's name is asked for only when the platform turns it on (session.confirm_by_name); the change is still a
+  // removal without it, so its risk is taken with the name.
+  const askName = useSession().confirm_by_name === true;
+  const props = {
+    ...given,
+    risk: riskOf(given.operation, { ...given, confirm: given.confirm ?? given.confirmName }),
+    confirm: given.confirm ?? (askName ? given.confirmName : undefined),
+  };
   const { done, onClose, title, reload, verdict, action, danger, ready = true } = props;
   const { t } = useTranslation();
   const change = useChange<Out>(props.operation, useToastResult(props));
@@ -316,7 +326,7 @@ function useChangeForm<Input, Out>(props: Props<Input, Out>, change: Change<Out>
     setReason(auto);
     setRewriting(true);
   };
-  const risk = riskOf(props.operation, props);
+  const { risk } = props;
   return {
     id,
     version,

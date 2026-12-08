@@ -44,8 +44,9 @@ export function DecisionDialog({
       // As the admin's own changes: retiring a model is the destructive one; a grant, a top-up and a price publication
       // are confirmed like the credit and price dialogs, which are not.
       danger={retire}
-      // Retiring is high-risk (docs/frontend.md): the model's name is typed before it is sent, as on the model page.
-      confirm={retire ? retiredName(approval) : undefined}
+      // Retiring is high-risk (docs/frontend.md): the model's name is typed before it is sent when the platform asks for
+      // that (confirm_by_name), as on the model page.
+      confirmName={retire ? retiredName(approval) : undefined}
       // The answer says for itself whether anything ran: an approval whose operation did not run is no "Done".
       verdict
       read={() => ({})}

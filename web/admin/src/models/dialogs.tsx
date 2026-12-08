@@ -139,7 +139,7 @@ export function ModelStatusDialog({
       danger={to === "retired"}
       // Listing a model shows it to every user; retiring it is a removal, which danger already says.
       risk={to === "listed" ? "public" : undefined}
-      confirm={to === "retired" ? model.slug : undefined}
+      confirmName={to === "retired" ? model.slug : undefined}
       read={() => to}
       send={(status, { reason, key }) =>
         unwrapChange(

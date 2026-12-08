@@ -16,6 +16,9 @@ export default {
       reasonRequired: "Admin changes must carry a reason",
       reasonRequiredDetail:
         "Off, the reason may be left out; on, every admin change needs one before it can be sent. The audit log still records who changed what, and when",
+      confirmByName: "Type the name to confirm a removal",
+      confirmByNameDetail:
+        "When on, removing an upstream account, a model or anything else that cannot be undone asks for its name typed first; when off, one confirmation is enough",
       docsUrl: "Docs address",
       docsUrlDetail:
         "The console help menu's Docs. An address starting with https:// or mailto:; empty opens the site's own /docs page",

@@ -937,9 +937,9 @@ paths:
       operationId: getAdminActionSettings
       tags:
       - Site
-      summary: The platform-wide setting of admin operations, whether they must carry a reason.
-      description: The platform-wide setting of admin operations, whether they must carry a reason (#1006). Off until
-        an administrator turns it on.
+      summary: The platform-wide settings of admin operations, whether they carry a reason and removals a typed name.
+      description: The platform-wide settings of admin operations, whether they must carry a reason (#1006) and whether
+        a removal asks for the target's name typed. Both off until an administrator turns them on.
       security:
       - session: []
       x-axiom-level: mfa
@@ -963,9 +963,9 @@ paths:
       operationId: setAdminActionSettings
       tags:
       - Site
-      summary: Turn on or off the requirement that admin operations carry a reason. Takes effect for the next request.
-      description: Turn on or off the requirement that admin operations carry a reason. Takes effect for the next
-        request on every node. The change is audited with the value it replaced.
+      summary: Save the settings of admin operations. Takes effect for the next request.
+      description: Save whether admin operations must carry a reason and whether a removal asks for a typed name. Takes
+        effect for the next request on every node. The change is audited with the values it replaced.
       security:
       - session: []
         csrf: []
@@ -8373,12 +8373,14 @@ components:
       required: [reason_required]
       properties:
         reason_required: {type: boolean, description: "Whether an admin operation must carry a reason. Off by default."}
+        confirm_by_name: {type: boolean, description: "Whether a removal asks for the target's name typed before it is sent. Off by default; absent on an older node, which a page reads as off."}
     AdminActionSettingsUpdate:
       type: object
       additionalProperties: false
       required: [reason_required]
       properties:
         reason_required: {type: boolean}
+        confirm_by_name: {type: boolean, description: "Absent is off."}
         reason: {$ref: "#/components/schemas/Reason"}
     MailSettingsUpdate:
       type: object
@@ -9634,6 +9636,11 @@ components:
             Whether the platform requires a reason on every admin operation (`getAdminActionSettings`), so a form can
             say "required" or "optional" before it is sent. Absent on an older node, which a page reads as optional;
             the server decides again on every request.
+        confirm_by_name:
+          type: boolean
+          description: >-
+            Whether the platform asks for a removal's target name typed before it is sent (`getAdminActionSettings`).
+            Absent on the console and on an older node, which a page reads as off.
         latest_announcement_at:
           type: string
           format: date-time

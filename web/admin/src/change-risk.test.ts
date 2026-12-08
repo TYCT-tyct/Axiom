@@ -112,7 +112,7 @@ const code = Object.entries(files)
 const built: Record<string, string[]> = {
   "{`${kind}-refund": ["approve-refund", "reject-refund"],
   "{`${kind}-operations-approval": ["approve-operations-approval", "reject-operations-approval"],
-  "{`suppliers-${action}": ["suppliers-sync", "suppliers-test", "suppliers-pause"],
+  "{`suppliers-${action}": ["suppliers-sync", "suppliers-test", "suppliers-pause", "suppliers-remove"],
   "{`groups-${to}": ["groups-on", "groups-off"],
   "{operation}": [],
   "{drafts.scope}": [],

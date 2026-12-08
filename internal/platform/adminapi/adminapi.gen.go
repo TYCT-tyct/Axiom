@@ -367,10 +367,10 @@ type ServerInterface interface {
 	// GetSession The current session
 	// (GET /api/admin/v1/session)
 	GetSession(w http.ResponseWriter, r *http.Request)
-	// GetAdminActionSettings The platform-wide setting of admin operations, whether they must carry a reason.
+	// GetAdminActionSettings The platform-wide settings of admin operations, whether they carry a reason and removals a typed name.
 	// (GET /api/admin/v1/settings/admin-actions)
 	GetAdminActionSettings(w http.ResponseWriter, r *http.Request)
-	// SetAdminActionSettings Turn on or off the requirement that admin operations carry a reason. Takes effect for the next request.
+	// SetAdminActionSettings Save the settings of admin operations. Takes effect for the next request.
 	// (PUT /api/admin/v1/settings/admin-actions)
 	SetAdminActionSettings(w http.ResponseWriter, r *http.Request, params SetAdminActionSettingsParams)
 	// GetFileParserSettings Saved file parser backend override; the key is never returned. Environment remains authoritative when absent.
@@ -36298,10 +36298,10 @@ type StrictServerInterface interface {
 	// GetSession The current session
 	// (GET /api/admin/v1/session)
 	GetSession(ctx context.Context, request GetSessionRequestObject) (GetSessionResponseObject, error)
-	// GetAdminActionSettings The platform-wide setting of admin operations, whether they must carry a reason.
+	// GetAdminActionSettings The platform-wide settings of admin operations, whether they carry a reason and removals a typed name.
 	// (GET /api/admin/v1/settings/admin-actions)
 	GetAdminActionSettings(ctx context.Context, request GetAdminActionSettingsRequestObject) (GetAdminActionSettingsResponseObject, error)
-	// SetAdminActionSettings Turn on or off the requirement that admin operations carry a reason. Takes effect for the next request.
+	// SetAdminActionSettings Save the settings of admin operations. Takes effect for the next request.
 	// (PUT /api/admin/v1/settings/admin-actions)
 	SetAdminActionSettings(ctx context.Context, request SetAdminActionSettingsRequestObject) (SetAdminActionSettingsResponseObject, error)
 	// GetFileParserSettings Saved file parser backend override; the key is never returned. Environment remains authoritative when absent.

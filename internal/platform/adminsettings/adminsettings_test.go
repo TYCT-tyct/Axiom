@@ -38,8 +38,8 @@ func TestCheckReason(t *testing.T) {
 	}
 }
 
-// TestSettingDefaultsOffAndIsAudited: no row reads as off; saving turns it on and off, each with an entry, and an
-// empty reason is recorded as none.
+// TestSettingDefaultsOffAndIsAudited: no row reads as both off; saving turns each on and off, each save with an entry,
+// and an empty reason is recorded as none.
 func TestSettingDefaultsOffAndIsAudited(t *testing.T) {
 	t.Parallel()
 	database := pgtest.New(t)
@@ -49,28 +49,28 @@ func TestSettingDefaultsOffAndIsAudited(t *testing.T) {
 	}
 	t.Cleanup(db.Close)
 	scope := pg.NewScope(true, nil, nil)
-	read := func() bool {
-		var got bool
+	read := func() adminsettings.Settings {
+		var got adminsettings.Settings
 		if err := db.ReadTx(t.Context(), scope, func(tx pg.Tx) (err error) {
-			got, err = adminsettings.ReasonRequired(t.Context(), tx)
+			got, err = adminsettings.Read(t.Context(), tx)
 			return err
 		}); err != nil {
 			t.Fatal(err)
 		}
 		return got
 	}
-	if read() {
-		t.Fatal("a database nobody saved reads as on")
+	if got := read(); got != (adminsettings.Settings{}) {
+		t.Fatalf("a database nobody saved reads %+v", got)
 	}
 	actor := audit.User(uuid.NewV7())
-	for _, want := range []bool{true, false} {
+	for _, want := range []adminsettings.Settings{{ReasonRequired: true}, {ConfirmByName: true}} {
 		if err := db.Tx(t.Context(), scope, func(tx pg.Tx) error {
-			return adminsettings.SetReasonRequired(t.Context(), tx, actor, want, "")
+			return adminsettings.Save(t.Context(), tx, actor, want, "")
 		}); err != nil {
 			t.Fatal(err)
 		}
 		if got := read(); got != want {
-			t.Fatalf("after saving %t the setting reads %t", want, got)
+			t.Fatalf("after saving %+v the settings read %+v", want, got)
 		}
 	}
 	var entries, withReason int

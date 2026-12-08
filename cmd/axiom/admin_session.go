@@ -56,11 +56,11 @@ func (c adminAPI) GetSession(ctx context.Context, _ adminapi.GetSessionRequestOb
 	session.Account, session.CsrfToken, session.ExpiresAt = info.Account.TypeID(), info.CSRFToken, info.ExpiresAt
 	session.Level, session.MfaEnabled, session.Permissions = adminapi.SessionLevel(info.Level), info.MFAEnabled, info.Permissions
 	session.TotpEnabled = &info.TOTP
-	required, err := reasonRequired(c.db)(ctx)
+	settings, err := readAdminSettings(ctx, c.db)
 	if err != nil {
 		return nil, err
 	}
-	session.ReasonRequired = &required
+	session.ReasonRequired, session.ConfirmByName = &settings.ReasonRequired, &settings.ConfirmByName
 	// The site is the admin host's, so any admin of it may be told where its console is: the link is the same address
 	// the site's mail carries, not one built from this request's Host.
 	if base := callOf(ctx).site.ConsoleBase; base != "" {

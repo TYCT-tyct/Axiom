@@ -5005,6 +5005,11 @@ components:
             Whether the platform requires a reason on every admin operation (`getAdminActionSettings`), so a form can
             say "required" or "optional" before it is sent. Absent on an older node, which a page reads as optional;
             the server decides again on every request.
+        confirm_by_name:
+          type: boolean
+          description: >-
+            Whether the platform asks for a removal's target name typed before it is sent (`getAdminActionSettings`).
+            Absent on the console and on an older node, which a page reads as off.
         latest_announcement_at:
           type: string
           format: date-time

@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ChangeDialog, type Problem } from "../change";
 import { Code } from "../parts";
 import { LoginFields, readLogin } from "./login-fields";
+import { sendRemoval } from "./upstream";
 
 type Supplier = AdminSchemas["Supplier"];
 type Group = AdminSchemas["SupplierGroup"];
@@ -114,16 +115,9 @@ export function RemoveDialog({ supplier, onClose }: { supplier: Supplier; onClos
       intro={<p>{t("suppliers.remove.body")}</p>}
       action={t("suppliers.remove.action")}
       danger
-      confirm={supplier.name}
+      confirmName={supplier.name}
       read={() => null}
-      send={(_, { reason, key }) =>
-        unwrapChange(
-          adminApi.POST("/api/admin/v1/suppliers/{supplier_id}/removal", {
-            params: params(supplier.id, key),
-            body: { reason },
-          }),
-        )
-      }
+      send={(_, { reason, key }) => sendRemoval(supplier, reason, key)}
       done={() => (
         <>
           <Text>{t("suppliers.remove.started")}</Text>

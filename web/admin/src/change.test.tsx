@@ -11,11 +11,16 @@ import { renderInDom, typeInto } from "./test-dom";
 import { Toasts } from "./toasts";
 
 // Whether the platform asks for a reason (session.reason_required); the tests that are not about it leave it on.
-const platform = vi.hoisted(() => ({ reasonRequired: true }));
+const platform = vi.hoisted(() => ({ reasonRequired: true, confirmByName: false }));
 
 vi.mock("@axiom/app", async (original) => ({
   ...(await original<typeof import("@axiom/app")>()),
-  useSession: () => ({ user: { id: "operator" }, account: "site", reason_required: platform.reasonRequired }),
+  useSession: () => ({
+    user: { id: "operator" },
+    account: "site",
+    reason_required: platform.reasonRequired,
+    confirm_by_name: platform.confirmByName,
+  }),
   useErrors: () => ({
     message: () => "The change was refused",
     field: (error: unknown, name: string) =>
@@ -37,6 +42,7 @@ const parts = () => {
 const mounted: (() => Promise<void>)[] = [];
 afterEach(async () => {
   platform.reasonRequired = true;
+  platform.confirmByName = false;
   for (const unmount of mounted.splice(0)) await unmount();
 });
 
@@ -88,6 +94,23 @@ async function open(props: Partial<ComponentProps<typeof ChangeDialog<null, stri
 const sentReason = (send: ReturnType<typeof vi.fn>) => send.mock.calls[0]?.[1].reason;
 const press = async (dialog: HTMLElement, name: string) =>
   act(async () => [...dialog.querySelectorAll("button")].find((button) => button.textContent === name)?.click());
+
+// A removal's name is typed only on a platform that asks for names; a word the change itself asks for, always.
+it.each([
+  ["a removal's name, names not asked", { confirmName: "North" }, false, false],
+  ["a removal's name, names asked", { confirmName: "North" }, true, true],
+  ["a word the change asks for", { confirm: "STOP" }, false, true],
+])("%s", async (_, props, confirmByName, asked) => {
+  platform.confirmByName = confirmByName;
+  const { send, dialog, submit } = await open({ ...props, danger: true });
+  expect(dialog.querySelector("input[name=confirm]") !== null).toBe(asked);
+  await act(async () => submit.click());
+  expect(send.mock.calls.length).toBe(asked ? 0 : 1);
+  if (asked)
+    expect(dialog.querySelector("[role=alert]")?.textContent).toBe(
+      "What you typed doesn’t match the thing you are changing.",
+    );
+});
 
 it("writes the reason itself when the person writes none: the title and what changes, shown before it is sent", async () => {
   const { send, dialog, submit } = await open();

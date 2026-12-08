@@ -102,6 +102,12 @@ export const settingsRegistry = {
     label: "setting.site.reasonRequired",
     detail: "setting.site.reasonRequiredDetail",
   },
+  "site.confirmByName": {
+    page: "site",
+    operation: "setAdminActionSettings",
+    label: "setting.site.confirmByName",
+    detail: "setting.site.confirmByNameDetail",
+  },
   "signin.domain": {
     page: "signin",
     operation: "updateSiteSignIn",

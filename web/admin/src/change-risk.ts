@@ -83,6 +83,7 @@ const kinds: Record<string, Kind> = {
   "routing-preset-disable": { risk: "gone" },
   "ops-agent-stop": { risk: "gone" },
   "supplier-remove": { risk: "gone", undo: false },
+  "suppliers-remove": { risk: "gone", undo: false },
   "credential-remove": { risk: "gone" },
   "credentials-purge": { risk: "gone" },
   "announcement-publish": { risk: "public" },

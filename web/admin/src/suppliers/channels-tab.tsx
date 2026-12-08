@@ -392,6 +392,9 @@ function Picked({
             {t(`upstream.bulk.${action}.button`)}
           </ActionButton>
         ))}
+        <ActionButton variant="dan" size="sm" onClick={() => start("remove")}>
+          {t("upstream.bulk.remove.button")}
+        </ActionButton>
       </SelectionBar>
       {open ? (
         <BulkDialog

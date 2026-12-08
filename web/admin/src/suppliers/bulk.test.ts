@@ -30,6 +30,7 @@ describe("what each action can be done to", () => {
     ["cloud", "sync", []],
     ["cloud", "test", ["connecting", "active", "low_balance", "needs_attention", "paused"]],
     ["direct", "pause", ["active", "low_balance"]],
+    ["cloud", "remove", ["connecting", "active", "low_balance", "needs_attention", "paused"]],
   ] as const)("a %s account can %s when it is %j", (mode: Mode, action, can) => {
     expect(statuses.filter((status) => bulkActions[action]({ mode, status }))).toEqual(can);
   });

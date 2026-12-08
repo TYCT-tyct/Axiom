@@ -210,7 +210,7 @@ export function RemoveProxy({ proxy, use, onClose }: { proxy: Proxy; use: Usage;
       warn={inUse ? t("egress.removeInUse", use) : undefined}
       action={t("egress.remove")}
       danger
-      confirm={proxy.id}
+      confirmName={proxy.id}
       read={() => proxy.id}
       send={(id, { reason, key }) =>
         unwrapChange(

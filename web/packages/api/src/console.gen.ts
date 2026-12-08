@@ -2918,6 +2918,8 @@ export interface components {
             console_url?: string;
             /** @description Whether the platform requires a reason on every admin operation (`getAdminActionSettings`), so a form can say "required" or "optional" before it is sent. Absent on an older node, which a page reads as optional; the server decides again on every request. */
             reason_required?: boolean;
+            /** @description Whether the platform asks for a removal's target name typed before it is sent (`getAdminActionSettings`). Absent on the console and on an older node, which a page reads as off. */
+            confirm_by_name?: boolean;
             /**
              * Format: date-time
              * @description When the newest announcement live on the account's site began, so the console can mark announcements it has not opened without reading them. Absent when none is live, on a `pending_mfa` session, on the admin and on an older node.
