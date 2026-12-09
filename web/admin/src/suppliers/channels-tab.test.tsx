@@ -53,13 +53,21 @@ const mounted: (() => Promise<void>)[] = [];
 // detail fails.
 // now is the status an account has at the server when its detail is read afresh, where it is not the listed one.
 const now: Record<string, Supplier["status"]> = {};
-async function page({ inbox, unread }: { inbox?: Promise<unknown>; unread?: string } = {}) {
+async function page({
+  inbox,
+  unread,
+  listed = suppliers,
+}: {
+  inbox?: Promise<unknown>;
+  unread?: string;
+  listed?: Supplier[];
+} = {}) {
   api.GET.mockImplementation((path: string, init?: { params?: { path?: { supplier_id?: string } } }) => {
-    if (path === "/api/admin/v1/suppliers") return Promise.resolve(ok({ data: suppliers, next_cursor: null }));
+    if (path === "/api/admin/v1/suppliers") return Promise.resolve(ok({ data: listed, next_cursor: null }));
     if (path === "/api/admin/v1/suppliers/{supplier_id}") {
       const id = init?.params?.path?.supplier_id ?? "";
       if (id === unread) return Promise.resolve({ response: new Response(null, { status: 500 }) });
-      const supplier = suppliers.find((one) => one.id === id);
+      const supplier = listed.find((one) => one.id === id);
       return Promise.resolve(
         ok({
           supplier: supplier && { ...supplier, status: now[id] ?? supplier.status },
@@ -102,6 +110,15 @@ it("lists the accounts in the three sections under one header, an empty one sayi
   expect(heads).toEqual(["Relay2", "Custom APINone yet", "Cloud vendor1"]);
   expect(container.querySelectorAll("thead tr").length).toBe(1);
   expect(container.textContent).toContain("north.example");
+});
+
+it("leaves the removed accounts out of the list and its count until asked for them", async () => {
+  const container = await page({ listed: [...suppliers, account("old", "Old", "direct", "removed")] });
+  expect(container.textContent).not.toContain("Old");
+  expect(container.textContent).toContain("Relays 2, custom APIs 0, cloud vendors 1");
+  await press(container, "1 removed");
+  expect(container.textContent).toContain("old.example");
+  expect(container.textContent).not.toContain("north.example");
 });
 
 it("pauses only the picked accounts taking traffic, one request each under its own key", async () => {

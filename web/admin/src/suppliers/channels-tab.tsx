@@ -20,7 +20,7 @@ import {
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAllSuppliers } from "../all-suppliers";
 import { type Line, useLines } from "../lines";
@@ -53,15 +53,19 @@ const shortDays = 5;
 // last day's success and share of traffic come from the monitor and this month's cost from the overview, for a
 // session that may read them. The tab waits for the whole list and the traffic: a section or a column arriving later
 // would push the rows (docs/frontend.md「工程要求」). A change of the filters drops what was picked, so the bar never
-// acts on rows the person no longer sees.
+// acts on rows the person no longer sees. A removed account is kept only as the record its costs and the keys to
+// revoke point at, so the list and its count leave it out; 已移除 at the end of the toolbar lists those instead.
 export default function ChannelsTab() {
   const { t } = useTranslation();
   const list = useAllSuppliers();
   const lines = useLines();
   const { traffic, pending } = useTrafficRead();
   const [filters, setFilters] = useState<ModeFilters>({ q: "", mode: "all" });
-  const selection = useSelection(filters);
-  const rows = list.suppliers;
+  const [gone, setGone] = useState(false);
+  const selection = useSelection(useMemo(() => ({ ...filters, gone }), [filters, gone]));
+  const live = list.suppliers.filter((supplier) => supplier.status !== "removed");
+  const removed = list.suppliers.length - live.length;
+  const rows = gone ? list.suppliers.filter((supplier) => supplier.status === "removed") : live;
   const shown = rows.filter((supplier) => matches(supplier, lines.all, filters));
   const count = { shown: shown.length, total: rows.length };
   return (
@@ -69,14 +73,16 @@ export default function ChannelsTab() {
       {() => (
         // One block, as the board's: the page's gap does not come between the figures, the toolbar and the table.
         <div>
-          {rows.length > 0 ? <Strip suppliers={rows} traffic={traffic} /> : null}
+          {list.suppliers.length > 0 ? <Strip suppliers={live} traffic={traffic} /> : null}
           <ModeFilter
             search={t("upstream.channels.search")}
             unit={t("upstream.channels.unit.count")}
             values={filters}
             onChange={setFilters}
             count={count}
-          />
+          >
+            <RemovedToggle count={removed} on={gone} onChange={setGone} />
+          </ModeFilter>
           <AdminCard layout="table">
             <DataState
               query={list.query}
@@ -108,6 +114,17 @@ export default function ChannelsTab() {
         </div>
       )}
     </Loading>
+  );
+}
+
+// 已移除 N 个 at the end of the toolbar, there only while some account is removed: pressed, the table lists those.
+function RemovedToggle({ count, on, onChange }: { count: number; on: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useTranslation();
+  if (count === 0) return null;
+  return (
+    <ActionButton size="sm" variant={on ? "sec" : "gho"} aria-pressed={on} onClick={() => onChange(!on)}>
+      {t("upstream.channels.removed", { count })}
+    </ActionButton>
   );
 }
 
