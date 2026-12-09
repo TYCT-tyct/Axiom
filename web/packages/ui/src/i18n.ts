@@ -132,12 +132,15 @@ export async function loadLanguage(language: Language) {
   if (!hasLanguage(language)) await reloadOnce(() => loadWords?.(language));
 }
 
+// keepLanguage remembers the language chosen, which the page opens in next time, a reload included.
+export const keepLanguage = (language: Language) => writeStored(languageKey, language);
+
 let wanted: Language | undefined;
 
 // chooseLanguage keeps the choice, loads the language's words if they are not in the page, and then switches. Of two
 // choices made before the first has loaded, the later one wins.
 export async function chooseLanguage(language: Language) {
-  writeStored(languageKey, language);
+  keepLanguage(language);
   wanted = language;
   await loadLanguage(language);
   if (wanted === language) {

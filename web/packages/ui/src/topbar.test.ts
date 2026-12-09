@@ -7,9 +7,11 @@ import { newLook, waterLevel } from "./tide";
 const chosen: string[] = [];
 vi.mock("./i18n", async (actual) => ({
   ...(await actual<typeof import("./i18n")>()),
-  chooseLanguage: (language: string) => chosen.push(language),
+  chooseLanguage: async (language: string) => {
+    chosen.push(language);
+  },
   // both languages' words are in the page, as on the website
-  hasLanguage: () => true,
+  loadLanguage: async () => undefined,
 }));
 vi.mock("./rewrite", async (actual) => ({
   ...(await actual<typeof import("./rewrite")>()),
@@ -87,6 +89,7 @@ describe("undoing a language change", () => {
 
   it("goes back to the language before, while the toast still offers it", async () => {
     switchLanguage("en", "zh", 1000);
+    await settled();
     expect(lastLanguageChange()).toEqual({ from: "zh", to: "en", at: 1000 });
     expect(undoLanguage(1000 + undoMs - 1)).toBe(true);
     await settled();
@@ -98,8 +101,8 @@ describe("undoing a language change", () => {
 
   it("is no longer offered after five seconds", async () => {
     switchLanguage("en", "zh", 1000);
-    expect(undoLanguage(1000 + undoMs)).toBe(false);
     await settled();
+    expect(undoLanguage(1000 + undoMs)).toBe(false);
     expect(chosen).toEqual(["en"]);
   });
 

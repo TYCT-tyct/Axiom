@@ -7,6 +7,16 @@ import { lastLanguageChange, switchLanguage } from "./language";
 import en from "./locales/en";
 import zh from "./locales/zh";
 import { startLazyApp } from "./start";
+import { readStored } from "./storage";
+
+// The page rewrite (rewrite.ts) holds the switch until the test lets it go.
+const rewriting = vi.hoisted(() => ({ held: Promise.resolve() }));
+vi.mock("./rewrite", () => ({
+  rewrite: async (change: () => Promise<unknown>) => {
+    await rewriting.held;
+    await change();
+  },
+}));
 
 // A language's messages that arrive when the test lets them.
 function gated<T>(value: T) {
@@ -81,6 +91,32 @@ it("announces a switch only once the other language's words are in", async () =>
   expect(lastLanguageChange()).toBe(before);
   english.release();
   await vi.waitFor(() => expect(lastLanguageChange()).toMatchObject({ from: "zh", to: "en" }));
+});
+
+it("announces a switch only once the page is in the other language", async () => {
+  await startLazyI18n("app", { zh: async () => ({ hello: "你好" }), en: async () => ({ hello: "hello" }) });
+  const rewrite = gated(undefined);
+  rewriting.held = rewrite.load();
+  const before = lastLanguageChange();
+  switchLanguage("en", "zh");
+  await settle();
+  expect(i18next.language).toBe("zh");
+  expect(lastLanguageChange()).toBe(before);
+  rewrite.release();
+  await vi.waitFor(() => expect(lastLanguageChange()).not.toBe(before));
+  expect(lastLanguageChange()).toMatchObject({ from: "zh", to: "en" });
+  expect(i18next.language).toBe("en");
+  rewriting.held = Promise.resolve();
+});
+
+// A failed load reloads the page (reloadOnce), which opens in the stored language: the choice is stored before loading.
+it("keeps the choice before the other language's words arrive", async () => {
+  const english = gated({ hello: "hello" });
+  await startLazyI18n("app", { zh: async () => ({ hello: "你好" }), en: english.load });
+  switchLanguage("en", "zh");
+  expect(readStored("axiom.language")).toBe("en");
+  english.release();
+  await vi.waitFor(() => expect(i18next.language).toBe("en"));
 });
 
 it("stays in the language in use when it is chosen again while the other loads", async () => {

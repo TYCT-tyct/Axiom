@@ -1,5 +1,5 @@
 import i18n from "i18next";
-import { chooseLanguage, hasLanguage, type Language, languageNames, languages, loadLanguage } from "./i18n";
+import { chooseLanguage, keepLanguage, type Language, languageNames, languages, loadLanguage } from "./i18n";
 import { readStored, writeStored } from "./storage";
 
 // How long a language change can be undone from the toast (topbar board: 底部有 5 秒的「撤销」).
@@ -67,27 +67,24 @@ let target: Language | undefined;
 
 // switchLanguage changes the page's language as the person asked, rewriting the page in reading order (rewrite.ts,
 // loaded the first time). The change is remembered for the undo toast, and the language left joins the suggestions.
-// A language whose words are not in the page yet (startLazyApp) is loaded first: the toast and its undo time start when
-// the page can change, and only if no other choice came meanwhile.
+// The choice is kept before anything loads, so a reload on a failed load (i18n.ts) opens the page in it. A language
+// whose words are not in the page yet (startLazyApp) is loaded first, and only the last choice goes on; the toast and
+// its undo time start once the page is in the new language.
 export function switchLanguage(to: Language, from: Language, now?: number) {
   target = to;
+  keepLanguage(to);
   if (to === from) return;
-  const go = () => {
+  const announce = () => {
     writeStored(
       recentKey,
       [from, ...recentLanguages().filter((language) => language !== from && language !== to)].join(","),
     );
     last = { from, to, at: now ?? Date.now() };
     for (const listener of listeners) listener();
-    change(to);
   };
-  if (hasLanguage(to)) {
-    go();
-    return;
-  }
   loadLanguage(to).then(
     () => {
-      if (target === to) go();
+      if (target === to) change(to, announce);
     },
     () => undefined, // the page stays in the language it is in
   );
@@ -105,8 +102,11 @@ export function undoLanguage(now = Date.now()) {
   return true;
 }
 
-function change(to: Language) {
-  const go = () => chooseLanguage(to);
+function change(to: Language, done: () => void = () => undefined) {
+  const go = () =>
+    chooseLanguage(to).then(() => {
+      if (target === to) done();
+    });
   // one rewrite at a time; one that fails has changed the language all the same, or changes it now
   rewriting = rewriting
     .then(() =>

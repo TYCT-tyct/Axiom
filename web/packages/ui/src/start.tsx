@@ -32,13 +32,19 @@ export async function startLazyApp<T extends object>(ns: string, sources: Messag
 
 // What the page says when no language's words could be loaded, even after the reload: it has no words of its own to say
 // it with, so it says it in both languages, and offers to try again.
+const unloaded = {
+  zh: "页面没能加载完，请检查网络后重试。",
+  en: "The page did not finish loading. Check your connection and try again.",
+  retry: "重试 · Try again",
+};
+
 function Unloaded() {
   return (
     <main>
-      <p lang="zh-CN">页面没能加载完，请检查网络后重试。</p>
-      <p lang="en">The page did not finish loading. Check your connection and try again.</p>
+      <p lang="zh-CN">{unloaded.zh}</p>
+      <p lang="en">{unloaded.en}</p>
       <button type="button" onClick={() => window.location.reload()}>
-        重试 · Try again
+        {unloaded.retry}
       </button>
     </main>
   );
