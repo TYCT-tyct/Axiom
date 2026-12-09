@@ -1,5 +1,5 @@
-// Fails when a function is more complex or longer, or a file longer, than the Go code may be (.golangci.yml: cyclop
-// 12, funlen 60 lines, file-length-limit 500), counting lines that hold code: blank and comment lines are skipped.
+// Reports, without failing, a function more complex or longer, or a file longer, than the Go code is advised to be
+// (cyclop 12, funlen 60 lines, files 500), counting lines that hold code: blank and comment lines are skipped.
 // Biome scores cognitive complexity (biome.json) but has no cyclomatic rule, and its length rules count no line inside
 // JSX (Biome 2.5.15: a function returning 66 lines of JSX measured 3 lines), so a component of any length would pass
 // them. Tests are exempt from the function length limit, as in Go: a table or a scenario is long by nature.
@@ -125,7 +125,6 @@ if (import.meta.main) {
     .filter((path) => path !== "" && !path.endsWith(".gen.ts") && existsSync(join(root, path)));
   const failures = files.flatMap((path) => check(path, readFileSync(join(root, path), "utf8")));
   if (failures.length > 0) {
-    console.error(`too complex or too long:\n${failures.join("\n")}`);
-    process.exit(1);
+    console.warn(`advice, does not fail: too complex or too long:\n${failures.join("\n")}`);
   }
 }

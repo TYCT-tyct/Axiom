@@ -20,7 +20,7 @@
 | `scripts/embed.ts`、`scripts/compress.ts` | 把构建产物复制到 Go 代码树供程序嵌入，附预压缩的副本和内容安全策略；压缩函数只有这一个，体积预算也用它 | — |
 | `scripts/budget.ts`、`scripts/font-budget.ts` | 体积预算检查 | — |
 | `scripts/fonts/` | 字体管线：按翻译文件里的字（控制台和后台按每个路由页的代码用到的键，`routes.ts`）把源字体裁成 woff2，写进 `packages/ui/src/css/fonts/` 和 `fonts.css`（见下文「字体」） | — |
-| `scripts/limits.ts` | 函数的圈复杂度和长度、文件长度检查 | — |
+| `scripts/limits.ts` | 函数的圈复杂度和长度、文件长度提醒（不挡合并） | — |
 | `scripts/vitals.ts` | 三次目标页 LCP 各按前后两次概览页的平均值折算成一个值（[前端性能指标](../docs/frontend.md#前端性能指标)）；不需要浏览器，单独用 vitest 测 | — |
 
 共用的 Vite 配置在 `vite.shared.ts`，各应用的 `vite.config.ts` 只写端口和路径。
@@ -77,7 +77,7 @@
 | 后台的所有操作要求通过两步验证的会话：没有第二因素的账户只能到开启两步验证的页面，恢复码对话框在页面之上，换了会话也不会丢 | `packages/app` 的 `Gate` 的 `enroll` 阶段与 `RecoveryCodesHost`；`e2e/admin-access.spec.ts` |
 | 接口只经 `@axiom/api` 调用，错误统一成带状态码和请求 ID的 `ApiError`，状态码 0 表示没有收到响应；收到了但解析不了的响应是普通的 `Error`，没有状态码。都保留原始错误作为 `cause` | 生成的类型不手改；`just generated` 检查 |
 | 依赖用精确版本，发布满 7 天才能装上；依赖的安装脚本不运行 | `pnpm-workspace.yaml` 的 `minimumReleaseAge` 和 `strictDepBuilds`：需要安装脚本的依赖让安装失败，必须明确决定；目前没有放行任何依赖 |
-| 认知复杂度不超过 15，圈复杂度不超过 12，函数不超过 60 行，文件不超过 500 行，与 Go 一侧相同 | 认知复杂度由 Biome 的 `noExcessiveCognitiveComplexity`（`biome.json`）查；圈复杂度和长度由 `scripts/limits.ts` 查，覆盖 git 不忽略的每个 TypeScript 和 JavaScript 文件（生成的 `*.gen.ts` 除外），长度不计空行和注释，测试不限函数长度。理由见[前端的「决策与理由」](../docs/frontend.md#决策与理由) |
+| 认知复杂度不超过 15，圈复杂度不超过 12，函数不超过 60 行，文件不超过 500 行，与 Go 一侧相同，超出只提醒 | 认知复杂度由 Biome 的 `noExcessiveCognitiveComplexity`（`biome.json`）查；圈复杂度和长度由 `scripts/limits.ts` 查，覆盖 git 不忽略的每个 TypeScript 和 JavaScript 文件（生成的 `*.gen.ts` 除外），长度不计空行和注释，测试不限函数长度。理由见[前端的「决策与理由」](../docs/frontend.md#决策与理由) |
 | 没有没人用的文件、导出和依赖 | knip（`knip.jsonc`）；包只给本仓库的应用用，入口文件的导出也要有应用引用 |
 | 没有重复代码 | jscpd（`.jscpd.json`），50 个词法单元以上算重复；测试和端到端的模拟（`e2e/`）不查 |
 | 首屏脚本、每多开一页增加的脚本、每页字体不超过[前端性能指标](../docs/frontend.md#前端性能指标) | `scripts/budget.ts` 按程序发送时的压缩（`scripts/compress.ts`，brotli q11）后的大小计脚本，字体取 woff2 文件本身的大小；首屏算入口页加载的每个脚本和它们的静态依赖，再加入口地址打开的页面（控制台的概览、后台的首页）；官网另算首屏之后经动态导入能加载的全部块和资源（合计）和每个这样的块。每页字体是这一页可能加载的字体文件去重后的和（`scripts/font-budget.ts` 读 `fonts.json`）：这一页所用字形的全部文件，因为接口返回的文字能触发任何分片，另列本页文案用到的部分，超出时列出每个文件；首屏预载的字体单独打印，入口页预载的必须正好是 `fonts.json` 标了 `preload` 的本应用文件（控制台和后台为空）；构建里缺了 `fonts.json` 列出的文件也失败 |

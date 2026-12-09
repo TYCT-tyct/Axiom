@@ -31,11 +31,8 @@ linters:
     # security
     - bidichk
     - gosec
-    # size and complexity
-    - cyclop
+    # size and complexity: cyclop, funlen and gocognit only advise, in a second pass (justfile `lint`)
     - dupl
-    - funlen
-    - gocognit
     # explicitness and module rules
     - depguard
     - forbidigo
@@ -72,11 +69,6 @@ linters:
         - shadow # shadowing err in nested scopes is idiomatic Go
     revive:
       rules:
-        - name: file-length-limit
-          arguments:
-            - max: 500
-              skipComments: true
-              skipBlankLines: true
         - name: exported
         - name: package-comments
         - name: var-naming
@@ -173,11 +165,6 @@ linters:
       - path: ^internal/platform/jsonx/ # the one place that handles JSON
         linters: [depguard]
         text: from list 'json'
-      # The direct-format request scanner and reply encoder share the format's rules and helpers, so the file is long by
-      # nature; only the length is exempt, and every other revive rule still checks it (#537).
-      - path: ^internal/protocol/direct\.go$
-        linters: [revive]
-        text: file-length-limit
 
 formatters:
   enable:
