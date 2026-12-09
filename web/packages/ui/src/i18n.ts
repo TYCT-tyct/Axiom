@@ -125,7 +125,7 @@ async function reloadOnce(load: () => Promise<void> | undefined) {
 }
 
 // Whether a language's words are in the page, so switching to it needs nothing loaded.
-export const hasLanguage = (language: Language) => i18next.hasResourceBundle(language, "common");
+const hasLanguage = (language: Language) => i18next.hasResourceBundle(language, "common");
 
 // loadLanguage brings a language's words into the page if they are not there yet.
 export async function loadLanguage(language: Language) {
