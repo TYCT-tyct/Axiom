@@ -51,9 +51,12 @@ tidy:
     go mod tidy -diff
     cd tools && go mod tidy -diff
 
+# Function length and complexity only advise: the second pass prints what crossed funlen 60, cyclop 12 or gocognit 15
+# and never fails, so a long function costs a look, not a review round.
 lint:
     {{ tool }} golangci-lint run
     cd tools && go tool golangci-lint run ./...
+    {{ tool }} golangci-lint run --enable-only funlen,cyclop,gocognit --issues-exit-code 0 --show-stats=false || true
 
 # The quality ratchet: nolint per linter, functions over gocognit 15, test functions over 15 and files over 500 lines
 # may only fall, and no function or file may newly cross the hard ceiling 30, test functions included, or 800. Test

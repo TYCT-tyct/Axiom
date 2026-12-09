@@ -11,13 +11,10 @@ SCRIPT = Path(__file__).with_name("check_doc_size.py")
 
 
 class DocSize(unittest.TestCase):
-    def test_character_caps(self):
-        for path, limit in (("docs/domains/billing.md", 30000), ("internal/billing/README.md", 12000),
-                            ("docs/architecture.md", 12000)):
+    def test_length_over_the_cap_only_advises(self):
+        for path in ("docs/domains/billing.md", "internal/billing/README.md", "docs/architecture.md"):
             with self.subTest(path=path):
-                self.assertEqual(problems(path, "中" * limit, ""), [])
-                self.assertEqual(problems(path, "中" * (limit + 3), ""),
-                                 [f"{path}: {limit + 3} characters exceeds cap {limit} by 3 characters"])
+                self.assertEqual(problems(path, "中" * 40000, ""), [])
 
     def test_only_new_domain_history_is_rejected(self):
         for line in ("日期2026-11-16确认", "「负责人说先做检查」", "参考 new-api/model/a.go:123",

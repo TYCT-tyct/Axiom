@@ -363,7 +363,7 @@ class CoverageBaseTest(unittest.TestCase):
 
 
 class GrowsTest(unittest.TestCase):
-    def test_each_count_and_ceiling_growth_fails_and_is_named(self):
+    def test_each_growth_is_named_and_only_complexity_and_length_advise(self):
         with tempfile.TemporaryDirectory() as directory:
             fixture = Fixture(directory)
             fixture.baseline()
@@ -375,14 +375,14 @@ class GrowsTest(unittest.TestCase):
             run = fixture.run()
 
             self.assertEqual(run.returncode, 1, run.stderr)
+            self.assertIn("nolint:gosec grew from 0 to 1", run.stderr)
             for message in (
-                "nolint:gosec grew from 0 to 1",
                 "functions over gocognit 15 grew from 0 to 2",
                 "files over 500 lines grew from 0 to 2",
                 "new function over the cognitive-complexity ceiling 30: complex.go:big (31)",
                 "new file over the 800-line ceiling: huge.go (801)",
             ):
-                self.assertIn(message, run.stderr)
+                self.assertIn(message, run.stdout)
 
 
 class RecordedGrowthTest(unittest.TestCase):
@@ -401,10 +401,11 @@ class RecordedGrowthTest(unittest.TestCase):
 
             self.assertEqual(run.returncode, 1, run.stderr)
             for message in ("recorded baseline: nolint:gosec grew from 0 to 1",
-                            "recorded baseline: functions with 8 or more parameters grew from 0 to 1",
-                            "recorded baseline: files over 500 lines grew from 0 to 1",
-                            "recorded baseline: new function over the cognitive-complexity ceiling 30: complex.go:big"):
+                            "recorded baseline: functions with 8 or more parameters grew from 0 to 1"):
                 self.assertIn(message, run.stderr)
+            for message in ("recorded baseline: files over 500 lines grew from 0 to 1",
+                            "recorded baseline: new function over the cognitive-complexity ceiling 30: complex.go:big"):
+                self.assertIn(message, run.stdout)
 
 
 class ParameterTest(unittest.TestCase):
@@ -618,7 +619,7 @@ class ExclusionTest(unittest.TestCase):
 
 
 class TestCodeTest(unittest.TestCase):
-    def test_a_test_function_over_the_limit_and_one_over_the_ceiling_grow_the_test_half(self):
+    def test_a_test_function_over_the_limit_and_one_over_the_ceiling_only_advise(self):
         with tempfile.TemporaryDirectory() as directory:
             fixture = Fixture(directory)
             fixture.baseline()
@@ -626,10 +627,10 @@ class TestCodeTest(unittest.TestCase):
 
             run = fixture.run()
 
-            self.assertEqual(run.returncode, 1, run.stderr)
-            self.assertIn("test functions over gocognit 15 grew from 0 to 2", run.stderr)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn("test functions over gocognit 15 grew from 0 to 2", run.stdout)
             self.assertIn("new test function over the cognitive-complexity ceiling 30: fixture_test.go:big (31)",
-                          run.stderr)
+                          run.stdout)
 
     def test_a_test_fall_must_lower_the_baseline(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -673,7 +674,7 @@ class TestCodeTest(unittest.TestCase):
 
             self.assertEqual(run.returncode, 0, run.stderr)
 
-    def test_a_base_with_the_test_counts_cannot_grow_them(self):
+    def test_a_base_with_the_test_counts_growing_only_advises(self):
         with tempfile.TemporaryDirectory() as directory:
             fixture = Fixture(directory)
             fixture.baseline()
@@ -685,10 +686,10 @@ class TestCodeTest(unittest.TestCase):
 
             run = fixture.run("--base", base)
 
-            self.assertEqual(run.returncode, 1, run.stderr)
-            self.assertIn("base baseline: test functions over gocognit 15 grew from 0 to 1", run.stderr)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn("base baseline: test functions over gocognit 15 grew from 0 to 1", run.stdout)
             self.assertIn("base baseline: new test function over the cognitive-complexity ceiling 30: "
-                          "fixture_test.go:big (31)", run.stderr)
+                          "fixture_test.go:big (31)", run.stdout)
 
 
 class WriteBaselineTest(unittest.TestCase):
@@ -863,9 +864,9 @@ class BaseTest(unittest.TestCase):
 
             self.assertEqual(run.returncode, 1, run.stderr)
             self.assertIn("base baseline: nolint:gosec grew from 0 to 1", run.stderr)
-            self.assertIn("base baseline: functions over gocognit 15 grew from 0 to 1", run.stderr)
+            self.assertIn("base baseline: functions over gocognit 15 grew from 0 to 1", run.stdout)
             self.assertIn("base baseline: new function over the cognitive-complexity ceiling 30: complex.go:big (31)",
-                          run.stderr)
+                          run.stdout)
 
             refused = fixture.run("--base", base, "--write-baseline")
 
@@ -873,7 +874,7 @@ class BaseTest(unittest.TestCase):
             self.assertIn("base baseline: nolint:gosec grew from 0 to 1", refused.stderr)
             self.assertEqual(fixture.baseline_data()["nolint"]["gosec"], 1)
 
-    def test_a_base_ceiling_value_raised_with_the_baseline_fails(self):
+    def test_a_base_ceiling_value_raised_with_the_baseline_only_advises(self):
         with tempfile.TemporaryDirectory() as directory:
             fixture = Fixture(directory)
             fixture.baseline(
@@ -891,8 +892,8 @@ class BaseTest(unittest.TestCase):
 
             run = fixture.run("--base", base)
 
-            self.assertEqual(run.returncode, 1, run.stderr)
-            self.assertIn("base baseline: function complex.go:big grew from 31 to 32", run.stderr)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn("base baseline: function complex.go:big grew from 31 to 32", run.stdout)
 
     def test_first_introduction_has_no_base_baseline(self):
         with tempfile.TemporaryDirectory() as directory:

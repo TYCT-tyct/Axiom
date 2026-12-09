@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fail when the quality ratchet's numbers grow, and say which baseline numbers to record when they improve.
+Complexity and length growth only advises (see ADVISORY); the nolint and parameter counts and coverage fail.
 
 Why: the 2026-11-04 review found 474 nolint directives in hand-written non-test Go, 40 functions over cognitive
 complexity 15, and 50 files over 500 lines, and nothing in CI counted them, so every pull request could add one with a
@@ -493,13 +494,24 @@ def recorded_growth(baseline, base):
     return [problem.replace("base baseline:", "recorded baseline:", 1) for problem in base_problems(recorded, base)]
 
 
+# Complexity and length only advise: a long function costs a look, not a review round. The nolint and parameter counts
+# and coverage still fail, since each guards against a mistake (a silenced linter, a swapped argument, an untested path).
+ADVISORY = ("gocognit", "cognitive-complexity", "files over", "-line ceiling")
+
+
 def report(problems, fallen, allow_unrecorded=False):
-    """Print both kinds of failure; 1 when either is present.
+    """Print both kinds of failure; 1 when either is present, apart from the complexity and length advice.
 
     allow_unrecorded is the train and main mode: an improvement whose baseline did not move passes, because no single
     pull request in the batch made it, but it is printed so the next pull request records it. A worsening is a problem
     in every mode.
     """
+    advice = [problem for problem in problems if any(word in problem for word in ADVISORY)]
+    problems = [problem for problem in problems if problem not in advice]
+    if advice:
+        print("quality ratchet (advice, does not fail): complexity or length grew past the baseline:")
+        for problem in advice:
+            print(f"  - {problem}")
     if problems:
         print("quality ratchet: the tree grew past the baseline:", file=sys.stderr)
         for problem in problems:

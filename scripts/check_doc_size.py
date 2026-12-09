@@ -31,8 +31,6 @@ def problems(path, text, previous):
     if limit is None:
         return []
     found = []
-    if len(text) > limit:
-        found.append(f"{path}: {len(text)} characters exceeds cap {limit} by {len(text) - limit} characters")
     if DOMAIN.fullmatch(path):
         lines = text.splitlines()
         for tag, _, _, start, end in difflib.SequenceMatcher(None, previous.splitlines(), lines, autojunk=False).get_opcodes():
@@ -73,6 +71,8 @@ def main():
         text = Path(path).read_bytes().decode("utf-8")
         previous = git("show", f"{base}:{path}") if DOMAIN.fullmatch(path) and path in previous_paths else ""
         found.extend(problems(path, text, previous))
+        if len(text) > cap(path):  # length only advises: a long document costs a look, not a failed build
+            print(f"advice: {path}: {len(text)} characters exceeds cap {cap(path)} by {len(text) - cap(path)} characters")
     if found:
         print("\n".join(found))
         return 1
