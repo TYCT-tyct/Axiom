@@ -1,0 +1,41 @@
+# Builds a signed release of any branch for the test deployment (/opt/axiom-next), without the rest of ci.yml, so a
+# change can be seen there while its review and merge go on. Only the release job of ci.yml runs here: the build,
+# signature, SBOM and the upgrade-and-rollback drill. The signature names this workflow and the branch, and production
+# verification accepts only ci.yml on main (scripts/ci/verify-release.sh), so a preview can never reach production.
+name: preview
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    runs-on: ${{ fromJSON(vars.RUNS_ON_HEAVY || vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 34
+    permissions:
+      contents: read
+      id-token: write # cosign's keyless signature, as in ci.yml's deploy job
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the versions use this tree's history; the production/* tags name the release replaced
+      - uses: ./.github/actions/setup
+      - name: Build and rehearse release by digest
+        run: bash scripts/ci/release-check.sh
+        timeout-minutes: 32
+        env:
+          GH_TOKEN: ${{ github.token }} # release-asset.sh's API fallback
+          RELEASE_DIR: ${{ runner.temp }}/release-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Retain release image, signature and provenance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2; Node 24
+        with:
+          name: release-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 7 # a preview is replaced by the merged release within days
+          compression-level: 0

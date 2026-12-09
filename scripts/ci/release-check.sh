@@ -45,7 +45,8 @@ image="$address/axiom@$(python3 scripts/release_image.py seal "$RELEASE_DIR/rele
 # the same OCI archive the release retains, so the attestation names the bytes that were verified above.
 tools="$(bash scripts/ci/install-release-tools.sh)"
 export PATH="$tools:$PATH"
-identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/ci.yml@$GITHUB_REF"
+# The workflow that signs: ci.yml for a release, preview.yml for a test deployment of a branch.
+identity="https://github.com/${GITHUB_WORKFLOW_REF:-$GITHUB_REPOSITORY/.github/workflows/ci.yml@$GITHUB_REF}"
 issuer=https://token.actions.githubusercontent.com
 cosign_args=(--allow-insecure-registry --allow-http-registry)
 # sign IMAGE DIR: signs IMAGE, attests the SBOM of DIR/image.oci.tar as DIR/sbom.spdx.json, and records the signing
