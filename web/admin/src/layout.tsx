@@ -12,11 +12,11 @@ import {
   type ShellGroup,
   type ShellLink,
   searchKeys,
-  usePaletteHotkey,
+  usePaletteState,
   useRecentPages,
 } from "@axiom/ui";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
-import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { buildVersion, useAdminBrand } from "./brand";
 import { useConsoleHref } from "./console-link";
@@ -165,13 +165,7 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
   const brand = useAdminBrand();
   const nav = useNavigation();
   const text = useShellText();
-  const [searching, setSearching] = useState(false);
-  const [searched, setSearched] = useState(false);
-  const openPalette = (open: boolean) => {
-    setSearching(open);
-    if (open) setSearched(true);
-  };
-  usePaletteHotkey(searching, openPalette);
+  const search = usePaletteState();
   const current = [
     ...nav.main.flatMap((group) => group.entries),
     ...(nav.settings?.groups.flatMap((g) => g.entries) ?? []),
@@ -203,7 +197,7 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
         { keys: "↵", label: t("shell.keys.open") },
         { keys: "esc", label: t("shell.keys.close") },
       ]}
-      onSearch={() => openPalette(true)}
+      onSearch={() => search.change(true)}
       version={buildVersion()}
       onReport={() => report(null)}
       onSignOut={signOut}
@@ -211,9 +205,9 @@ function Shell({ signOut, children }: { signOut: () => void; children: ReactNode
       text={text}
     >
       {children}
-      {searched ? (
+      {search.opened ? (
         <Suspense fallback={null}>
-          <PaletteHost open={searching} onOpenChange={setSearching} nav={nav} signOut={signOut} recent={recent} />
+          <PaletteHost open={search.open} onOpenChange={search.change} nav={nav} signOut={signOut} recent={recent} />
         </Suspense>
       ) : null}
     </AdminShell>

@@ -15,7 +15,7 @@ test.describe("subscription plans", () => {
 
     // The old address leads to the plans tab of 订阅管理.
     await page.goto("/subscription-plans");
-    expect(new URL(page.url()).pathname).toBe("/subscriptions/plans");
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/subscriptions/plans");
     await expect(page.getByRole("heading", { level: 1, name: zhText("shell.nav.subs") })).toBeVisible();
     await expect(page.getByText("Pro Monthly")).toBeVisible();
     await expect(page.getByText("Legacy Starter")).toHaveCount(0);

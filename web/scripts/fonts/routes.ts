@@ -154,12 +154,19 @@ export const fileText = (file: string) =>
 // routeLiterals returns an app's pages ("console/pages/keys") with the modules each runs and the string literals in
 // them, the shell's included.
 export function routeLiterals(app: string, entry: string) {
-  const shell = run(join(web, entry), [], { lazy: false, seen: new Set(), ran: new Set() });
+  const walk = { lazy: false, seen: new Set<string>(), ran: new Set<string>() };
+  const shell = run(join(web, entry), [], walk);
   const pages = new Map<string, { literals: Set<string>; files: Set<string> }>();
   // a page is the app's own module; an effect the shell asks for early (packages/fx, the sea of a page held on screen) is
   // not one, and the page that shows it counts its glyphs among its own
   const own = join(web, app, "src") + sep;
-  const lazy = [...shell].flatMap((file) => parse(file).lazy).filter((page) => page.startsWith(own));
+  const asked = [...shell].flatMap((file) => parse(file).lazy).filter((page) => page.startsWith(own));
+  // the language catalogs the entry asks for as it starts are part of the shell, not pages
+  const catalogs = asked.filter((page) => page.startsWith(`${own}locales${sep}`));
+  for (const catalog of catalogs) {
+    run(catalog, [], walk);
+  }
+  const lazy = asked.filter((page) => !catalogs.includes(page));
   for (const page of [...new Set(lazy)].sort()) {
     const ran = run(page, ["default"], { lazy: true, seen: new Set(), ran: new Set() });
     const name = relative(join(web, app, "src"), page).replace(/\.tsx?$/, "");

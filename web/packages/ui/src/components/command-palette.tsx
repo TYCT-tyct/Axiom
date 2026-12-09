@@ -1,81 +1,8 @@
 import { type KeyboardEvent, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { usePreferences } from "./board-shell";
 import s from "./command-palette.module.css";
-import { Glyph, type GlyphName } from "./glyph";
+import { Glyph } from "./glyph";
 import { moves } from "./menu";
-
-// One thing the palette can open or do. meta says what kind of thing it is (页面, 设置, 操作) or where it is; keywords
-// are more words it is found by.
-export type PaletteItem = {
-  key: string;
-  label: string;
-  meta?: string;
-  icon?: GlyphName;
-  keywords?: string;
-  onSelect: () => void;
-};
-
-// A source of items. With an empty query the palette lists the sources marked idle, in order, under their labels (the
-// board's 最近看过, then the common actions, then the pages); a query searches every source. A found source has
-// already looked the query up itself (the users, orders and requests a server finds), so its items are listed as they
-// are, after the ones the query matches here.
-export type PaletteSection = { label: string; items: readonly PaletteItem[]; idle?: boolean; found?: boolean };
-
-export type CommandPaletteText = {
-  label: string;
-  placeholder: string;
-  empty: (query: string) => string;
-  move: string;
-  open: string;
-  close: string;
-};
-
-// The apps' translate functions are typed by their own messages, which this package does not have: a shell passes its own,
-// and the palette's keys (shell.palette.*) are looked up in it by name.
-type AppTranslate = (key: never, options?: never) => unknown;
-type Say = (key: string, options?: object) => string;
-
-// The actions both shells give: the other themes, and the other language.
-export function appearanceActions(
-  translate: AppTranslate,
-  preferences: ReturnType<typeof usePreferences>,
-  themeName: (theme: ReturnType<typeof usePreferences>["themes"][number]) => string,
-): PaletteItem[] {
-  const t = translate as Say;
-  const meta = t("shell.palette.action");
-  return [
-    ...preferences.themes
-      .filter((theme) => theme !== preferences.theme)
-      .map((theme) => ({
-        key: `theme:${theme}`,
-        label: t("shell.palette.themeTo", { theme: themeName(theme) }),
-        meta,
-        icon: "appearance" as const,
-        onSelect: () => preferences.chooseTheme(theme),
-      })),
-    {
-      key: "language",
-      label: preferences.other.name,
-      meta,
-      icon: "link" as const,
-      keywords: t("shell.palette.language"),
-      onSelect: preferences.other.choose,
-    },
-  ];
-}
-
-// The apps word the palette alike, under shell.palette in their own messages.
-export function paletteText(translate: AppTranslate): CommandPaletteText {
-  const t = translate as Say;
-  return {
-    label: t("shell.palette.label"),
-    placeholder: t("shell.palette.placeholder"),
-    empty: (query) => t("shell.palette.empty", { query }),
-    move: t("shell.palette.move"),
-    open: t("shell.palette.open"),
-    close: t("shell.palette.close"),
-  };
-}
+import type { CommandPaletteText, PaletteItem, PaletteSection } from "./palette-sources";
 
 // A row of the list: the item, the heading of its source above it when it is the first, and a key unique in the list
 // (an item can be in two sources, such as a page that is also among the recent ones).
@@ -112,38 +39,13 @@ function search(sections: readonly PaletteSection[], query: string): Row[] {
     .map((item) => ({ ...item, row: item.key }));
 }
 
-// useRecentPages lists the pages the last few navigations left, newest first, the open one aside (adGo's S.recent).
-export function useRecentPages(current: string | undefined) {
-  const [recent, setRecent] = useState<string[]>([]);
-  const [last, setLast] = useState(current);
-  if (current !== last) {
-    setLast(current);
-    if (last) setRecent((was) => [last, ...was.filter((href) => href !== last && href !== current)].slice(0, 4));
-  }
-  return recent.filter((href) => href !== current).slice(0, 3);
-}
-
 // The key caps the palette draws; they name keys, not words, so no language changes them.
 const caps = { up: "↑", down: "↓", enter: "↵", esc: "esc" };
 
-// useHotkey opens and closes the palette with ⌘K or Ctrl K from anywhere on the page.
-export function usePaletteHotkey(open: boolean, onOpenChange: (open: boolean) => void, enabled = true) {
-  useEffect(() => {
-    if (!enabled) return;
-    const press = (event: globalThis.KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey)
-        return;
-      event.preventDefault();
-      onOpenChange(!open);
-    };
-    window.addEventListener("keydown", press);
-    return () => window.removeEventListener("keydown", press);
-  }, [open, onOpenChange, enabled]);
-}
-
 // CommandPalette is the board's ⌘K search (adPal* in admin_core.js) as a native modal dialog: focus stays in the
 // query, the arrow keys, Home and End move the active option, Enter opens it, Escape or a press outside closes the
-// palette and gives focus back. The app gives it the items by source, so a later source joins without a change here.
+// palette and gives focus back. The app gives it the items by source, so a later source joins without a change here, and
+// owns the shortcut (usePaletteHotkey), which must work before this code is loaded.
 // onQuery hears the query as it is typed, and an empty one when the palette closes, for the sources that look it up.
 export function CommandPalette({
   open,
@@ -151,17 +53,13 @@ export function CommandPalette({
   sections,
   text,
   onQuery,
-  hotkey = true,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   sections: readonly PaletteSection[];
   text: CommandPaletteText;
   onQuery?: (query: string) => void;
-  // false when the page owns the shortcut, as the admin does so that it works before the palette is loaded
-  hotkey?: boolean;
 }) {
-  usePaletteHotkey(open, onOpenChange, hotkey);
   return open ? (
     <Palette
       sections={sections}

@@ -13,7 +13,6 @@ import {
   AccountMenu,
   BoardMark,
   BoardShell,
-  CommandPalette,
   externalLink,
   followSystem,
   type GlyphName,
@@ -26,24 +25,44 @@ import {
   pressBoardButton,
   searchKeys,
   useBoardMedia,
-  useFormat,
   useKeptPage,
+  usePaletteState,
   usePreferences,
   watchSelection,
 } from "@axiom/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Link, type LinkProps, Outlet, useLocation, useMatchRoute, useNavigate } from "@tanstack/react-router";
+import {
+  Link,
+  type LinkProps,
+  lazyRouteComponent,
+  Outlet,
+  useLocation,
+  useMatchRoute,
+  useNavigate,
+} from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { type AnchorHTMLAttributes, type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from "react";
+import {
+  type AnchorHTMLAttributes,
+  type ReactNode,
+  Suspense,
+  type SyntheticEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useWide } from "./board";
 import { phoneWidth } from "./board-interaction";
 import { helpLinkValues } from "./help-links";
 import { InboxBell } from "./inbox-bell";
 import { useAccountUser } from "./parts";
-import { balanceQuery, modelsQuery, usageStatisticsQuery } from "./queries";
+import { modelsQuery } from "./queries";
+import { useBalanceText, useRunway } from "./shell-balance";
 import { type PalettePage, usePaletteSections } from "./shell-palette";
-import { historyDays, runway } from "./shell-runway";
+
+// The search palette's code comes the first time it is opened, not with the first screen; like the pages' chunks, a chunk
+// that cannot be loaded reloads the page once.
+const Palette = lazyRouteComponent(() => import("@axiom/ui/command-palette"), "CommandPalette");
 
 // The pages the shell links to, by the board's page key: the address, what the session must hold to open it, and the
 // other addresses the same entry stands for. The board's other entries are not built yet (#816); the workspaces page is
@@ -183,12 +202,6 @@ function usePopover() {
   };
 }
 
-// An amount as the board sets it in the balance popover: the currency, the whole units large, the fraction small.
-function parts(money: string) {
-  const [, currency = "", whole = money, fraction = ""] = /^(.*?)(\d[\d,]*)(\.\d+.*)?$/.exec(money) ?? [];
-  return { balanceCurrency: currency, balanceWhole: whole, balanceFraction: fraction };
-}
-
 // CallsPaused says before a key is refused that the account's calls are paused; the session names it, and the reason
 // stays with the staff (docs/domains/accounts.md「停用与注销」).
 function CallsPaused() {
@@ -311,88 +324,8 @@ function useSidebarValues() {
   };
 }
 
-// The balance as the bar shows it, or what stands in for it while it loads or when it cannot be read.
-function useBalanceText() {
-  const { t } = useTranslation();
-  const session = useSession();
-  const format = useFormat();
-  const balance = useQuery({ ...balanceQuery, enabled: can(session, "balance.view") });
-  const shown = balance.isError
-    ? t("shell.balanceUnavailable")
-    : balance.data
-      ? format.money(balance.data.available)
-      : "—";
-  return { balance: shown, ...parts(shown) };
-}
-
 // The help entry drawn but not built (#816): there is no way to report a problem yet. It says so and does not answer.
 const unbuilt: string[] = ["me0b97e179f"];
-
-const hourMs = 3_600_000;
-
-// The balance popover's runway and the timeline under it, from the balance and the last days' spend in the usage
-// rollups. Asked for once the popover has been opened, not with the first screen; the line and the timeline are left
-// out when there is no spend to go by, or its history is still being filled in. The board's words for them are replaced
-// by the computed ones, which `labels` carries by the board's own keys.
-function useRunway(open: boolean) {
-  const { t } = useTranslation();
-  const format = useFormat();
-  return runwayParts(useSpendHistory(open), format, t);
-}
-
-// The balance and the last days' spend, once the popover has been opened and the session may see both.
-function useSpendHistory(open: boolean) {
-  const session = useSession();
-  const [asked, setAsked] = useState(false);
-  if (open && !asked) setAsked(true);
-  const allowed = asked && can(session, "balance.view") && can(session, "calls.view");
-  const balance = useQuery({ ...balanceQuery, enabled: allowed });
-  const until = Math.floor(Date.now() / hourMs) * hourMs;
-  const since = new Date(until - historyDays * 24 * hourMs).toISOString();
-  const statistics = useQuery(
-    usageStatisticsQuery({ since, until: new Date(until).toISOString(), granularity: "day" }, allowed),
-  );
-  const available = balance.data?.available;
-  return {
-    available,
-    spend: statistics.data?.totals?.find((total) => total.spend?.currency === available?.currency)?.spend,
-    complete: statistics.data?.backfill_complete !== false,
-  };
-}
-
-function runwayParts(
-  { available, spend, complete }: ReturnType<typeof useSpendHistory>,
-  format: ReturnType<typeof useFormat>,
-  t: TFunction,
-) {
-  const found =
-    available && spend && complete
-      ? runway(BigInt(available.amount), BigInt(spend.amount ?? "0"), new Date())
-      : undefined;
-  if (!found || !spend)
-    return {
-      values: { noRunway: true },
-      bar: { runFill: "", runMark0: "", runMark1: "" },
-      labels: {} as Record<string, string>,
-    };
-  const [first, second] = found.marks;
-  const mark = (at?: number) => (at === undefined ? "display: none" : `left: ${at * 100}%`);
-  const average = format.money({
-    amount: String(BigInt(spend.amount ?? "0") / BigInt(historyDays)),
-    currency: spend.currency ?? "",
-  });
-  return {
-    values: { noRunway: false },
-    // the bar's styles are the board's own attributes, so they travel as text (manifest/shell.ts)
-    bar: { runFill: `width: ${found.fill * 100}%`, runMark0: mark(first?.at), runMark1: mark(second?.at) },
-    labels: {
-      md1f3e891d3: t("shell.runway", { average }),
-      m3bb8a15d6e: format.day(found.out),
-      m47912ebb84: first ? format.monthName(first.month) : "",
-      m57844391cf: second ? format.monthName(second.month) : "",
-    },
-  };
-}
 
 // The palette's pages: the shell's entries by the name the sidebar gives them, and the pages that stand under one.
 const named = {
@@ -509,6 +442,18 @@ function useBarParts(popover: ReturnType<typeof usePopover>, signOut: () => void
   };
 }
 
+// The search palette, which is drawn from the first time it is opened on.
+function ShellPalette({ search, signOut }: { search: ReturnType<typeof usePaletteState>; signOut: () => void }) {
+  const { t } = useTranslation();
+  const current = usePage();
+  const sections = usePaletteSections(usePalettePages(), current && pages[current].to, signOut, search.open);
+  return search.opened ? (
+    <Suspense fallback={null}>
+      <Palette open={search.open} onOpenChange={search.change} sections={sections} text={paletteText(t)} />
+    </Suspense>
+  ) : null;
+}
+
 function ConsoleShell({
   name,
   logoUrl,
@@ -531,9 +476,7 @@ function ConsoleShell({
   const popover = usePopover();
   const bar = useBarParts(popover, signOut, <BoardMark name={name} logoUrl={logoUrl} />);
   const runway = useRunway(popover.balanceOpen);
-  const [searching, setSearching] = useState(false);
-  const current = usePage();
-  const sections = usePaletteSections(usePalettePages(), current && pages[current].to, signOut, searching);
+  const search = usePaletteState();
   const values = {
     ...frame,
     ...pageValues,
@@ -542,7 +485,7 @@ function ConsoleShell({
     ...useSidebarValues(),
     ...bar.values,
     ...shellWords(t, name, signOut),
-    oK: () => setSearching(true),
+    oK: () => search.change(true),
     rootRef: watchSidebar,
     rootC: `${level} ${drawn}${dark ? " thD" : ""}`,
   };
@@ -577,7 +520,7 @@ function ConsoleShell({
         </Wide>
       )}
       {page}
-      <CommandPalette open={searching} onOpenChange={setSearching} sections={sections} text={paletteText(t)} />
+      <ShellPalette search={search} signOut={signOut} />
       <LanguageToast />
     </>
   );
