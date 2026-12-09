@@ -41,6 +41,7 @@ export default {
       title: "No upstream accounts yet",
       body: "Relays, custom APIs and cloud vendors can all be connected. Each is quality-checked first and takes traffic once it passes.",
     },
+    removed: "{{count}} removed",
     noMatch: { title: "No upstream account matches", body: "Try another word, or clear the filters." },
   },
   bulk: {
