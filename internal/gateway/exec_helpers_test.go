@@ -1,4 +1,3 @@
-//nolint:revive // the fixture helpers are one shared table; splitting them would move the harness, not shorten it
 package gateway
 
 import (

@@ -1,4 +1,3 @@
-//nolint:revive // the routing table and its helpers are one fixture; the file is the test
 package routing_test
 
 import (
